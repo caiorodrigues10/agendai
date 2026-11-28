@@ -52,6 +52,10 @@ Decisão: **sem fix nesta etapa** (AuthContext/CheckoutPage/PostEditor são ativ
 - **D-015:** chave `agendai:access-block-info` hardcoded em 5 chamadas (AuthContext, CheckoutPage) além da const exportada por um componente; `barber_customer_id` sem namespace. → mover const para módulo neutro (`utils/`) + helpers get/set/clear; renomear legado com migração read-once.
 - **D-016:** `draftKey()` duplicado PostEditor/PostsManager. → extrair para `features/posts/draftStorage.ts` (após resolver dependência externa do PostEditor).
 
+> **Estado em 2026-11-27:** D-016 já foi sanada: a chave vive em
+> `features/posts/draftStorage.ts`. O editor legado foi removido e o
+> `PostEditor` vigente usa somente o Design v3.
+
 ## 5. Gate
 
 | Check | Resultado |

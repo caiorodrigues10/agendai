@@ -3,6 +3,14 @@
 Status: **concluída** (gate final verde). Data: 2026-10-03. HEAD: `383c29c` (nada commitado por esta entrega — ver pendência de push).
 Settlement §6: **EXECUTADO** em seguida (sanção do usuário "resolva tudo") — 37 arquivos removidos; gate re-executado, números abaixo são **pós-settlement** (ver [15-section6-settlement](15-section6-settlement.md)).
 
+> **Nota de estado (2026-11-27):** este documento é um registro histórico da
+> etapa de reestruturação. As referências ao `PostEditor` v2, ao ramo
+> `legacy/` e aos endpoints `/api/posts/templates`, `/api/posts/palettes` e
+> `/api/posts/preview` descrevem o código naquela data e **não o contrato
+> vigente**. O editor atual é exclusivamente Design v3; veja
+> [../POSTS-PERFIL-SOCIAL.md](../POSTS-PERFIL-SOCIAL.md) e o inventário
+> [../../.opencode/snapshots/legacy-removal-map.md](../../.opencode/snapshots/legacy-removal-map.md).
+
 ## 1. Evidências do gate final
 
 Orquestrador próprio: `npm run verify:delivery` → **OK** (docs:check → typecheck → test:contract → contract:check → vitest).
@@ -203,6 +211,11 @@ Story-first + conversão do overlay ad-hoc, com prova de paridade visual.
 ---
 
 ## 8. D-011 — PostEditor: story + ações em `ui/Button` (2026-10-05)
+
+> **Histórico:** esta seção registra a árvore com os dois motores. Os stories,
+> MSW e endpoints citados aqui pertenciam ao editor removido; o `PostEditor`
+> atual usa somente `GET /api/posts/designs` e
+> `POST /api/posts/designs/preview`.
 
 Story-first + conversão das ações de comando, com o escopo residual documentado.
 

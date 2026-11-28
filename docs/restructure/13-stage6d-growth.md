@@ -2,6 +2,11 @@
 
 > Status: **concluída**.
 > Anterior: [12-stage6c-account-settings](12-stage6c-account-settings.md).
+>
+> **Nota de estado (2026-11-27):** registro histórico. O `PostEditor` citado
+> nesta etapa ainda podia alternar entre motores; o editor vigente é
+> exclusivamente Design v3. O contrato atual está em
+> [../POSTS-PERFIL-SOCIAL.md](../POSTS-PERFIL-SOCIAL.md).
 
 ## 1. Migração de componentes
 

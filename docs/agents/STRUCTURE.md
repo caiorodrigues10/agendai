@@ -61,7 +61,8 @@ agendai/
     │   │                      ← TeamManager; SupportPanel + support/* (+test); OrganizationsPanel,
     │   │                          MultiUnitDashboard (+test); OwnerReferralsPanel, ReferralTierBadge,
     │   │                          ShareReferralButton — barrels próprios (Etapa 6c)
-    │   ├── posts/             ← PostsManager, PostEditor, PostPreviewBox + objectives.ts unificado (Etapa 6d)
+    │   ├── posts/             ← PostsManager + PostEditor/EditorShell + design/ (Design v3),
+    │   │                        MediaPickerOverlay, ObjectivePickerDialog, hooks de rascunho/mídia/design
     │   ├── showcase/          ← ShowcasePanel, ShowcasePublicPage, PublicLinkPanel (Etapa 6d)
     │   ├── traffic/           ← SalonTrafficSection ("Visitas ao seu salão", aba Link) + SalonVisitsCard (aba Hoje) (+test)
     │   ├── notifications/     ← OwnerNotificationsPanel, NotificationDeliveriesPanel, NotificationHealthPanel (Etapa 6d)
@@ -112,6 +113,16 @@ agendai/
 
 ## Wrappers HTTP (`src/infra/`)
 
-`apiClient`, `authApi`, `authStorage`, `barbershopApi`, `schedulingApi`, `clientsApi`, `crmApi`, `packagesApi`, `productsApi`, `financialApi`, `commissionsApi`, `paymentsApi`, `plansApi`, `subscriptionsApi`, `adminApi`, `adminTrafficApi`, `salonTrafficApi`, `trafficBeaconApi`, `usersApi`, `notificationsApi`, `referralsApi`, `contactApi`, `realtimeWs`, `clientPortalApi`, `catalogApi`, `publicProductsApi`, `dataImportApi`.
+`apiClient`, `authApi`, `authStorage`, `barbershopApi`, `postsApi`, `schedulingApi`, `clientsApi`, `crmApi`, `packagesApi`, `productsApi`, `financialApi`, `commissionsApi`, `paymentsApi`, `plansApi`, `subscriptionsApi`, `adminApi`, `adminTrafficApi`, `salonTrafficApi`, `trafficBeaconApi`, `usersApi`, `notificationsApi`, `referralsApi`, `contactApi`, `realtimeWs`, `clientPortalApi`, `catalogApi`, `publicProductsApi`, `dataImportApi`.
 
 **Regra:** novas chamadas HTTP só via `*Api.ts` / `apiClient` — nunca `fetch` solto nas páginas.
+
+## Editor de posts — Design v3
+
+`src/features/posts/` não contém mais um editor legado nem fallback de motor:
+
+- `PostEditor.tsx` coordena objetivo, catálogo, estilos, painéis, prévia e salvamento; `editor/EditorShell.tsx` contém o diálogo e o rodapé.
+- `design/` contém o gerador Design v3 (`DesignEditor`, seletor de estilos, painéis e `useDesignPreview`), com estado em `designReducer.ts`.
+- `useDesignCatalog.ts`, `usePostSave.ts`, `usePostDraft.ts`, `usePostFields.ts` e os hooks de mídia implementam, respectivamente, catálogo, persistência, rascunho local, campos vivos e biblioteca de fotos.
+- `MediaPickerOverlay.tsx` e `ObjectivePickerDialog.tsx` são componentes vivos do fluxo atual; não há pasta `legacy/` no editor.
+- `postsApi.ts` é o contrato HTTP exclusivo do editor. O inventário da remoção e das rotas preservadas está em [../../.opencode/snapshots/legacy-removal-map.md](../../.opencode/snapshots/legacy-removal-map.md).

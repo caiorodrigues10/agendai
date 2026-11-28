@@ -21,9 +21,13 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 ## Publicações do feed (posts)
 
 - `PostsManager` só tem as sub-abas **Publicados** e **Rascunhos** — não existe sub-aba "Agendados", nem ação de agendar/cancelar agendamento na UI.
-- Salvar rascunho: `postsApi.create({status:'draft'})` (post novo) ou `postsApi.update` (edição); publicar: `postsApi.publish(id)`. Publicação exige modelo carregado + fotos exigidas pelo template + preço (quando o modelo usa lista de preços).
-- Rascunho local (`draftStorage`, `DRAFT_VERSION`) vale só para post **novo** (`storageKey 'new'`) e é limpo ao salvar/publicar.
-- Rotas legadas de agendamento continuam existindo no backend por compatibilidade, mas nenhum consumidor no frontend as chama.
+- `PostEditor` abre **somente o Design v3**: catálogo em `GET /api/posts/designs`, prévia em `POST /api/posts/designs/preview` e persistência por `designKey`, `designVersion`, `designOverrides` e `designContent`. Não existe fallback para outro editor.
+- Falha de rede, 5xx ou 404 no catálogo ou na prévia é **recuperável**: a tela oferece retry, mantém o rascunho local e não troca o motor de arte.
+- Salvar rascunho: `postsApi.create({status:'draft'})` (post novo) ou `postsApi.update` (edição); publicar: `postsApi.publish(id)`. O payload do editor não envia `templateKey`, `paletteKey`, `designOptions` ou `priceSplit`.
+- Rascunho local (`draftStorage`, `DRAFT_VERSION = 2`) vale só para post **novo** (`storageKey 'new'`). Campos antigos que ainda existam no JSON são ignorados na leitura e deixam de ser regravados; o rascunho só é limpo depois de salvar/publicar com sucesso.
+- Post antigo é semeado pelo `designContent` normalizado devolvido pelo backend. O dono pode trocar o estilo sem perder o conteúdo e, ao salvar, o post passa a usar o Design v3.
+- Listar, ver, apagar, publicar e enviar posts antigos continuam preservados. Rotas de agendamento continuam no backend por compatibilidade, mas a UI não as consome.
+- `title`, `ctaText` e `secondaryMediaId` permanecem na leitura pública de `FeedPost`, mas não são enviados pelo editor Design v3.
 
 ## Pacotes / fiado / produtos
 
@@ -140,8 +144,8 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 ## Posts (formato da arte)
 
 - Grade unificada do perfil: usa 3 colunas no mobile e 4 a partir de 768 px, sem depender da largura da janela. Tile **com imagem** mantém célula **4:5** (`aspect-[4/5]` + `bg-surface-2` em `ProfileSections.tsx`), sem cortar arte antiga — `object-cover` **só** no formato 4:5; 1:1 e 9:16 aparecem inteiros (`object-contain`, com as barras da célula nas laterais/base). Fotos avulsas também ocupam células 4:5. Tile **somente textual** é quadrado (`aspect-square`), limita o título e deixa curtidas/comentários no rodapé em linha própria. O detalhe do post mostra a arte inteira (`object-contain` + `max-h-[70vh]` em `PostDetail.tsx`).
-- Formato padrão por modelo (`price-split` → 4:5, demais → 1:1) vem do catálogo **`GET /api/posts/templates`** (`defaultFormat`); o fallback local `defaultFormatFor` em `PostEditor.tsx` só vale antes da lista carregar (ou se a chamada falhar) e precisa ser alterado junto com o back no mesmo PR — regra completa em `backend/docs/agents/BUSINESS_RULES.md`.
-- Escolha manual no card "Formato" trava o default (`formatTouched`): trocar de modelo não sobrescreve a decisão do usuário.
+- No Design v3, o formato inicial é **4:5** (`portrait`) e pode ser alterado entre 1:1, 4:5 e 9:16. A escolha manual fica registrada (`formatTouched`) e prevalece sobre o default.
+- Trocar de estilo no seletor do Design v3 preserva `designContent` e `designOverrides`; a prévia é recalculada pelo endpoint Design v3.
 - OG da capa (`buildCoverOgUrl`): `w_1200,h_630,c_fill` + focal, largura limitada ao original (nunca amplia), **`f_jpg,q_auto`** — PNG a ~900 KB passava do limite de 300 KB aceito para `og:image`; JPEG fica em ~80 KB.
 
 ## Compartilhamento público (`/s/salon/:id`)
