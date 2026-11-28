@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // This harness mounts the real editor without adding a public/dev route to the app.
 // API fixtures contain no production tokens, customer data or network writes.
@@ -31,6 +31,15 @@ const design = {
   commercialBlocks: ['services', 'price'],
 };
 
+/** Mesmo design, mas no segmento restrito: só nomes de serviço, sem preço. */
+const lawFirmDesign = {
+  ...design,
+  key: 'law-firm-editorial',
+  layoutId: 'editorial',
+  thumbnailUrl: svg(720, 900),
+  commercialBlocks: ['services'],
+};
+
 const catalog = {
   segment: 'BARBERSHOP',
   designs: [design],
@@ -39,7 +48,22 @@ const catalog = {
   icons: ['scissors'],
 };
 
+const lawFirmCatalog = {
+  segment: 'LAW_FIRM',
+  designs: [lawFirmDesign],
+  etag: '"e2e-catalog-law"',
+  advertisingRestricted: true,
+  icons: ['gavel'],
+};
+
+/** Catálogo devolvido na próxima chamada a `GET /api/posts/designs`. */
+let activeCatalog: unknown = catalog;
+/** Payloads enviados para `POST /api/posts/designs/preview`. */
+const previewPayloads: Array<Record<string, unknown>> = [];
+
 test.beforeEach(async ({ page }) => {
+  activeCatalog = catalog;
+  previewPayloads.length = 0;
   page.on('pageerror', error => console.error('EDITOR QA:', error.stack));
   await page.route('**/qa/post-editor', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
     <html class="dark"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
@@ -65,8 +89,10 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     let data: unknown = {};
     if (url.pathname.endsWith('/api/posts/designs')) {
-      data = catalog;
+      data = activeCatalog;
     } else if (url.pathname.endsWith('/api/posts/designs/preview')) {
+      const payload = route.request().postDataJSON() as Record<string, unknown>;
+      previewPayloads.push(payload);
       data = {
         imageUrl: svg(720, 1280),
         width: 540,
@@ -76,12 +102,24 @@ test.beforeEach(async ({ page }) => {
     }
     return route.fulfill({ json: { success: true, data } });
   });
+});
+
+/** Abre o harness e escolhe o objetivo "Divulgar serviço". */
+async function openEditor(page: Page) {
   await page.goto('/qa/post-editor');
   await page.getByRole('button', { name: /Divulgar serviço/ }).click({ timeout: 10_000 });
   await page.getByRole('heading', { name: 'Conteúdo' }).waitFor({ timeout: 10_000 });
-});
+}
+
+/** No mobile a prévia fica dentro de um `<details>` fechado. */
+async function openPreviewDetails(page: Page, projectName: string) {
+  if (projectName === 'mobile-chromium') {
+    await page.getByText('Ver prévia do post', { exact: true }).click();
+  }
+}
 
 test('Design v3 oferece estilos, formatos e prévia Story com dimensões corretas', async ({ page }, info) => {
+  await openEditor(page);
   await page.getByRole('region', { name: 'Estilos do segmento' }).waitFor();
   await page.getByRole('button', { name: /Story.*9:16/ }).click();
   if (info.project.name === 'mobile-chromium') await page.getByText('Ver prévia do post', { exact: true }).click();
@@ -94,6 +132,7 @@ test('Design v3 oferece estilos, formatos e prévia Story com dimensões correta
 });
 
 test('editor Design v3 não oferece agendamento nem upload de vídeo', async ({ page }, info) => {
+  await openEditor(page);
   // Agendamento foi removido do editor: só Rascunho e Publicar.
   await expect(page.getByRole('button', { name: 'Agendar publicação' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Agendar', exact: true })).toHaveCount(0);
@@ -115,4 +154,68 @@ test('editor Design v3 não oferece agendamento nem upload de vídeo', async ({ 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+});
+
+test('barbearia sem promoção: a prévia é pedida sem bloco de promo, combo ou preço', async ({ page }, info) => {
+  await openEditor(page);
+  await openPreviewDetails(page, info.project.name);
+
+  // O design do fixture não tem bloco promocional: a aba "Promoção" não existe.
+  await expect(page.getByRole('button', { name: 'Promoção' })).toHaveCount(0);
+
+  // O dono escreve só o que existe: um título.
+  await page.getByLabel(/Título principal/).fill('Hoje abrimos às 09:00.');
+
+  await expect.poll(() => previewPayloads.length, { timeout: 15_000 }).toBeGreaterThan(0);
+  const payload = previewPayloads.at(-1)!;
+  const data = (payload.data ?? {}) as Record<string, unknown>;
+
+  expect(data).not.toHaveProperty('promo');
+  expect(data).not.toHaveProperty('validUntil');
+  expect(data.services ?? []).toEqual([]);
+  expect(JSON.stringify(payload)).not.toContain('priceSplit');
+  expect(JSON.stringify(payload)).not.toContain('priceItems');
+
+  // A prévia responde e é renderizada.
+  const preview = page.getByAltText('Prévia do post').filter({ visible: true }).first();
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveAttribute('src', /data:image\/svg\+xml/);
+
+  await page.screenshot({ path: info.outputPath('post-editor-sem-promo.png'), fullPage: true });
+});
+
+test('LAW_FIRM: o editor não mostra preço, promoção nem validade, e a prévia não leva preço', async ({ page }, info) => {
+  activeCatalog = lawFirmCatalog;
+  await openEditor(page);
+  await openPreviewDetails(page, info.project.name);
+
+  // Sem aba de promoção (o servidor não devolve blocos promocionais).
+  await expect(page.getByRole('button', { name: 'Promoção' })).toHaveCount(0);
+
+  // Serviços: só o nome, sem campo de preço.
+  await page.getByRole('button', { name: 'Serviços' }).click();
+  await page.getByRole('button', { name: 'Adicionar serviço' }).click({ timeout: 10_000 });
+  await expect(page.getByLabel('Nome do serviço 1')).toBeVisible();
+  await expect(page.getByLabel('Preço do serviço 1')).toHaveCount(0);
+  await expect(page.getByLabel(/Preço/)).toHaveCount(0);
+  await expect(page.getByLabel(/Validade/)).toHaveCount(0);
+
+  await page.getByLabel('Nome do serviço 1').fill('Consulta inicial');
+
+  await expect.poll(() => previewPayloads.length, { timeout: 15_000 }).toBeGreaterThan(0);
+  const payload = previewPayloads.at(-1)!;
+  const data = (payload.data ?? {}) as Record<string, unknown>;
+
+  expect(data).not.toHaveProperty('promo');
+  expect(data).not.toHaveProperty('validUntil');
+  const services = (data.services ?? []) as Array<Record<string, unknown>>;
+  expect(services.length).toBeGreaterThan(0);
+  for (const service of services) {
+    expect(service.name).toBeTruthy();
+    expect(service).not.toHaveProperty('price');
+  }
+  expect(JSON.stringify(payload)).not.toContain('priceSplit');
+  expect(JSON.stringify(payload)).not.toContain('priceItems');
+
+  await page.screenshot({ path: info.outputPath('post-editor-law-firm-sem-preco.png'), fullPage: true });
 });

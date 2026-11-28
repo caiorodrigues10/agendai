@@ -8,6 +8,7 @@ import type { Service } from '../../../../types';
 import {
   allowsServiceNames,
   allowsServicePrice,
+  GlyphWarning,
   PanelHeading,
   PanelNotice,
   type DesignPanelProps,
@@ -17,6 +18,9 @@ interface ServicesPanelProps extends DesignPanelProps {
   shopServices: Service[];
   icons?: string[];
 }
+
+/** Limite do nome do serviço no motor (`sanitizeServices`, backend). */
+const SERVICE_NAME_MAX = 80;
 
 export default function ServicesPanel({
   state,
@@ -49,7 +53,7 @@ export default function ServicesPanel({
     const imported = candidates
       .map((service): DesignService | undefined => {
         const name = service.name.trim();
-        if (name.length > 80) return undefined;
+        if (name.length > SERVICE_NAME_MAX) return undefined;
         const price = typeof service.price === 'number' && service.price >= 0 && service.price <= 1_000_000
           ? service.price
           : undefined;
@@ -91,12 +95,17 @@ export default function ServicesPanel({
                 <input
                   type="text"
                   value={service.name}
-                  maxLength={80}
+                  maxLength={SERVICE_NAME_MAX}
                   onChange={event => updateService(index, { name: event.target.value })}
                   placeholder="Ex.: Corte social"
                   className={FIELD_CONTROL}
                 />
               </Field>
+              <GlyphWarning
+                value={service.name}
+                max={SERVICE_NAME_MAX}
+                label={`Nome do serviço ${index + 1}`}
+              />
               {showPrice ? (
                 <Field label={`Preço do serviço ${index + 1}`} className="w-32 shrink-0">
                   <input

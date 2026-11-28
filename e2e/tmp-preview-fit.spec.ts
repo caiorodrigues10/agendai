@@ -251,7 +251,7 @@ const VIEWPORTS = [
   { w: 390, h: 844 },
 ] as const;
 
-test.beforeEach(async (_fixtures, testInfo) => {
+test.beforeEach(async ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'medição em desktop-chromium');
 });
 

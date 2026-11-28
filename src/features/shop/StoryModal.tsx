@@ -8,6 +8,7 @@ import {
   LuChevronRight as ChevronRight,
 } from 'react-icons/lu';
 import type { FeedPost } from '../../types';
+import { publicPostTitle } from './publicPostText';
 
 function formatStoryTime(createdAt: number): string {
   const diffMs = Date.now() - createdAt;
@@ -131,7 +132,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
           ) : story.imageUrl ? (
             <img
               src={story.imageUrl}
-              alt={story.title || 'Story'}
+              alt={publicPostTitle(story) || 'Story'}
               className="max-h-[75dvh] w-auto max-w-full object-contain"
             />
           ) : (

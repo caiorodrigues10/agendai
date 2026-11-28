@@ -28,6 +28,8 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 - Post antigo é semeado pelo `designContent` normalizado devolvido pelo backend. O dono pode trocar o estilo sem perder o conteúdo e, ao salvar, o post passa a usar o Design v3.
 - Listar, ver, apagar, publicar e enviar posts antigos continuam preservados. Rotas de agendamento continuam no backend por compatibilidade, mas a UI não as consome.
 - `title`, `ctaText` e `secondaryMediaId` permanecem na leitura pública de `FeedPost`, mas não são enviados pelo editor Design v3.
+- **Leitura pública do texto:** post novo salvo pelo Design v3 grava `title`/`ctaText` como `null` — o texto real fica em `designContent.headline`/`designContent.cta`. A grade do perfil, o detalhe do post e os stories usam o **mesmo fallback somente-leitura do backend** (`src/features/shop/publicPostText.ts`): coluna legada tem precedência; se estiver vazia, usa o `designContent`. Sem texto real em lugar nenhum, a grade **não** mostra título sintético.
+- **Aviso de glifos:** o motor só desenha o alfabeto Montserrat/Inter (Latin + acentos pt-BR + pontuação, `R$`/`€`). O editor avisa **enquanto o dono digita**, antes da prévia, pelo espelho local `src/features/posts/renderTextGlyphs.ts` (recriado a partir da tag `pre-legacy-removal`), com o mesmo contrato do backend (`glyphFixtures.json`). O aviso aparece em Conteúdo, Serviços (nome, limite de 80) e Promoção (rótulo/complemento/validade, limite de 40). O servidor continua sendo a fonte autoritativa (`warnings[]` da prévia).
 
 ## Pacotes / fiado / produtos
 
@@ -146,6 +148,7 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 - Grade unificada do perfil: usa 3 colunas no mobile e 4 a partir de 768 px, sem depender da largura da janela. Tile **com imagem** mantém célula **4:5** (`aspect-[4/5]` + `bg-surface-2` em `ProfileSections.tsx`), sem cortar arte antiga — `object-cover` **só** no formato 4:5; 1:1 e 9:16 aparecem inteiros (`object-contain`, com as barras da célula nas laterais/base). Fotos avulsas também ocupam células 4:5. Tile **somente textual** é quadrado (`aspect-square`), limita o título e deixa curtidas/comentários no rodapé em linha própria. O detalhe do post mostra a arte inteira (`object-contain` + `max-h-[70vh]` em `PostDetail.tsx`).
 - No Design v3, o formato inicial é **4:5** (`portrait`) e pode ser alterado entre 1:1, 4:5 e 9:16. A escolha manual fica registrada (`formatTouched`) e prevalece sobre o default.
 - Trocar de estilo no seletor do Design v3 preserva `designContent` e `designOverrides`; a prévia é recalculada pelo endpoint Design v3.
+- **Bloco sem dado não renderiza e não reserva espaço.** A regra é do motor (`_design/resolve.ts`, `primitives/text.ts`); no front, `designReducer.compactDesignContent()` omite strings vazias e blocos sem dado do payload, e os painéis comerciais só aparecem quando o servidor declara suporte (`design.commercialBlocks`). A UI **não** exibe "indisponível" em lugar nenhum do editor.
 - OG da capa (`buildCoverOgUrl`): `w_1200,h_630,c_fill` + focal, largura limitada ao original (nunca amplia), **`f_jpg,q_auto`** — PNG a ~900 KB passava do limite de 300 KB aceito para `og:image`; JPEG fica em ~80 KB.
 
 ## Compartilhamento público (`/s/salon/:id`)

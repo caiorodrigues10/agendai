@@ -259,6 +259,65 @@ describe('PostEditor — Design v3', () => {
   });
 });
 
+describe('PostEditor — aviso de glifos não suportados (espelho do motor)', () => {
+  it('avisa enquanto o dono digita caracteres sem glifo na fonte', async () => {
+    draft();
+    renderEditor();
+    const headline = await findDesignHeadline();
+    expect(screen.queryByTestId('glyph-warning')).toBeNull();
+
+    fireEvent.change(headline, { target: { value: '💈 Corte hoje ✂️' } });
+
+    const warning = await screen.findByTestId('glyph-warning');
+    expect(warning).toHaveTextContent('não têm letra na fonte do post');
+    expect(warning).toHaveTextContent('💈');
+    expect(warning).toHaveTextContent('✂️');
+  });
+
+  it('não avisa quando todo o texto tem glifo', async () => {
+    draft();
+    renderEditor();
+    const headline = await findDesignHeadline();
+
+    fireEvent.change(headline, { target: { value: 'Corte & Barba R$ 45,00 — hoje' } });
+
+    await waitFor(() => expect(screen.queryByTestId('glyph-warning')).toBeNull());
+  });
+});
+
+describe('PostEditor — restrição comercial e blocos sem dado', () => {
+  it('LAW_FIRM: o editor não mostra campo de preço nem promoção/validade', async () => {
+    vi.mocked(postsApi.listDesigns).mockResolvedValue(catalog(true));
+    draft();
+    renderEditor();
+    await findDesignHeadline();
+
+    expect(screen.queryByRole('button', { name: 'Promoção' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Serviços' }));
+    // O painel é carregado sob demanda (React.lazy).
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar serviço' }));
+    expect(await screen.findByLabelText('Nome do serviço 1')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Preço do serviço 1')).toBeNull();
+    expect(screen.queryByLabelText(/Preço/)).toBeNull();
+    expect(screen.queryByLabelText(/Validade/)).toBeNull();
+  });
+
+  it('barbearia sem promoção: a prévia é pedida sem bloco de promo/combo/preço', async () => {
+    draft();
+    renderEditor();
+    await findDesignHeadline();
+
+    await waitFor(() => expect(postsApi.previewDesign).toHaveBeenCalled());
+    const payload = vi.mocked(postsApi.previewDesign).mock.calls.at(-1)![0];
+    expect(payload.data).not.toHaveProperty('promo');
+    expect(payload.data).not.toHaveProperty('validUntil');
+    expect(payload.data?.services ?? []).toEqual([]);
+    expect(JSON.stringify(payload)).not.toContain('priceSplit');
+    expect(JSON.stringify(payload)).not.toContain('priceItems');
+  });
+});
+
 describe('PostEditor — falhas recuperáveis do Design v3', () => {
   it('404 do catálogo abre retry, sem fallback legado', async () => {
     draft();

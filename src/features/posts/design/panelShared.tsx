@@ -2,6 +2,7 @@ import type { Dispatch, ReactNode } from 'react';
 import { Field, FIELD_CONTROL } from '../../../components/ui/Field';
 import type { DesignCommercialBlock, PostDesign } from '../../../infra/postsApi';
 import type { DesignAction, DesignEditorState } from '../designReducer';
+import { renderTextWarning, renderTextWarningMessage } from '../renderTextGlyphs';
 
 export interface DesignPanelProps {
   state: DesignEditorState;
@@ -81,4 +82,35 @@ export function allowsServiceNames(design: PostDesign): boolean {
 
 export function allowsServicePrice(design: PostDesign): boolean {
   return design.commercialBlocks.includes('price');
+}
+
+/**
+ * Aviso de glifo do texto digitado pelo dono.
+ *
+ * Espelho **local** das regras do motor (`_engine/sanitize.ts` do backend):
+ * o aviso aparece enquanto o dono digita, sem depender da prévia. O servidor
+ * mantém o aviso autoritativo no `warnings[]` da prévia — este aqui é a
+ * prévia da regra, com o mesmo contrato (`renderTextGlyphs.ts` +
+ * `glyphFixtures.json`).
+ */
+export function GlyphWarning({
+  value,
+  max,
+  label,
+}: {
+  value: string | null | undefined;
+  max: number;
+  label: string;
+}) {
+  const message = renderTextWarningMessage(renderTextWarning(value, max), label, max);
+  if (!message) return null;
+  return (
+    <p
+      role="status"
+      data-testid="glyph-warning"
+      className="rounded-lg bg-warning/10 p-2 text-xs leading-relaxed text-warning"
+    >
+      {message}
+    </p>
+  );
 }

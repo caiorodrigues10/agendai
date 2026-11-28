@@ -183,6 +183,7 @@ async function mockApi(page: Page, theme: typeof baseTheme) {
       p.includes('/staff') ||
       p.includes('/feed') ||
       p.includes('/stories') ||
+      p.includes('/gallery') ||
       p.includes('/tagged') ||
       p.includes('/schedule') ||
       p.includes('/appointments') ||

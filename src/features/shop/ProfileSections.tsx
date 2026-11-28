@@ -11,6 +11,7 @@ import { formatOabRegistration } from '../../utils/oabRegistration';
 import { isAdvertisingRestricted } from '../../shared/segments';
 import { SocialNetworkIcon } from '../../components/domain/SocialLinks';
 import type { ProfilePublicationItem } from './profilePublications';
+import { publicPostTitle } from './publicPostText';
 
 export function ProfileSkeleton() {
   return (
@@ -79,7 +80,7 @@ function ProfilePostTile({
   post: FeedPost;
   onOpen: (post: FeedPost) => void;
 }) {
-  const label = post.title || post.content || 'Publicação do salão';
+  const label = publicPostTitle(post) || post.content || 'Publicação do salão';
   const hasMedia = Boolean(post.imageUrl || post.videoUrl);
 
   if (!hasMedia) {

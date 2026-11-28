@@ -3,7 +3,18 @@ import { Button } from '../../../../components/ui/Button';
 import { Field, FIELD_CONTROL } from '../../../../components/ui/Field';
 import { SmartSelect } from '../../../../components/ui/SmartSelect';
 import type { DesignPromo, DesignPromoKind } from '../../../../infra/postsApi';
-import { PanelHeading, PanelNotice, supportsCommercialBlock, type DesignPanelProps } from '../panelShared';
+import {
+  GlyphWarning,
+  PanelHeading,
+  PanelNotice,
+  supportsCommercialBlock,
+  type DesignPanelProps,
+} from '../panelShared';
+
+/** Limite dos textos de promoção no motor (`sanitizePromo`, backend). */
+const PROMO_TEXT_MAX = 40;
+/** Limite da validade no motor (`clean("validUntil", …)`, backend). */
+const VALIDITY_MAX = 40;
 
 interface PromoDraft {
   kind: DesignPromoKind;
@@ -164,7 +175,7 @@ export default function PromotionPanel({ state, dispatch, design }: DesignPanelP
             <Field label="Texto da promoção" hint="Texto literal do dono.">
               <input
                 type="text"
-                maxLength={40}
+                maxLength={PROMO_TEXT_MAX}
                 value={draft.promoLabel}
                 onChange={event => updateDraft({ promoLabel: event.target.value })}
                 placeholder="Digite o texto exibido"
@@ -177,7 +188,7 @@ export default function PromotionPanel({ state, dispatch, design }: DesignPanelP
             <Field label="Rótulo do dono" hint="Opcional. Enviado literalmente, sem palavras automáticas.">
               <input
                 type="text"
-                maxLength={40}
+                maxLength={PROMO_TEXT_MAX}
                 value={draft.promoLabel}
                 onChange={event => updateDraft({ promoLabel: event.target.value })}
                 placeholder="Ex.: de desconto"
@@ -185,16 +196,18 @@ export default function PromotionPanel({ state, dispatch, design }: DesignPanelP
               />
             </Field>
           ) : null}
+          <GlyphWarning value={draft.promoLabel} max={PROMO_TEXT_MAX} label="Texto da promoção" />
           <Field label="Complemento do dono" hint="Opcional. Enviado literalmente.">
             <input
               type="text"
-              maxLength={40}
+              maxLength={PROMO_TEXT_MAX}
               value={draft.promoUnit}
               onChange={event => updateDraft({ promoUnit: event.target.value })}
               placeholder="Ex.: para novos clientes"
               className={FIELD_CONTROL}
             />
           </Field>
+          <GlyphWarning value={draft.promoUnit} max={PROMO_TEXT_MAX} label="Complemento da promoção" />
 
           <Button
             variant="ghost"
@@ -211,20 +224,27 @@ export default function PromotionPanel({ state, dispatch, design }: DesignPanelP
       ) : null}
 
       {allowValidity ? (
-        <Field label="Validade" hint="Texto livre com até 40 caracteres.">
-          <input
-            type="text"
-            maxLength={40}
-            value={state.designContent.validUntil ?? ''}
-            onChange={event => dispatch({
-              type: 'set-content-field',
-              field: 'validUntil',
-              value: event.target.value,
-            })}
-            placeholder="Ex.: até sexta"
-            className={FIELD_CONTROL}
+        <>
+          <Field label="Validade" hint="Texto livre com até 40 caracteres.">
+            <input
+              type="text"
+              maxLength={VALIDITY_MAX}
+              value={state.designContent.validUntil ?? ''}
+              onChange={event => dispatch({
+                type: 'set-content-field',
+                field: 'validUntil',
+                value: event.target.value,
+              })}
+              placeholder="Ex.: até sexta"
+              className={FIELD_CONTROL}
+            />
+          </Field>
+          <GlyphWarning
+            value={state.designContent.validUntil}
+            max={VALIDITY_MAX}
+            label="Validade"
           />
-        </Field>
+        </>
       ) : null}
     </section>
   );

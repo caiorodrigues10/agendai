@@ -1,6 +1,6 @@
 import { Field, FIELD_CONTROL } from '../../../../components/ui/Field';
 import type { DesignContentTextField } from '../../designReducer';
-import { PanelHeading, type DesignPanelProps } from '../panelShared';
+import { GlyphWarning, PanelHeading, type DesignPanelProps } from '../panelShared';
 
 const FIELD_LIMITS: Record<DesignContentTextField, number> = {
   businessName: 120,
@@ -58,6 +58,7 @@ export default function ContentPanel({ state, dispatch, design }: DesignPanelPro
                 className={FIELD_CONTROL}
               />
             </Field>
+            <GlyphWarning value={value} max={limit} label={FIELD_LABELS[field]} />
             {suggestion && value !== suggestion ? (
               <button
                 type="button"

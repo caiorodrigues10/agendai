@@ -28,6 +28,7 @@ import { PostTagEditor } from './PostTagEditor';
 import { useSalonSocial } from './useSalonSocial';
 import { ProfileAbout, ProfileEmpty, ProfileGrid, ProfileSkeleton } from './ProfileSections';
 import { buildProfilePublicationItems } from './profilePublications';
+import { publicPostTitle } from './publicPostText';
 
 interface ShopProfileProps {
   settings: ShopSettings;
@@ -477,7 +478,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
                 key={story.id}
                 onClick={() => setStoryIndex(index)}
                 className="w-16 shrink-0 text-center"
-                aria-label={`Ver story: ${story.title || index + 1}`}
+                aria-label={`Ver story: ${publicPostTitle(story) || index + 1}`}
               >
                 <span className="block rounded-full bg-gradient-to-tr from-accent to-support p-0.5">
                   <span className="flex h-[60px] w-[60px] overflow-hidden rounded-full border-2 border-surface bg-bg">
@@ -489,7 +490,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
                   </span>
                 </span>
                 <span className="mt-1 block truncate text-2xs text-text-secondary">
-                  {story.title || 'Story'}
+                  {publicPostTitle(story) || 'Story'}
                 </span>
               </button>
             ))}
@@ -593,7 +594,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
         <ProfilePostModal
           label={
             selected.kind === 'post'
-              ? selected.post.title || 'Publicação do salão'
+              ? publicPostTitle(selected.post) || 'Publicação do salão'
               : 'Foto do salão'
           }
           closeLabel={selected.kind === 'post' ? 'Fechar publicação' : 'Fechar foto'}

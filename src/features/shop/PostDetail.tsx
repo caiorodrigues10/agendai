@@ -19,6 +19,7 @@ import { SectionError } from '../../components/patterns';
 import { ApiError } from '../../infra/apiClient';
 import { Link } from 'react-router-dom';
 import { getPublicSiteUrl } from '../../marketing/siteUrl';
+import { publicPostCta, publicPostTitle } from './publicPostText';
 
 export function buildPostShareUrl(salonId: string, postId: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -332,7 +333,7 @@ export const PostDetail: React.FC<PostDetailProps> = ({
 
   const handleShare = async () => {
     try {
-      const result = await shareUrl(buildPostShareUrl(salonId, post.id), post.title || undefined);
+      const result = await shareUrl(buildPostShareUrl(salonId, post.id), publicPostTitle(post));
       setShareFeedback(result === 'copied' ? 'Link copiado!' : null);
       window.setTimeout(() => setShareFeedback(null), 2500);
     } catch {
@@ -341,6 +342,10 @@ export const PostDetail: React.FC<PostDetailProps> = ({
   };
 
   const commentTotal = commentsState === 'ready' ? commentsMeta.total : post.commentsCount ?? 0;
+  // Título e CTA públicos: fallback do Design v3 (`designContent`) quando as
+  // colunas legadas vieram vazias — sem texto sintético de post.
+  const publicTitle = publicPostTitle(post);
+  const publicCta = publicPostCta(post);
 
   return (
     <div className="flex flex-col bg-surface" data-testid="post-detail">
@@ -379,7 +384,7 @@ export const PostDetail: React.FC<PostDetailProps> = ({
               className="max-h-[70dvh] w-auto max-w-full object-contain"
             />
           ) : (
-            <img src={post.imageUrl} alt={post.title || 'Publicação'} className="max-h-[70dvh] w-auto max-w-full object-contain" />
+            <img src={post.imageUrl} alt={publicTitle || 'Publicação'} className="max-h-[70dvh] w-auto max-w-full object-contain" />
           )}
         </div>
       )}
@@ -410,9 +415,9 @@ export const PostDetail: React.FC<PostDetailProps> = ({
         </button>
       </div>
 
-      {(post.title || post.content) && (
+      {(publicTitle || post.content) && (
         <div className="px-4 py-3 border-b border-border">
-          {post.title && <h2 className="text-sm font-bold text-text-primary">{post.title}</h2>}
+          {publicTitle && <h2 className="text-sm font-bold text-text-primary">{publicTitle}</h2>}
           {post.content && (
             <p className="mt-1 break-words text-sm text-text-secondary leading-relaxed whitespace-pre-line">
               {post.content}
@@ -421,9 +426,9 @@ export const PostDetail: React.FC<PostDetailProps> = ({
         </div>
       )}
 
-      {(post.postMode || post.ctaText) && <div className="flex gap-2 border-b border-border px-4 py-3">
-        {post.postMode !== 'queue' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=appointments`} className="flex-1 rounded-xl bg-accent px-3 py-3 text-center text-xs font-bold text-accent-fg">{post.ctaText || 'Agendar'}</Link>}
-        {post.postMode !== 'appointments' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=queue`} className="flex-1 rounded-xl border border-border px-3 py-3 text-center text-xs font-bold text-text-primary">{post.postMode === 'queue' ? post.ctaText || 'Entrar na fila' : 'Entrar na fila'}</Link>}
+      {(post.postMode || publicCta) && <div className="flex gap-2 border-b border-border px-4 py-3">
+        {post.postMode !== 'queue' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=appointments`} className="flex-1 rounded-xl bg-accent px-3 py-3 text-center text-xs font-bold text-accent-fg">{publicCta || 'Agendar'}</Link>}
+        {post.postMode !== 'appointments' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=queue`} className="flex-1 rounded-xl border border-border px-3 py-3 text-center text-xs font-bold text-text-primary">{post.postMode === 'queue' ? publicCta || 'Entrar na fila' : 'Entrar na fila'}</Link>}
       </div>}
       <div className="px-4 py-3 space-y-3">
         {commentsState === 'loading' && <CommentSkeleton />}
