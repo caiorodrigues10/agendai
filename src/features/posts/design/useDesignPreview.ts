@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError } from '../../../infra/apiClient';
 import { postsApi, type DesignPreviewResult, type PreviewDesignPayload } from '../../../infra/postsApi';
 
 export const DESIGN_PREVIEW_DEBOUNCE_MS = 280;
@@ -13,8 +12,6 @@ export function useDesignPreview(payload: PreviewDesignPayload | null) {
   const [previewState, setPreviewState] = useState<DesignPreviewResult | null>(null);
   const [loadingState, setLoadingState] = useState(false);
   const [errorState, setErrorState] = useState<string | null>(null);
-  /** Um 404 significa que a feature foi desligada; outros erros são transitórios. */
-  const [errorFeatureOffState, setErrorFeatureOff] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -44,7 +41,6 @@ export function useDesignPreview(payload: PreviewDesignPayload | null) {
         setPreviewState(null);
         setLoadingState(false);
         setErrorState(null);
-        setErrorFeatureOff(false);
       }, 0);
       return () => {
         if (timerRef.current) clearTimeout(timerRef.current);
@@ -54,7 +50,6 @@ export function useDesignPreview(payload: PreviewDesignPayload | null) {
     timerRef.current = setTimeout(async () => {
       setDispatchedPayload(payload);
       setErrorState(null);
-      setErrorFeatureOff(false);
       setLoadingState(true);
       const controller = new AbortController();
       abortRef.current = controller;
@@ -65,7 +60,6 @@ export function useDesignPreview(payload: PreviewDesignPayload | null) {
       } catch (caught) {
         if (isAbortError(caught) || sequence !== sequenceRef.current) return;
         setErrorState(caught instanceof Error ? caught.message : 'Não foi possível gerar a prévia.');
-        setErrorFeatureOff(caught instanceof ApiError && caught.statusCode === 404);
       } finally {
         if (sequence === sequenceRef.current) setLoadingState(false);
       }
@@ -81,17 +75,15 @@ export function useDesignPreview(payload: PreviewDesignPayload | null) {
   const preview = payload === null ? null : previewState;
   const loading = payload === null ? false : loadingState;
   const error = payload === null ? null : errorState;
-  const errorFeatureOff = payload === null ? false : errorFeatureOffState;
   const pending = payload !== null && dispatchedPayload !== payload;
 
-  /** Repete a última prévia após um erro transitório. */
+  /** Repete a última prévia após qualquer erro, inclusive 404. */
   const retry = () => setReloadTick(tick => tick + 1);
 
   return {
     preview,
     loading,
     error,
-    errorFeatureOff,
     retry,
     stale: Boolean(preview) && (pending || loading || Boolean(error)),
   };

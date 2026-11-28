@@ -1,15 +1,13 @@
 import React, { useRef } from 'react';
 import FocusLock from 'react-focus-lock';
-import { Button } from '../../../components/ui/Button';
-import type { PostMedia } from '../../../infra/postsApi';
-import { POST_MEDIA_FORMAT_HINT, POST_MEDIA_MAX_BYTES, POST_MEDIA_MIN_SIDE } from '../postMediaValidation';
+import { Button } from '../../components/ui/Button';
+import type { PostMedia } from '../../infra/postsApi';
+import { POST_MEDIA_FORMAT_HINT, POST_MEDIA_MAX_BYTES, POST_MEDIA_MIN_SIDE } from './postMediaValidation';
 import { LuImagePlus as ImagePlus, LuImageOff as ImageOff, LuLoaderCircle as Loader2, LuCheck as Check, LuTrash2 as Trash2 } from 'react-icons/lu';
 
 export interface MediaPickerOverlayProps {
-  slot: 'primary' | 'secondary';
   mediaLibrary: PostMedia[];
   primaryMediaId: string | null;
-  secondaryMediaId: string | null;
   mediaLoading: boolean;
   mediaError: boolean;
   uploadingPhoto: boolean;
@@ -22,16 +20,14 @@ export interface MediaPickerOverlayProps {
   onRetryMedia?: () => void;
 }
 
-/** Overlay "Escolher foto" do editor legado: biblioteca, upload e exclusão. */
+/** Overlay "Escolher foto" do Design v3: biblioteca, upload e exclusão. */
 export function MediaPickerOverlay(props: MediaPickerOverlayProps) {
   const {
-    slot, mediaLibrary, primaryMediaId, secondaryMediaId, mediaLoading, mediaError,
-    uploadingPhoto, uploadProgress, deletingMedia, onClose, onSelect, onUpload,
+    mediaLibrary, primaryMediaId, mediaLoading, mediaError, uploadingPhoto,
+    uploadProgress, deletingMedia, onClose, onSelect, onUpload,
     onRequestDelete, onRetryMedia,
   } = props;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const selectedId = slot === 'primary' ? primaryMediaId : secondaryMediaId;
-  const otherSlotId = slot === 'primary' ? secondaryMediaId : primaryMediaId;
 
   return (
     <div className="absolute inset-0 z-[110] flex items-end justify-center sm:items-center sm:p-4">
@@ -79,51 +75,40 @@ export function MediaPickerOverlay(props: MediaPickerOverlayProps) {
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {mediaLibrary.map((m, index) => {
-                  const isSelected = selectedId === m.id;
-                  const usedInOtherSlot = m.id === otherSlotId;
+                {mediaLibrary.map((media, index) => {
+                  const isSelected = primaryMediaId === media.id;
                   return (
-                    <div key={m.id} className="relative">
+                    <div key={media.id} className="relative">
                       <button
                         type="button"
-                        disabled={uploadingPhoto || usedInOtherSlot}
+                        disabled={uploadingPhoto}
                         aria-label={`Foto ${index + 1}`}
                         aria-pressed={isSelected}
-                        title={usedInOtherSlot
-                          ? (slot === 'primary' ? 'Já usada na foto secundária' : 'Já usada na foto principal')
-                          : undefined}
-                        onClick={() => onSelect(m.id)}
+                        onClick={() => onSelect(media.id)}
                         className={`relative block aspect-square w-full overflow-hidden rounded-xl border-2 disabled:opacity-50 ${
                           isSelected ? 'border-accent' : 'border-transparent'
                         }`}
                       >
                         <img
-                          src={m.url}
+                          src={media.url}
                           alt={`Foto ${index + 1} da biblioteca`}
                           className="h-full w-full object-cover"
                         />
-                        {usedInOtherSlot && (
-                          <span className="absolute inset-x-0 bottom-0 bg-black/60 px-1 py-0.5 text-[9px] font-bold text-white">
-                            Em uso
-                          </span>
-                        )}
                       </button>
                       {isSelected && (
                         <span className="pointer-events-none absolute right-1 top-1 rounded-full bg-accent p-0.5 text-accent-fg">
                           <Check size={11} aria-hidden />
                         </span>
                       )}
-                      {!usedInOtherSlot && (
-                        <button
-                          type="button"
-                          disabled={uploadingPhoto || deletingMedia}
-                          onClick={() => onRequestDelete(m)}
-                          className="absolute bottom-1 right-1 rounded-lg bg-black/60 p-1 text-white transition hover:bg-black/80 disabled:opacity-40"
-                          aria-label={`Remover foto ${index + 1} da biblioteca`}
-                        >
-                          <Trash2 size={12} aria-hidden />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={uploadingPhoto || deletingMedia}
+                        onClick={() => onRequestDelete(media)}
+                        className="absolute bottom-1 right-1 rounded-lg bg-black/60 p-1 text-white transition hover:bg-black/80 disabled:opacity-40"
+                        aria-label={`Remover foto ${index + 1} da biblioteca`}
+                      >
+                        <Trash2 size={12} aria-hidden />
+                      </button>
                     </div>
                   );
                 })}

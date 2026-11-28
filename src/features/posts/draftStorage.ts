@@ -1,6 +1,6 @@
 // Storage de rascunho de post (localStorage), compartilhado entre PostEditor e
-// PostsManager. A key é única por usuário+salão+post; o campo `version` do envelope
-// discrimina o schema do payload (PostEditor grava v2, payloads legados v1).
+// PostsManager. A key é única por usuário+salão+post; o campo `version` do
+// envelope discrimina o schema do payload (o editor atual grava v2).
 
 export interface DraftEnvelope {
   version: number;

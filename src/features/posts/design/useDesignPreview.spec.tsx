@@ -145,7 +145,7 @@ describe('useDesignPreview', () => {
     expect(result.current.loading).toBe(false);
   });
 
-  it('404 marca "feature desligada" (o consumidor troca de editor)', async () => {
+  it('404 é recuperável: mostra erro e permite repetir a prévia', async () => {
     vi.mocked(postsApi.previewDesign).mockRejectedValue(
       new ApiError('Rota não encontrada', 404),
     );
@@ -158,10 +158,21 @@ describe('useDesignPreview', () => {
     });
 
     expect(result.current.error).not.toBeNull();
-    expect(result.current.errorFeatureOff).toBe(true);
+
+    vi.mocked(postsApi.previewDesign).mockResolvedValue(previewResult);
+    act(() => result.current.retry());
+    await act(async () => {
+      vi.advanceTimersByTime(DESIGN_PREVIEW_DEBOUNCE_MS);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(postsApi.previewDesign).toHaveBeenCalledTimes(2);
+    expect(result.current.error).toBeNull();
+    expect(result.current.preview).toEqual(previewResult);
   });
 
-  it('5xx/rede NÃO marca feature desligada e o retry repete a prévia', async () => {
+  it('5xx/rede mostra erro e o retry repete a prévia', async () => {
     vi.mocked(postsApi.previewDesign).mockRejectedValueOnce(
       new ApiError('Servidor indisponível', 503),
     );
@@ -174,7 +185,6 @@ describe('useDesignPreview', () => {
     });
 
     expect(result.current.error).not.toBeNull();
-    expect(result.current.errorFeatureOff).toBe(false);
 
     vi.mocked(postsApi.previewDesign).mockResolvedValue(previewResult);
     act(() => result.current.retry());

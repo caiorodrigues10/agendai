@@ -1,9 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { PostEditor, type PostEditorProps } from './PostEditor';
 import { PostPreviewBox } from './PostPreviewBox';
-import { TemplateThumbnail } from './TemplateThumbnail';
-import { postsApi, type PostMedia, type PostTemplateDef } from '../../infra/postsApi';
+import { postsApi, type DesignCatalog, type PostDesign, type PostMedia } from '../../infra/postsApi';
 import { optimizeImageIfNeeded } from './optimizeImage';
 
 vi.mock('../../infra/postsApi', async importOriginal => {
@@ -12,9 +11,7 @@ vi.mock('../../infra/postsApi', async importOriginal => {
     ...actual,
     postsApi: {
       ...actual.postsApi,
-      templates: vi.fn(),
       listDesigns: vi.fn(),
-      preview: vi.fn(),
       previewDesign: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
@@ -30,25 +27,48 @@ vi.mock('./optimizeImage', async importOriginal => {
   const actual = await importOriginal<typeof import('./optimizeImage')>();
   // Por padrão é identidade (comportamento original); testes específicos
   // sobrescrevem para simular a otimização de fotos grandes.
-  return { ...actual, optimizeImageIfNeeded: vi.fn(async (f: File) => f) };
+  return { ...actual, optimizeImageIfNeeded: vi.fn(async (file: File) => file) };
 });
 
 const mockedPostsApi = vi.mocked(postsApi);
 const mockedOptimize = vi.mocked(optimizeImageIfNeeded);
 
-const TEMPLATES = [
-  { key: 'agenda-aberta', name: 'Agenda aberta', description: 'Divulgue horários', requiredMedia: 0, formats: ['square'], previewUrl: '/api/posts/preview?x=1', group: 'agenda', photoMode: 'none' as const },
-  { key: 'editorial-foto', name: 'Editorial foto', description: 'Editorial com imagem', requiredMedia: 0, formats: ['square', 'portrait'], previewUrl: '/api/posts/preview?x=2', group: 'editorial', photoMode: 'optional' as const, stockImageKey: 'salon' },
-  { key: 'tipografico', name: 'Tipográfico', description: 'Só texto', requiredMedia: 0, formats: ['square'], previewUrl: '/api/posts/preview?x=3', group: 'tipografia', photoMode: 'optional' as const, stockImageKey: null },
-  { key: 'antes-depois', name: 'Antes e depois', description: 'Resultado real', requiredMedia: 2, formats: ['square'], previewUrl: '/api/posts/preview?x=4', group: 'resultados', photoMode: 'required' as const },
-];
+const design: PostDesign = {
+  key: 'barbershop-ouro-escuro',
+  version: 1,
+  layoutId: 'ouro-escuro',
+  variant: {
+    paletteId: 'dourado',
+    fontPair: 'anton-barlow',
+    motif: 'lines',
+    photoTreatment: 'full',
+    density: 'full',
+  },
+  slots: {},
+  editable: {
+    businessName: { maxChars: 120, canHide: true, canMove: true },
+    headline: { maxChars: 200, canHide: false, canMove: true },
+    services: { maxChars: 500, canHide: true, canMove: true },
+  },
+  vocabulary: {},
+  heroIcon: 'scissors',
+  thumbnailUrl: null,
+  commercialBlocks: ['services', 'price'],
+};
 
-function renderEditor(overrides: Partial<Parameters<typeof PostEditor>[0]> = {}) {
-  const props: Parameters<typeof PostEditor>[0] = {
+const catalog: DesignCatalog = {
+  segment: 'BARBERSHOP',
+  designs: [design],
+  etag: '"etag-1"',
+  advertisingRestricted: false,
+  icons: ['scissors'],
+};
+
+function renderEditor(overrides: Partial<PostEditorProps> = {}) {
+  const props: PostEditorProps = {
     post: null,
     barbershopId: 'barber1',
     userId: 'user1',
-    palettes: [{ key: 'brand', label: 'Marca' }],
     mediaLibrary: [],
     onClose: vi.fn(),
     onSaved: vi.fn(),
@@ -60,257 +80,41 @@ function renderEditor(overrides: Partial<Parameters<typeof PostEditor>[0]> = {})
   return props;
 }
 
-/** Abre o editor pulando a tela de objetivo. */
-async function openEditor(overrides: Parameters<typeof renderEditor>[0] = {}) {
+/** Abre o editor Design v3 pulando a tela de objetivo. */
+async function openEditor(overrides: Partial<PostEditorProps> = {}) {
   const props = renderEditor(overrides);
   fireEvent.click(await screen.findByText('Divulgar serviço'));
+  await screen.findByRole('heading', { name: 'Conteúdo' });
   return props;
 }
 
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
-  mockedPostsApi.templates.mockResolvedValue(TEMPLATES as any);
-  mockedPostsApi.listDesigns.mockResolvedValue({
-    segment: 'BARBERSHOP',
-    designs: [],
-    etag: '',
-    advertisingRestricted: false,
-    icons: [],
-  });
-  mockedPostsApi.preview.mockResolvedValue('https://cdn.example.com/preview.png');
+  mockedPostsApi.listDesigns.mockResolvedValue(catalog);
   mockedPostsApi.previewDesign.mockResolvedValue({
     imageUrl: 'data:image/jpeg;base64,preview',
     warnings: [],
     suggestions: {},
     width: 540,
   });
+  mockedPostsApi.create.mockResolvedValue({ id: 'post-1' } as never);
+  mockedPostsApi.update.mockResolvedValue({ id: 'post-1' } as never);
 });
 
-describe('PostEditor — catálogo de modelos', () => {
-  it('carrega modelos exclusivamente via postsApi.templates e mostra cards no picker', async () => {
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-    expect(await screen.findByText('Editorial foto')).toBeInTheDocument();
-    expect(screen.getByText('Tipográfico')).toBeInTheDocument();
-    expect(mockedPostsApi.templates).toHaveBeenCalledTimes(1);
-    // badges de photoMode
-    expect(screen.getAllByText('Sem foto').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Foto opcional').length).toBeGreaterThan(0);
-    expect(screen.getByText('Requer 2 foto(s)')).toBeInTheDocument();
-  });
-
-  it('filtra Todos / Com foto / Sem foto', async () => {
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-    await screen.findByText('Editorial foto');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sem foto' }));
-    expect(screen.getByText('Agenda aberta')).toBeInTheDocument();
-    expect(screen.queryByText('Editorial foto')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Com foto' }));
-    expect(screen.getByText('Editorial foto')).toBeInTheDocument();
-    expect(screen.getByText('Antes e depois')).toBeInTheDocument();
-    expect(screen.queryByText('Agenda aberta')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
-    expect(screen.getByText('Agenda aberta')).toBeInTheDocument();
-  });
-});
-
-describe('PostEditor — formato padrão (paridade com o catálogo do back)', () => {
-  const priceSplit = (withDefault: boolean): PostTemplateDef => ({
-    key: 'price-split',
-    name: 'Tabela de valores',
-    description: 'Foto + painel de preços',
-    requiredMedia: 0,
-    formats: ['square', 'portrait', 'story'],
-    previewUrl: '/api/posts/preview?x=5',
-    group: 'ofertas',
-    photoMode: 'optional',
-    ...(withDefault ? { defaultFormat: 'portrait' } : {}),
-  });
-  const catalog = (withDefault: boolean): PostTemplateDef[] => [...TEMPLATES, priceSplit(withDefault)];
-
-  async function selectPriceSplit() {
-    fireEvent.click(screen.getByRole('button', { name: 'Formato' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Tabela de valores' }));
-  }
-
-  it('lê defaultFormat do catálogo e vira 4:5 ao escolher o modelo', async () => {
-    mockedPostsApi.templates.mockResolvedValue(catalog(true));
-    await openEditor();
-    await selectPriceSplit();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Retrato/ }).className).toContain('border-accent')
-    );
-  });
-
-  it('sem defaultFormat no catálogo, o fallback local (price-split → 4:5) vale', async () => {
-    mockedPostsApi.templates.mockResolvedValue(catalog(false));
-    await openEditor();
-    await selectPriceSplit();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Retrato/ }).className).toContain('border-accent')
-    );
-  });
-
-  it('formato escolhido à mão não é sobrescrito pela troca de modelo', async () => {
-    mockedPostsApi.templates.mockResolvedValue(catalog(true));
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: 'Formato' }));
-    fireEvent.click(screen.getByRole('button', { name: /Story/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Tabela de valores' }));
-    expect(screen.getByRole('button', { name: /Story/ }).className).toContain('border-accent');
-    expect(screen.getByRole('button', { name: /Retrato/ }).className).not.toContain('border-accent');
-  });
-});
-
-describe('PostEditor — photoMode', () => {
-  it('modelo sem foto não exige upload e esconde slots', async () => {
-    await openEditor(); // objetivo "Divulgar serviço" → servico-destaque? usa agenda-aberta default via draft limpo -> templateKey da objective
-    // Seleciona template sem foto
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|serviço em destaque|agenda aberta/i }));
-    fireEvent.click(await screen.findByText('Agenda aberta'));
-    fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-    expect(screen.getByText(/não usa foto/i)).toBeInTheDocument();
-    expect(screen.queryByText('Foto principal')).not.toBeInTheDocument();
-  });
-
-  it('optional com stockImageKey avisa que imagem ilustrativa não representa o salão', async () => {
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|serviço em destaque|agenda aberta/i }));
-    fireEvent.click(await screen.findByText('Editorial foto'));
-    fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-    expect(screen.getByText(/não representa resultados do seu salão/i)).toBeInTheDocument();
-  });
-
-  it('optional sem stockImageKey explica tipografia sem foto', async () => {
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|serviço em destaque|agenda aberta/i }));
-    fireEvent.click(await screen.findByText('Tipográfico'));
-    fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-    expect(screen.getByText(/funciona com tipografia, sem foto/i)).toBeInTheDocument();
-    expect(screen.queryByText(/imagem ilustrativa gerada automaticamente/i)).not.toBeInTheDocument();
-  });
-});
-
-describe('PostEditor — draft', () => {
-  it('restaura rascunho salvo antes do efeito de persistência', async () => {
-    localStorage.setItem(
-      'agendai:post-draft:user1:barber1:new',
-      JSON.stringify({
-        version: 2,
-        savedAt: Date.now(),
-        objectiveId: 'fill-slots',
-        templateKey: 'tipografico',
-        paletteKey: 'brand',
-        format: 'story',
-        postMode: 'queue',
-        type: 'announcement',
-        title: 'Rascunho salvo',
-        ctaText: 'Agendar',
-        content: 'Legenda do rascunho',
-        // legado de versão anterior com vídeo: o campo é ignorado ao restaurar
-        videoUrl: 'https://cdn.example.com/old.mp4',
-        primaryMediaId: null,
-        secondaryMediaId: null,
-      })
-    );
+describe('PostEditor — fluxo exclusivo do Design v3', () => {
+  it('pede o objetivo e abre somente o gerador de estilos', async () => {
     renderEditor();
-    // gate de objetivo deve ser pulado (draft tem objectiveId)
-    const titleInput = await screen.findByLabelText('Título') as HTMLInputElement;
-    expect(titleInput.value).toBe('Rascunho salvo');
-    // efeito de persistência não deve ter sobrescrito o draft com defaults
-    const persisted = JSON.parse(localStorage.getItem('agendai:post-draft:user1:barber1:new')!);
-    expect(persisted.title).toBe('Rascunho salvo');
-    expect(persisted.content).toBe('Legenda do rascunho');
-    expect(persisted.format).toBe('story');
-    // drafts novos não persistem mais vídeo
-    expect(persisted.videoUrl).toBeUndefined();
+
+    expect(screen.getByText('Qual o objetivo do post?')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Selecionar modelo' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Divulgar serviço'));
+    expect(await screen.findByRole('heading', { name: 'Conteúdo' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Estilos do segmento' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Selecionar modelo' })).not.toBeInTheDocument();
   });
 
-  it('item 2: salva rascunho incompleto sem publicar e limpa o rascunho local', async () => {
-    mockedPostsApi.create.mockResolvedValue({ id: 'p1', status: 'draft' } as any);
-    const props = await openEditor();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Rascunho' }));
-
-    await waitFor(() => expect(mockedPostsApi.create).toHaveBeenCalledTimes(1));
-    expect(mockedPostsApi.create.mock.calls[0][0]).toEqual(
-      expect.objectContaining({ status: 'draft', barbershopId: 'barber1' })
-    );
-    expect(mockedPostsApi.publish).not.toHaveBeenCalled();
-    expect(props.onSaved).toHaveBeenCalledWith('draft');
-    expect(props.showToast).toHaveBeenCalledWith('Rascunho salvo.');
-    // salvar/publicar descarta a cópia local do rascunho 'new'
-    await waitFor(() =>
-      expect(localStorage.getItem('agendai:post-draft:user1:barber1:new')).toBeNull()
-    );
-  });
-
-  it('itens 3/6/8: editar rascunho do servidor preenche campos, usa update e não grava rascunho local órfão', async () => {
-    mockedPostsApi.update.mockResolvedValue({ id: 'p1' } as any);
-    const props = renderEditor({
-      post: {
-        id: 'p1',
-        status: 'draft',
-        title: 'Título salvo no servidor',
-        content: 'Conteúdo salvo',
-        templateKey: 'agenda-aberta',
-        paletteKey: 'brand',
-        format: 'square',
-        postMode: 'both',
-        type: 'announcement',
-        ctaText: '',
-        createdAt: Date.parse('2026-10-01T12:00:00.000Z'),
-        likes: 0,
-      } as any,
-    });
-
-    // item 3: dados do servidor chegam no formulário
-    const titleInput = (await screen.findByLabelText('Título')) as HTMLInputElement;
-    expect(titleInput.value).toBe('Título salvo no servidor');
-    // item 8: abrir edição não deixa (nem cria) entrada local sob o id do post
-    expect(localStorage.getItem('agendai:post-draft:user1:barber1:p1')).toBeNull();
-
-    fireEvent.change(titleInput, { target: { value: 'Editado agora' } });
-    // item 8: digitar durante a edição também não persiste localmente
-    expect(localStorage.getItem('agendai:post-draft:user1:barber1:p1')).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Rascunho' }));
-    await waitFor(() => expect(mockedPostsApi.update).toHaveBeenCalledTimes(1));
-    // item 6: salvar edição não cria post novo nem publica
-    expect(mockedPostsApi.update.mock.calls[0][0]).toBe('p1');
-    expect(mockedPostsApi.create).not.toHaveBeenCalled();
-    expect(mockedPostsApi.publish).not.toHaveBeenCalled();
-    expect(props.onSaved).toHaveBeenCalledWith('draft');
-    expect(localStorage.getItem('agendai:post-draft:user1:barber1:p1')).toBeNull();
-  });
-});
-
-describe('PostEditor — CTA segmentado', () => {
-  it('permite mudar o destino por teclado e mantém apenas um radio na ordem de Tab', async () => {
-    await openEditor();
-    const selected = screen.getByRole('radio', { name: 'Fila e Agenda' });
-    fireEvent.keyDown(selected, { key: 'ArrowRight' });
-    expect(screen.getByRole('radio', { name: 'Fila' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: 'Fila' })).toHaveAttribute('tabindex', '0');
-    expect(selected).toHaveAttribute('tabindex', '-1');
-  });
-  it('usa radiogroup acessível em vez de select nativo', async () => {
-    await openEditor();
-    const group = screen.getByRole('radiogroup', { name: 'Destino do CTA' });
-    const fila = screen.getByRole('radio', { name: 'Fila' });
-    expect(group).toContainElement(fila);
-    fireEvent.click(fila);
-    expect(fila).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByRole('combobox', { name: 'Destino do CTA' })).not.toBeInTheDocument();
-  });
-});
-
-describe('PostEditor — publicação e modal', () => {
   it('oferece acesso à prévia também no celular', async () => {
     await openEditor();
     const toggle = screen.getByText('Ver prévia do post');
@@ -318,22 +122,24 @@ describe('PostEditor — publicação e modal', () => {
     expect(toggle.tagName).toBe('SUMMARY');
   });
 
-  it('não oferece agendamento: apenas Rascunho e Publicar', async () => {
+  it('não oferece agendamento nem upload de vídeo', async () => {
     await openEditor();
     expect(screen.queryByRole('button', { name: 'Agendar publicação' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Data e horário da publicação')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Agendar' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publicar' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Rascunho' })).toBeInTheDocument();
+    expect(document.querySelector('input[type="file"][accept*="video"]')).toBeNull();
   });
 
-  it('exige fotos reais do modelo de resultados antes de publicar', async () => {
-    const props = await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-    fireEvent.click(await screen.findByText('Antes e depois'));
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
-    expect(mockedPostsApi.create).not.toHaveBeenCalled();
-    expect(props.showToast).toHaveBeenCalledWith(expect.stringMatching(/fotos exigidas/), 'error');
+  it('permite escolher o formato manualmente', async () => {
+    await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Story/ }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Story/ }).className).toContain('border-accent');
+    });
+    expect(screen.getByRole('button', { name: /Retrato/ }).className).not.toContain('border-accent');
   });
 
   it('bloqueia a rolagem da página e fecha primeiro o seletor ao pressionar Escape', async () => {
@@ -341,59 +147,16 @@ describe('PostEditor — publicação e modal', () => {
     const props = await openEditor();
     expect(screen.getByRole('dialog', { name: 'Editor de publicação' })).toHaveAttribute('aria-modal', 'true');
     expect(document.body.style.overflow).toBe('hidden');
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-    await screen.findByText('Escolher modelo');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher foto da biblioteca' }));
+    await screen.findByRole('dialog', { name: 'Escolher foto' });
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByText('Escolher modelo')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Escolher foto' })).not.toBeInTheDocument();
     expect(props.onClose).not.toHaveBeenCalled();
+
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(props.onClose).toHaveBeenCalledTimes(1);
     expect(previous).not.toBeUndefined();
-  });
-});
-
-describe('TemplateThumbnail', () => {
-  it('carrega imageUrl via postsApi.preview apenas quando visível', async () => {
-    class IO {
-      cb: IntersectionObserverCallback;
-      constructor(cb: IntersectionObserverCallback) { this.cb = cb; }
-      observe(el: Element) { this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as any); }
-      unobserve() {}
-      disconnect() {}
-      takeRecords() { return []; }
-    }
-    vi.stubGlobal('IntersectionObserver', IO);
-
-    render(
-      <TemplateThumbnail barbershopId="barber1" templateKey="editorial-foto" format="square" paletteKey="brand" alt="Prévia" />
-    );
-    await waitFor(() => expect(mockedPostsApi.preview).toHaveBeenCalledWith(
-      'barber1',
-      expect.objectContaining({ templateKey: 'editorial-foto', format: 'square', paletteKey: 'brand' })
-    ));
-    const img = await screen.findByAltText('Prévia');
-    expect(img).toHaveAttribute('src', 'https://cdn.example.com/preview.png');
-  });
-
-  it('exibe retry quando a prévia falha', async () => {
-    class IO {
-      cb: IntersectionObserverCallback;
-      constructor(cb: IntersectionObserverCallback) { this.cb = cb; }
-      observe(el: Element) { this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as any); }
-      unobserve() {}
-      disconnect() {}
-      takeRecords() { return []; }
-    }
-    vi.stubGlobal('IntersectionObserver', IO);
-    mockedPostsApi.preview.mockRejectedValueOnce(new Error('falha'));
-
-    render(
-      <TemplateThumbnail barbershopId="barber1" templateKey="x" format="square" paletteKey="brand" alt="Prévia" />
-    );
-    const retry = await screen.findByRole('button', { name: /tentar carregar prévia novamente/i });
-    mockedPostsApi.preview.mockResolvedValueOnce('https://cdn.example.com/ok.png');
-    fireEvent.click(retry);
-    await waitFor(() => expect(screen.getByAltText('Prévia')).toHaveAttribute('src', 'https://cdn.example.com/ok.png'));
   });
 });
 
@@ -412,58 +175,27 @@ describe('PostPreviewBox — formato', () => {
   });
 });
 
-describe('PostEditor — sem upload de vídeo', () => {
-  it('aba Imagem não oferece envio de vídeo', async () => {
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-    expect(screen.queryByText(/vídeo/i)).not.toBeInTheDocument();
-    expect(document.querySelector('input[type="file"][accept*="video"]')).toBeNull();
-  });
+// ─── Biblioteca de fotos do Design v3 ───────────────────────────
 
-  it('editar post antigo com vídeo não envia videoUrl no update (preserva o dado)', async () => {
-    mockedPostsApi.update.mockResolvedValue({ id: 'post1' } as any);
-    const props = renderEditor({
-      post: {
-        id: 'post1',
-        status: 'published',
-        videoUrl: 'https://cdn.example.com/old.mp4',
-        templateKey: 'agenda-aberta',
-        paletteKey: 'brand',
-        format: 'square',
-        postMode: 'both',
-        type: 'announcement',
-        title: 'Com vídeo antigo',
-        ctaText: '',
-        content: '',
-      } as any,
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Rascunho' }));
-    await waitFor(() =>
-      expect(mockedPostsApi.update).toHaveBeenCalledWith(
-        'post1',
-        expect.not.objectContaining({ videoUrl: expect.anything() })
-      )
-    );
-    expect(props.onSaved).toHaveBeenCalledWith('draft');
-  });
-});
-
-// ─── Biblioteca de fotos (aba Imagem) ───────────────────────────
-
-const MEDIA_A: PostMedia = { id: 'media-a', url: 'https://cdn.example.com/a.png', mimeType: 'image/png', size: 1000, createdAt: '2026-10-01T12:00:00.000Z', inGallery: false };
-const MEDIA_B: PostMedia = { id: 'media-b', url: 'https://cdn.example.com/b.png', mimeType: 'image/png', size: 1000, createdAt: '2026-10-02T12:00:00.000Z', inGallery: true };
+const MEDIA_A: PostMedia = {
+  id: 'media-a',
+  url: 'https://cdn.example.com/a.png',
+  mimeType: 'image/png',
+  size: 1000,
+  createdAt: '2026-10-01T12:00:00.000Z',
+  inGallery: false,
+};
+const MEDIA_B: PostMedia = {
+  id: 'media-b',
+  url: 'https://cdn.example.com/b.png',
+  mimeType: 'image/png',
+  size: 1000,
+  createdAt: '2026-10-02T12:00:00.000Z',
+  inGallery: false,
+};
 
 function pngFile(name = 'foto.png', bytes = 16) {
   return new File([new Uint8Array(bytes)], name, { type: 'image/png' });
-}
-
-/** Abre o editor já na aba Imagem com o template "Editorial foto" (photoMode optional). */
-async function openImageTab(overrides: Partial<Parameters<typeof PostEditor>[0]> = {}) {
-  const props = await openEditor(overrides);
-  fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-  fireEvent.click(await screen.findByText('Editorial foto'));
-  fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-  return props;
 }
 
 function imageInput() {
@@ -475,14 +207,20 @@ function imageInput() {
  * onMediaUploaded/onMediaRemoved (sem isso o efeito de reconciliação limpa o
  * id recém-enviado, já que a prop ficaria defasada).
  */
-function MediaHarness({ initial, editorProps }: { initial: PostMedia[]; editorProps: Omit<PostEditorProps, 'mediaLibrary' | 'onMediaUploaded' | 'onMediaRemoved'> }) {
-  const [lib, setLib] = useState<PostMedia[]>(initial);
+function MediaHarness({
+  initial,
+  editorProps,
+}: {
+  initial: PostMedia[];
+  editorProps: Omit<PostEditorProps, 'mediaLibrary' | 'onMediaUploaded' | 'onMediaRemoved'>;
+}) {
+  const [library, setLibrary] = useState<PostMedia[]>(initial);
   return (
     <PostEditor
       {...editorProps}
-      mediaLibrary={lib}
-      onMediaUploaded={m => setLib(prev => [m, ...prev])}
-      onMediaRemoved={id => setLib(prev => prev.filter(x => x.id !== id))}
+      mediaLibrary={library}
+      onMediaUploaded={media => setLibrary(previous => [media, ...previous])}
+      onMediaRemoved={id => setLibrary(previous => previous.filter(item => item.id !== id))}
     />
   );
 }
@@ -492,22 +230,26 @@ function renderHarness(initial: PostMedia[], overrides: Partial<PostEditorProps>
     post: null,
     barbershopId: 'barber1',
     userId: 'user1',
-    palettes: [{ key: 'brand', label: 'Marca' }],
     onClose: vi.fn(),
     onSaved: vi.fn(),
     showToast: vi.fn(),
     ...overrides,
-  } as any;
+  };
   render(<MediaHarness initial={initial} editorProps={props} />);
   return props;
 }
 
-async function openHarnessImageTab(initial: PostMedia[], overrides: Partial<PostEditorProps> = {}) {
+async function openMediaPicker(overrides: Partial<PostEditorProps> = {}) {
+  const props = await openEditor(overrides);
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher foto da biblioteca' }));
+  return props;
+}
+
+async function openHarnessMediaPicker(initial: PostMedia[], overrides: Partial<PostEditorProps> = {}) {
   const props = renderHarness(initial, overrides);
   fireEvent.click(await screen.findByText('Divulgar serviço'));
-  fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-  fireEvent.click(await screen.findByText('Editorial foto'));
-  fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
+  await screen.findByRole('heading', { name: 'Conteúdo' });
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher foto da biblioteca' }));
   return props;
 }
 
@@ -519,41 +261,35 @@ describe('PostEditor — biblioteca de fotos', () => {
         version: 2,
         savedAt: Date.now(),
         objectiveId: 'fill-slots',
-        templateKey: 'editorial-foto',
-        paletteKey: 'brand',
-        format: 'square',
+        format: 'portrait',
         postMode: 'both',
         type: 'haircut',
-        title: 'Com foto morta',
-        ctaText: '',
         content: '',
         primaryMediaId: 'ghost-id',
-        secondaryMediaId: null,
-      })
+        designKey: design.key,
+        designVersion: design.version,
+      }),
     );
-    // draft tem objectiveId → o gate de objetivo é pulado; não usar openImageTab.
     const props = renderEditor();
-    fireEvent.click(await screen.findByRole('button', { name: 'Imagem' }));
-    await waitFor(() =>
+    await screen.findByRole('heading', { name: 'Conteúdo' });
+
+    await waitFor(() => {
       expect(props.showToast).toHaveBeenCalledWith(
         expect.stringMatching(/não está mais disponível/),
-        'error'
-      )
-    );
-    expect(screen.getByRole('button', { name: 'Foto principal' })).toBeInTheDocument();
+        'error',
+      );
+    });
   });
 
   it('mostra estado vazio acionável no picker quando não há fotos', async () => {
-    await openImageTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    await openMediaPicker();
     expect(await screen.findByText(/envie a primeira foto do seu salão/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^enviar foto$/i })).toBeInTheDocument();
     expect(screen.queryByText(/nenhuma foto na biblioteca/i)).not.toBeInTheDocument();
   });
 
   it('exibe diálogo acessível com role/aria-modal e fecha ao clicar no fundo', async () => {
-    await openImageTab({ mediaLibrary: [MEDIA_A] });
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    await openMediaPicker({ mediaLibrary: [MEDIA_A] });
     const dialog = await screen.findByRole('dialog', { name: 'Escolher foto' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByRole('button', { name: 'Fechar seletor de fotos' })).toBeInTheDocument();
@@ -561,35 +297,31 @@ describe('PostEditor — biblioteca de fotos', () => {
     expect(screen.queryByRole('dialog', { name: 'Escolher foto' })).not.toBeInTheDocument();
   });
 
-  it('seleciona foto do picker no slot com aria-pressed e check visual', async () => {
-    await openImageTab({ mediaLibrary: [MEDIA_A, MEDIA_B] });
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+  it('seleciona foto da biblioteca no slot principal', async () => {
+    await openMediaPicker({ mediaLibrary: [MEDIA_A, MEDIA_B] });
     const thumb = await screen.findByRole('button', { name: 'Foto 1' });
     expect(thumb).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(thumb);
     expect(screen.queryByRole('dialog', { name: 'Escolher foto' })).not.toBeInTheDocument();
-    // slot agora mostra a foto e "Trocar foto"
-    expect(screen.getByText('Trocar foto')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Foto do post' })).toHaveTextContent('Foto 1');
   });
 
   it('mostra skeleton no picker enquanto mediaLoading está ativo', async () => {
-    await openImageTab({ mediaLibrary: [MEDIA_A], mediaLoading: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    await openMediaPicker({ mediaLibrary: [MEDIA_A], mediaLoading: true });
     expect(screen.getByRole('dialog', { name: 'Escolher foto' })).toBeInTheDocument();
     expect(screen.getByLabelText('Carregando fotos')).toBeInTheDocument();
   });
 
   it('mostra erro de carregamento da biblioteca com botão de retry', async () => {
     const onRetryMedia = vi.fn();
-    await openImageTab({ mediaLibrary: [], mediaError: true, onRetryMedia });
+    await openMediaPicker({ mediaLibrary: [], mediaError: true, onRetryMedia });
     expect(screen.getByRole('alert')).toHaveTextContent(/não foi possível carregar a biblioteca/i);
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(onRetryMedia).toHaveBeenCalled();
   });
 
   it('modal "Escolher foto" não tem checkbox, filtro de galeria nem estrela', async () => {
-    await openImageTab({ mediaLibrary: [MEDIA_A, MEDIA_B] });
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    await openMediaPicker({ mediaLibrary: [MEDIA_A, MEDIA_B] });
     await screen.findByRole('dialog', { name: 'Escolher foto' });
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Galeria' })).not.toBeInTheDocument();
@@ -601,101 +333,53 @@ describe('PostEditor — biblioteca de fotos', () => {
 
   it('envia inGallery: false no upload (foto do post não vai para a galeria do perfil)', async () => {
     mockedPostsApi.uploadMedia.mockResolvedValueOnce(MEDIA_A);
-    await openHarnessImageTab([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await openHarnessMediaPicker([]);
     fireEvent.change(imageInput(), { target: { files: [pngFile()] } });
     await waitFor(() =>
-      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('barber1', expect.any(File), { inGallery: false })
+      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('barber1', expect.any(File), { inGallery: false }),
     );
-  });
-
-  it('impede usar a mesma foto nos dois slots (foto em uso fica desabilitada)', async () => {
-    const props = await openEditor({ mediaLibrary: [MEDIA_A, MEDIA_B] });
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-    fireEvent.click(await screen.findByText('Antes e depois'));
-    fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-    // seleciona MEDIA_A no slot principal
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Foto 1' }));
-    // no slot secundário, Foto 1 (mesma) deve estar desabilitada; Foto 2 liberada
-    fireEvent.click(screen.getByRole('button', { name: 'Foto secundária' }));
-    const foto1 = await screen.findByRole('button', { name: 'Foto 1' });
-    expect(foto1).toBeDisabled();
-    expect(foto1).toHaveAttribute('title', 'Já usada na foto principal');
-    const foto2 = screen.getByRole('button', { name: 'Foto 2' });
-    expect(foto2).toBeEnabled();
-    fireEvent.click(foto2);
-    expect(screen.queryByRole('dialog', { name: 'Escolher foto' })).not.toBeInTheDocument();
-    expect(screen.getAllByText('Trocar foto')).toHaveLength(2);
-    expect(props.showToast).not.toHaveBeenCalledWith(expect.stringMatching(/não está mais disponível/), 'error');
-  });
-
-  it('oferece "Remover foto" por slot e limpa a seleção sem excluir da biblioteca', async () => {
-    await openImageTab({ mediaLibrary: [MEDIA_A] });
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Foto 1' }));
-    expect(mockedPostsApi.deleteMedia).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Remover foto principal' }));
-    expect(screen.getByRole('button', { name: 'Foto principal' })).toBeInTheDocument();
-    expect(mockedPostsApi.deleteMedia).not.toHaveBeenCalled();
   });
 
   it('exclui foto da biblioteca via diálogo de confirmação e limpa o slot', async () => {
     mockedPostsApi.deleteMedia.mockResolvedValue(undefined);
-    const props = await openImageTab({ mediaLibrary: [MEDIA_A] });
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    const props = await openMediaPicker({ mediaLibrary: [MEDIA_A] });
     fireEvent.click(await screen.findByRole('button', { name: 'Foto 1' }));
-    // reabre o picker e pede exclusão da miniatura
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher foto da biblioteca' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Remover foto 1 da biblioteca' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/no slot deste post/i);
+    expect(dialog).toHaveTextContent(/no post/i);
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
     await waitFor(() => expect(mockedPostsApi.deleteMedia).toHaveBeenCalledWith('media-a'));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Foto principal' })).toBeInTheDocument());
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(props.showToast).toHaveBeenCalledWith('Foto removida da biblioteca.');
   });
 
-  it('mostra mensagem amigável quando o upload falha (rejeição do postsApi)', async () => {
-    const props = await openImageTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+  it('mostra mensagem amigável quando o upload falha', async () => {
+    const props = await openMediaPicker();
     await screen.findByText(/envie a primeira foto/i);
-    // o postsApi real já converte o corpo da resposta em Error amigável;
-    // aqui garantimos que o editor repassa a mensagem sem mascarar.
     mockedPostsApi.uploadMedia.mockRejectedValueOnce(new Error('A imagem é muito grande. O limite é de 5 MB por arquivo.'));
     fireEvent.change(imageInput(), { target: { files: [pngFile()] } });
     await waitFor(() =>
       expect(props.showToast).toHaveBeenCalledWith(
         expect.stringMatching(/muito grande/i),
-        'error'
-      )
+        'error',
+      ),
     );
-    const [msg] = vi.mocked(props.showToast).mock.calls.at(-1)!;
-    expect(msg).not.toMatch(/^{|^</);
+    const [message] = vi.mocked(props.showToast).mock.calls.at(-1)!;
+    expect(message).not.toMatch(/^{|^</);
   });
 
   it('rejeita arquivo não suportado (gif) antes de chamar a API', async () => {
-    const props = await openImageTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    const props = await openMediaPicker();
     await screen.findByText(/envie a primeira foto/i);
     const gif = new File([new Uint8Array(16)], 'anim.gif', { type: 'image/gif' });
     fireEvent.change(imageInput(), { target: { files: [gif] } });
     await waitFor(() =>
-      expect(props.showToast).toHaveBeenCalledWith(expect.stringMatching(/formato inválido/i), 'error')
-    );
-    expect(mockedPostsApi.uploadMedia).not.toHaveBeenCalled();
-  });
-
-  it('rejeita arquivo acima de 5 MB antes de chamar a API (otimização indisponível)', async () => {
-    const props = await openImageTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
-    await screen.findByText(/envie a primeira foto/i);
-    const big = new File([new Uint8Array(6 * 1024 * 1024)], 'big.png', { type: 'image/png' });
-    fireEvent.change(imageInput(), { target: { files: [big] } });
-    await waitFor(() =>
-      expect(props.showToast).toHaveBeenCalledWith(expect.stringMatching(/excede o limite de 5 MB/i), 'error')
+      expect(props.showToast).toHaveBeenCalledWith(
+        expect.stringMatching(/formato inválido/i),
+        'error',
+      ),
     );
     expect(mockedPostsApi.uploadMedia).not.toHaveBeenCalled();
   });
@@ -704,14 +388,13 @@ describe('PostEditor — biblioteca de fotos', () => {
     const optimized = new File([new Uint8Array(32)], 'otimizada.jpg', { type: 'image/jpeg' });
     mockedOptimize.mockResolvedValueOnce(optimized);
     mockedPostsApi.uploadMedia.mockResolvedValueOnce(MEDIA_A);
-    await openImageTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    await openMediaPicker();
     await screen.findByText(/envie a primeira foto/i);
     const big = new File([new Uint8Array(6 * 1024 * 1024)], 'celular.png', { type: 'image/png' });
     fireEvent.change(imageInput(), { target: { files: [big] } });
     await waitFor(() => expect(mockedOptimize).toHaveBeenCalledWith(big));
     await waitFor(() =>
-      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('barber1', optimized, { inGallery: false })
+      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('barber1', optimized, { inGallery: false }),
     );
   });
 
@@ -720,44 +403,29 @@ describe('PostEditor — biblioteca de fotos', () => {
       .mockResolvedValueOnce(MEDIA_A)
       .mockRejectedValueOnce(new Error('A imagem parece inválida ou corrompida.'))
       .mockResolvedValueOnce(MEDIA_B);
-    const props = await openImageTab();
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+    const props = await openMediaPicker();
     await screen.findByText(/envie a primeira foto/i);
     fireEvent.change(imageInput(), { target: { files: [pngFile('1.png'), pngFile('2.png'), pngFile('3.png')] } });
     await waitFor(() => expect(mockedPostsApi.uploadMedia).toHaveBeenCalledTimes(3));
     await waitFor(() =>
       expect(props.showToast).toHaveBeenCalledWith(
         expect.stringMatching(/1 de 3 fotos não foram enviadas.*2\.png.*corrompida/i),
-        'error'
-      )
+        'error',
+      ),
     );
-  });
-
-  it('modelo sem foto oferece "Ver modelos com foto" e abre o picker filtrado em Com foto', async () => {
-    await openEditor();
-    fireEvent.click(screen.getByRole('button', { name: /selecionar modelo|agenda aberta/i }));
-    fireEvent.click(await screen.findByText('Agenda aberta'));
-    fireEvent.click(screen.getByRole('button', { name: 'Imagem' }));
-    expect(screen.getByText(/não usa foto/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver modelos com foto' }));
-    const pickerTitle = await screen.findByText('Escolher modelo');
-    const picker = pickerTitle.closest('.rounded-2xl') as HTMLElement;
-    expect(within(picker).getByText('Editorial foto')).toBeInTheDocument();
-    expect(within(picker).queryByText('Agenda aberta')).not.toBeInTheDocument();
   });
 
   it('rejeita imagem com lado menor que 600px quando o navegador informa dimensões', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 500, height: 282, close: vi.fn() }));
     try {
-      const props = await openImageTab();
-      fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
+      const props = await openMediaPicker();
       await screen.findByText(/envie a primeira foto/i);
       fireEvent.change(imageInput(), { target: { files: [pngFile('pequena.png')] } });
       await waitFor(() =>
         expect(props.showToast).toHaveBeenCalledWith(
           expect.stringMatching(/pelo menos 600px/),
-          'error'
-        )
+          'error',
+        ),
       );
       expect(mockedPostsApi.uploadMedia).not.toHaveBeenCalled();
     } finally {
@@ -766,71 +434,29 @@ describe('PostEditor — biblioteca de fotos', () => {
   });
 
   it('envia 1 arquivo: fecha o picker e seleciona no slot', async () => {
-    mockedPostsApi.uploadMedia.mockResolvedValue(MEDIA_A);
-    const props = await openHarnessImageTab([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
-    await screen.findByText(/envie a primeira foto/i);
+    mockedPostsApi.uploadMedia.mockResolvedValueOnce(MEDIA_A);
+    const props = await openHarnessMediaPicker([]);
     fireEvent.change(imageInput(), { target: { files: [pngFile()] } });
-    await waitFor(() => expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('barber1', expect.any(File), { inGallery: false }));
+    await waitFor(() =>
+      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('barber1', expect.any(File), { inGallery: false }),
+    );
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Escolher foto' })).not.toBeInTheDocument());
-    expect(screen.getByText('Trocar foto')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Foto do post' })).toHaveTextContent('Foto 1');
     expect(props.onSaved).not.toHaveBeenCalled();
   });
 
   it('envia vários arquivos: contador "Enviando X de Y", picker aberto e seleção manual', async () => {
-    let finishSecond!: (m: PostMedia) => void;
+    let finishSecond!: (media: PostMedia) => void;
     mockedPostsApi.uploadMedia
       .mockResolvedValueOnce(MEDIA_A)
       .mockImplementationOnce(() => new Promise(resolve => { finishSecond = resolve; }));
-    await openHarnessImageTab([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Foto principal' }));
-    await screen.findByText(/envie a primeira foto/i);
+    await openHarnessMediaPicker([]);
     fireEvent.change(imageInput(), { target: { files: [pngFile('1.png'), pngFile('2.png')] } });
     await waitFor(() => expect(screen.getAllByText('Enviando 2 de 2…').length).toBeGreaterThan(0));
     finishSecond(MEDIA_B);
-    await waitFor(() =>
-      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledTimes(2)
-    );
-    // com vários arquivos o picker permanece aberto para escolha manual
+    await waitFor(() => expect(mockedPostsApi.uploadMedia).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('dialog', { name: 'Escolher foto' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Foto 1' }));
-    expect(screen.getByText('Trocar foto')).toBeInTheDocument();
-  });
-});
-
-describe('PostEditor — aviso de caracteres sem glifo no render', () => {
-  it('avisa no editor quando caracteres do título serão ignorados na imagem', async () => {
-    await openEditor();
-    const titleInput = await screen.findByLabelText('Título');
-    fireEvent.change(titleInput, { target: { value: '💈 Corte ✂️' } });
-    const warning = await screen.findByText(/não têm letra na fonte do post/);
-    expect(warning).toHaveTextContent('💈 ✂️');
-    expect(warning).toHaveAttribute('role', 'status');
-    expect(warning).toHaveAttribute('id', 'post-title-render-warning');
-  });
-
-  it('remove o aviso quando o texto volta a ter só caracteres com glifo', async () => {
-    await openEditor();
-    const titleInput = await screen.findByLabelText('Título');
-    fireEvent.change(titleInput, { target: { value: 'Corte ✂️' } });
-    await screen.findByText(/não têm letra na fonte do post/);
-    fireEvent.change(titleInput, { target: { value: 'Corte na tesoura' } });
-    await waitFor(() =>
-      expect(screen.queryByText(/não têm letra na fonte do post/)).not.toBeInTheDocument()
-    );
-  });
-
-  it('avisa quando o título passa do limite de 40 caracteres do modelo', async () => {
-    await openEditor();
-    const titleInput = await screen.findByLabelText('Título');
-    fireEvent.change(titleInput, { target: { value: 'TABELA DE VALORES COMPLETA DOS NOSSOS SERVIÇOS PREMIUM' } });
-    expect(await screen.findByText(/passa de 40 caracteres/)).toBeInTheDocument();
-  });
-
-  it('avisa também no campo de CTA', async () => {
-    await openEditor();
-    const ctaInput = await screen.findByLabelText('Texto do botão (CTA)');
-    fireEvent.change(ctaInput, { target: { value: 'Agendar 📅' } });
-    expect(await screen.findByText(/não têm letra na fonte do post/)).toHaveTextContent('📅');
+    expect(screen.getByRole('combobox', { name: 'Foto do post' })).toHaveTextContent('Foto 1');
   });
 });

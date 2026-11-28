@@ -152,21 +152,6 @@ export interface StaffMember {
   internalPermissions?: string[];
 }
 
-/** Item da lista de preços do modelo price-split (o backend normaliza o preço). */
-export interface PriceSplitItem {
-  name: string;
-  /** Texto do editor ("45,90") ou número; null/'' = sem preço. */
-  price?: number | string | null;
-}
-
-/** Payload do modelo "Tabela de valores · Foto + painel" (até 8 itens). */
-export interface PriceSplitPayload {
-  items: PriceSplitItem[];
-  businessName?: string;
-  whatsapp?: string | null;
-  instagram?: string | null;
-}
-
 export interface FeedPost {
   id: string;
   barbershopId?: string;
@@ -183,22 +168,13 @@ export interface FeedPost {
   publishedAt?: number | null;
   postMode?: 'queue' | 'appointments' | 'both';
   ctaText?: string | null;
-  templateKey?: string;
   format?: 'square' | 'portrait' | 'story';
   primaryMediaId?: string | null;
   secondaryMediaId?: string | null;
-  paletteKey?: string;
   designKey?: string;
   designVersion?: number;
   designOverrides?: import('./infra/postsApi').DesignOverrides;
   designContent?: import('./infra/postsApi').DesignContent;
-  designOptions?: {
-    focalX?: number;
-    focalY?: number;
-    overlay?: number;
-    /** Lista de preços gravada junto ao post (só no modelo price-split). */
-    priceSplit?: PriceSplitPayload;
-  } | null;
 }
 
 export type PostMode = 'queue' | 'appointments' | 'both';
@@ -208,14 +184,6 @@ export interface PostConfig {
 }
 
 export type PostFormat = 'square' | 'portrait' | 'story';
-export interface PostTemplate {
-  key: string;
-  name: string;
-  description: string;
-  previewUrl: string;
-  requiredMedia: 0 | 1 | 2;
-  formats: PostFormat[];
-}
 export interface PostMedia {
   id: string;
   url: string;

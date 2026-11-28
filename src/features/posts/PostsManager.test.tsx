@@ -10,11 +10,13 @@ vi.mock('../../infra/postsApi', async importOriginal => {
     postsApi: {
       ...actual.postsApi,
       list: vi.fn(),
-      palettes: vi.fn(),
       listMedia: vi.fn(),
       uploadMedia: vi.fn(),
       deleteMedia: vi.fn(),
       remove: vi.fn(),
+      publish: vi.fn(),
+      whatsappAudience: vi.fn(),
+      sendWhatsapp: vi.fn(),
     },
   };
 });
@@ -49,9 +51,15 @@ function pngFile(name = 'foto.png') {
 beforeEach(() => {
   vi.clearAllMocks();
   mockedPostsApi.list.mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 12 } });
-  mockedPostsApi.palettes.mockResolvedValue([]);
   mockedPostsApi.listMedia.mockResolvedValue([]);
   mockedPostsApi.remove.mockResolvedValue({ success: true });
+  mockedPostsApi.publish.mockResolvedValue(DRAFT_POST);
+  mockedPostsApi.whatsappAudience.mockResolvedValue({
+    eligible: 2,
+    whatsappConnected: true,
+    postPublished: true,
+  });
+  mockedPostsApi.sendWhatsapp.mockResolvedValue({ queued: 2 });
 });
 
 const DRAFT_POST: FeedPost = {
@@ -63,7 +71,20 @@ const DRAFT_POST: FeedPost = {
   likes: 0,
   status: 'draft',
   format: 'square',
-  templateKey: 'agenda-aberta',
+  designKey: 'barbershop-ouro-escuro',
+  designVersion: 1,
+  designContent: { headline: 'Rascunho normalizado' },
+};
+
+const PUBLISHED_POST: FeedPost = {
+  ...DRAFT_POST,
+  id: 'post-old',
+  title: 'Publicação antiga',
+  status: 'published',
+  publishedAt: Date.parse('2026-10-02T12:00:00.000Z'),
+  designKey: 'barbershop-ouro-escuro',
+  designVersion: 1,
+  designContent: { headline: 'Publicação antiga' },
 };
 
 /** list devolve o rascunho só quando a sub-aba pede status=draft. */
@@ -71,6 +92,14 @@ function listDraftOnly() {
   mockedPostsApi.list.mockImplementation(async (_shop: string, opts?: { status?: string }) =>
     opts?.status === 'draft'
       ? { data: [DRAFT_POST], meta: { total: 1, page: 1, limit: 12 } }
+      : { data: [], meta: { total: 0, page: 1, limit: 12 } }
+  );
+}
+
+function listPublishedOnly() {
+  mockedPostsApi.list.mockImplementation(async (_shop: string, opts?: { status?: string }) =>
+    opts?.status === 'published'
+      ? { data: [PUBLISHED_POST], meta: { total: 1, page: 1, limit: 12 } }
       : { data: [], meta: { total: 0, page: 1, limit: 12 } }
   );
 }
@@ -112,6 +141,17 @@ describe('PostsManager — seções Publicações / Galeria do perfil', () => {
     );
   });
 
+  it('publica post antigo pelo Design v3 sem exigir modelo legado', async () => {
+    listDraftOnly();
+    render(<PostsManager />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Rascunhos' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar' }));
+
+    await waitFor(() => expect(mockedPostsApi.publish).toHaveBeenCalledWith('post-1'));
+    expect(await screen.findByText('Post publicado no perfil.')).toBeInTheDocument();
+  });
+
   it('excluir rascunho pede confirmação, remove via postsApi.remove e avisa', async () => {
     listDraftOnly();
     render(<PostsManager />);
@@ -125,6 +165,21 @@ describe('PostsManager — seções Publicações / Galeria do perfil', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(mockedPostsApi.remove).toHaveBeenCalledWith('post-1'));
     expect(await screen.findByText('Rascunho removido.')).toBeInTheDocument();
+  });
+
+  it('mantém o envio por WhatsApp de post antigo', async () => {
+    listPublishedOnly();
+    render(<PostsManager />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'WhatsApp' }));
+    await waitFor(() => {
+      expect(screen.getByRole('alertdialog')).toHaveTextContent('2 clientes com WhatsApp');
+    });
+    expect(mockedPostsApi.whatsappAudience).toHaveBeenCalledWith('post-old');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar agora' }));
+    await waitFor(() => expect(mockedPostsApi.sendWhatsapp).toHaveBeenCalledWith('post-old'));
+    expect(await screen.findByText(/Enviando para 2 clientes/i)).toBeInTheDocument();
   });
 
   it('troca para Galeria do perfil: mostra a galeria e esconde "Criar post"', async () => {

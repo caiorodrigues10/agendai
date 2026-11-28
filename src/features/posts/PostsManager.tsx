@@ -13,37 +13,15 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Toast } from '../../components/ui/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
-import { postsApi, type PostMedia, type PostPaletteDef } from '../../infra/postsApi';
-import { FeedPost, PostFormat, PostMode } from '../../types';
+import { postsApi, type PostMedia } from '../../infra/postsApi';
+import { FeedPost } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { GalleryManager } from '../gallery';
 import { PostEditor } from './PostEditor';
 import { PostPreviewBox } from './PostPreviewBox';
 
-type PostTone = 'promocional' | 'informativo' | 'divertido' | null;
 type Tab = 'published' | 'draft';
 type Section = 'posts' | 'gallery';
-type EditorStep = 'goal' | 'content' | 'review';
-
-// ─── Objetivos → templates ─────────────────────────────────────
-
-const FORMAT_OPTIONS: { id: PostFormat; label: string; hint: string }[] = [
-  { id: 'square', label: 'Quadrado', hint: 'Feed · 1:1' },
-  { id: 'portrait', label: 'Retrato', hint: 'Feed · 4:5' },
-  { id: 'story', label: 'Story', hint: '9:16' },
-];
-
-const MODE_OPTIONS: { id: PostMode; label: string }[] = [
-  { id: 'queue', label: 'Fila' },
-  { id: 'appointments', label: 'Agenda' },
-  { id: 'both', label: 'Fila e Agenda' },
-];
-
-const TONE_OPTIONS: { id: NonNullable<PostTone>; label: string }[] = [
-  { id: 'promocional', label: 'Promocional' },
-  { id: 'informativo', label: 'Informativo' },
-  { id: 'divertido', label: 'Descontraído' },
-];
 
 // ─── Utilitários ───────────────────────────────────────────────
 
@@ -88,7 +66,6 @@ export const PostsManager: React.FC = () => {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [total, setTotal] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
-  const [palettes, setPalettes] = useState<PostPaletteDef[]>([]);
   const [mediaLibrary, setMediaLibrary] = useState<PostMedia[]>([]);
   const [mediaLoading, setMediaLoading] = useState(true);
   const [mediaError, setMediaError] = useState(false);
@@ -135,11 +112,6 @@ export const PostsManager: React.FC = () => {
 
   const loadMeta = useCallback(async () => {
     if (!barbershopId) return;
-    try {
-      setPalettes(await postsApi.palettes());
-    } catch {
-      /* paleta não bloqueia a aba Imagem */
-    }
     setMediaLoading(true);
     setMediaError(false);
     try {
@@ -402,7 +374,6 @@ export const PostsManager: React.FC = () => {
           post={editingPost === 'new' ? null : editingPost}
           barbershopId={barbershopId!}
           userId={userId}
-          palettes={palettes}
           mediaLibrary={mediaLibrary}
           onClose={() => setEditingPost(null)}
           onSaved={newStatus => {

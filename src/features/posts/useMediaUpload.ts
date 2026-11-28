@@ -8,24 +8,22 @@ import {
   validatePostMediaFile,
 } from './postMediaValidation';
 
-export type MediaSlot = 'primary' | 'secondary';
+export type MediaSlot = 'primary';
 
 /**
- * Upload de fotos da biblioteca (editor legado). Mantém o progresso, valida
- * cada arquivo e reporta falhas por arquivo sem abortar os demais.
+ * Upload de fotos da biblioteca usado pelo Design v3. Mantém o progresso,
+ * valida cada arquivo e reporta falhas por arquivo sem abortar os demais.
  */
 export function useMediaUpload(args: {
   barbershopId: string;
   target: MediaSlot | null;
   onUploaded: (media: PostMedia) => void;
   onSelectPrimary: (id: string) => void;
-  onSelectSecondary: (id: string) => void;
   onClosePicker: () => void;
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }) {
   const {
-    barbershopId, target, onUploaded, onSelectPrimary, onSelectSecondary,
-    onClosePicker, showToast,
+    barbershopId, target, onUploaded, onSelectPrimary, onClosePicker, showToast,
   } = args;
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -69,7 +67,6 @@ export function useMediaUpload(args: {
     // Auto-seleciona no slot somente quando um único arquivo foi enviado.
     if (uploaded.length === 1 && files.length === 1) {
       if (target === 'primary') onSelectPrimary(uploaded[0].id);
-      else if (target === 'secondary') onSelectSecondary(uploaded[0].id);
       onClosePicker();
       showToast('Imagem adicionada à biblioteca.');
     } else if (uploaded.length > 0) {

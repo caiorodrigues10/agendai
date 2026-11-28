@@ -1,30 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { clearDraft, readDraft, writeDraft } from './draftStorage';
-import {
-  DRAFT_VERSION,
-  type LocalDraftPayload,
-  type PriceRow,
-} from './postEditorShared';
+import { DRAFT_VERSION, type LocalDraftPayload } from './postEditorShared';
 import type { DesignContent, DesignOverrides } from '../../infra/postsApi';
 import type { PostFormat, PostMode } from '../../types';
 import type { ObjectiveId, PostType } from './objectives';
 
-/** Campos do post gravados no rascunho local (espelha `LocalDraftPayload`). */
+/** Campos vivos do post gravados no rascunho local. */
 export interface PostDraftFields {
   objectiveId: ObjectiveId | null;
-  templateKey: string;
-  paletteKey: string;
   format: PostFormat;
   formatTouched: boolean;
   postMode: PostMode;
   type: PostType;
-  title: string;
-  ctaText: string;
   content: string;
   primaryMediaId: string | null;
-  secondaryMediaId: string | null;
-  priceItems: PriceRow[];
-  businessName: string;
 }
 
 /** Estado do gerador de designs preservado no rascunho local. */
@@ -66,8 +55,7 @@ export function usePersistDraft(args: {
 }) {
   const { userId, barbershopId, storageKey, isEditing, fields, design } = args;
   const {
-    objectiveId, templateKey, paletteKey, format, formatTouched, postMode, type,
-    title, ctaText, content, primaryMediaId, secondaryMediaId, priceItems, businessName,
+    objectiveId, format, formatTouched, postMode, type, content, primaryMediaId,
   } = fields;
   const { designKey, designVersion, designContent, designOverrides } = design;
 
@@ -81,17 +69,21 @@ export function usePersistDraft(args: {
       return;
     }
     writeDraft<LocalDraftPayload>(userId, barbershopId, storageKey, DRAFT_VERSION, {
-      objectiveId, templateKey, paletteKey, format, formatTouched, postMode, type,
-      title, ctaText, content, primaryMediaId, secondaryMediaId, priceItems, businessName,
+      objectiveId,
+      format,
+      formatTouched,
+      postMode,
+      type,
+      content,
+      primaryMediaId,
       designKey,
       designVersion,
       designContent,
       designOverrides,
     });
   }, [
-    isEditing, userId, barbershopId, storageKey, objectiveId, templateKey, paletteKey,
-    format, formatTouched, postMode, type, title, ctaText, content, primaryMediaId,
-    secondaryMediaId, priceItems, businessName, designKey, designVersion,
+    isEditing, userId, barbershopId, storageKey, objectiveId, format, formatTouched,
+    postMode, type, content, primaryMediaId, designKey, designVersion,
     designContent, designOverrides,
   ]);
 

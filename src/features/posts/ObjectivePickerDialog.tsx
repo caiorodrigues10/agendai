@@ -1,6 +1,6 @@
 import React from 'react';
-import { EditorDialog } from '../EditorDialog';
-import { OBJECTIVES, type ObjectiveId } from '../objectives';
+import { EditorDialog } from './EditorDialog';
+import { OBJECTIVES, type ObjectiveId } from './objectives';
 import { LuChevronRight as ChevronRight } from 'react-icons/lu';
 
 export interface ObjectivePickerDialogProps {

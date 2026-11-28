@@ -77,7 +77,6 @@ interface DesignEditorProps {
   onPrimaryMediaPick: () => void;
   caption: string;
   onCaptionChange: (caption: string) => void;
-  onFeatureDisabled: () => void;
 }
 
 function warningMessage(warning: Record<string, unknown>): string {
@@ -124,11 +123,9 @@ interface DesignPreviewDetailsProps {
   loading: boolean;
   stale: boolean;
   error: string | null;
-  errorFeatureOff: boolean;
   onRetry: () => void;
   suggestions: Record<string, string>;
   dispatch: React.Dispatch<DesignAction>;
-  onFeatureDisabled: () => void;
 }
 
 function DesignPreviewDetails({
@@ -137,11 +134,9 @@ function DesignPreviewDetails({
   loading,
   stale,
   error,
-  errorFeatureOff,
   onRetry,
   suggestions,
   dispatch,
-  onFeatureDisabled,
 }: DesignPreviewDetailsProps) {
   return (
     <>
@@ -152,15 +147,14 @@ function DesignPreviewDetails({
         stale={stale}
       />
       {error ? (
-        // Só um 404 (feature desligada) muda de editor; falhas transitórias
-        // oferecem retry e mantêm o rascunho de design intacto.
+        // Qualquer erro, inclusive 404, é recuperável: o retry repete a
+        // prévia e o rascunho de design permanece intacto.
         <button
           type="button"
-          onClick={errorFeatureOff ? onFeatureDisabled : onRetry}
+          onClick={onRetry}
           className="w-full rounded-xl border border-warning/40 bg-warning/10 p-3 text-left text-xs text-warning"
         >
-          {error}
-          {!errorFeatureOff ? ' Toque para tentar novamente.' : ''}
+          {error} Toque para tentar novamente.
         </button>
       ) : null}
       {preview?.warnings?.length ? (
@@ -310,7 +304,6 @@ export function DesignEditor({
   onPrimaryMediaPick,
   caption,
   onCaptionChange,
-  onFeatureDisabled,
 }: DesignEditorProps) {
   const [activePanel, setActivePanel] = useState<DesignPanelId>('content');
   const selectedDesign = catalog.designs.find(design => design.key === state.designKey);
@@ -360,7 +353,7 @@ export function DesignEditor({
     state.designVersion,
   ]);
 
-  const { preview, loading, error, errorFeatureOff, retry, stale } = useDesignPreview(previewPayload);
+  const { preview, loading, error, retry, stale } = useDesignPreview(previewPayload);
 
   const panelProps = selectedDesign
     ? { state, dispatch, design: selectedDesign }
@@ -434,11 +427,9 @@ export function DesignEditor({
             loading={loading}
             stale={stale}
             error={error}
-            errorFeatureOff={errorFeatureOff}
             onRetry={retry}
             suggestions={preview?.suggestions ?? {}}
             dispatch={dispatch}
-            onFeatureDisabled={onFeatureDisabled}
           />
         </div>
       </div>
@@ -452,11 +443,9 @@ export function DesignEditor({
             loading={loading}
             stale={stale}
             error={error}
-            errorFeatureOff={errorFeatureOff}
             onRetry={retry}
             suggestions={preview?.suggestions ?? {}}
             dispatch={dispatch}
-            onFeatureDisabled={onFeatureDisabled}
           />
         </div>
       </details>

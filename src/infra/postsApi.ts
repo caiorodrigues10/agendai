@@ -1,7 +1,7 @@
 import { API_BASE, ApiError, apiClient, apiFetch } from './apiClient';
 import { authStorage } from './authStorage';
 import { COVER_IMAGE_SPEC } from '../shared/imageSpecs';
-import type { FeedPost, PostMode, PriceSplitPayload } from '../types';
+import type { FeedPost, PostMode } from '../types';
 
 function token() {
   return authStorage.getAccessToken() || '';
@@ -16,7 +16,6 @@ function unwrap<T>(res: unknown): T {
 
 export type PostStatus = 'draft' | 'published';
 export type PostFormat = 'square' | 'portrait' | 'story';
-export type PostPhotoMode = 'none' | 'optional' | 'required';
 
 export type DesignFontPair =
   | 'montserrat-inter'
@@ -199,46 +198,27 @@ export interface PreviewDesignPayload {
   data?: DesignContent;
 }
 
-export interface PostDesignOptions {
-  focalX?: number;
-  focalY?: number;
-  overlay?: number;
-}
-
+/** Create do Design v3: não aceita campos do contrato legado. */
 export interface CreatePostPayload {
   barbershopId: string;
   type: 'haircut' | 'beard' | 'announcement';
-  title?: string;
   content?: string;
-  ctaText?: string;
-  templateKey?: string;
   format?: PostFormat;
-  paletteKey?: string;
-  designOptions?: PostDesignOptions;
-  /** Lista de preços do modelo price-split (também persistida em designOptions). */
-  priceSplit?: PriceSplitPayload;
   designKey?: string;
   designVersion?: number;
   designOverrides?: DesignOverrides;
   designContent?: DesignContent;
   primaryMediaId?: string | null;
-  secondaryMediaId?: string | null;
   postMode?: PostMode;
   status?: 'draft';
 }
 
+/** Update do Design v3: não aceita campos do contrato legado. */
 export type UpdatePostPayload = Partial<{
-  title: string | null;
-  ctaText: string | null;
   content: string;
   postMode: PostMode;
-  templateKey: string;
   format: PostFormat;
-  paletteKey: string;
   primaryMediaId: string | null;
-  secondaryMediaId: string | null;
-  designOptions: PostDesignOptions;
-  priceSplit: PriceSplitPayload;
   designKey: string;
   designVersion: number;
   designOverrides: DesignOverrides;
@@ -248,31 +228,6 @@ export type UpdatePostPayload = Partial<{
 export interface PostListResponse {
   data: FeedPost[];
   meta: { total: number; page: number; limit: number };
-}
-
-export interface PostTemplateDef {
-  key: string;
-  name: string;
-  description: string;
-  requiredMedia: number;
-  formats: string[];
-  previewUrl: string;
-  /** Grupo de exibição no catálogo (agenda, ofertas, …). */
-  group: string;
-  /** 'none' = sem foto; 'optional' = foto opcional (usa imagem ilustrativa se ausente); 'required' = foto obrigatória. */
-  photoMode: PostPhotoMode;
-  /** Chave da imagem ilustrativa padrão (ex.: salon/barber/beauty) quando photoMode = 'optional'. */
-  stockImageKey?: string | null;
-  /**
-   * Formato padrão da arte do modelo (fonte única = catálogo do back;
-   * regra e paridade em `docs/agents/BUSINESS_RULES.md`).
-   */
-  defaultFormat?: 'square' | 'portrait' | 'story';
-}
-
-export interface PostPaletteDef {
-  key: string;
-  label: string;
 }
 
 export interface WhatsappAudience {
@@ -460,18 +415,6 @@ export const postsApi = {
     ).then(r => ({ data: unwrap<FeedPost[]>(r), meta: r.meta ?? { total: 0, page: 1, limit: 12 } }));
   },
 
-  templates() {
-    return apiClient<{ success: boolean; data: PostTemplateDef[] }>(
-      '/api/posts/templates', 'GET', undefined, token()
-    ).then(r => unwrap<PostTemplateDef[]>(r));
-  },
-
-  palettes() {
-    return apiClient<{ success: boolean; data: PostPaletteDef[] }>(
-      '/api/posts/palettes', 'GET', undefined, token()
-    ).then(r => unwrap<PostPaletteDef[]>(r));
-  },
-
   /**
    * Catálogo de designs do segmento, resolvido no servidor. A segunda
    * chamada usa If-None-Match e reaproveita o payload em memória no 304.
@@ -496,37 +439,6 @@ export const postsApi = {
     return apiClient<{ success: boolean; data: DesignPreviewResult }>(
       '/api/posts/designs/preview', 'POST', payload, token(), { signal }
     ).then(r => unwrap<DesignPreviewResult>(r));
-  },
-
-  /** Preview com debounce/cache do lado do componente. */
-  preview(barbershopId: string, opts: {
-    postMode?: PostMode;
-    type?: 'haircut' | 'beard' | 'announcement';
-    title?: string;
-    ctaText?: string;
-    templateKey?: string;
-    format?: PostFormat;
-    paletteKey?: string;
-    primaryMediaId?: string | null;
-    secondaryMediaId?: string | null;
-    priceSplit?: PriceSplitPayload;
-    signal?: AbortSignal;
-  }) {
-    const params = new URLSearchParams({ barbershopId });
-    if (opts.postMode) params.set('postMode', opts.postMode);
-    if (opts.type) params.set('type', opts.type);
-    if (opts.title) params.set('title', opts.title);
-    if (opts.ctaText) params.set('ctaText', opts.ctaText);
-    if (opts.templateKey) params.set('templateKey', opts.templateKey);
-    if (opts.format) params.set('format', opts.format);
-    if (opts.paletteKey) params.set('paletteKey', opts.paletteKey);
-    if (opts.primaryMediaId) params.set('primaryMediaId', opts.primaryMediaId);
-    if (opts.secondaryMediaId) params.set('secondaryMediaId', opts.secondaryMediaId);
-    // Objeto viaja como JSON na query (o backend faz preprocess no schema).
-    if (opts.priceSplit) params.set('priceSplit', JSON.stringify(opts.priceSplit));
-    return apiClient<{ success: boolean; data: { imageUrl: string } }>(
-      `/api/posts/preview?${params.toString()}`, 'GET', undefined, token(), { signal: opts.signal }
-    ).then(r => unwrap<{ imageUrl: string }>(r).imageUrl);
   },
 
   /** Cria como rascunho por padrão. Publicar usa a ação abaixo. */

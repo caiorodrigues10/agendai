@@ -23,16 +23,17 @@ export function EditorHeader({ title, onClose, disabled }: EditorHeaderProps) {
 export interface EditorFooterProps {
   submitting: boolean;
   mediaBusy: boolean;
-  editorMode: 'checking' | 'design' | 'legacy' | 'design-disabled';
-  templatesLoading: boolean;
+  /** O Design v3 precisa de um estilo válido antes de persistir. */
+  ready: boolean;
   onCancel: () => void;
   onSave: (action: 'draft' | 'publish') => void;
 }
 
 /** Rodapé do editor (cancelar / rascunho / publicar). */
 export function EditorFooter({
-  submitting, mediaBusy, editorMode, templatesLoading, onCancel, onSave,
+  submitting, mediaBusy, ready, onCancel, onSave,
 }: EditorFooterProps) {
+  const disabled = submitting || mediaBusy || !ready;
   return (
     <div className="border-t border-border bg-surface px-4 py-3">
       <div className="flex items-center justify-between gap-2">
@@ -42,7 +43,7 @@ export function EditorFooter({
           Cancelar
         </Button>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={() => onSave('draft')} disabled={submitting || mediaBusy || editorMode === 'checking'}
+          <Button variant="secondary" onClick={() => onSave('draft')} disabled={disabled}
             className="gap-1.5"
           >
             {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
@@ -50,7 +51,7 @@ export function EditorFooter({
           </Button>
           <Button variant="primary"
             onClick={() => onSave('publish')}
-            disabled={submitting || mediaBusy || editorMode === 'checking' || (editorMode === 'legacy' && templatesLoading)}
+            disabled={disabled}
             className="gap-2 px-5"
           >
             {submitting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Check size={14} aria-hidden />}

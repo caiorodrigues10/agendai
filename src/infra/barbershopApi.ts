@@ -2,7 +2,7 @@ import { serviceCategoriesApi } from './categoriesApi';
 import { API_BASE, apiClient } from './apiClient';
 import { authStorage } from './authStorage';
 import { detectImageMime } from '../shared/isSupportedImage';
-import { DaySchedule, Service, StaffMember, FeedPost, PostMode, PostConfig, OperationMode, OpeningMode, ManualShopStatus, ShopOpenState, BusinessSegment, TargetAudience } from '../types';
+import { DaySchedule, Service, StaffMember, FeedPost, PostConfig, OperationMode, OpeningMode, ManualShopStatus, ShopOpenState, BusinessSegment, TargetAudience } from '../types';
 import type { SocialLinks } from '../utils/socialLinks';
 import { mapScheduleToApi } from '../utils/schedulingUtils';
 
@@ -76,38 +76,9 @@ interface StaffPayload {
   permissions?: string[];
 }
 
+/** Create do feed público: usa apenas os campos vivos de `FeedPost`. */
 type AddPostPayload = Omit<FeedPost, 'id' | 'createdAt' | 'updatedAt' | 'likes'>;
 type UpdatePostPayload = Partial<AddPostPayload>;
-
-interface CreatePostPayload {
-  barbershopId: string;
-  postMode: PostMode;
-  type: string;
-  title?: string;
-  ctaText?: string;
-  content?: string;
-  imageUrl?: string;
-  templateKey?: string;
-  format?: 'square' | 'portrait' | 'story';
-  primaryMediaId?: string | null;
-  secondaryMediaId?: string | null;
-  paletteKey?: string;
-  designOptions?: { focalX?: number; focalY?: number; overlay?: number };
-}
-
-export interface PostAiSuggestion {
-  title: string;
-  ctaText: string;
-}
-
-interface GeneratePostPayload {
-  barbershopId: string;
-  type: string;
-  postMode: PostMode;
-  tone?: 'promocional' | 'informativo' | 'divertido';
-  extra?: string;
-  count?: number;
-}
 
 interface PostConfigPayload {
   barbershopId: string;
@@ -328,50 +299,6 @@ export const barbershopApi = {
     ).then(res => unwrap<FeedPost>(res));
   },
 
-  getPostPreview: (
-    barbershopId: string,
-    postMode: PostMode,
-    type: string,
-    title?: string,
-    ctaText?: string,
-    templateKey = 'agenda-aberta',
-    format: 'square' | 'portrait' | 'story' = 'square'
-  ) => {
-    const token = authStorage.getAccessToken() || '';
-    const params = new URLSearchParams({
-      barbershopId,
-      postMode,
-      type,
-      templateKey,
-      format,
-    });
-    if (title?.trim()) params.set('title', title.trim());
-    if (ctaText?.trim()) params.set('ctaText', ctaText.trim());
-    return apiClient<{ success: boolean; data: { imageUrl: string } }>(
-      `/api/posts/preview?${params.toString()}`,
-      'GET',
-      undefined,
-      token
-    ).then(res => unwrap<{ imageUrl: string }>(res));
-  },
-  generatePostContent: (payload: GeneratePostPayload) => {
-    const token = authStorage.getAccessToken() || '';
-    return apiClient<{
-      success: boolean;
-      data: { suggestions: PostAiSuggestion[]; source: 'ai' | 'template' };
-    }>('/api/posts/generate', 'POST', payload, token).then(
-      res => unwrap<{ suggestions: PostAiSuggestion[]; source: 'ai' | 'template' }>(res)
-    );
-  },
-  createPost: (payload: CreatePostPayload) => {
-    const token = authStorage.getAccessToken() || '';
-    return apiClient<{ success: boolean; data: FeedPost }>(
-      '/api/posts',
-      'POST',
-      payload,
-      token
-    ).then(res => unwrap<FeedPost>(res));
-  },
   getPostConfig: (barbershopId: string) => {
     const token = authStorage.getAccessToken() || '';
     return apiClient<{ success: boolean; data: PostConfig }>(
