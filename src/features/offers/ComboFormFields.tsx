@@ -1,0 +1,307 @@
+import React from 'react';
+import {
+  Controller,
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+  type UseFormSetValue,
+} from 'react-hook-form';
+import { Field, FIELD_CONTROL } from '../../components/ui/Field';
+import { ComboFormData } from '../../schemas.offers';
+import { Service } from '../../types';
+import { formatCurrencyBRL } from '../../utils/formatters';
+
+/**
+ * Campos do formulário de combo (dono).
+ *
+ * Ficam **fora** do `ComboForm` de propósito: o formulário principal carrega
+ * a lógica (react-hook-form, payload, chamada da API) e esta parte é só a
+ * apresentação. A separação mantém cada função dentro do limite de linhas do
+ * lint do painel (`max-lines-per-function`) sem virar um arquivo gigante.
+ */
+
+const PRICE_MODES = [
+  { id: 'FIXED', label: 'Preço fixo' },
+  { id: 'PERCENT', label: 'Desconto %' },
+] as const;
+
+export interface ComboFormFieldsProps {
+  register: UseFormRegister<ComboFormData>;
+  control: Control<ComboFormData>;
+  errors: FieldErrors<ComboFormData>;
+  setValue: UseFormSetValue<ComboFormData>;
+  services: Service[];
+  priceMode: ComboFormData['priceMode'];
+  selectedIds: string[];
+  listPrice: number;
+  estimatedPrice: number;
+  discountPercent: number;
+  onToggleService: (serviceId: string) => void;
+}
+
+/** Nome e descrição do combo. */
+const ComboBasicsFields: React.FC<{
+  register: UseFormRegister<ComboFormData>;
+  errors: FieldErrors<ComboFormData>;
+}> = ({ register, errors }) => (
+  <>
+    <Field label="Nome do combo" error={errors.name?.message}>
+      <input
+        type="text"
+        placeholder="Ex.: Corte + Barba"
+        aria-label="Nome do combo"
+        {...register('name')}
+        className={errors.name ? FIELD_CONTROL.replace('border-input-border', 'border-danger') : FIELD_CONTROL}
+      />
+    </Field>
+
+    <Field label="Descrição (opcional)" error={errors.description?.message}>
+      <textarea
+        rows={2}
+        placeholder="Explique o que o combo inclui"
+        aria-label="Descrição do combo"
+        {...register('description')}
+        className={FIELD_CONTROL}
+      />
+    </Field>
+  </>
+);
+
+/** Como definir o preço: fixo ou desconto percentual sobre a tabela. */
+const ComboPriceModePicker: React.FC<{
+  priceMode: ComboFormData['priceMode'];
+  onChange: (mode: ComboFormData['priceMode']) => void;
+}> = ({ priceMode, onChange }) => (
+  <fieldset className="space-y-2">
+    <legend className="mb-1.5 text-sm font-medium text-text-secondary">
+      Como definir o preço
+    </legend>
+    <div className="grid grid-cols-2 gap-2">
+      {PRICE_MODES.map(option => (
+        <label
+          key={option.id}
+          className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
+            priceMode === option.id
+              ? 'border-accent bg-accent/15 text-text-primary'
+              : 'border-border text-text-secondary hover:bg-surface-2'
+          }`}
+        >
+          <input
+            type="radio"
+            value={option.id}
+            checked={priceMode === option.id}
+            onChange={() => onChange(option.id)}
+            className="h-4 w-4 accent-[var(--color-accent)]"
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
+/** Preço fixo **ou** desconto percentual — conforme o modo escolhido. */
+const ComboPriceField: React.FC<{
+  priceMode: ComboFormData['priceMode'];
+  register: UseFormRegister<ComboFormData>;
+  errors: FieldErrors<ComboFormData>;
+}> = ({ priceMode, register, errors }) =>
+  priceMode === 'FIXED' ? (
+    <Field
+      label="Preço do combo (R$)"
+      hint="O valor final dos serviços rateados é calculado pelo servidor."
+      error={errors.comboPrice?.message}
+    >
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        inputMode="decimal"
+        placeholder="0,00"
+        aria-label="Preço do combo em reais"
+        {...register('comboPrice')}
+        className={errors.comboPrice ? FIELD_CONTROL.replace('border-input-border', 'border-danger') : FIELD_CONTROL}
+      />
+    </Field>
+  ) : (
+    <Field
+      label="Desconto (%)"
+      hint="Aplicado sobre a soma dos preços de tabela dos serviços."
+      error={errors.discountPercent?.message}
+    >
+      <input
+        type="number"
+        step="0.01"
+        min="0"
+        max="100"
+        inputMode="decimal"
+        placeholder="10"
+        aria-label="Desconto percentual do combo"
+        {...register('discountPercent')}
+        className={
+          errors.discountPercent
+            ? FIELD_CONTROL.replace('border-input-border', 'border-danger')
+            : FIELD_CONTROL
+        }
+      />
+    </Field>
+  );
+
+/** Serviços do combo (ids apenas — o preço é do servidor). */
+const ComboServicesPicker: React.FC<{
+  control: Control<ComboFormData>;
+  errors: FieldErrors<ComboFormData>;
+  services: Service[];
+  selectedIds: string[];
+  onToggleService: (serviceId: string) => void;
+}> = ({ control, errors, services, selectedIds, onToggleService }) => (
+  <Controller
+    control={control}
+    name="serviceIds"
+    /* O valor vem do `watch` (lista escolhida) e muda por `setValue`. */
+    render={() => (
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-text-secondary">
+          Serviços do combo <span className="text-text-muted">(mínimo 2)</span>
+        </legend>
+        {errors.serviceIds?.message && (
+          <p role="alert" className="mb-1.5 text-xs text-danger">
+            {errors.serviceIds.message}
+          </p>
+        )}
+        <div className="max-h-56 space-y-1 overflow-y-auto ag-scroll rounded-xl border border-border p-2">
+          {services.length === 0 && (
+            <p className="px-2 py-3 text-xs text-text-muted">
+              Cadastre serviços antes de criar um combo.
+            </p>
+          )}
+          {services.map(service => {
+            const checked = selectedIds.includes(service.id);
+            return (
+              <label
+                key={service.id}
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                  checked ? 'bg-accent/10 text-text-primary' : 'text-text-secondary hover:bg-surface-2'
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggleService(service.id)}
+                    className="h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                  />
+                  <span className="truncate">{service.name}</span>
+                </span>
+                <span className="shrink-0 text-xs text-text-muted">
+                  {formatCurrencyBRL(service.price)}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    )}
+  />
+);
+
+/** Janela de validade e ativação do combo. */
+const ComboValidityFields: React.FC<{
+  register: UseFormRegister<ComboFormData>;
+  errors: FieldErrors<ComboFormData>;
+}> = ({ register, errors }) => (
+  <>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Válido de (opcional)" error={errors.validFrom?.message}>
+        <input
+          type="datetime-local"
+          aria-label="Início da validade do combo"
+          {...register('validFrom')}
+          className={FIELD_CONTROL}
+        />
+      </Field>
+      <Field label="Válido até (opcional)" error={errors.validUntil?.message}>
+        <input
+          type="datetime-local"
+          aria-label="Fim da validade do combo"
+          {...register('validUntil')}
+          className={errors.validUntil ? FIELD_CONTROL.replace('border-input-border', 'border-danger') : FIELD_CONTROL}
+        />
+      </Field>
+    </div>
+
+    <label className="flex cursor-pointer items-center gap-2 text-sm text-text-secondary">
+      <input
+        type="checkbox"
+        {...register('isActive')}
+        className="h-4 w-4 accent-[var(--color-accent)]"
+      />
+      Combo ativo (visível na agenda pública)
+    </label>
+  </>
+);
+
+/** Prévia do preço — apenas informativo (o servidor decide o valor final). */
+const ComboPricePreview: React.FC<{
+  listPrice: number;
+  estimatedPrice: number;
+  discountPercent: number;
+  priceMode: ComboFormData['priceMode'];
+}> = ({ listPrice, estimatedPrice, discountPercent, priceMode }) => (
+  <div className="rounded-xl border border-border bg-surface p-3 text-xs text-text-secondary">
+    <p>
+      Soma dos serviços: <strong>{formatCurrencyBRL(listPrice)}</strong>
+    </p>
+    <p className="mt-0.5">
+      Preço previsto: <strong>{formatCurrencyBRL(estimatedPrice)}</strong>
+      {priceMode === 'PERCENT' && ` (${discountPercent || 0}% de desconto)`}
+    </p>
+    <p className="mt-1 text-text-muted">
+      O servidor recalcula tudo no agendamento e registra o snapshot de preço.
+    </p>
+  </div>
+);
+
+/** Conteúdo do formulário de combo (sem o `ModalShell`). */
+export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
+  register,
+  control,
+  errors,
+  setValue,
+  services,
+  priceMode,
+  selectedIds,
+  listPrice,
+  estimatedPrice,
+  discountPercent,
+  onToggleService,
+}) => (
+  <div className="space-y-4">
+    <ComboBasicsFields register={register} errors={errors} />
+
+    <ComboPriceModePicker
+      priceMode={priceMode}
+      onChange={mode => setValue('priceMode', mode)}
+    />
+    <ComboPriceField priceMode={priceMode} register={register} errors={errors} />
+
+    <ComboServicesPicker
+      control={control}
+      errors={errors}
+      services={services}
+      selectedIds={selectedIds}
+      onToggleService={onToggleService}
+    />
+
+    <ComboValidityFields register={register} errors={errors} />
+
+    {selectedIds.length > 0 && (
+      <ComboPricePreview
+        listPrice={listPrice}
+        estimatedPrice={estimatedPrice}
+        discountPercent={discountPercent}
+        priceMode={priceMode}
+      />
+    )}
+  </div>
+);

@@ -3,6 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 // This harness mounts the real editor without adding a public/dev route to the app.
 // API fixtures contain no production tokens, customer data or network writes.
 test.skip(process.env.POST_EDITOR_QA !== '1', 'Harness isolado: usar POST_EDITOR_QA=1 com E2E_BASE_URL apontando para Vite dev.');
+// O módulo de Posts é uma feature flag (`VITE_POSTS_ENABLED`, desligada por
+// padrão): o editor só existe com a flag ligada. O processo do teste e o dev
+// server apontado por E2E_BASE_URL precisam estar com ela ligada.
+test.skip(
+  process.env.VITE_POSTS_ENABLED !== 'true',
+  'Módulo de Posts desligado — rode com VITE_POSTS_ENABLED=true (no processo e no dev server).',
+);
 
 const svg = (width: number, height: number) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(

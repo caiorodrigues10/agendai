@@ -67,6 +67,11 @@ jobs:
           # VITE_GOOGLE_CLIENT_ID). Fora daqui o valor continua vindo de
           # .env.example (`false`) — produção nunca liga o beacon por acidente.
           VITE_TRAFFIC_BEACON_ENABLED: 'true'
+          # Módulo de Posts (feature flag, default DESLIGADO): o build do e2e
+          # liga para as specs de posts (perfil público, página do post,
+          # editor) exercitarem o módulo ligado. Fora daqui o valor continua
+          # vindo de .env.example (`false`).
+          VITE_POSTS_ENABLED: 'true'
         run: npm run test:e2e
       # ITEM 2 — o projeto webkit-iphone (login-safari.spec.ts) só roda com
       # VITE_RECAPTCHA_SITE_KEY no build (senão o test.skip dispara e o job

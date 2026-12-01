@@ -12,6 +12,7 @@ import { SubscriptionProvider } from '../contexts/SubscriptionContext';
 import { PwaInstallProvider } from '../contexts/PwaInstallContext';
 import { ImpersonationBanner } from '../components/infra/ImpersonationBanner';
 import { captureAndStripResetToken } from '../utils/resetTokenUrl';
+import { isPostsEnabled } from '../config/features';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -22,6 +23,11 @@ if (!rootElement) {
 // redefinição sai da URL (fica só em memória) para não vazar em page_location,
 // Referer dos scripts de terceiros e logs.
 captureAndStripResetToken();
+
+// Estado da feature flag de Posts exposto no DOM: observabilidade para e2e e
+// debug (`document.documentElement.dataset.postsEnabled`). NÃO é um ponto de
+// guarda — todos os guards usam `isPostsEnabled()`.
+document.documentElement.dataset.postsEnabled = isPostsEnabled() ? 'true' : 'false';
 
 const root = ReactDOM.createRoot(rootElement);
 root.render(

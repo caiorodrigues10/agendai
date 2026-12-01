@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { socialApi } from '../../infra/socialApi';
 import type { GalleryPhoto } from '../../infra/socialApi';
+import { isPostsEnabled } from '../../config/features';
 import type { FeedPost } from '../../types';
 
 export interface SocialResource<T> {
@@ -50,6 +51,13 @@ function useResource<T>(load: () => Promise<T>, initial: T, enabled = true) {
 
 const EMPTY_POSTS: FeedPost[] = [];
 const EMPTY_GALLERY: GalleryPhoto[] = [];
+
+/**
+ * Stories e galeria do perfil público do salão.
+ *
+ * Com o módulo de Posts desligado (default), NENHUMA requisição é feita:
+ * stories e galeria ficam vazios e a UI não reserva espaço para elas.
+ */
 export function useSalonSocial(salonId: string | null | undefined) {
   const loadStories = useCallback(
     () => (salonId ? socialApi.stories(salonId) : Promise.resolve(EMPTY_POSTS)),
@@ -59,7 +67,7 @@ export function useSalonSocial(salonId: string | null | undefined) {
     () => (salonId ? socialApi.gallery(salonId) : Promise.resolve(EMPTY_GALLERY)),
     [salonId]
   );
-  const enabled = Boolean(salonId);
+  const enabled = Boolean(salonId) && isPostsEnabled();
   return {
     stories: useResource(loadStories, EMPTY_POSTS, enabled),
     gallery: useResource(loadGallery, EMPTY_GALLERY, enabled),

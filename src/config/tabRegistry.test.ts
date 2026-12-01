@@ -59,6 +59,26 @@ describe('canAccessTab', () => {
   });
 });
 
+describe('feature flag do módulo de Posts', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('com o módulo DESLIGADO, a aba posts é negada para todo papel', () => {
+    vi.stubEnv('VITE_POSTS_ENABLED', 'false');
+
+    expect(canAccessTab('posts', 'OWNER')).toBe(false);
+    expect(canAccessTab('posts', 'MASTER_ADMIN')).toBe(false);
+    expect(canAccessTab('posts', 'EMPLOYEE', { permissions: ['MARKETING_MANAGE'] })).toBe(false);
+  });
+
+  it('com o módulo LIGADO, a aba posts segue valendo como antes', () => {
+    vi.stubEnv('VITE_POSTS_ENABLED', 'true');
+
+    expect(canAccessTab('posts', 'OWNER')).toBe(true);
+    expect(canAccessTab('posts', 'EMPLOYEE', { permissions: ['MARKETING_MANAGE'] })).toBe(true);
+    expect(canAccessTab('posts', 'EMPLOYEE')).toBe(false);
+  });
+});
+
 describe('canAccessTab — products (permissão × paywall)', () => {
   it('OWNER/MASTER_ADMIN acessam products pelo papel, sem permissão nem hasDashboard', () => {
     expect(canAccessTab('products', 'OWNER')).toBe(true);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { postsApi, type DesignPreviewResult, type PreviewDesignPayload } from '../../../infra/postsApi';
+import { previewErrorMessage } from './previewErrors';
 
 export const DESIGN_PREVIEW_DEBOUNCE_MS = 280;
 
@@ -59,7 +60,8 @@ export function useDesignPreview(payload: PreviewDesignPayload | null) {
         setPreviewState(result);
       } catch (caught) {
         if (isAbortError(caught) || sequence !== sequenceRef.current) return;
-        setErrorState(caught instanceof Error ? caught.message : 'Não foi possível gerar a prévia.');
+        // "Dados inválidos" não ajuda: a issue do 400 vira "campo: motivo".
+        setErrorState(previewErrorMessage(caught));
       } finally {
         if (sequence === sequenceRef.current) setLoadingState(false);
       }

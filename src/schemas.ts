@@ -254,7 +254,20 @@ export type TeamMemberFormData = z.infer<typeof TeamMemberSchema>;
 
 // --- Appointment Schema ---
 export const AppointmentSchema = z.object({
-  serviceId: z.string().min(1, 'Selecione um serviço'),
+  /**
+   * Serviço escolhido. Opcional quando há `comboId` — o servidor exige
+   * **serviço OU combo** (nunca os dois).
+   */
+  serviceId: z.string().optional(),
+  /** Combo escolhido (2+ serviços com preço especial). */
+  comboId: z.string().uuid('Combo inválido').optional(),
+  /** Cupom (promoção por código) aplicado no agendamento. */
+  couponCode: z
+    .string()
+    .trim()
+    .max(30, 'Cupom muito longo')
+    .optional()
+    .or(z.literal('')),
   staffId: z.string().min(1, 'Selecione um profissional'),
   date: z
     .string()
@@ -289,6 +302,17 @@ export const AppointmentSchema = z.object({
     )
     .max(10)
     .optional(),
+  /**
+   * Imagens de referência (opcional) — ids das imagens **já enviadas** pelo
+   * uploader. O servidor valida (≤5, PENDING, mesmo salão/sessão) e vincula
+   * na mesma transação do agendamento.
+   */
+  referenceImageIds: z.array(z.string().uuid()).max(5).optional(),
+  /** Sessão de upload — prova de posse das imagens no momento do vínculo. */
+  referenceImageUploadSessionId: z.string().uuid().optional(),
+}).refine(data => Boolean(data.serviceId || data.comboId), {
+  path: ['serviceId'],
+  message: 'Selecione um serviço ou um combo',
 });
 
 export type AppointmentFormData = z.infer<typeof AppointmentSchema>;
@@ -500,4 +524,3 @@ export const ProductReservationSchema = z.object({
 });
 
 export type ProductReservationFormData = z.infer<typeof ProductReservationSchema>;
-

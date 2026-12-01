@@ -17,6 +17,11 @@ export interface BarbershopContextValue {
   setSettings: (settings: ShopSettings) => Promise<void>;
   /** PATCH só das redes sociais (perfil público) + refresh do estado local. */
   setSocialLinks: (links: import('../utils/socialLinks').SocialLinks | null) => Promise<import('../utils/socialLinks').SocialLinks | null>;
+  /**
+   * Atualiza a chave do dono das imagens de referência (ligar/desligar) e
+   * espelha no estado local — o bloco "Referências" some/volta na hora.
+   */
+  setReferenceImagesConfig: (config: import('../types').ReferenceImagesConfig) => void;
   setOperationMode: (mode: OperationMode) => Promise<void>;
   setOpeningMode: (mode: OpeningMode) => Promise<void>;
   setManualStatus: (status: ManualShopStatus) => Promise<void>;
@@ -105,6 +110,8 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
         const [servicesData, staffData, feedData, shopData, scheduleData] = await Promise.all([
           settle(barbershopApi.listServices(barbershopId), 'Falha ao carregar serviços', []),
           settle(barbershopApi.listStaff(barbershopId), 'Falha ao carregar equipe', []),
+          // Módulo de Posts desligado: sem requisição de feed (o `listFeed`
+          // já devolve lista vazia sem tocar a rede).
           settle(barbershopApi.listFeed(barbershopId), 'Falha ao carregar feed', []),
           settle(
             barbershopApi.getBarbershop(barbershopId) as Promise<{
@@ -125,6 +132,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
               socialLinks?: import('../utils/socialLinks').SocialLinks | null;
               practiceAreas?: string[];
               oabRegistration?: string | null;
+              referenceImages?: import('../types').ReferenceImagesConfig | null;
             } | null>,
             'Falha ao carregar configurações do estabelecimento',
             null
@@ -177,6 +185,10 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
             socialLinks: shopData.socialLinks ?? null,
             practiceAreas: shopData.practiceAreas ?? [],
             oabRegistration: shopData.oabRegistration ?? null,
+            // Config das imagens de referência (fonte única: o backend).
+            // `enabled === false` ⇒ o bloco não é renderizado e nenhuma
+            // chamada de rede de referência é feita.
+            referenceImages: shopData.referenceImages ?? null,
           });
         } else {
           setSettingsState(null);
@@ -249,8 +261,15 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
     return saved;
   };
 
-  const setOperationMode = async (mode: import('../types').OperationMode) => {
-    if (!barbershopId || !settings) return;
+  /**
+   * Chave do dono das imagens de referência: o PATCH dedicado já devolve a
+   * config resolvida — o estado local passa a espelhar o servidor.
+   */
+  const setReferenceImagesConfig = (config: import('../types').ReferenceImagesConfig) => {
+    setSettingsState(prev => (prev ? { ...prev, referenceImages: config } : prev));
+  };
+
+  const setOperationMode = async (mode: import('../types').OperationMode) => {    if (!barbershopId || !settings) return;
     const prev = settings.operationMode;
     setSettingsState({ ...settings, operationMode: mode });
     try {
@@ -411,6 +430,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       feed,
       setSettings,
       setSocialLinks,
+      setReferenceImagesConfig,
       setOperationMode,
       setOpeningMode,
       setManualStatus,

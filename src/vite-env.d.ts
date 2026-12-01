@@ -16,6 +16,11 @@ interface ImportMetaEnv {
   readonly VITE_PWA_INSTALL_VIDEO_URL?: string;
   /** Habilita o beacon privado de tráfego; desabilitado por padrão. */
   readonly VITE_TRAFFIC_BEACON_ENABLED?: string;
+  /**
+   * Liga o módulo de Posts (Design v3). Desabilitado por padrão: só
+   * `"true"` liga (ver `src/config/features.ts`).
+   */
+  readonly VITE_POSTS_ENABLED?: string;
 }
 
 interface ImportMeta {

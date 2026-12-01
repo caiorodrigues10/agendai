@@ -113,39 +113,54 @@ export function backendRoutes(base) {
     const consts = stringConstsOf(ast);
     let count = 0;
     let delegated = 0;
-    walk(ast, node => {
-      if (!ts.isCallExpression(node)) return;
-      const target = node.expression.getText();
-      if (ts.isIdentifier(node.expression) && node.arguments[0]?.getText() === 'app') {
-        const source = imports.get(target);
-        if (source) { delegated += visit(resolveImport(source, file), false); return; }
-        if (strict) throw new Error(`Registro desconhecido: ${node.getText()}`);
-        return;
-      }
-      if (!ts.isPropertyAccessExpression(node.expression) || node.expression.expression.getText() !== 'app') return;
-      const method = node.expression.name.text;
-      if (method === 'register' || method === 'route') {
-        // `app.register(middleware)` (ex.: `cors` de @fastify/cors) não declara
-        // rotas; módulos locais registrados são seguidos como delegação. Qualquer
-        // outra forma falha fechada — registro não suportado nunca some em silêncio.
-        const first = node.arguments[0];
-        if (method === 'register' && ts.isIdentifier(first)) {
-          const source = imports.get(first.getText());
-          if (source && (source.startsWith('.') || source.startsWith('@/'))) {
-            const target = resolveImport(source, file);
-            if (!fs.existsSync(target)) throw new Error(`Registro não suportado em ${file}: ${node.getText()}`);
-            delegated += visit(target, false);
+
+    // Coleta as rotas registradas na instância `instanceName`: a instância do
+    // app (`app`) ou o scope de um `app.register(async (scope) => …)`.
+    const collect = (node, instanceName) => {
+      walk(node, candidate => {
+        if (!ts.isCallExpression(candidate)) return;
+        const target = candidate.expression.getText();
+        if (ts.isIdentifier(candidate.expression) && candidate.arguments[0]?.getText() === instanceName) {
+          const source = imports.get(target);
+          if (source) { delegated += visit(resolveImport(source, file), false); return; }
+          if (strict) throw new Error(`Registro desconhecido: ${candidate.getText()}`);
+          return;
+        }
+        if (!ts.isPropertyAccessExpression(candidate.expression) || candidate.expression.expression.getText() !== instanceName) return;
+        const method = candidate.expression.name.text;
+        if (method === 'register' || method === 'route') {
+          // `app.register(middleware)` (ex.: `cors` de @fastify/cors) não declara
+          // rotas; módulos locais registrados são seguidos como delegação. Qualquer
+          // outra forma falha fechada — registro não suportado nunca some em silêncio.
+          const first = candidate.arguments[0];
+          if (method === 'register' && ts.isIdentifier(first)) {
+            const source = imports.get(first.getText());
+            if (source && (source.startsWith('.') || source.startsWith('@/'))) {
+              const targetFile = resolveImport(source, file);
+              if (!fs.existsSync(targetFile)) throw new Error(`Registro não suportado em ${file}: ${candidate.getText()}`);
+              delegated += visit(targetFile, false);
+              return;
+            }
+            if (source) return; // pacote npm: plugin de middleware, sem rotas próprias
+          }
+          // `app.register(async (scope) => { scope.get(...) })` — o scope
+          // registrado é uma instância encapsulada (hook de grupo de rotas):
+          // as rotas dentro dele são rotas da API, com o mesmo prefixo.
+          if (method === 'register' && ts.isArrowFunction(first) && first.parameters.length === 1 &&
+              ts.isIdentifier(first.parameters[0].name)) {
+            collect(first.body, first.parameters[0].name.text);
             return;
           }
-          if (source) return; // pacote npm: plugin de middleware, sem rotas próprias
+          throw new Error(`Registro não suportado em ${file}: ${candidate.getText()}`);
         }
-        throw new Error(`Registro não suportado em ${file}: ${node.getText()}`);
-      }
-      if (!methods.has(method)) return;
-      const url = resolveUrl(node.arguments[0], file, consts);
-      routes.add(`${method.toUpperCase()} ${normalize(prefix + url)}`);
-      count++;
-    });
+        if (!methods.has(method)) return;
+        const url = resolveUrl(candidate.arguments[0], file, consts);
+        routes.add(`${method.toUpperCase()} ${normalize(prefix + url)}`);
+        count++;
+      });
+    };
+
+    collect(ast, 'app');
     if (!count && !delegated) throw new Error(`Nenhuma rota extraída de ${file}`);
     return count + delegated;
   };

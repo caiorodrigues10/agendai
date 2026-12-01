@@ -275,6 +275,7 @@ export const PublicHome: React.FC = () => {
                 occupancy={availability}
                 availableSlots={publicSlots}
                 publicProducts={publicProducts}
+                barbershopId={barbershopId}
                 onBook={async d => {
                   try {
                     const created = await bookAppointmentPublic(d);

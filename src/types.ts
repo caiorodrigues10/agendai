@@ -60,6 +60,14 @@ export interface Appointment {
     unitPrice: number;
     imageUrl?: string | null;
   }[];
+  /**
+   * Quantidade de imagens de referência ANEXADAS.
+   *
+   * Vem do `GET /api/appointments` (só a contagem — as URLs assinadas são
+   * geradas sob demanda, na rota da galeria). Existe para o indicador
+   * discreto no card da agenda.
+   */
+  referenceImagesCount?: number;
 }
 
 export interface DaySchedule {
@@ -106,6 +114,50 @@ export interface ShopSettings {
   practiceAreas?: string[];
   /** Registro na OAB do estabelecimento (texto livre opcional). */
   oabRegistration?: string | null;
+  /**
+   * Configuração das imagens de referência (fonte única: o backend).
+   *
+   * Vem no `GET /api/barbershops/:id` — o front NÃO duplica a tabela de 23
+   * segmentos, ele consome o que o backend resolveu. `enabled === false` ⇒
+   * o bloco "Referências" não é renderizado (e nenhuma chamada de rede de
+   * referência é feita).
+   */
+  referenceImages?: ReferenceImagesConfig | null;
+}
+
+/**
+ * Configuração pública das imagens de referência.
+ *
+ * Espelha `ReferenceImagesConfig` do backend
+ * (`src/shared/segments/referenceImagesPolicy.ts`).
+ */
+export interface ReferenceImagesConfig {
+  /** O salão aceita imagens de referência agora? */
+  enabled: boolean;
+  /** O SEGMENTO aceita (independente da chave do dono)? */
+  segmentAvailable: boolean;
+  /** Chave do dono em estado bruto: `null` = herda o padrão do segmento. */
+  ownerEnabled: boolean | null;
+  /** Rótulo do bloco (derivado do segmento — nunca genérico). */
+  label: string;
+  /** Rótulo do segmento do salão. */
+  segmentLabel: string;
+  /** Máximo de imagens por agendamento. */
+  maxImages: number;
+  /** Máximo de bytes por imagem. */
+  maxBytes: number;
+  /** MIME types aceitos. */
+  allowedMimeTypes: string[];
+  /** Formatos normalizados aceitos. */
+  allowedFormats: string[];
+  /** Máximo da legenda (caracteres). */
+  maxCaptionLength: number;
+  /** Dimensão máxima por lado (px). */
+  maxDimension: number;
+  /** Aviso curto de consentimento. */
+  privacyNotice: string;
+  /** HEIC é aceito? (hoje não). */
+  heicSupported: boolean;
 }
 
 export interface AIInsight {

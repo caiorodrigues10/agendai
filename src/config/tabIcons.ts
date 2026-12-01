@@ -1,5 +1,6 @@
 import type { IconType } from 'react-icons';
 import {
+  LuBadgePercent,
   LuBuilding2,
   LuCalendarDays,
   LuChartColumn,
@@ -33,6 +34,7 @@ import type { TabIconKey } from './tabRegistry';
  * (`layouts/app/StaffNavigation.tsx`) importa este mapa.
  */
 export const TAB_ICONS: Record<TabIconKey, IconType> = {
+  LuBadgePercent,
   LuBuilding2,
   LuCalendarDays,
   LuChartColumn,

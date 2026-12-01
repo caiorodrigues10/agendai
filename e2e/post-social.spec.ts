@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { POSTS_DISABLED_SKIP, isPostsEnabledInApp } from './postsFlag';
 
 const salonId = '11111111-1111-4111-8111-111111111111';
 const postId = '22222222-2222-4222-8222-222222222222';
@@ -18,6 +19,15 @@ const posts = [
   { id: videoId, barbershopId: salonId, shopName: 'Studio Aurora', type: 'haircut', title: 'Bastidores do studio', content: 'Vídeo do salão.', imageUrl: '/social-fixtures/salon.png', videoUrl: '/social-fixtures/reel.mp4', format: 'portrait', status: 'published', createdAt: now, publishedAt: now, likes: 4, commentsCount: 0 },
 ];
 
+/**
+ * O módulo de Posts é uma feature flag (`VITE_POSTS_ENABLED`, desligada por
+ * padrão). Estas specs verificam o comportamento COM o módulo ligado — com a
+ * flag desligada a página pública do post não existe (404) e o perfil não
+ * tem a aba "Publicações", então não há o que verificar.
+ *
+ * A checagem vem DEPOIS do mock de API: a sonda abre a home para ler o estado
+ * da flag no DOM e precisa das rotas mockadas para não sair na rede.
+ */
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', error => console.error('POST-SOCIAL PAGE ERROR:', error.stack));
   await page.addInitScript(() => localStorage.setItem('agendai:cookie-consent-v2', 'essential'));
@@ -45,6 +55,10 @@ test.beforeEach(async ({ page }) => {
     else if (endpoint.endsWith('/queue/metrics')) data = { completedCount: 0, peopleWaiting: 0 };
     await route.fulfill({ json: { success: true, data, ...(meta ? { meta } : {}) } });
   });
+
+  // A flag é lida do app carregado (build/preview ou dev server): com o módulo
+  // desligado estas specs não têm o que verificar.
+  test.skip(!(await isPostsEnabledInApp(page)), POSTS_DISABLED_SKIP);
 });
 
 // FIXME: a UI de comentários/OTP foi removida do PostDetail (workstream de

@@ -379,7 +379,7 @@ export interface ProductAdoption {
 
 // ── Segmentos (catálogo versionado no backend; troca pelo master) ────────────
 
-export type SegmentGatedModule = 'products' | 'equipment' | 'commissions' | 'tip';
+export type SegmentGatedModule = 'products' | 'equipment' | 'commissions' | 'tip' | 'offers';
 
 export interface SegmentCatalogItem {
   segment: string;

@@ -1,10 +1,15 @@
 import { BRAND_NAME } from './src/config/brand';
 import path from 'path'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { parseFeatureFlag } from './src/config/features'
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+	// Mesma flag da aplicação (`VITE_POSTS_ENABLED`): com o módulo de Posts
+	// desligado, o chunk da página pública de post não entra no precache do
+	// service worker (a rota nem existe neste build).
+	const postsEnabled = parseFeatureFlag(loadEnv(mode, process.cwd(), 'VITE_').VITE_POSTS_ENABLED)
 	return {
 		server: {
 			port: 3003,
@@ -139,13 +144,15 @@ export default defineConfig(() => {
 						'weather/*.jpg',
 						'assets/index-*.{js,css}',
 						'assets/ScrollTrigger-*.js',
-						'assets/{LandingPage,MarketingLayout,PlansPage,LoginPage,PublicHome,ShopProfile,SmartSelect,Combination,PostDetail,schemas,passwordPolicy,utils,Toast,ModalShell,ConfirmDialog,StatusBadge,PasswordInput,clientPortalApi,documentUtils,notificationsApi,reputationApi,publicProductsApi,plansApi,recaptcha,reducedMotion,softwareApplicationLd,subscriptionPaywall,trialCampaign,weatherVisuals,formatters,brand,Avatar,Button,Card,chart}-*.js',
+						`assets/{LandingPage,MarketingLayout,PlansPage,LoginPage,PublicHome,ShopProfile,SmartSelect,Combination,${postsEnabled ? 'PostDetail,' : ''}schemas,passwordPolicy,utils,Toast,ModalShell,ConfirmDialog,StatusBadge,PasswordInput,clientPortalApi,documentUtils,notificationsApi,reputationApi,publicProductsApi,plansApi,recaptcha,reducedMotion,softwareApplicationLd,subscriptionPaywall,trialCampaign,weatherVisuals,formatters,brand,Avatar,Button,Card,chart}-*.js`,
 						// Páginas públicas carregadas por lazy(): sem elas no precache a
 						// rota cai no ErrorBoundary offline (evidência do P1).
 						'assets/{FeaturesPage,AiPredictivePage,SchedulingPage,AboutPage,ContactPage,PrivacyPolicyPage,TermsPage,ForgotPasswordPage,NotFoundPage,CommercialIntentPage,PricingPersuasionCharts,BarChart,CartesianChart,ThemeToggle}-*.js',
 						// Páginas e blocos públicos que as rotas acima importam: sem eles
 						// no precache o import dinâmico falha offline (evidência do P1).
-						'assets/{PublicPostPage,PublicProductPage,PublicReviewPage,PublicNpsPage,PublicAppointmentManagePage,PublicOwnerInvitePage,ResetPasswordPage,QueueStatusCard,SegmentPicker,SeoHead,siteUrl,Tabs,Field,DynamicIcon,workbox-window.prod.es5}-*.js',
+						// Com o módulo de Posts desligado, `PublicPostPage` não é
+						// importado pelo app — fica fora do precache.
+						`assets/{${postsEnabled ? 'PublicPostPage,' : ''}PublicProductPage,PublicReviewPage,PublicNpsPage,PublicAppointmentManagePage,PublicOwnerInvitePage,ResetPasswordPage,QueueStatusCard,SegmentPicker,SeoHead,siteUrl,Tabs,Field,DynamicIcon,workbox-window.prod.es5}-*.js`,
 					],
 					runtimeCaching: [
 						{

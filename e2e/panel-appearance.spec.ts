@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { POSTS_DISABLED_SKIP, isPostsEnabledInApp } from './postsFlag';
 
 /**
  * E2E visual do painel Aparência (/app/link): a "Prévia ao vivo" precisa se
@@ -482,6 +483,10 @@ for (const vp of VIEWPORTS) {
   });
 
   test(`05 página pública real (referência) ${vp.name}`, async ({ page }) => {
+    // A página pública de referência mostra o perfil do salão; com o módulo de
+    // Posts desligado (feature flag, default do produto) o perfil não tem a
+    // aba "Publicações" — a referência visual muda e o spec não se aplica.
+    test.skip(!(await isPostsEnabledInApp(page)), POSTS_DISABLED_SKIP);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.addInitScript(() => localStorage.setItem('agendai:cookie-consent-v2', 'all'));
     await mockApi(page, baseTheme);

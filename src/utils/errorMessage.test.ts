@@ -100,4 +100,34 @@ describe('getErrorMessage', () => {
       'Este produto tem reservas em aberto. Aguarde a retirada ou peça o cancelamento antes de apagar.'
     );
   });
+
+  it('shows the field of a 400 issue sent as `field` (contrato Zod/AJV do backend)', () => {
+    const error = new ApiError('Dados inválidos', 400, undefined, {
+      success: false,
+      message: 'Dados inválidos',
+      errors: [{ field: 'data.headline', message: 'String must contain at most 200 character(s)' }],
+    });
+
+    expect(getErrorMessage(error)).toBe(
+      'data.headline: String must contain at most 200 character(s)'
+    );
+  });
+
+  it('normalizes the AJV slash path into the Zod dot path', () => {
+    const error = new ApiError('Dados inválidos', 400, undefined, {
+      success: false,
+      message: 'Dados inválidos',
+      errors: [{ field: '/data/services/0/name', message: 'Required' }],
+    });
+
+    expect(getErrorMessage(error)).toBe('data.services.0.name: Required');
+  });
+
+  it('still supports the legacy `path` array', () => {
+    const error = new ApiError('Dados inválidos', 400, undefined, {
+      errors: [{ path: ['date'], message: 'Invalid date' }],
+    });
+
+    expect(getErrorMessage(error)).toBe('date: Invalid date');
+  });
 });

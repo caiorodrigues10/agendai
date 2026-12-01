@@ -22,6 +22,18 @@ export function isNetworkError(err: unknown): boolean {
   return false;
 }
 
+/**
+ * Normaliza o caminho do campo para o formato do Zod (`data.headline`).
+ * O AJV envia `instancePath` com barras (`/data/headline`) e o backend
+ * transforma em `field`; payloads legados podem vir com `path` em array.
+ */
+function normalizeFieldPath(value: string): string {
+  return value
+    .replace(/^\/+/, '')
+    .replace(/\//g, '.')
+    .replace(/\.$/, '');
+}
+
 function formatApiFieldErrors(errors: unknown): string | null {
   if (!errors) return null;
   if (typeof errors === 'string' && errors.trim()) return errors;
@@ -30,11 +42,20 @@ function formatApiFieldErrors(errors: unknown): string | null {
       .map(item => {
         if (typeof item === 'string') return item;
         if (item && typeof item === 'object' && 'message' in item) {
-          const msg = (item as { message?: unknown }).message;
-          const path = Array.isArray((item as { path?: unknown }).path)
-            ? (item as { path?: unknown[] }).path?.join('.')
-            : null;
-          return typeof msg === 'string' ? (path ? `${path}: ${msg}` : msg) : null;
+          const record = item as { message?: unknown; path?: unknown; field?: unknown };
+          const msg = record.message;
+          // O backend (Zod e AJV) manda o campo em `field`; `path` é o
+          // formato de payloads antigos.
+          const rawField =
+            typeof record.field === 'string' && record.field.trim()
+              ? record.field
+              : Array.isArray(record.path)
+                ? record.path.join('.')
+                : typeof record.path === 'string'
+                  ? record.path
+                  : null;
+          const field = rawField ? normalizeFieldPath(rawField) : null;
+          return typeof msg === 'string' ? (field ? `${field}: ${msg}` : msg) : null;
         }
         return null;
       })

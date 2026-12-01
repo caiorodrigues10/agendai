@@ -32,7 +32,11 @@ export default defineConfig({
     // e2e/traffic-beacon.spec.ts). A flag VITE_TRAFFIC_BEACON_ENABLED NÃO fica
     // aqui — ela só é injetada no build pelo step `E2E (chromium)` do CI, no
     // mesmo padrão do VITE_GOOGLE_CLIENT_ID (nunca em .env nem em produção).
-    command: 'npm run build && npm run preview -- --host 0.0.0.0 --port 4173',
+    // A flag VITE_POSTS_ENABLED (módulo de Posts, default DESLIGADO) entra no
+    // build do e2e: as specs de posts (perfil público, página do post, editor)
+    // verificam o módulo LIGADO. Specs que detectarem a flag desligada no app
+    // são puladas (ver e2e/postsFlag.ts).
+    command: 'VITE_POSTS_ENABLED=true npm run build && npm run preview -- --host 0.0.0.0 --port 4173',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

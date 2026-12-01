@@ -1,10 +1,31 @@
 import { API_BASE, ApiError, apiClient, apiFetch } from './apiClient';
 import { authStorage } from './authStorage';
 import { COVER_IMAGE_SPEC } from '../shared/imageSpecs';
+import { isPostsEnabled } from '../config/features';
 import type { FeedPost, PostMode } from '../types';
 
 function token() {
   return authStorage.getAccessToken() || '';
+}
+
+/**
+ * Guarda da feature flag do módulo de Posts.
+ *
+ * Defesa em profundidade: mesmo que alguma tela escape do gate de UI, NENHUMA
+ * requisição `/api/posts*` sai do navegador com o módulo desligado. A
+ * exceção é local (antes do `fetch`) — não há tráfego de rede.
+ *
+ * Os métodos que fazem rede são `async`: o erro vira uma Promise rejeitada
+ * (e não uma exceção síncrona), para o tratamento de erro do chamador
+ * (`catch`/`.catch`) funcionar igual ao de uma falha da API.
+ */
+function assertPostsEnabled(): void {
+  if (isPostsEnabled()) return;
+  throw new ApiError(
+    'O módulo de publicações está desativado.',
+    404,
+    'POSTS_DISABLED',
+  );
 }
 
 function unwrap<T>(res: unknown): T {
@@ -401,7 +422,8 @@ async function uploadMediaError(res: Response): Promise<Error> {
 
 export const postsApi = {
   /** Listagem paginada filtrada por status. */
-  list(barbershopId: string, opts: { status?: PostStatus; page?: number; limit?: number } = {}) {
+  async list(barbershopId: string, opts: { status?: PostStatus; page?: number; limit?: number } = {}) {
+    assertPostsEnabled();
     const params = new URLSearchParams({ barbershopId });
     if (opts.status) params.set('status', opts.status);
     if (opts.page) params.set('page', String(opts.page));
@@ -419,7 +441,8 @@ export const postsApi = {
    * Catálogo de designs do segmento, resolvido no servidor. A segunda
    * chamada usa If-None-Match e reaproveita o payload em memória no 304.
    */
-  listDesigns(barbershopId: string, opts: { etag?: string; signal?: AbortSignal } = {}) {
+  async listDesigns(barbershopId: string, opts: { etag?: string; signal?: AbortSignal } = {}) {
+    assertPostsEnabled();
     return requestDesignCatalog(barbershopId, opts);
   },
 
@@ -435,21 +458,24 @@ export const postsApi = {
   },
 
   /** Prévia renderizada do design; o signal cancela requests obsoletos. */
-  previewDesign(payload: PreviewDesignPayload, signal?: AbortSignal) {
+  async previewDesign(payload: PreviewDesignPayload, signal?: AbortSignal) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: DesignPreviewResult }>(
       '/api/posts/designs/preview', 'POST', payload, token(), { signal }
     ).then(r => unwrap<DesignPreviewResult>(r));
   },
 
   /** Cria como rascunho por padrão. Publicar usa a ação abaixo. */
-  create(payload: CreatePostPayload) {
+  async create(payload: CreatePostPayload) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: FeedPost }>(
       '/api/posts', 'POST', payload, token()
     ).then(r => unwrap<FeedPost>(r));
   },
 
   /** Edição de conteúdo/mídia/visual — regenera a imagem quando necessário. */
-  update(id: string, payload: UpdatePostPayload) {
+  async update(id: string, payload: UpdatePostPayload) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: FeedPost }>(
       `/api/posts/${id}`, 'PATCH', payload, token()
     ).then(r => unwrap<FeedPost>(r));
@@ -457,7 +483,8 @@ export const postsApi = {
 
   // ── Transições explícitas ─────────────────────────────────
 
-  publish(id: string) {
+  async publish(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: FeedPost }>(
       `/api/posts/${id}/publish`, 'POST', undefined, token()
     ).then(r => unwrap<FeedPost>(r));
@@ -465,19 +492,22 @@ export const postsApi = {
 
   // ── WhatsApp (ação separada) ──────────────────────────────
 
-  whatsappAudience(id: string) {
+  async whatsappAudience(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: WhatsappAudience }>(
       `/api/posts/${id}/whatsapp-audience`, 'GET', undefined, token()
     ).then(r => unwrap<WhatsappAudience>(r));
   },
 
-  sendWhatsapp(id: string) {
+  async sendWhatsapp(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: { queued: number } }>(
       `/api/posts/${id}/whatsapp`, 'POST', undefined, token()
     ).then(r => unwrap<{ queued: number }>(r));
   },
 
-  remove(id: string) {
+  async remove(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean }>(
       `/api/posts/${id}`, 'DELETE', undefined, token()
     );
@@ -485,7 +515,8 @@ export const postsApi = {
 
   // ── Mídia ─────────────────────────────────────────────────
 
-  listMedia(barbershopId: string, opts: { inGallery?: boolean } = {}) {
+  async listMedia(barbershopId: string, opts: { inGallery?: boolean } = {}) {
+    assertPostsEnabled();
     const params = new URLSearchParams({ barbershopId });
     if (opts.inGallery !== undefined) params.set('inGallery', String(opts.inGallery));
     return apiClient<{ success: boolean; data: PostMedia[] }>(
@@ -494,7 +525,8 @@ export const postsApi = {
     ).then(r => unwrap<PostMedia[]>(r));
   },
 
-  uploadMedia(barbershopId: string, file: File, opts: { inGallery?: boolean } = {}) {
+  async uploadMedia(barbershopId: string, file: File, opts: { inGallery?: boolean } = {}) {
+    assertPostsEnabled();
     const form = new FormData();
     // Field antes do arquivo: o Fastify multipart só expõe fields que chegam antes do stream.
     form.append('inGallery', String(opts.inGallery ?? false));
@@ -509,7 +541,8 @@ export const postsApi = {
     });
   },
 
-  deleteMedia(id: string) {
+  async deleteMedia(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean }>(
       `/api/posts/media/${id}`, 'DELETE', undefined, token()
     );

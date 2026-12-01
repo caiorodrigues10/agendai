@@ -6,6 +6,7 @@ import {
   LuChevronDown as ChevronDown,
   LuChevronLeft as ChevronLeft,
   LuChevronRight as ChevronRight,
+  LuImage as ImageIcon,
   LuPhone as Phone,
   LuPlus as Plus,
   LuTrash2 as Trash2,
@@ -30,6 +31,7 @@ import {
   getStaffName,
 } from '../../utils/schedulingUtils';
 import { AppointmentBookingModal } from './AppointmentBookingModal';
+import { AppointmentReferenceGallery } from './AppointmentReferenceGallery';
 import { ImportDataShortcut } from '../dataImport';
 
 type AgendaView = 'salon' | 'professional';
@@ -66,6 +68,8 @@ interface AppointmentCalendarProps {
   currentUserId?: string;
   currentUserRole?: StaffMember['role'];
   occupancy: AvailabilitySlot[];
+  /** Id do salão — habilita combos, cupom e cotação de preço no modal. */
+  barbershopId?: string | null;
   onBook: (data: any) => Promise<void>;
   onCancel: (id: string) => void | Promise<void>;
   onCheckIn: (appointment: Appointment) => void | Promise<void>;
@@ -81,6 +85,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   currentUserId,
   currentUserRole,
   occupancy,
+  barbershopId,
   onBook,
   onCancel,
   onCheckIn,
@@ -501,6 +506,15 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                                 <Bot size={8} /> via WhatsApp
                               </span>
                             )}
+                            {(appt.referenceImagesCount ?? 0) > 0 && (
+                              <span
+                                className="mt-0.5 inline-flex items-center gap-0.5 rounded-full border border-border-strong bg-surface/80 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-text-secondary"
+                                title={`${appt.referenceImagesCount} imagem(ns) de referência`}
+                                data-testid="appointment-reference-indicator"
+                              >
+                                <ImageIcon size={8} /> {appt.referenceImagesCount}
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -569,6 +583,17 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                   </div>
                 </div>
               )}
+              {/* Imagens de referência — só o dono/staff do salão vê.
+                  Sem imagens e com o recurso desligado, nem monta a galeria
+                  (nenhuma chamada de rede). */}
+              {(settings.referenceImages?.enabled ||
+                (selectedAppt.referenceImagesCount ?? 0) > 0) && (
+                <AppointmentReferenceGallery
+                  appointmentId={selectedAppt.id}
+                  canDelete={currentUserRole === 'OWNER' || currentUserRole === 'MASTER_ADMIN'}
+                  label={settings.referenceImages?.label ?? 'Imagens de referência'}
+                />
+              )}
               <div className="flex gap-2">
                 <button
                   onClick={() => {
@@ -614,6 +639,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
           staff={staff}
           settings={settings}
           occupancy={occupancy}
+          barbershopId={barbershopId}
           defaultDate={selectedDate}
           defaultStaffId={view === 'professional' ? selectedStaffId : undefined}
           onBook={onBook}

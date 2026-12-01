@@ -4,7 +4,7 @@ import { LuLoader } from 'react-icons/lu';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useBarbershop } from '../../contexts/BarbershopContext';
-import { canAccessTab, DASHBOARD_GATED_TAB_IDS, getDefaultTab } from '../../config/tabRegistry';
+import { canAccessTab, DASHBOARD_GATED_TAB_IDS, FEATURE_FLAG_GATED_TAB_IDS, getDefaultTab, isTabFeatureFlagEnabled } from '../../config/tabRegistry';
 import { AccessDeniedPage } from '../../pages/AccessDeniedPage';
 
 /**
@@ -20,8 +20,12 @@ import { AccessDeniedPage } from '../../pages/AccessDeniedPage';
  * 1. Assinatura ainda carregando → aguarda (não decide com `hasDashboard`
  *    incerto; se a assinatura falhar, `deriveHasDashboard(null)` deixa
  *    passar e o paywall real é o 403 da API).
- * 2. Papel/permissão (`canAccessTab`) → AccessDeniedPage.
- * 3. Paywall (aba de `DASHBOARD_GATED_TAB_IDS` sem plano Pro) → redireciona
+ * 2. Feature flag (aba de módulo desligado, ex.: `posts` com
+ *    `VITE_POSTS_ENABLED` desligado) → redireciona para a aba padrão.
+ *    Não é "acesso negado": o módulo simplesmente não existe para este
+ *    build, então o usuário é levado ao início (nada de tela de erro).
+ * 3. Papel/permissão (`canAccessTab`) → AccessDeniedPage.
+ * 4. Paywall (aba de `DASHBOARD_GATED_TAB_IDS` sem plano Pro) → redireciona
  *    para o mesmo destino de upgrade do StaffDashboard, sem a mensagem de
  *    "fale com o dono do salão".
  *
@@ -47,12 +51,20 @@ export const TabGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   }
 
+  // Feature flag: a aba não existe neste build → vai para a aba padrão.
+  // Verificado ANTES do papel/permissão para não cair em "Acesso denied".
+  // O gate avalia SÓ a flag: com o módulo ligado, a negação por papel/permissão
+  // continua mostrando "Acesso negado" como antes.
+  if (tab && FEATURE_FLAG_GATED_TAB_IDS.includes(tab) && !isTabFeatureFlagEnabled(tab)) {
+    const operationMode = settings?.operationMode ?? 'HYBRID';
+    return <Navigate to={`/app/${getDefaultTab(user.role, operationMode, { segment })}`} replace />;
+  }
+
   const canAccess = canAccessTab(tab ?? 'overview', user.role, {
     hasDashboard: true,
     permissions: user.permissions,
   });
   if (!canAccess) return <AccessDeniedPage attemptedTab={tab} />;
-
   if (tab && DASHBOARD_GATED_TAB_IDS.includes(tab) && !hasDashboard) {
     const operationMode = settings?.operationMode ?? 'HYBRID';
     return <Navigate to={`/app/${getDefaultTab(user.role, operationMode, { segment })}`} replace />;

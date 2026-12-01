@@ -193,5 +193,6 @@ export function mapAppointmentFromApi(raw: any): Appointment {
     clientId: raw.clientId ?? null,
     clientPackageId: raw.clientPackageId ?? null,
     reservedProducts: Array.isArray(raw.reservedProducts) ? raw.reservedProducts : [],
+    referenceImagesCount: Number(raw.referenceImagesCount) || 0,
   };
 }

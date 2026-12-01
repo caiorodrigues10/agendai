@@ -23,6 +23,7 @@ agendai/
     ├── styles/               ← tokens, base, vendors, features/weather
     ├── mocks/                ← handlers MSW (Storybook/testes)
     ├── schemas.ts            ← Zod (formulários)
+    ├── schemas.offers.ts     ← Zod dos formulários de combos/promoções (arquivo próprio)
     ├── types.ts
     ├── layouts/
     │   ├── admin/             ← AdminLayout (rota /master)
@@ -37,11 +38,15 @@ agendai/
     │   │                      + CaseContractsTab, CaseTimeEntriesTab, CaseIntimationsTab, CaseBillingTab,
     │   │                        CaseTransfersPanel (contratos/assinaturas, horas, intimações, honorários+NFS-e,
     │   │                        transferência entre unidades)
-    │   ├── appointments/      ← Scheduler, Calendar, BookingModal, BookPackageSessionsModal
+    │   ├── appointments/      ← Scheduler, Calendar, BookingModal, BookPackageSessionsModal,
+    │   │                        ReferenceImageUploader, AppointmentReferenceGallery
     │   ├── onboarding/        ← OnboardingChecklist, ActivationChecklist
     │   ├── crm/               ← CrmIntelligencePanel, CrmMergePanel(+test), CrmBackfillPanel(+test)
     │   ├── shop/              ← ShopProfile, ShopFloorControls
     │   ├── catalog/           ← CatalogManager, ServiceManager, ServiceForm, PackageCatalog, CategoryManager(+test)
+    │   ├── offers/            ← OffersManager (painel do dono), ComboForm, PromotionForm, OfferLists,
+    │   │                        OffersToolbar, PromotionReport, usePricingQuote, useOffersCatalog
+    │   │                        (combos e promoções — preço sempre calculado pelo servidor)
     │   ├── products/          ← ProductsHub + 7 painéis/modais + productMoney/productStock (Etapa 6b)
     │   ├── finance/           ← CashPanel, FinancialDashboard, OwnerFinancialPanel, ProfitEngine, Weather, DemandAlert + barrel (Etapa 5b)
     │   ├── goals/ loyalty/ waitlist/ recurring/ recommendations/ equipment/ deposits/

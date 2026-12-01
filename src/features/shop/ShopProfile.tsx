@@ -19,6 +19,7 @@ import { useSegmentLabels } from '../../hooks/useSegmentLabels';
 import { AUDIENCE_OPTIONS } from '../../shared/segments';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { listSocialLinks } from '../../utils/socialLinks';
+import { isPostsEnabled } from '../../config/features';
 import { SOCIAL_NETWORK_ICONS } from '../../components/domain/SocialLinks';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Toast } from '../../components/ui/Toast';
@@ -52,6 +53,17 @@ type SelectedProfileContent =
 function profileTabFromQuery(value: string | null): ProfileTab {
   const normalized = value?.trim().toLocaleLowerCase('pt-BR');
   return normalized === 'sobre' ? 'Sobre' : 'Publicações';
+}
+
+/**
+ * Abas do perfil público.
+ *
+ * Com o módulo de Posts desligado (default), a aba "Publicações" não
+ * existe: o perfil abre em "Sobre" e nenhuma faixa/grade de posts é
+ * renderizada (sem espaço reservado).
+ */
+function profileTabs(postsEnabled: boolean): readonly ProfileTab[] {
+  return postsEnabled ? PROFILE_TABS : (['Sobre'] as const);
 }
 
 const actionClass =
@@ -137,7 +149,11 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   const isPublic = audience === 'public';
   const ownsSalon =
     currentUser?.role === 'MASTER_ADMIN' || currentUser?.barbershopId === barbershopId;
+  // Feature flag do módulo de Posts: desligado, o perfil não mostra grade
+  // de publicações, stories, nem os CTAs que levam ao editor.
+  const postsEnabled = isPostsEnabled();
   const canCompose =
+    postsEnabled &&
     !isPublic &&
     ownsSalon &&
     Boolean(currentUser && ['OWNER', 'EMPLOYEE', 'MASTER_ADMIN'].includes(currentUser.role));
@@ -148,9 +164,14 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   const { labels, config } = useSegmentLabels(settings.businessSegment ?? null);
   const audienceValue = config.targetAudience.applies ? (settings.targetAudience ?? null) : null;
   const audienceLabel = AUDIENCE_OPTIONS.find(option => option.value === audienceValue)?.label;
+  const tabs = profileTabs(postsEnabled);
   const [tab, setTab] = useState<ProfileTab>(() =>
     profileTabFromQuery(searchParams.get('profileTab') ?? searchParams.get('tab'))
   );
+  // Com o módulo desligado, a aba "Publicações" não existe: a aba efetiva é
+  // sempre "Sobre" (derivado, sem setState em effect — nada de reservar
+  // espaço para uma grade que não existe).
+  const activeTab: ProfileTab = postsEnabled ? tab : 'Sobre';
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl);
   const [logoBusy, setLogoBusy] = useState(false);
   const [removeLogo, setRemoveLogo] = useState(false);
@@ -186,7 +207,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     const left = active.offsetLeft - list.offsetLeft - (list.clientWidth - active.offsetWidth) / 2;
     // optional call: jsdom não implementa Element.scrollTo (testes).
     list.scrollTo?.({ left: Math.max(0, left) });
-  }, [tab]);
+  }, [activeTab]);
   const notify = (message: string, type: 'success' | 'error' = 'success') => {
     if (onNotify) onNotify(message, type);
     else setToast({ message, type });
@@ -291,7 +312,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     }
   };
   const removePost = async () => {
-    if (!deletePost || deleting) return;
+    if (!deletePost || deleting || !postsEnabled) return;
     setDeleting(true);
     try {
       await onDeletePost(deletePost);
@@ -464,7 +485,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
             </div>
           )}
         </div>
-        {social.stories.loading ? (
+        {postsEnabled && (social.stories.loading ? (
           <div className="flex gap-3 px-4 pb-4 animate-pulse" aria-label="Carregando stories">
             {[0, 1, 2].map(i => (
               <div key={i} className="h-16 w-16 rounded-full bg-surface-2" />
@@ -503,7 +524,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
           >
             Stories indisponíveis · tentar novamente
           </button>
-        ) : null}
+        ) : null)}
         {/* Faixa de abas: rolagem horizontal com snap + fade na borda direita
             indicando overflow (nunca corta uma aba sem aviso). */}
         <div className="relative border-t border-border">
@@ -513,17 +534,17 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
             aria-label="Conteúdo do perfil"
             className="flex snap-x snap-mandatory overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden @min-[640px]:px-4"
           >
-            {PROFILE_TABS.map(item => (
+            {tabs.map(item => (
               <button
                 type="button"
                 role="tab"
-                aria-selected={tab === item}
+                aria-selected={activeTab === item}
                 aria-controls="salon-profile-content"
                 id={`salon-tab-${item}`}
                 key={item}
-                data-tab-active={tab === item}
+                data-tab-active={activeTab === item}
                 onClick={() => setTab(item)}
-                className={`min-h-12 shrink-0 snap-start border-t-2 px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${tab === item ? '!border-accent-active-border bg-accent-active-bg text-accent-active-fg' : 'border-transparent text-text-secondary hover:bg-surface-2 hover:text-text-primary'}`}
+                className={`min-h-12 shrink-0 snap-start border-t-2 px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${activeTab === item ? '!border-accent-active-border bg-accent-active-bg text-accent-active-fg' : 'border-transparent text-text-secondary hover:bg-surface-2 hover:text-text-primary'}`}
               >
                 {item}
               </button>
@@ -538,11 +559,12 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
       <section
         id="salon-profile-content"
         role="tabpanel"
-        aria-labelledby={`salon-tab-${tab}`}
+        aria-labelledby={`salon-tab-${activeTab}`}
         className="rounded-2xl border border-border bg-surface p-2 @min-[640px]:p-4"
       >
-        {tab === 'Publicações' &&
-          (social.gallery.loading ? (
+        {activeTab === 'Publicações' &&
+          postsEnabled && (
+          social.gallery.loading ? (
             <div
               className="grid grid-cols-3 gap-1 @min-[640px]:gap-2 @min-[768px]:grid-cols-4"
               aria-busy="true"
@@ -584,13 +606,13 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
               }
             />
           ))}
-        {tab === 'Sobre' && (
+        {activeTab === 'Sobre' && (
           <div className="p-2">
             <ProfileAbout settings={settings} services={services} />
           </div>
         )}
       </section>
-      {selected && (
+      {postsEnabled && selected && (
         <ProfilePostModal
           label={
             selected.kind === 'post'
@@ -666,7 +688,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
           )}
         </ProfilePostModal>
       )}
-      {storyIndex !== null && stories[storyIndex] && (
+      {postsEnabled && storyIndex !== null && stories[storyIndex] && (
         <StoryModal
           stories={stories}
           index={storyIndex}

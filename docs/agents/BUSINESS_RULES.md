@@ -18,6 +18,34 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 - Modos de operação do salão controlam UI pública (`PublicHome`, `PublicLinkPanel`).
 - Booking público e staff usam `schedulingApi`; alinhamento guest vs auth depende do backend.
 
+## Imagens de referência do agendamento (ver `backend/docs/REFERENCE_IMAGES.md`)
+
+- **Sempre opcional**: o bloco "Referências" some e o agendamento continua normal. Falha no upload **não** impede agendar — o usuário manda a foto depois ou agenda sem ela.
+- **A política é do BACKEND**: o front **não duplica** a tabela de 23 segmentos. Ele consome `GET /api/barbershops/:id` → `settings.referenceImages` (`enabled`, `label`, limites, aviso de privacidade) e decide renderizar a partir de `enabled`.
+- **Segmento/chave desligado ⇒ nada é renderizado** (sem espaço reservado) e **nenhuma chamada de rede** de referência é feita — nem config, nem upload, nem galeria.
+- **Rótulo por segmento** (nunca genérico): "Referências de unha", "Foto do seu pet", "Fotos da tatuagem e do piercing"… vem de `config.label`.
+- **Upload pelo backend (multipart)**: o front **não** fala com o Cloudinary (sem credencial no browser, sem URL de terceiro, sem SSRF). O envio é serializado (um arquivo por vez) para manter **uma única sessão de upload** — é ela que prova a posse no momento de vincular as imagens ao agendamento.
+- **O front não decide limites**: `maxImages`, `maxBytes`, `maxCaptionLength`, `allowedMimeTypes` e `maxDimension` vêm do backend. O front só valida antes (UX); o servidor valida de novo (autoridade).
+- **HEIC é recusado** com mensagem clara (não há conversão no pipeline) — `heicSupported: false` no config.
+- **Legenda** por imagem, opcional, ≤ 140 caracteres. Depois do upload ela é editada por `PATCH` (o servidor só aceita enquanto a imagem está PENDENTE).
+- **Retry por imagem**: cada miniatura tem seu próprio erro e "tentar de novo" — uma falha não derruba as outras.
+- **Payload do agendamento**: `referenceImageIds` (ids das imagens **já enviadas**) + `referenceImageUploadSessionId`. O front **nunca** manda URL, bytes ou nome de arquivo.
+- **Galeria do dono** (`AppointmentReferenceGallery`): só é montada quando o dono abre o agendamento; URLs **assinadas de curta duração**; lightbox, legenda, download e remoção (LGPD, só o dono).
+- **Indicador discreto no card** da agenda: só a **contagem** (`referenceImagesCount`) vem na listagem — as imagens e as URLs assinadas nunca são carregadas na listagem.
+- **Chave do dono** (`AppointmentPolicySection`): o toggle só aparece quando o **segmento** aceita o recurso (`segmentAvailable`); o padrão é o do segmento (`ownerEnabled === null` = herda).
+
+## Combos e Promoções (ver `backend/docs/COMBOS_PROMOCOES.md`)
+
+- **A UI nunca calcula preço**: envia **só ids** (`serviceId`, `comboId`, `couponCode`) e mostra o valor devolvido pelo servidor (`PriceSummary` / `usePricingQuote`). Nenhum campo de preço no payload do agendamento.
+- **Contrato da cotação**: o motor do backend devolve os agregados como `listTotal`/`discountTotal`; o adaptador `normalizePricingQuote` (`src/infra/offersApi.ts`) converte para `listPrice`/`discountAmount`/`total` **sem recalcular nada** — o front exibe o que o servidor calculou.
+- **Aba "Combos e Promoções"** (`features/offers`) fica **fora** do `CatalogManager` (que ficou só com variações e adicionais) e é do **dono**: ativar, pausar, duplicar, remover e ver o relatório de descontos (`OffersManager`).
+- **Combo no formulário** (`ComboForm`): 2+ serviços, preço **fixo** ou desconto **%**, validade, duração e profissionais elegíveis. O corpo do cadastro leva **apenas ids** — `originalPrice`/`discountedPrice` são calculados pelo servidor.
+- **Agenda pública** (`AppointmentScheduler`): lista "Combos do salão" (De R$ X por R$ Y — economia de Z%), campo de cupom (`CouponField`) e resumo de preço via cotação (`POST /barbershops/:id/offers/quote`, canal `PUBLIC`, debounce de 400 ms).
+- **Painel do dono** (`AppointmentBookingModal`): seleção de combo + cupom + resumo de preço no canal `OWNER` (`POST /barbershops/:id/pricing/preview`).
+- **Cupom recusado**: a cotação devolve o motivo (`rejectedPromotions`); a reserva **falha** com **409 `PROMOTION_LIMIT_REACHED`** (limite esgotado/por cliente) ou **400** (demais motivos) — o front **não** exibe "sem desconto" silencioso.
+- **Segmento `advertisingRestricted` (`LAW_FIRM`)**: a aba "Combos e Promoções" é **oculta** (`src/config/segmentGate.ts` → `hiddenTabs`/`hiddenModules` com o módulo `offers`) e a API nega com **403 `OFFERS_NOT_AVAILABLE`** — nenhuma chamada de rede é feita.
+- **Fila/walk-in**: combos **não** são selecionáveis (o item da fila é de serviço único); promoções são aplicadas na conclusão, pelo servidor.
+
 ## Publicações do feed (posts)
 
 - `PostsManager` só tem as sub-abas **Publicados** e **Rascunhos** — não existe sub-aba "Agendados", nem ação de agendar/cancelar agendamento na UI.

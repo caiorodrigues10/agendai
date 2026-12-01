@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AppLayout } from '../layouts/app/AppLayout';
 import {
@@ -42,6 +42,7 @@ import {
   getPrimaryTabForMode,
   DASHBOARD_GATED_TAB_IDS,
 } from '../config/tabRegistry';
+import { isPostsEnabled } from '../config/features';
 
 import { getErrorMessage } from '../utils/errorMessage';
 import { ApiError } from '../infra/apiClient';
@@ -65,6 +66,8 @@ import { RecurringPackagesPanel } from '../features/recurring';
 import { OrganizationsPanel } from '../features/organizations';
 import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import { getAuxiliaryProfile } from '../shared/segments';
+import { isModuleEnabled } from '../config/segmentGate';
+import { OffersManager } from '../features/offers';
 
 /**
  * Painéis pesados de abas ficam em chunks próprios: importados de forma
@@ -175,7 +178,15 @@ export const StaffDashboard: React.FC = () => {
   const businessSegment = settings?.businessSegment ?? null;
   // Abas antigas (ex.: /app/gallery) caem na aba equivalente atual.
   const requestedTab = LEGACY_TAB_REDIRECTS[rawTab] ?? rawTab;
-  const activeTab = ALL_TAB_IDS.includes(requestedTab)
+  // Feature flag do módulo de Posts: com o módulo desligado, a aba `posts`
+  // não existe — a rota cai na aba padrão e o chunk do editor NUNCA é
+  // montado (nem importado: o `lazy` só dispara ao renderizar).
+  const postsEnabled = isPostsEnabled();
+  const enabledTabIds = useMemo(
+    () => (postsEnabled ? ALL_TAB_IDS : ALL_TAB_IDS.filter(id => id !== 'posts')),
+    [postsEnabled]
+  );
+  const activeTab = enabledTabIds.includes(requestedTab)
     ? requestedTab
     : getDefaultTab(user?.role, operationMode);
 
@@ -228,10 +239,17 @@ export const StaffDashboard: React.FC = () => {
   // Redirect invalid tabs
   useEffect(() => {
     if (rawTab !== activeTab) {
-      const target = LEGACY_TAB_REDIRECTS[rawTab] ?? getDefaultTab(user?.role, operationMode, { segment: businessSegment });
+      // A aba legada só redireciona se a aba de destino existir neste
+      // build (ex.: `gallery` → `posts`; com o módulo desligado, cai na
+      // aba padrão).
+      const legacyTarget = LEGACY_TAB_REDIRECTS[rawTab];
+      const target =
+        legacyTarget && enabledTabIds.includes(legacyTarget)
+          ? legacyTarget
+          : getDefaultTab(user?.role, operationMode, { segment: businessSegment });
       navigate(`/app/${target}`, { replace: true });
     }
-  }, [rawTab, activeTab, user?.role, operationMode, businessSegment, navigate]);
+  }, [rawTab, activeTab, enabledTabIds, user?.role, operationMode, businessSegment, navigate]);
 
   // Redirect if tab not accessible by role
   useEffect(() => {
@@ -578,6 +596,7 @@ export const StaffDashboard: React.FC = () => {
                 currentUserId={user?.id}
                 currentUserRole={user?.role}
                 occupancy={availability}
+                barbershopId={barbershopId}
                 onBook={async d => {
                   await bookAppointment(d);
                   showToast('Agendado com sucesso!');
@@ -651,6 +670,16 @@ export const StaffDashboard: React.FC = () => {
             <CatalogManager />
           </div>
         )}
+
+        {activeTab === 'offers' &&
+          (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
+          isModuleEnabled(businessSegment, 'offers') && (
+            <div className="space-y-6">
+              <ErrorBoundary variant="section">
+                <OffersManager />
+              </ErrorBoundary>
+            </div>
+          )}
 
         {activeTab === 'team' &&
           (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
@@ -731,6 +760,7 @@ export const StaffDashboard: React.FC = () => {
           )}
 
         {activeTab === 'posts' &&
+          postsEnabled &&
           canAccessTab('posts', user?.role, { hasDashboard, permissions: user?.permissions }) && (
             <PostsManager />
           )}

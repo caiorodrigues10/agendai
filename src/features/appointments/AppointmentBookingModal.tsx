@@ -26,6 +26,7 @@ import {
   LuVideo as Video,
   LuPhone as Phone,
   LuMapPin as MapPin,
+  LuTag as Tag,
 } from 'react-icons/lu';
 import { Avatar } from '../../components/ui/Avatar';
 import { DynamicIcon } from '../../components/ui/DynamicIcon';
@@ -34,12 +35,20 @@ import { ModalShell } from '../../components/patterns/ModalShell';
 import { formatCurrencyBRL } from '../../utils/formatters';
 import { ClientCase, ClientPet } from '../../infra/clientsApi';
 import { getAuxiliaryProfile, isAdvertisingRestricted } from '../../shared/segments';
+import { offersApi, PublicOfferCombo, PublicOffers } from '../../infra/offersApi';
+import { PriceSummary } from '../offers/PriceSummary';
+import { CouponField } from '../offers/CouponField';
+import { usePricingQuote } from '../offers/usePricingQuote';
+import { ReferenceImageUploader } from './ReferenceImageUploader';
+import type { ReferenceImagesSelection } from '../../infra/referenceImagesApi';
 
 interface AppointmentBookingModalProps {
   services: Service[];
   staff: StaffMember[];
   settings: ShopSettings;
   occupancy: AvailabilitySlot[];
+  /** Id do salão — habilita combos, cupom e cotação de preço (canal dono). */
+  barbershopId?: string | null;
   defaultDate?: string;
   defaultTime?: string;
   defaultStaffId?: string;
@@ -63,6 +72,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
   staff,
   settings,
   occupancy,
+  barbershopId,
   defaultDate,
   defaultTime,
   defaultStaffId,
@@ -101,6 +111,16 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
   const [clientCases, setClientCases] = React.useState<ClientCase[]>([]);
   const [selectedCaseId, setSelectedCaseId] = React.useState('');
   const [modality, setModality] = React.useState<'IN_PERSON' | 'VIDEO' | 'PHONE'>('IN_PERSON');
+  // Ofertas do salão (combos) — só para o painel do dono.
+  const [offers, setOffers] = React.useState<PublicOffers | null>(null);
+  const [selectedComboId, setSelectedComboId] = React.useState('');
+  const [couponCode, setCouponCode] = React.useState('');
+  // Imagens de referência (opcional) — config resolvida pelo BACKEND.
+  const referenceImagesConfig = settings.referenceImages ?? null;
+  const referenceImagesEnabled = Boolean(referenceImagesConfig?.enabled);
+  const [referenceImages, setReferenceImages] = React.useState<ReferenceImagesSelection>({
+    ids: [],
+  });
 
   const {
     register,
@@ -113,6 +133,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     defaultValues: {
       staffId: defaultStaffId ?? 'any',
       serviceId: '',
+      comboId: undefined,
+      couponCode: '',
       date: defaultDate ?? toLocalISO(new Date()),
       time: defaultTime ?? '',
       customerName: defaultClient?.name ?? '',
@@ -130,6 +152,66 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
 
   const today = toLocalISO(new Date());
   const maxDate = toLocalISO(addDays(new Date(), 30));
+
+  // ─── Ofertas do salão (combos) ───────────────────────────────────────────
+  // Segmento com publicidade restrita: nada é buscado (a API responde 403).
+  React.useEffect(() => {
+    if (!barbershopId || hidePrices) return;
+    let active = true;
+    offersApi
+      .listPublicOffers(barbershopId)
+      .then(result => {
+        if (!active) return;
+        setOffers(result);
+      })
+      .catch(() => {
+        if (!active) return;
+        setOffers(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [barbershopId, hidePrices]);
+
+  const selectedCombo = React.useMemo(
+    () => offers?.combos.find(combo => combo.id === selectedComboId) ?? null,
+    [offers, selectedComboId]
+  );
+
+  /** Carrinho para cotação — só ids: o preço é do servidor. */
+  const pricingItems = React.useMemo(() => {
+    if (selectedComboId) return [{ kind: 'COMBO' as const, refId: selectedComboId }];
+    if (selectedServiceId) return [{ kind: 'SERVICE' as const, refId: selectedServiceId }];
+    return [];
+  }, [selectedComboId, selectedServiceId]);
+
+  const { quote, loading: quoteLoading } = usePricingQuote({
+    barbershopId,
+    items: pricingItems,
+    date,
+    time,
+    staffId: selectedStaffId,
+    couponCode,
+    enabled: !hidePrices && pricingItems.length > 0,
+    channel: 'OWNER',
+  });
+
+  const selectCombo = (combo: PublicOfferCombo) => {
+    if (selectedComboId === combo.id) {
+      setSelectedComboId('');
+      setValue('comboId', undefined, { shouldDirty: true });
+      return;
+    }
+    setSelectedComboId(combo.id);
+    setValue('comboId', combo.id, { shouldValidate: true, shouldDirty: true });
+    setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
+  };
+
+  const selectService = (serviceId: string) => {
+    setSelectedComboId('');
+    setValue('comboId', undefined, { shouldDirty: true });
+    setValue('serviceId', serviceId, { shouldValidate: true });
+  };
 
   const daySchedule = useMemo(() => {
     if (!date) return null;
@@ -230,6 +312,9 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     try {
       await onBook({
         ...data,
+        serviceId: data.comboId ? undefined : data.serviceId,
+        comboId: data.comboId,
+        couponCode: data.couponCode?.trim() ? data.couponCode.trim().toUpperCase() : undefined,
         clientId: selectedClient?.id,
         clientPackageId: usePackage && matchingPackage ? matchingPackage.id : undefined,
         petId: showPetSelector && selectedPetId ? selectedPetId : undefined,
@@ -239,6 +324,9 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
           showCaseFields && modality === 'VIDEO' && data.meetingLink?.trim()
             ? data.meetingLink.trim()
             : undefined,
+        // Imagens de referência (opcional): só as que subiram com sucesso.
+        referenceImageIds: referenceImages.ids.length > 0 ? referenceImages.ids : undefined,
+        referenceImageUploadSessionId: referenceImages.uploadSessionId,
       });
       onClose();
     } finally {
@@ -274,12 +362,12 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 }`}
               >
                 {services.map(service => {
-                  const selected = selectedServiceId === service.id;
+                  const selected = selectedServiceId === service.id && !selectedComboId;
                   return (
                     <button
                       key={service.id}
                       type="button"
-                      onClick={() => setValue('serviceId', service.id, { shouldValidate: true })}
+                      onClick={() => selectService(service.id)}
                       className={`p-3.5 rounded-xl border text-left flex items-center gap-3 transition-all min-h-[56px] ${
                         selected ? selectedCard : idleCard
                       }`}
@@ -307,6 +395,59 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
               </div>
               <FieldError message={errors.serviceId?.message} />
             </section>
+
+            {/* Combos do salão */}
+            {!hidePrices && (offers?.combos.length ?? 0) > 0 && (
+              <section className="space-y-3">
+                <p className="text-2xs text-text-secondary font-bold uppercase tracking-wider">
+                  Combos
+                </p>
+                <div className="grid grid-cols-1 gap-2 pr-1">
+                  {offers?.combos.map(combo => {
+                    const selected = selectedComboId === combo.id;
+                    return (
+                      <button
+                        key={combo.id}
+                        type="button"
+                        onClick={() => selectCombo(combo)}
+                        aria-pressed={selected}
+                        className={`p-3.5 rounded-xl border text-left transition-all ${
+                          selected ? selectedCard : idleCard
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold text-text-primary text-sm block truncate">
+                            {combo.name}
+                          </span>
+                          {selected && <CheckCircle size={16} className="text-accent shrink-0" />}
+                        </div>
+                        <p className="text-xs text-text-muted mt-0.5">
+                          {combo.services.map(service => service.name).join(' + ')} · ~
+                          {combo.durationMinutes} min
+                        </p>
+                        {!hidePrices && (
+                          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
+                            {combo.savings > 0 && (
+                              <span className="text-text-muted line-through">
+                                {formatCurrencyBRL(combo.listPrice)}
+                              </span>
+                            )}
+                            <span className="text-sm font-bold text-accent">
+                              {formatCurrencyBRL(combo.price)}
+                            </span>
+                            {combo.savingsPercent > 0 && (
+                              <span className="font-bold text-success">
+                                economia de {combo.savingsPercent}%
+                              </span>
+                            )}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             <section className="space-y-3">
               <p className="text-2xs text-text-secondary font-bold uppercase tracking-wider">
@@ -579,9 +720,53 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
           </div>
 
           <div className="mt-6 border-t border-border pt-4">
-            {selectedService && time && date && (
+            {/* Imagens de referência (opcional) — só quando o salão aceita */}
+            {referenceImagesEnabled && referenceImagesConfig && barbershopId && (
+              <div className="mb-4">
+                <ReferenceImageUploader
+                  barbershopId={barbershopId}
+                  config={referenceImagesConfig}
+                  channel="OWNER"
+                  phone={watch('whatsapp') ?? undefined}
+                  onSelectionChange={setReferenceImages}
+                />
+              </div>
+            )}
+
+            {/* Cupom + resumo de preço (do servidor) */}
+            {!hidePrices && barbershopId && (pricingItems.length > 0 || couponCode) && (
+              <div className="mb-4 space-y-3">
+                <div>
+                  <p className="mb-1.5 text-2xs text-text-secondary font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Tag size={12} /> Cupom
+                  </p>
+                  <CouponField
+                    barbershopId={barbershopId}
+                    value={couponCode}
+                    onChange={code => {
+                      setCouponCode(code);
+                      setValue('couponCode', code, { shouldDirty: true });
+                    }}
+                    date={date}
+                    time={time}
+                  />
+                </div>
+                {quote && (
+                  <PriceSummary
+                    label="Resumo do agendamento"
+                    listPrice={quote.listPrice}
+                    discountAmount={quote.discountAmount}
+                    totalPrice={quote.total}
+                  />
+                )}
+                {quoteLoading && <p className="text-xs text-text-muted">Calculando preço…</p>}
+              </div>
+            )}
+
+            {(selectedService || selectedCombo) && time && date && (
               <p className="text-xs text-text-muted mb-3 truncate">
-                {selectedService.name} · {selectedStaffName} · {dateLabel} às {time}
+                {(selectedCombo?.name ?? selectedService?.name)} · {selectedStaffName} ·{' '}
+                {dateLabel} às {time}
               </p>
             )}
             <button

@@ -113,4 +113,11 @@ describe('App route table (contrato)', () => {
     const guardCount = [...source.matchAll(/path="([^"]+)"\s+element=\{\s*<PrivateRoute roles=\{/g)].length;
     expect(privateCount).toBe(guardCount);
   });
+
+  test('a rota pública de post existe só com o módulo de Posts ligado', () => {
+    // A rota é montada condicionalmente: desligado, o catch-all devolve 404
+    // e o chunk da página nunca é baixado.
+    expect(source).toContain('isPostsEnabled() && (');
+    expect(source).toMatch(/isPostsEnabled\(\)\s*&&\s*\(\s*<Route path="\/saloes\/:salonId\/posts\/:postId"/);
+  });
 });

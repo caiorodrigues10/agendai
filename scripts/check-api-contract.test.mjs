@@ -164,3 +164,29 @@ test('app.register relativo sem arquivo correspondente falha fechado', t => {
   });
   assert.throws(() => backendRoutes(root), /Registro não suportado/);
 });
+
+test('lê rotas registradas em scope encapsulado (app.register(async (scope) => …))', t => {
+  const root = fixture(t, {
+    'src/shared/infra/http/app.ts': 'app.register(apiRoutes, { prefix: "/api" });',
+    'src/shared/infra/http/routes/api.ts': [
+      'import { postsRoutes } from "./posts.routes";',
+      'async function apiRoutes(app) {',
+      '  app.get("/health", handler);',
+      '  await postsRoutes(app);',
+      '}',
+    ].join('\n'),
+    'src/shared/infra/http/routes/posts.routes.ts': [
+      'export async function postsRoutes(app) {',
+      '  await app.register(async (scope) => {',
+      '    scope.addHook("onRequest", guard);',
+      '    scope.get("/posts", handler);',
+      '    scope.post("/posts/:id/publish", handler);',
+      '  });',
+      '}',
+    ].join('\n'),
+    'wrapper.ts': 'apiClient("/api/health"); apiClient("/api/posts"); apiClient(`/api/posts/${id}/publish`, "POST");',
+  });
+  const routes = backendRoutes(root);
+  const requests = frontendRequests(path.join(root, 'wrapper.ts'));
+  assert.deepEqual(requests.map(request => routes.has(request.key)), [true, true, true]);
+});

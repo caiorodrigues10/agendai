@@ -11,6 +11,69 @@
 > `pre-legacy-removal` e voltou a ser exibido no editor; a leitura pública de
 > `title`/`ctaText` ganhou o mesmo fallback de `designContent` que o backend.
 
+## Feature flag do módulo de Posts (`VITE_POSTS_ENABLED`)
+
+O módulo de Posts (Design v3) é **feature flag**, **desligado por padrão**.
+
+| Item | Valor |
+|---|---|
+| Variável | `VITE_POSTS_ENABLED` (build do front) |
+| Default | **desligado** (variável ausente = desligado) |
+| Semântica | **só** o valor `"true"` liga (ignora espaços e caixa). `"false"`, `""`, `"0"`, `"1"` e qualquer outro valor mantêm **desligado** |
+| Fonte da verdade | `src/config/features.ts` → `isPostsEnabled()` (leitura a cada chamada; `parseFeatureFlag()` é a função pura) |
+| Flag equivalente no backend | `POSTS_ENABLED` (mesma semântica de "true" liga; no backend, valor fora de `true`/`false`/`0`/`1` faz o boot falhar com mensagem clara) |
+
+**Nenhum código do módulo é removido**: rotas, telas, API wrappers, contratos e
+testes continuam no repositório. A flag só decide o que é **montado/exibido** e
+o que pode **sair para a rede**.
+
+### O que muda com a flag DESLIGADA (front)
+
+- **Menu do painel:** a aba **Posts** não aparece (nem no menu do dono, nem na
+  folha "Mais opções"). Se a seção "Divulgação" ficar sem nenhuma aba, ela
+  inteira some — não sobra seção vazia nem espaço reservado.
+- **Rotas:** `/app/posts` (e subrotas) **não são montadas** — o `TabGuard`
+  redireciona para a aba padrão e o chunk do editor (`PostsManager`) nunca é
+  baixado. A rota pública `/saloes/:salonId/posts/:postId` também não é
+  montada (cai no 404) e o chunk `PublicPostPage` não é baixado.
+- **Perfil público:** sem faixa de stories, sem grade de publicações, sem aba
+  "Publicações" (o default vira "Sobre"), sem CTA "Criar publicação" e sem
+  `PostDetail`/`StoryModal`.
+- **Rede:** **zero** requisições `/api/posts*` e zero leitura de feed de posts.
+  `postsApi` recusa localmente (antes do `fetch`), `barbershopApi.listFeed`
+  devolve `[]` e `socialApi` devolve `[]`/recusa por id — tudo antes de tocar a
+  rede. Não há prefetch, auto-consulta nem precache: o `vite.config.ts` tira
+  `PublicPostPage`/`PostDetail` do glob do Workbox quando a flag está off.
+- **Outros painéis** (onboarding, checklist, master admin) não têm telas de
+  posts: nada a esconder além do menu/rota já tratados acima.
+
+### Como reativar
+
+```bash
+# no build do frontend
+VITE_POSTS_ENABLED=true npm run build
+```
+
+No backend, a flag equivalente precisa estar ligada **na mesma janela de
+deploy** (`POSTS_ENABLED=true` — ver `backend/docs/POST_SOCIAL.md` e
+`backend/docs/DEPLOY_CHECKLIST.md`). Ligar só uma das pontas não quebra o
+produto: o front ligado com o back desligado mostra a tela e recebe 404 do
+servidor; o front desligado com o back ligado não faz nenhuma requisição.
+
+### Testes
+
+- A suíte unitária roda com a flag **ligada** por padrão (harness em
+  `src/tests/setup.ts`), para preservar o comportamento atual.
+- `src/config/features.test.ts`, `src/config/tabRegistry.test.ts`,
+  `src/components/infra/TabGuard.test.tsx`, `src/features/shop/postsFeatureFlag.test.tsx`
+  e `src/infra/postsFeatureFlag.spec.ts` cobrem o módulo **desligado**
+  (menu sem Posts, rota redirecionada, perfil sem posts, zero requisição).
+- Os e2e de posts (`e2e/post-social.spec.ts`, `e2e/post-editor.spec.ts`,
+  `e2e/post-editor-real-backend.spec.ts`) e a referência pública de
+  `e2e/panel-appearance.spec.ts` exigem o módulo **ligado**; com a flag off
+  eles são pulados (o app publica o estado da flag em
+  `document.documentElement.dataset.postsEnabled`).
+
 ## Editor de publicação
 
 - O catálogo vem do servidor em `GET /api/posts/designs?barbershopId=...` e
@@ -136,8 +199,15 @@ npx vitest run src/features/posts/PostEditor.test.tsx \
   src/features/posts/PostsManager.test.tsx \
   src/features/posts/renderTextGlyphs.test.ts \
   src/features/posts/design/useDesignPreview.spec.tsx \
+  src/features/posts/design/previewPayload.spec.ts \
+  src/features/posts/design/previewErrors.spec.ts \
   src/features/shop/publicPostText.test.tsx \
-  src/infra/postsApi.spec.ts
+  src/infra/postsApi.spec.ts \
+  src/config/features.test.ts \
+  src/config/tabRegistry.test.ts \
+  src/components/infra/TabGuard.test.tsx \
+  src/features/shop/postsFeatureFlag.test.tsx \
+  src/infra/postsFeatureFlag.spec.ts
 npm test
 npm run lint:baseline
 npm run build
@@ -146,11 +216,57 @@ git diff --check
 ```
 
 O Playwright de `e2e/post-editor.spec.ts` continua opt-in (`POST_EDITOR_QA=1`)
-e exige Vite dev; ele não deve ser executado contra produção ou `vite
-preview`. O spec cobre os quatro cenários do editor: estilos/formatos/prévia,
+e exige Vite dev **com `VITE_POSTS_ENABLED=true`**; ele não deve ser executado
+contra produção ou `vite preview`. O spec cobre os quatro cenários do editor: estilos/formatos/prévia,
 ausência de agendamento e upload de vídeo, **post de barbearia sem promoção**
 (prévida sem bloco de promo/combo/preço) e **post de LAW_FIRM sem preço**
 (sem campo de preço, promoção ou validade na UI e no payload da prévia).
+
+### E2E contra o backend REAL (`e2e/post-editor-real-backend.spec.ts`)
+
+O spec acima intercepta as chamadas de API: por isso passa mesmo com o
+`POST /api/posts/designs/preview` devolvendo 400 "Dados inválidos". O spec
+`e2e/post-editor-real-backend.spec.ts` fala com o backend local de verdade
+(sem mock) e é opt-in:
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:3003 \
+POST_EDITOR_REAL_BACKEND=1 \
+VITE_POSTS_ENABLED=true \
+E2E_OWNER_EMAIL=... E2E_OWNER_PASSWORD=... \
+npx playwright test e2e/post-editor-real-backend.spec.ts --project=desktop-chromium
+```
+
+- `E2E_BASE_URL` **obrigatório** (o `preview` `:4173` não tem proxy de `/api`);
+- `VITE_POSTS_ENABLED=true` **obrigatório** no processo e no dev server: com o
+  módulo de Posts desligado `/app/posts` não existe (o spec é pulado);
+- `E2E_OWNER_*` = OWNER de teste com onboarding concluído (sem isso o app
+  redireciona para `/app/onboarding` e o editor não abre);
+- sem essas envs o spec é pulado — CI e `npm run test:e2e` seguem verdes.
+
+Ele verifica que a prévia vem do backend real como `data:image/jpeg;base64,…`,
+que nenhuma resposta da prévia é 4xx/5xx e que "Dados inválidos" não aparece
+na tela.
+
+### Contrato da prévia (payload e erro)
+
+- O corpo da prévia é montado por `buildPreviewPayload`
+  (`src/features/posts/design/previewPayload.ts`), função pura testável sem
+  renderizar: conteúdo/overrides vazios **não** entram no corpo e os campos
+  legados (`templateKey`, `paletteKey`, `designOptions`, `priceSplit`) nunca
+  vazam. `previewPayload.spec.ts` valida o corpo gerado contra o schema real
+  do backend (`designPreviewBodySchema`, importado do repositório irmão
+  `../backend/` — o mesmo pressuposto do `npm run contract:check`).
+- O 400 do backend (`{ message: "Dados inválidos", errors: [{ field, message }] }`)
+  vira mensagem com o campo que o dono edita
+  (`Título principal: no máximo 200 caracteres`). Campo que o dono **não**
+  edita (contrato interno do servidor) vai para o `console.error` com o
+  `correlationId` e a tela mostra uma mensagem genérica — ver
+  `src/features/posts/design/previewErrors.ts`.
+- O `formatApiFieldErrors` de `src/utils/errorMessage.ts` também passou a ler
+  o `field` do backend (antes só lia `path`): o caminho do AJV com barras
+  (`/data/headline`) é normalizado para o formato do Zod (`data.headline`).
+  Vale para todos os formulários que usam `getErrorMessage`.
 
 ### Suíte e2e completa (`npm run test:e2e`)
 
@@ -160,6 +276,7 @@ duas suítes falham por falta de configuração, não por defeito do app:
 ```bash
 VITE_GOOGLE_CLIENT_ID=<id-de-build> \
 VITE_TRAFFIC_BEACON_ENABLED=true \
+VITE_POSTS_ENABLED=true \
 npx playwright test --project=desktop-chromium --project=mobile-chromium
 ```
 
@@ -167,6 +284,11 @@ npx playwright test --project=desktop-chromium --project=mobile-chromium
   renderiza com a chave no build; sem ela o teste falha ruidosamente).
 - `VITE_TRAFFIC_BEACON_ENABLED=true` → `e2e/traffic-beacon.spec.ts` (a guarda
   do beacon rejeita host loopback; o spec abre a página pelo IP privado).
+- `VITE_POSTS_ENABLED=true` → specs de posts (`e2e/post-social.spec.ts`,
+  `e2e/post-editor.spec.ts`) e a referência pública de
+  `e2e/panel-appearance.spec.ts`. O `playwright.config.ts` já liga a flag no
+  build do `webServer`; com um `E2E_BASE_URL` externo, o build precisa estar
+  com ela ligada.
 
 O projeto `webkit-iphone` **não roda em macOS arm64** com Playwright ≥1.62: o
 WebKit "frozen" rejeita `Page.overrideSetting: PushAPIEnabled` e o navegador

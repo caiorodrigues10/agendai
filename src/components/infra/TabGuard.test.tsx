@@ -122,4 +122,46 @@ describe('TabGuard', () => {
     expect(screen.getByText('Acesso negado')).toBeInTheDocument();
     expect(screen.queryByTestId('conteudo')).not.toBeInTheDocument();
   });
+
+  describe('feature flag do módulo de Posts', () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('com o módulo DESLIGADO, /app/posts redireciona para a aba padrão (não é "acesso negado")', () => {
+      vi.stubEnv('VITE_POSTS_ENABLED', 'false');
+
+      renderTab('posts', { role: 'OWNER' });
+
+      expect(screen.queryByText('Acesso negado')).not.toBeInTheDocument();
+      expect(screen.getByTestId('path')).toHaveTextContent('/app/overview');
+      expect(screen.getByTestId('conteudo')).toBeInTheDocument();
+    });
+
+    it('com o módulo LIGADO, /app/posts abre normalmente', () => {
+      vi.stubEnv('VITE_POSTS_ENABLED', 'true');
+
+      renderTab('posts', { role: 'OWNER' });
+
+      expect(screen.getByTestId('conteudo')).toBeInTheDocument();
+      expect(screen.queryByText('Acesso negado')).not.toBeInTheDocument();
+      expect(screen.getByTestId('path')).toHaveTextContent('/app/posts');
+    });
+
+    it('com o módulo LIGADO, EMPLOYEE sem MARKETING_MANAGE continua vendo "Acesso negado"', () => {
+      vi.stubEnv('VITE_POSTS_ENABLED', 'true');
+
+      renderTab('posts', { role: 'EMPLOYEE', permissions: ['QUEUE_MANAGE'] });
+
+      expect(screen.getByText('Acesso negado')).toBeInTheDocument();
+      expect(screen.getByTestId('path')).toHaveTextContent('/app/posts');
+    });
+
+    it('com o módulo DESLIGADO, EMPLOYEE também é redirecionado (a aba não existe)', () => {
+      vi.stubEnv('VITE_POSTS_ENABLED', 'false');
+
+      renderTab('posts', { role: 'EMPLOYEE', permissions: ['MARKETING_MANAGE'] });
+
+      expect(screen.queryByText('Acesso negado')).not.toBeInTheDocument();
+      expect(screen.getByTestId('path')).toHaveTextContent('/app/overview');
+    });
+  });
 });

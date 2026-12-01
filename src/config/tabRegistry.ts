@@ -2,6 +2,7 @@ import type { OperationMode } from '../types';
 import type { BusinessSegment, SegmentFeature, SegmentLabelKey } from '../shared/segments/types';
 import { isTabEnabled } from './segmentGate';
 import { hasSegmentFeature } from '../shared/segments/segmentFeatures';
+import { isPostsEnabled } from './features';
 
 export type TabRole = 'OWNER' | 'EMPLOYEE' | 'MASTER_ADMIN';
 
@@ -10,6 +11,7 @@ export type TabRole = 'OWNER' | 'EMPLOYEE' | 'MASTER_ADMIN';
  * puxar os 21 ícones de `react-icons/lu` para o chunk principal (gate R7).
  */
 export type TabIconKey =
+  | 'LuBadgePercent'
   | 'LuBuilding2'
   | 'LuCalendarDays'
   | 'LuChartColumn'
@@ -115,6 +117,12 @@ export const TAB_GROUPS: TabGroup[] = [
     label: 'Gestão',
     tabs: [
       { id: 'services', label: 'Serviços', icon: 'LuScissors', roles: ['OWNER', 'MASTER_ADMIN'] },
+      {
+        id: 'offers',
+        label: 'Combos e Promoções',
+        icon: 'LuBadgePercent',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+      },
       { id: 'team', label: 'Equipe', icon: 'LuUsers', roles: ['OWNER', 'MASTER_ADMIN'] },
       {
         id: 'reports',
@@ -210,12 +218,45 @@ const PRODUCTS_TAB_PERMISSIONS = [
   'INVENTORY_MANAGE',
 ];
 
+/**
+ * Abas que dependem da feature flag do módulo de Posts.
+ *
+ * Com `VITE_POSTS_ENABLED` desligado (default), a aba `posts` não existe:
+ * some do menu, `canAccessTab` nega e a rota `/app/posts` redireciona.
+ * A fonte única da verdade da flag é `config/features.ts` — nada aqui lê a
+ * env direto.
+ */
+const FEATURE_FLAG_HIDDEN_TABS: Record<string, () => boolean> = {
+  posts: isPostsEnabled,
+};
+
+/**
+ * Ids das abas sujeitas a feature flag (usados pelo `TabGuard` para
+ * redirecionar em vez de mostrar "Acesso negado").
+ */
+export const FEATURE_FLAG_GATED_TAB_IDS: readonly string[] = Object.keys(FEATURE_FLAG_HIDDEN_TABS);
+
+/**
+ * A aba está disponível **pela feature flag**?
+ *
+ * Avalia SÓ o gate da flag (ignora papel, permissão e segmento): o
+ * `TabGuard` usa isso para decidir entre "redirecionar" (módulo desligado) e
+ * "acesso negado" (papel/permissão). Aba sem flag associated → sempre true.
+ */
+export function isTabFeatureFlagEnabled(tabId: string): boolean {
+  const flagGate = FEATURE_FLAG_HIDDEN_TABS[tabId];
+  return flagGate ? flagGate() : true;
+}
+
 /** Check if a tab is valid and accessible */
 export function canAccessTab(tabId: string, userRole?: string, extras?: TabAccessExtras): boolean {
   const privileged = userRole === 'OWNER' || userRole === 'MASTER_ADMIN';
   for (const group of TAB_GROUPS) {
     const tab = group.tabs.find(t => t.id === tabId);
     if (!tab) continue;
+    // Feature flag global: aba de módulo desligado não existe para ninguém.
+    const flagGate = FEATURE_FLAG_HIDDEN_TABS[tabId];
+    if (flagGate && !flagGate()) return false;
     // Gate de segmento: aba que não existe naquele tipo de negócio.
     if (!isTabEnabled(extras?.segment ?? null, tabId)) return false;
     // Feature de segmento: a aba só existe onde o segmento declara a feature.

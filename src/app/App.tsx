@@ -14,6 +14,7 @@ import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import { PwaUpdatePrompt } from '../components/infra/PwaUpdatePrompt';
 import { QueueIndexRoute } from './QueueIndexRoute';
 import { PublicShopRoute } from './PublicShopRoute';
+import { isPostsEnabled } from '../config/features';
 
 const LandingPage = lazy(() => import('../pages/LandingPage'));
 const FeaturesPage = lazy(() => import('../pages/marketing/FeaturesPage'));
@@ -29,6 +30,9 @@ const PublicProductPage = lazy(() => import('../pages/PublicProductPage'));
 const PublicAppointmentManagePage = lazy(() => import('../pages/PublicAppointmentManagePage'));
 const PublicReviewPage = lazy(() => import('../pages/PublicReviewPage'));
 const PublicNpsPage = lazy(() => import('../pages/PublicNpsPage'));
+// Chunk do post público: só é baixado se a rota for montada (o `lazy`
+// dispara o import no primeiro render) — com o módulo desligado, a rota
+// nem existe e o arquivo nunca é buscado.
 const PublicPostPage = lazy(() => import('../pages/PublicPostPage'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
@@ -99,7 +103,11 @@ const App: React.FC = () => {
           <Route path="/agendamento/gerenciar" element={<PublicAppointmentManagePage />} />
           <Route path="/avaliar" element={<PublicReviewPage />} />
           <Route path="/nps/:surveyId" element={<PublicNpsPage />} />
-          <Route path="/saloes/:salonId/posts/:postId" element={<PublicPostPage />} />
+          {/* Post público: rota existe só com o módulo de Posts ligado.
+              Desligado, cai no catch-all (404) e o chunk nunca é baixado. */}
+          {isPostsEnabled() && (
+            <Route path="/saloes/:salonId/posts/:postId" element={<PublicPostPage />} />
+          )}
           <Route path="/login" element={<LoginPage mode="login" />} />
           <Route path="/cadastro" element={<LoginPage mode="register" />} />
           <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />

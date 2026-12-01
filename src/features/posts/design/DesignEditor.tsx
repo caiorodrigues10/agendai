@@ -16,13 +16,12 @@ import {
 import type { Service } from '../../../types';
 import { PostPreviewBox } from '../PostPreviewBox';
 import {
-  compactDesignContent,
-  compactDesignOverrides,
   type DesignAction,
   type DesignContentTextField,
   type DesignEditorState,
 } from '../designReducer';
 import { DesignStylePicker } from './DesignStylePicker';
+import { buildPreviewPayload } from './previewPayload';
 import {
   allowsServiceNames,
   supportsCommercialBlock,
@@ -325,23 +324,17 @@ export function DesignEditor({
   const effectivePanel = availablePanels.includes(activePanel) ? activePanel : 'content';
 
   const previewPayload = useMemo(() => {
-    if (!state.designKey || !state.designVersion) return null;
-    const content = compactDesignContent(state.designContent);
-    const overrides = compactDesignOverrides(state.designOverrides);
     const selectedMedia = mediaLibrary.find(media => media.id === primaryMediaId);
     const photoUrl = selectedMedia?.url ?? state.designContent.photoUrl;
-    const data = {
-      ...(content ?? {}),
-      ...(photoUrl ? { photoUrl } : {}),
-    };
-    return {
+    return buildPreviewPayload({
       barbershopId,
       designKey: state.designKey,
       designVersion: state.designVersion,
       format,
-      ...(overrides ? { overrides } : {}),
-      ...(Object.keys(data).length ? { data } : {}),
-    };
+      designContent: state.designContent,
+      designOverrides: state.designOverrides,
+      photoUrl,
+    });
   }, [
     barbershopId,
     format,

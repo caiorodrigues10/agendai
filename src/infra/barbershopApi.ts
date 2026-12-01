@@ -2,6 +2,7 @@ import { serviceCategoriesApi } from './categoriesApi';
 import { API_BASE, apiClient } from './apiClient';
 import { authStorage } from './authStorage';
 import { detectImageMime } from '../shared/isSupportedImage';
+import { isPostsEnabled } from '../config/features';
 import { DaySchedule, Service, StaffMember, FeedPost, PostConfig, OperationMode, OpeningMode, ManualShopStatus, ShopOpenState, BusinessSegment, TargetAudience } from '../types';
 import type { SocialLinks } from '../utils/socialLinks';
 import { mapScheduleToApi } from '../utils/schedulingUtils';
@@ -270,13 +271,25 @@ export const barbershopApi = {
     const token = authStorage.getAccessToken() || '';
     return apiClient<void>(`/api/users/${id}`, 'DELETE', undefined, token);
   },
+  /**
+   * Feed público de posts.
+   *
+   * Com o módulo de Posts desligado (default), devolve lista VAZIA sem
+   * tocar a rede: nenhum post é exposto e o front não faz requisição de feed.
+   */
   listFeed: (barbershopId?: string) => {
+    if (!isPostsEnabled()) return Promise.resolve<FeedPost[]>([]);
     const qs = barbershopId ? `?barbershopId=${barbershopId}` : '';
     return apiClient<{ success: boolean; data: FeedPost[] }>(`/api/feed${qs}`).then(res =>
       unwrap<FeedPost[]>(res)
     );
   },
   addPost: (payload: AddPostPayload) => {
+    if (!isPostsEnabled()) {
+      return Promise.reject(
+        new Error('O módulo de publicações está desativado.')
+      );
+    }
     const token = authStorage.getAccessToken() || '';
     return apiClient<{ success: boolean; data: FeedPost }>(
       '/api/feed',
@@ -286,10 +299,20 @@ export const barbershopApi = {
     ).then(res => unwrap<FeedPost>(res));
   },
   deletePost: (id: string) => {
+    if (!isPostsEnabled()) {
+      return Promise.reject(
+        new Error('O módulo de publicações está desativado.')
+      );
+    }
     const token = authStorage.getAccessToken() || '';
     return apiClient<void>(`/api/feed/${id}`, 'DELETE', undefined, token);
   },
   updatePost: (id: string, payload: UpdatePostPayload) => {
+    if (!isPostsEnabled()) {
+      return Promise.reject(
+        new Error('O módulo de publicações está desativado.')
+      );
+    }
     const token = authStorage.getAccessToken() || '';
     return apiClient<{ success: boolean; data: FeedPost }>(
       `/api/feed/${id}`,
@@ -300,6 +323,11 @@ export const barbershopApi = {
   },
 
   getPostConfig: (barbershopId: string) => {
+    if (!isPostsEnabled()) {
+      return Promise.reject(
+        new Error('O módulo de publicações está desativado.')
+      );
+    }
     const token = authStorage.getAccessToken() || '';
     return apiClient<{ success: boolean; data: PostConfig }>(
       `/api/posts/config?barbershopId=${encodeURIComponent(barbershopId)}`,
@@ -309,6 +337,11 @@ export const barbershopApi = {
     ).then(res => unwrap<PostConfig>(res));
   },
   savePostConfig: (barbershopId: string, autoPostEnabled: boolean) => {
+    if (!isPostsEnabled()) {
+      return Promise.reject(
+        new Error('O módulo de publicações está desativado.')
+      );
+    }
     const token = authStorage.getAccessToken() || '';
     return apiClient<{ success: boolean; data: PostConfig }>(
       '/api/posts/config',

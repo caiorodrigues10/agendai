@@ -19,11 +19,20 @@ import {
   LuSmartphone as Smartphone,
   LuCircleAlert as AlertCircle,
   LuClock as Clock,
+  LuBadgePercent as BadgePercent,
+  LuTag as Tag,
 } from 'react-icons/lu';
 import { DynamicIcon } from '../../components/ui/DynamicIcon';
 import { ThemedCalendar, toLocalISO } from '../../components/ui/ThemedCalendar';
 import { Avatar } from '../../components/ui/Avatar';
 import type { PublicSaleProduct } from '../../infra/productsApi';
+import { offersApi, PublicOfferCombo, PublicOffers } from '../../infra/offersApi';
+import { isAdvertisingRestricted } from '../../shared/segments';
+import { PriceSummary } from '../offers/PriceSummary';
+import { CouponField } from '../offers/CouponField';
+import { usePricingQuote } from '../offers/usePricingQuote';
+import { ReferenceImageUploader } from './ReferenceImageUploader';
+import type { ReferenceImagesSelection } from '../../infra/referenceImagesApi';
 
 interface AppointmentSchedulerProps {
   services: Service[];
@@ -32,6 +41,8 @@ interface AppointmentSchedulerProps {
   occupancy?: AvailabilitySlot[];
   availableSlots?: string[];
   publicProducts?: PublicSaleProduct[];
+  /** Id do salão — habilita a cotação de preço (combos/promoções). */
+  barbershopId?: string | null;
   onBook: (data: any) => Promise<unknown>;
   onDateChange?: (date: string, staffId?: string, serviceId?: string) => void;
 }
@@ -52,12 +63,26 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   occupancy = [],
   availableSlots,
   publicProducts = [],
+  barbershopId,
   onBook,
   onDateChange,
 }) => {
   const [bookingComplete, setBookingComplete] = useState(false);
   const [manageToken, setManageToken] = useState<string | null>(null);
   const [reservedProducts, setReservedProducts] = useState<Record<string, number>>({});
+  // Segmento com publicidade restrita não divulga preços, combos nem cupons.
+  const hidePrices = isAdvertisingRestricted(settings.businessSegment);
+  const [offers, setOffers] = useState<PublicOffers | null>(null);
+  const [selectedComboId, setSelectedComboId] = useState<string>('');
+  const [couponCode, setCouponCode] = useState('');
+  // Imagens de referência (opcional). A configuração vem do BACKEND
+  // (`GET /barbershops/:id` → `referenceImages`): segmento desligado ⇒
+  // `enabled === false` ⇒ nada é renderizado e NENHUMA chamada de rede é feita.
+  const referenceImagesConfig = settings.referenceImages ?? null;
+  const referenceImagesEnabled = Boolean(referenceImagesConfig?.enabled);
+  const [referenceImages, setReferenceImages] = useState<ReferenceImagesSelection>({
+    ids: [],
+  });
 
   const {
     register,
@@ -70,6 +95,8 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     defaultValues: {
       staffId: 'any',
       serviceId: '',
+      comboId: undefined,
+      couponCode: '',
       date: firstOpenDate(settings),
       time: '',
       customerName: '',
@@ -84,6 +111,61 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 
   const today = toLocalISO(new Date());
   const maxDate = toLocalISO(addDays(new Date(), 30));
+
+  // ─── Ofertas do salão (combos e promoções) ───────────────────────────────
+  // Segmento com publicidade restrita: nada é buscado (a API responde 403).
+  useEffect(() => {
+    if (!barbershopId || hidePrices) return;
+    let active = true;
+    offersApi
+      .listPublicOffers(barbershopId)
+      .then(result => {
+        if (!active) return;
+        setOffers(result);
+      })
+      .catch(() => {
+        if (!active) return;
+        setOffers(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [barbershopId, hidePrices]);
+
+  /** Carrinho para cotação — só ids: o preço é do servidor. */
+  const pricingItems = useMemo(() => {
+    if (selectedComboId) return [{ kind: 'COMBO' as const, refId: selectedComboId }];
+    if (selectedServiceId) return [{ kind: 'SERVICE' as const, refId: selectedServiceId }];
+    return [];
+  }, [selectedComboId, selectedServiceId]);
+
+  const { quote, loading: quoteLoading } = usePricingQuote({
+    barbershopId,
+    items: pricingItems,
+    date,
+    time,
+    staffId: selectedStaffId,
+    couponCode,
+    enabled: !hidePrices && pricingItems.length > 0,
+    channel: 'PUBLIC',
+  });
+
+  const selectCombo = (combo: PublicOfferCombo) => {
+    if (selectedComboId === combo.id) {
+      setSelectedComboId('');
+      setValue('comboId', undefined, { shouldDirty: true });
+      return;
+    }
+    setSelectedComboId(combo.id);
+    setValue('comboId', combo.id, { shouldValidate: true, shouldDirty: true });
+    setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
+  };
+
+  const selectService = (serviceId: string) => {
+    setSelectedComboId('');
+    setValue('comboId', undefined, { shouldDirty: true });
+    setValue('serviceId', serviceId, { shouldValidate: true });
+  };
 
   const onDateChangeRef = useRef(onDateChange);
   onDateChangeRef.current = onDateChange;
@@ -162,10 +244,16 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   const onSubmit = async (data: AppointmentFormData) => {
     const created = (await onBook({
       ...data,
+      serviceId: data.comboId ? undefined : data.serviceId,
+      comboId: data.comboId,
+      couponCode: data.couponCode?.trim() ? data.couponCode.trim().toUpperCase() : undefined,
       reservedProducts: selectedProducts.map(item => ({
         productId: item.product.id,
         quantity: item.quantity,
       })),
+      // Imagens de referência (opcional): só as que subiram com sucesso.
+      referenceImageIds: referenceImages.ids.length > 0 ? referenceImages.ids : undefined,
+      referenceImageUploadSessionId: referenceImages.uploadSessionId,
     })) as { manageToken?: string } | undefined;
     setManageToken(created?.manageToken ?? null);
     setBookingComplete(true);
@@ -284,7 +372,12 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             onClick={() => {
               setBookingComplete(false);
               setValue('serviceId', '');
+              setValue('comboId', undefined);
+              setValue('couponCode', '');
+              setSelectedComboId('');
+              setCouponCode('');
               setReservedProducts({});
+              setReferenceImages({ ids: [] });
             }}
             className="mt-4 text-accent text-sm font-bold hover:underline"
           >
@@ -308,17 +401,17 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               {services.map(service => (
                 <div
                   key={service.id}
-                  onClick={() => setValue('serviceId', service.id, { shouldValidate: true })}
+                  onClick={() => selectService(service.id)}
                   className={`cursor-pointer p-4 rounded-xl border transition-all relative overflow-hidden group flex items-center gap-4
                                 ${
-                                  selectedServiceId === service.id
+                                  selectedServiceId === service.id && !selectedComboId
                                     ? 'bg-selection border-accent/50 shadow-sm shadow-black/5'
                                     : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
                                 }
                             `}
                 >
                   <div
-                    className={`p-2.5 rounded-lg transition-colors ${selectedServiceId === service.id ? 'bg-accent/20 text-accent' : 'bg-surface text-text-muted group-hover:text-text-secondary'}`}
+                    className={`p-2.5 rounded-lg transition-colors ${selectedServiceId === service.id && !selectedComboId ? 'bg-accent/20 text-accent' : 'bg-surface text-text-muted group-hover:text-text-secondary'}`}
                   >
                     <DynamicIcon name={service.icon} size={24} />
                   </div>
@@ -326,10 +419,12 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     <h4 className="font-bold text-text-primary text-base">{service.name}</h4>
                     <p className="text-xs text-text-muted font-medium">
                       ~{service.avgTimeMinutes} min •{' '}
-                      <span className="text-text-secondary">R$ {service.price.toFixed(2)}</span>
+                      {hidePrices ? null : (
+                        <span className="text-text-secondary">R$ {service.price.toFixed(2)}</span>
+                      )}
                     </p>
                   </div>
-                  {selectedServiceId === service.id && (
+                  {selectedServiceId === service.id && !selectedComboId && (
                     <div className="absolute right-0 top-0 bottom-0 w-1 bg-accent"></div>
                   )}
                 </div>
@@ -341,6 +436,68 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               </p>
             )}
           </div>
+
+          {/* Combos do salão (ofertas públicas) */}
+          {!hidePrices && (offers?.combos.length ?? 0) > 0 && (
+            <>
+              <div className="border-t border-border"></div>
+              <div className="space-y-4 animate-fade-in">
+                <h3 className="text-lg font-bold text-text-primary mb-1 flex items-center gap-2">
+                  <BadgePercent size={18} className="text-accent" /> Combos do salão
+                </h3>
+                <p className="text-xs text-text-muted">
+                  Economize escolhendo um combo — o preço final é calculado pelo salão.
+                </p>
+                <div className="grid grid-cols-1 gap-3">
+                  {offers?.combos.map(combo => {
+                    const selected = selectedComboId === combo.id;
+                    return (
+                      <button
+                        key={combo.id}
+                        type="button"
+                        onClick={() => selectCombo(combo)}
+                        aria-pressed={selected}
+                        className={`cursor-pointer p-4 rounded-xl border transition-all text-left relative overflow-hidden ${
+                          selected
+                            ? 'bg-selection border-accent/50'
+                            : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-text-primary text-base">{combo.name}</h4>
+                            {combo.description && (
+                              <p className="mt-0.5 text-xs text-text-muted">{combo.description}</p>
+                            )}
+                          </div>
+                          {selected && (
+                            <CheckCircle size={18} className="shrink-0 text-accent" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-text-muted font-medium">
+                          {combo.services.map(service => service.name).join(' + ')} ·{' '}
+                          ~{combo.durationMinutes} min
+                        </p>
+                        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
+                          {combo.savings > 0 && (
+                            <span className="text-xs text-text-muted line-through">
+                              {formatCurrency(combo.listPrice)}
+                            </span>
+                          )}
+                          <span className="font-black text-accent">{formatCurrency(combo.price)}</span>
+                          {combo.savingsPercent > 0 && (
+                            <span className="text-xs font-bold text-success">
+                              economia de {combo.savingsPercent}%
+                            </span>
+                          )}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="border-t border-border"></div>
 
@@ -603,6 +760,57 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Imagens de referência (opcional) — só quando o salão/segmento aceita */}
+          {referenceImagesEnabled && referenceImagesConfig && barbershopId && (
+            <>
+              <div className="border-t border-border"></div>
+              <ReferenceImageUploader
+                barbershopId={barbershopId}
+                config={referenceImagesConfig}
+                channel="PUBLIC"
+                phone={watch('whatsapp') ?? undefined}
+                onSelectionChange={setReferenceImages}
+              />
+            </>
+          )}
+
+          {/* Cupom + resumo de preço (do servidor) */}
+          {!hidePrices && barbershopId && (pricingItems.length > 0 || couponCode) && (
+            <div className="space-y-4 animate-fade-in">
+              <div className="border-t border-border"></div>
+              <div>
+                <h3 className="text-lg font-bold text-text-primary mb-1 flex items-center gap-2">
+                  <Tag size={18} className="text-accent" /> Cupom de desconto
+                </h3>
+                <p className="text-xs text-text-muted mb-3">
+                  Tem um cupom? Aplique para ver o desconto calculado pelo salão.
+                </p>
+                <CouponField
+                  barbershopId={barbershopId}
+                  value={couponCode}
+                  onChange={code => {
+                    setCouponCode(code);
+                    setValue('couponCode', code, { shouldDirty: true });
+                  }}
+                  date={date}
+                  time={time}
+                />
+              </div>
+
+              {quote && (
+                <PriceSummary
+                  label="Resumo do agendamento"
+                  listPrice={quote.listPrice}
+                  discountAmount={quote.discountAmount}
+                  totalPrice={quote.total}
+                />
+              )}
+              {quoteLoading && (
+                <p className="text-xs text-text-muted">Calculando preço…</p>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"

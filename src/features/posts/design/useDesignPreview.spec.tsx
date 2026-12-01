@@ -172,6 +172,29 @@ describe('useDesignPreview', () => {
     expect(result.current.preview).toEqual(previewResult);
   });
 
+  it('400 de validação mostra o campo inválido (não só "Dados inválidos")', async () => {
+    vi.mocked(postsApi.previewDesign).mockRejectedValue(
+      new ApiError('Dados inválidos', 400, undefined, {
+        success: false,
+        message: 'Dados inválidos',
+        errors: [
+          { field: 'data.headline', message: 'String must contain at most 200 character(s)' },
+        ],
+        correlationId: 'corr-1',
+      }),
+    );
+    const { result } = renderHook(() => useDesignPreview(payloadA));
+
+    await act(async () => {
+      vi.advanceTimersByTime(DESIGN_PREVIEW_DEBOUNCE_MS);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.error).toBe('Título principal: no máximo 200 caracteres');
+    expect(result.current.error).not.toBe('Dados inválidos');
+  });
+
   it('5xx/rede mostra erro e o retry repete a prévia', async () => {
     vi.mocked(postsApi.previewDesign).mockRejectedValueOnce(
       new ApiError('Servidor indisponível', 503),

@@ -5,6 +5,22 @@ import { cleanup } from '@testing-library/react';
 
 expect.extend(matchers);
 
+/**
+ * Feature flag do módulo de Posts (`VITE_POSTS_ENABLED`).
+ *
+ * O DEFAULT do produto é o módulo DESLIGADO, mas a suíte existente cobre o
+ * módulo ligado (comportamento atual). O harness liga a flag para todos os
+ * testes; os testes da flag desligada a sobrescrevem em runtime com
+ * `vi.stubEnv('VITE_POSTS_ENABLED', 'false')` (a leitura é feita na chamada,
+ * não no import — por isso o stub funciona).
+ *
+ * O stub é refeito a cada teste porque alguns `afterEach` chamam
+ * `vi.unstubAllEnvs()`.
+ */
+beforeEach(() => {
+  vi.stubEnv('VITE_POSTS_ENABLED', 'true');
+});
+
 const liveIntervals = new Set<ReturnType<typeof setInterval>>();
 const nativeSetInterval = globalThis.setInterval.bind(globalThis);
 const nativeClearInterval = globalThis.clearInterval.bind(globalThis);

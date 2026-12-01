@@ -13,7 +13,12 @@ import type { BusinessSegment } from '../shared/segments';
  */
 
 /** Módulos com endpoint dedicado que podem ser ocultados por segmento. */
-export type GatedModule = 'products' | 'equipment' | 'commissions' | 'tip';
+export type GatedModule =
+  | 'products'
+  | 'equipment'
+  | 'commissions'
+  | 'tip'
+  | 'offers';
 
 export interface SegmentGateConfig {
   /** Ids de aba do painel ocultas neste segmento (mesmos ids do tabRegistry). */
@@ -29,11 +34,14 @@ const EMPTY_GATE: SegmentGateConfig = { hiddenTabs: [], hiddenModules: [] };
  *
  * LAW_FIRM (advocacia): sem venda de produtos, sem estoque de equipamento,
  * sem comissão por atendimento e sem gorjeta — o repository é honorários.
+ * Também sem **combos e promoções**: o segmento tem publicidade restrita
+ * (`advertisingRestricted`), então a API responde 403 `OFFERS_NOT_AVAILABLE`
+ * e a UI esconde a aba — nunca há chamada de rede.
  */
 export const SEGMENT_GATE_CONFIG: Partial<Record<BusinessSegment, SegmentGateConfig>> = {
   LAW_FIRM: {
-    hiddenTabs: ['products', 'equipment'],
-    hiddenModules: ['products', 'equipment', 'commissions', 'tip'],
+    hiddenTabs: ['products', 'equipment', 'offers'],
+    hiddenModules: ['products', 'equipment', 'commissions', 'tip', 'offers'],
   },
 };
 
