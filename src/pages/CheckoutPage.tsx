@@ -154,13 +154,10 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
       }
       try {
         if (planId) {
-          try {
-            const found = await plansApi.get(planId);
-            if (!cancelled) setPlan(found);
-            return;
-          } catch {
-            /* cai no fallback da lista / GET /me */
-          }
+          const found = await plansApi.get(planId);
+          if (!found || found.active === false) throw new Error('Plano indisponível');
+          if (!cancelled) setPlan(found);
+          return;
         }
         let list: Plan[] = [];
         try {
@@ -181,7 +178,10 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
         }
         if (!cancelled) setPlan(chosen);
       } catch {
-        if (!cancelled) setError('Plano não encontrado. Volte e escolha novamente.');
+        if (!cancelled) {
+          setPlan(null);
+          setError('Plano indisponível. Volte e escolha novamente.');
+        }
       } finally {
         if (!cancelled) setLoadingPlan(false);
       }
@@ -900,18 +900,11 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
             <button
               onClick={() => {
                 if (onBack) onBack();
-                else navigate(`/checkout?billing=${billingParam}`);
+                else navigate('/planos');
               }}
               className="px-5 py-2.5 rounded-xl bg-accent text-accent-fg font-bold text-sm hover:bg-accent-hover transition-colors"
             >
-              Tentar novamente
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/planos')}
-              className="ml-2 px-5 py-2.5 rounded-xl border border-border text-text-secondary font-bold text-sm hover:border-accent hover:text-accent transition-colors"
-            >
-              Ver planos
+              Escolher plano
             </button>
           </div>
         )}

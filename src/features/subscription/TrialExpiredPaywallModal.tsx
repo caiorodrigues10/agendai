@@ -8,6 +8,7 @@ import {
   LuUsers as Users,
   LuX as X,
 } from 'react-icons/lu';
+import { isProPlan } from '../../utils/planCatalog';
 import { Plan } from '../../infra/plansApi';
 import { formatCurrencyBRL } from '../../utils/formatters';
 
@@ -43,9 +44,8 @@ export const TrialExpiredPaywallModal: React.FC<TrialExpiredPaywallModalProps> =
 
   const getPlanBadge = (plan: Plan) => {
     const isYearly = plan.billingCycle === 'YEARLY';
-    const isPro = plan.hasDashboard !== false || /pro/i.test(plan.name);
-    if (isYearly && isPro) return 'Melhor custo anual';
-    if (isYearly) return '2 meses grátis';
+    const isPro = isProPlan(plan);
+    if (isYearly) return 'Anual';
     if (isPro) return 'Mais escolhido';
     return null;
   };
@@ -104,7 +104,7 @@ export const TrialExpiredPaywallModal: React.FC<TrialExpiredPaywallModalProps> =
             <div className="grid gap-3 sm:grid-cols-2 mb-4">
               {plans.map(plan => {
                 const badge = getPlanBadge(plan);
-                const isRecommended = badge === 'Melhor custo anual';
+                const isRecommended = badge === 'Mais escolhido';
 
                 return (
                   <div

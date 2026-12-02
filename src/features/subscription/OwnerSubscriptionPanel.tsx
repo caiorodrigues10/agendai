@@ -28,6 +28,7 @@ import {
   MySubscription,
   CancellationContext,
 } from '../../infra/subscriptionsApi';
+import { catalogTiers, isProPlan } from '../../utils/planCatalog';
 import { plansApi, Plan } from '../../infra/plansApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { SmartSelect } from '../../components/ui/SmartSelect';
@@ -155,24 +156,12 @@ export const OwnerSubscriptionPanel: React.FC = () => {
   const displayPlans = useMemo(() => {
     const source = plans.length > 0 ? plans : (detail?.plans ?? []);
     const cycle = billingYearly ? 'YEARLY' : 'MONTHLY';
-    const byCycle = source.filter(p => (p.billingCycle ?? 'MONTHLY') === cycle);
-    const pool = byCycle.length > 0 ? byCycle : source;
-    const isPro = (p: Plan) => p.hasDashboard !== false || /pro/i.test(p.name);
-    const essential = pool.find(p => !isPro(p));
-    const pro = pool.find(p => isPro(p));
-    return [essential, pro].filter(Boolean) as Plan[];
+    const { essentialPlan, proPlan } = catalogTiers(source, cycle);
+    return [essentialPlan, proPlan].filter((plan): plan is Plan => !!plan);
   }, [plans, detail?.plans, billingYearly]);
 
   const goCheckout = (plan: Plan, payNow = true) => {
     setPayPlanId(plan.id);
-    setPaySetupTrial(!payNow);
-    setPayOpen(true);
-  };
-
-  const payPreferred = (payNow = true) => {
-    const preferred =
-      displayPlans.find(p => p.hasDashboard !== false || /pro/i.test(p.name)) ?? displayPlans[0];
-    setPayPlanId(preferred?.id ?? sub?.planId ?? null);
     setPaySetupTrial(!payNow);
     setPayOpen(true);
   };
@@ -341,12 +330,13 @@ export const OwnerSubscriptionPanel: React.FC = () => {
             <p className="text-xs text-text-secondary mt-0.5">
               {needsCard
                 ? 'Checkout direto — cartão em 1 minuto, sem cobrança no trial.'
-                : 'Anual = 2 meses grátis. Troque quando quiser.'}
+                : 'Compare as opções mensais e anuais.'}
             </p>
           </div>
           <div className="flex bg-surface border border-border rounded-xl p-0.5 text-xs font-bold">
             <button
               type="button"
+              aria-pressed={!billingYearly}
               onClick={() => setBillingYearly(false)}
               className={`px-3 py-1.5 rounded-lg transition-colors ${
                 !billingYearly ? 'bg-accent/15 text-accent' : 'text-text-muted'
@@ -356,19 +346,20 @@ export const OwnerSubscriptionPanel: React.FC = () => {
             </button>
             <button
               type="button"
+              aria-pressed={billingYearly}
               onClick={() => setBillingYearly(true)}
               className={`px-3 py-1.5 rounded-lg transition-colors ${
                 billingYearly ? 'bg-accent/15 text-accent' : 'text-text-muted'
               }`}
             >
-              Anual · 2 meses off
+              Anual
             </button>
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           {displayPlans.map(plan => {
-            const isPro = plan.hasDashboard !== false || /pro/i.test(plan.name);
+            const isPro = isProPlan(plan);
             const isCurrent = sub?.planId === plan.id && sub.status === 'ACTIVE';
             return (
               <div
@@ -395,7 +386,7 @@ export const OwnerSubscriptionPanel: React.FC = () => {
                 <p className="text-2xl font-black text-text-primary">
                   {brl(plan.price)}
                   <span className="text-xs font-medium text-text-muted">
-                    /{plan.billingCycle === 'YEARLY' || billingYearly ? 'ano' : 'mês'}
+                    /{plan.billingCycle === 'YEARLY' ? 'ano' : 'mês'}
                   </span>
                 </p>
                 <p className="text-xs text-text-secondary leading-relaxed">
@@ -451,13 +442,9 @@ export const OwnerSubscriptionPanel: React.FC = () => {
         )}
 
         {displayPlans.length === 0 && !plansLoading && (
-          <button
-            type="button"
-            onClick={() => payPreferred(true)}
-            className="w-full py-3 rounded-xl bg-accent text-accent-fg text-sm font-bold flex items-center justify-center gap-2 hover:bg-accent-hover"
-          >
-            Pagar com PIX ou cartão <ArrowRight size={15} />
-          </button>
+          <p className="rounded-xl border border-border p-4 text-sm text-text-secondary">
+            Nenhum plano disponível neste período. Consulte a outra opção de cobrança.
+          </p>
         )}
       </div>
 

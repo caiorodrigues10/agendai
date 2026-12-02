@@ -18,12 +18,7 @@ import { getErrorMessage } from '../utils/errorMessage';
 import { trialCampaign } from '../marketing/trialCampaign';
 import { isPaidSubscription, staffHomePath } from '../utils/subscriptionPaywall';
 import { formatCurrencyBRL } from '../utils/formatters';
-import {
-  ESSENTIAL_MONTHLY,
-  PRO_MONTHLY,
-  ESSENTIAL_YEARLY,
-  PRO_YEARLY,
-} from '../marketing/planPrices';
+import { catalogTiers } from '../utils/planCatalog';
 
 // Gráficos de persuasão (recharts) fora do caminho crítico: o LCP da rota era
 // adiado pela execução do bundle do gráfico antes do primeiro render do hero.
@@ -50,11 +45,11 @@ const objections = [
   },
   {
     q: 'E se eu só quiser fila e agenda?',
-    a: 'Escolha o Essencial: nos 30 dias você testa o Pro e vê se o dashboard faz sentido para o seu negócio; depois o plano desce para Essencial a R$ 14/mês — sem taxa por cadeira.',
+    a: 'Escolha o Essencial: nos 30 dias você testa o Pro e vê se o dashboard faz sentido para o seu negócio; depois o plano desce para Essencial — sem taxa por cadeira.',
   },
   {
     q: 'Posso cancelar quando quiser?',
-    a: 'Sim. Sem multa e sem drama. Anual ainda sai mais barato que 12 mensalidades.',
+    a: 'Sim. Sem multa e sem drama. ',
   },
   {
     q: 'Funciona no celular?',
@@ -62,21 +57,13 @@ const objections = [
   },
 ];
 
-type Tier = 'essential' | 'pro';
-
-function tierAmounts(tier: Tier, plan: Plan | undefined, yearly: boolean) {
-  const monthly = tier === 'pro' ? PRO_MONTHLY : ESSENTIAL_MONTHLY;
-  const yearlyTotal = tier === 'pro' ? PRO_YEARLY : ESSENTIAL_YEARLY;
-  if (!yearly) {
-    const amount =
-      plan && (plan.billingCycle ?? 'MONTHLY') !== 'YEARLY' && plan.price > 0
-        ? plan.price
-        : monthly;
-    return { amount, struck: null as number | null, billedYearly: null as number | null };
-  }
-  const billed =
-    plan && plan.billingCycle === 'YEARLY' && plan.price > 0 ? plan.price : yearlyTotal;
-  return { amount: billed / 12, struck: monthly, billedYearly: billed };
+function tierAmounts(plan: Plan | undefined, monthly: Plan | undefined, yearly: boolean) {
+  const billedYearly = yearly ? plan?.price : undefined;
+  const amount = billedYearly != null ? billedYearly / 12 : plan?.price;
+  const struck = yearly && amount != null && monthly && monthly.price > amount
+    ? monthly.price
+    : null;
+  return { amount, struck, billedYearly };
 }
 
 function FeatureList({
@@ -150,14 +137,10 @@ export const PlansPage: React.FC = () => {
     navigate(`/cadastro?planId=${encodeURIComponent(plan.id)}&billing=${billing}`);
   };
 
-  const isPro = (plan: Plan) => plan.hasDashboard !== false || /pro/i.test(plan.name);
-  const isEssential = (plan: Plan) => !isPro(plan);
-
-  const cycle: Plan['billingCycle'] = isYearly ? 'YEARLY' : 'MONTHLY';
-  const byCycle = plans.filter(p => (p.billingCycle ?? 'MONTHLY') === cycle);
-  const pool = byCycle.length > 0 ? byCycle : plans;
-  const proPlan = pool.find(p => isPro(p));
-  const essentialPlan = pool.find(p => isEssential(p));
+  const cycle = isYearly ? 'YEARLY' : 'MONTHLY';
+  const { essentialPlan, proPlan } = catalogTiers(plans, cycle);
+  const monthly = catalogTiers(plans, 'MONTHLY');
+  const annual = catalogTiers(plans, 'YEARLY');
 
   const staffLoggedIn = Boolean(
     user && ['OWNER', 'EMPLOYEE', 'MASTER_ADMIN', 'ADMIN'].includes(user.role.toUpperCase())
@@ -181,8 +164,8 @@ export const PlansPage: React.FC = () => {
     return name === 'Pro' ? 'Assinar Pro' : 'Assinar Essencial';
   };
 
-  const essentialPrice = tierAmounts('essential', essentialPlan, isYearly);
-  const proPrice = tierAmounts('pro', proPlan, isYearly);
+  const essentialPrice = tierAmounts(essentialPlan, monthly.essentialPlan, isYearly);
+  const proPrice = tierAmounts(proPlan, monthly.proPlan, isYearly);
   const essentialCurrent = Boolean(
     alreadyPaid && essentialPlan && essentialPlan.id === currentPlanId
   );
@@ -199,7 +182,7 @@ export const PlansPage: React.FC = () => {
     <MarketingLayout
       wrapperClassName="dark min-h-dvh overflow-x-hidden bg-bg font-sans text-text-primary selection:bg-accent/30"
       title="Planos e preços — Essencial e Pro | Agenda Já"
-      description="Fila digital, agenda online e equipe ilimitada a partir de R$ 14/mês. 30 dias de Pro grátis, sem cartão. Anual com 2 meses grátis."
+      description="Fila digital, agenda online e equipe ilimitada. 30 dias de Pro grátis, sem cartão. Consulte preços e períodos disponíveis."
       path="/planos"
       jsonLd={softwareApplicationLd('/planos')}
       background={
@@ -272,7 +255,7 @@ export const PlansPage: React.FC = () => {
                   Anual
                 </button>
                 <span className="rounded-full bg-accent px-3 py-2 text-2xs font-black uppercase tracking-wider text-accent-fg">
-                  2 meses grátis
+                  Pagamento anual
                 </span>
               </div>
             </div>
@@ -351,7 +334,7 @@ export const PlansPage: React.FC = () => {
                         data-testid="plan-price-essential"
                         className="text-4xl font-black tracking-tight text-text-primary sm:text-5xl"
                       >
-                        {formatCurrencyBRL(essentialPrice.amount)}
+                        {essentialPrice.amount == null ? '—' : formatCurrencyBRL(essentialPrice.amount)}
                       </span>
                       <span className="text-sm text-text-secondary">/mês</span>
                     </div>
@@ -400,7 +383,7 @@ export const PlansPage: React.FC = () => {
                     <div className="flex flex-wrap justify-end gap-1.5">
                       {isYearly && (
                         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-text-primary">
-                          2 meses grátis
+                          Pagamento anual
                         </span>
                       )}
                       {proCurrent && (
@@ -424,7 +407,7 @@ export const PlansPage: React.FC = () => {
                         data-testid="plan-price-pro"
                         className="text-4xl font-black tracking-tight text-accent sm:text-5xl"
                       >
-                        {formatCurrencyBRL(proPrice.amount)}
+                        {proPrice.amount == null ? '—' : formatCurrencyBRL(proPrice.amount)}
                       </span>
                       <span className="text-sm text-text-secondary">/mês</span>
                     </div>
@@ -460,7 +443,7 @@ export const PlansPage: React.FC = () => {
 
             <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-relaxed text-text-muted">
               O teste de 30 dias de Pro começa no cadastro, sem cartão. A cobrança só é criada
-              quando você contrata Essencial ou Pro. No anual, você paga 10 meses e usa 12.
+              quando você contrata Essencial ou Pro. Consulte o valor total antes de contratar.
             </p>
             {goToExistingPanel && user?.role?.toUpperCase() === 'OWNER' && (
               <div className="mt-4 text-center">
@@ -484,7 +467,14 @@ export const PlansPage: React.FC = () => {
                 banner de erro da API precisa continuar visível. */}
             <ErrorBoundary variant="section">
               <React.Suspense fallback={null}>
-                <PricingPersuasionCharts variant="dark" />
+                {monthly.essentialPlan && monthly.proPlan && annual.essentialPlan && annual.proPlan && (
+                  <PricingPersuasionCharts
+                    essentialMonthly={monthly.essentialPlan.price}
+                    proMonthly={monthly.proPlan.price}
+                    essentialYearly={annual.essentialPlan.price}
+                    proYearly={annual.proPlan.price}
+                  />
+                )}
               </React.Suspense>
             </ErrorBoundary>
           </div>

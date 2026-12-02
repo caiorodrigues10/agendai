@@ -15,7 +15,7 @@ export function softwareApplicationLd(path = '/') {
       '@type': 'Offer',
       price: '0',
       priceCurrency: 'BRL',
-      description: '30 dias de teste do Pro sem cartão. Depois Essencial a R$ 14/mês ou Pro a R$ 20/mês.',
+      description: '30 dias de teste do Pro sem cartão. Consulte os preços na página de planos.',
     },
     publisher: {
       '@type': 'Organization',

@@ -7,23 +7,22 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '../../components/ui/chart';
+import { formatCurrencyBRL } from '../../utils/formatters';
 import { trialCampaign } from '../../marketing/trialCampaign';
-import {
-  ESSENTIAL_MONTHLY,
-  PRO_MONTHLY,
-  ESSENTIAL_YEARLY,
-  PRO_YEARLY,
-} from '../../marketing/planPrices';
-
 const AVG_TICKET = 55;
 const LOST_NOSHOWS_MONTH = 3;
 
 interface PricingPersuasionChartsProps {
+  essentialMonthly: number;
+  proMonthly: number;
+  essentialYearly: number;
+  proYearly: number;
   variant?: 'dark' | 'app';
 }
 
 export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = ({
   variant = 'dark',
+  essentialMonthly, proMonthly, essentialYearly, proYearly,
 }) => {
   const isDark = variant === 'dark';
   const card = isDark
@@ -40,28 +39,28 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
   const amber = isDark ? '#fbbf24' : 'var(--chart-4)';
   const red = isDark ? '#f87171' : '#ef4444';
 
-  const essentialBreakEven = Math.ceil(ESSENTIAL_MONTHLY / AVG_TICKET);
-  const proBreakEven = Math.ceil(PRO_MONTHLY / AVG_TICKET);
+  const essentialBreakEven = Math.ceil(essentialMonthly / AVG_TICKET);
+  const proBreakEven = Math.ceil(proMonthly / AVG_TICKET);
   const lostRevenue = LOST_NOSHOWS_MONTH * AVG_TICKET;
 
   const valueCompareData = useMemo(
     () => [
       { name: '1 cliente', value: AVG_TICKET, fill: accent },
-      { name: 'Essencial', value: ESSENTIAL_MONTHLY, fill: mutedBar },
-      { name: 'Pro', value: PRO_MONTHLY, fill: mutedBar },
+      { name: 'Essencial', value: essentialMonthly, fill: mutedBar },
+      { name: 'Pro', value: proMonthly, fill: mutedBar },
       { name: '3 faltas', value: lostRevenue, fill: red },
     ],
-    [accent, mutedBar, amber, lostRevenue]
+    [accent, mutedBar, red, lostRevenue, essentialMonthly, proMonthly]
   );
 
   const yearlyCompareData = useMemo(
     () => [
-      { name: 'Ess. 12×', value: ESSENTIAL_MONTHLY * 12, fill: mutedBar },
-      { name: 'Ess. anual', value: ESSENTIAL_YEARLY, fill: accent },
-      { name: 'Pro 12×', value: PRO_MONTHLY * 12, fill: mutedBar },
-      { name: 'Pro anual', value: PRO_YEARLY, fill: violet },
+      { name: 'Ess. 12×', value: essentialMonthly * 12, fill: mutedBar },
+      { name: 'Ess. anual', value: essentialYearly, fill: accent },
+      { name: 'Pro 12×', value: proMonthly * 12, fill: mutedBar },
+      { name: 'Pro anual', value: proYearly, fill: violet },
     ],
-    [accent, mutedBar, violet]
+    [accent, mutedBar, violet, essentialMonthly, proMonthly, essentialYearly, proYearly]
   );
 
   const featureCompareData = useMemo(
@@ -180,7 +179,7 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
           className={`rounded-3xl border p-8 ${card}`}
         >
           <h4 className={`mb-1.5 text-xl font-black ${title}`}>Mensal vs anual em 12 meses</h4>
-          <p className={`mb-6 text-sm ${faint}`}>Anual = pague 10, use 12. Dois meses de graça.</p>
+          <p className={`mb-6 text-sm ${faint}`}>Compare 12 mensalidades com uma cobrança anual.</p>
           <ChartContainer config={yearlyConfig} className="aspect-auto h-60 w-full">
             <BarChart data={yearlyCompareData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -209,18 +208,18 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className={`rounded-xl border px-4 py-3 ${shell}`}>
               <p className={`text-2xs font-bold uppercase tracking-wider ${faint}`}>
-                Economia Essencial
+                Diferença no Essencial
               </p>
               <p className={`text-xl font-black ${isDark ? 'text-accent' : 'text-accent'}`}>
-                R$ {ESSENTIAL_MONTHLY * 12 - ESSENTIAL_YEARLY}
+                {formatCurrencyBRL(essentialMonthly * 12 - essentialYearly)}
               </p>
             </div>
             <div className={`rounded-xl border px-4 py-3 ${shell}`}>
               <p className={`text-2xs font-bold uppercase tracking-wider ${faint}`}>
-                Economia Pro
+                Diferença no Pro
               </p>
               <p className={`text-xl font-black ${isDark ? 'text-accent' : 'text-accent'}`}>
-                R$ {PRO_MONTHLY * 12 - PRO_YEARLY}
+                {formatCurrencyBRL(proMonthly * 12 - proYearly)}
               </p>
             </div>
           </div>
@@ -267,7 +266,7 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
           className={`rounded-3xl border p-8 ${card}`}
         >
           <h4 className={`mb-1.5 text-xl font-black ${title}`}>
-            Essencial vs Pro — o que R$ 6 liberam
+            Recursos do Essencial e do Pro
           </h4>
           <p className={`mb-6 text-sm ${faint}`}>
             Menos que um café por semana. Diferença de controle: total.

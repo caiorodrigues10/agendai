@@ -1,5 +1,6 @@
 /// <reference types="vitest/globals" />
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { plansApi } from '../infra/plansApi';
 import { SubscriptionCheckout } from './CheckoutPage';
 import { renderWithProviders } from '../tests/testUtils';
 
@@ -60,6 +61,16 @@ vi.mock('../components/infra/ThemeToggle', () => ({
 describe('SubscriptionCheckout PCI', () => {
   beforeEach(() => {
     subscribe.mockReset();
+  });
+
+  it('não oferece outro plano quando a seleção original está indisponível', async () => {
+    vi.mocked(plansApi.get).mockRejectedValueOnce(new Error('Plano removido'));
+    renderWithProviders(<SubscriptionCheckout planId="removed" billing="YEARLY" />, {
+      route: '/checkout?planId=removed&billing=YEARLY',
+    });
+
+    expect(await screen.findByText('Plano indisponível. Volte e escolha novamente.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^PIX$/i })).not.toBeInTheDocument();
   });
 
   it('cobra o cartão na mesma página, sem redirecionar', async () => {

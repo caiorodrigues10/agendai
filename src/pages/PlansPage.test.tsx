@@ -1,6 +1,7 @@
 /// <reference types="vitest/globals" />
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { plansApi } from '../infra/plansApi';
 import { PlansPage } from './PlansPage';
 import { renderWithProviders } from '../tests/testUtils';
 
@@ -50,6 +51,8 @@ vi.mock('../infra/plansApi', () => ({
         features: ['Dashboard'],
         active: true,
       },
+      { id: 'a1', name: 'Essencial', price: 140, billingCycle: 'YEARLY', hasDashboard: false },
+      { id: 'a2', name: 'Pro', price: 200, billingCycle: 'YEARLY', hasDashboard: true },
     ]),
   },
 }));
@@ -94,7 +97,7 @@ describe('PlansPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<PlansPage />, { route: '/planos' });
 
-    expect(await screen.findByTestId('plan-price-essential')).toHaveTextContent('11,67');
+    await waitFor(() => expect(screen.getByTestId('plan-price-essential')).toHaveTextContent('11,67'));
     expect(screen.getByTestId('plan-price-pro')).toHaveTextContent('16,67');
     expect(screen.getByTestId('plan-billed-essential')).toHaveTextContent('140,00');
     expect(screen.getByTestId('plan-billed-pro')).toHaveTextContent('200,00');
@@ -105,6 +108,18 @@ describe('PlansPage', () => {
     expect(screen.getByTestId('plan-price-pro')).toHaveTextContent('20,00');
     expect(screen.queryByTestId('plan-billed-essential')).not.toBeInTheDocument();
     expect(screen.queryByTestId('plan-billed-pro')).not.toBeInTheDocument();
+  });
+
+  it('não anuncia nem vende um anual ausente no catálogo', async () => {
+    vi.mocked(plansApi.list).mockResolvedValueOnce([
+      { id: 'monthly', name: 'Pro', price: 20, billingCycle: 'MONTHLY', maxEmployees: 0, description: null, features: [] },
+    ]);
+    renderWithProviders(<PlansPage />, { route: '/planos' });
+    const pro = await screen.findByRole('heading', { name: /^pro$/i });
+    expect(within(pro.closest('article')!).getByRole('button', { name: 'Indisponível' })).toBeDisabled();
+    expect(screen.queryByTestId('plan-billed-pro')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^mensal$/i }));
+    expect(screen.getByTestId('plan-price-pro')).toHaveTextContent('20,00');
   });
 
   it('marca no essencial o que o plano não inclui', async () => {

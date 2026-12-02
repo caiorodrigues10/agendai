@@ -1755,14 +1755,14 @@ export const LandingPage: React.FC = () => {
                 Números que removem a desculpa.
               </h2>
               <p className="mt-5 max-w-2xl text-base font-medium leading-relaxed text-neutral-400 sm:mt-6 sm:text-lg md:text-xl">
-                Trial completo, agenda o dia inteiro, anual com desconto real e entrada acessível.
+                Teste completo e agenda disponível o dia inteiro.
                 Sem cartão na porta — e sem surpresa na saída.
               </p>
             </div>
 
             <div
               data-stagger-group
-              className="grid gap-6 border-t border-white/10 pt-8 sm:grid-cols-2 sm:gap-8 sm:pt-10 lg:grid-cols-4 lg:gap-0 lg:pt-0"
+              className="grid gap-6 border-t border-white/10 pt-8 sm:grid-cols-2 sm:gap-8 sm:pt-10 lg:grid-cols-2 lg:gap-0 lg:pt-0"
             >
               {[
                 {
@@ -1781,21 +1781,6 @@ export const LandingPage: React.FC = () => {
                   title: 'de agenda aberta',
                   detail: 'Cliente marca sozinho — você para de atender “tem vaga?”.',
                 },
-                {
-                  value: 2,
-                  suffix: '',
-                  unit: 'meses',
-                  title: 'grátis no anual',
-                  detail: 'Pague 10 meses, use o ano inteiro. Economia clara.',
-                },
-                {
-                  value: 14,
-                  prefix: 'R$ ',
-                  suffix: '',
-                  unit: '/mês',
-                  title: 'pra entrar',
-                  detail: 'Essencial com fila, agenda e equipe — sem taxa por cadeira.',
-                },
               ].map(fact => (
                 <div
                   key={fact.title}
@@ -1812,7 +1797,6 @@ export const LandingPage: React.FC = () => {
                   <div className="flex items-end gap-2.5">
                     <p
                       data-count={fact.value}
-                      data-prefix={fact.prefix}
                       data-suffix={fact.suffix}
                       className={`font-black tracking-[-0.06em] text-white ${
                         fact.featured
@@ -1820,7 +1804,7 @@ export const LandingPage: React.FC = () => {
                           : 'text-4xl sm:text-5xl md:text-6xl xl:text-7xl'
                       }`}
                     >
-                      {fact.prefix ?? ''}0{fact.suffix ?? ''}
+                      0{fact.suffix ?? ''}
                     </p>
                     <span className="mb-2 text-base font-bold text-emerald-300/90 md:mb-3 md:text-lg">
                       {fact.unit}
@@ -2054,8 +2038,7 @@ export const LandingPage: React.FC = () => {
                 Escolha o quanto quer enxergar.
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-base font-light leading-relaxed text-neutral-400 sm:mt-6 sm:text-lg">
-                {trialCampaign.body} {trialCampaign.afterTrial} A diferença depois é só R$ 6 por
-                mês.
+                {trialCampaign.body} {trialCampaign.afterTrial}
               </p>
             </div>
 
@@ -2084,22 +2067,9 @@ export const LandingPage: React.FC = () => {
                       Essencial
                     </h3>
                   </div>
-                  <span className="rounded-full border border-white/10 bg-white/4 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-neutral-400">
-                    R$ 14
-                  </span>
                 </div>
 
                 <div className="relative z-10 mt-8">
-                  <div className="flex items-end gap-2">
-                    <span className="mb-2 text-base font-bold text-neutral-500">R$</span>
-                    <span className="text-5xl font-black tracking-[-0.06em] text-white sm:text-6xl md:text-7xl">
-                      14
-                    </span>
-                    <span className="mb-3 text-sm text-neutral-500">/mês</span>
-                  </div>
-                  <p className="mt-3 text-sm font-medium text-neutral-400">
-                    Anual R$ 140 · 2 meses grátis
-                  </p>
                   <p className="mt-4 text-sm font-medium leading-relaxed text-neutral-500">
                     Fila, agenda e equipe ilimitada — o salão rodando sem taxa por cadeira.
                   </p>
@@ -2129,7 +2099,7 @@ export const LandingPage: React.FC = () => {
                   onClick={() => navigate('/planos')}
                   className="group/btn relative z-10 mt-9 inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/12 bg-white/5 px-6 py-4 text-sm font-black text-white transition hover:border-white/25 hover:bg-white/10"
                 >
-                  {trialCampaign.cta}
+                  Ver planos e preços
                   <ArrowRight size={24} className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
                 </button>
               </article>
@@ -2159,19 +2129,8 @@ export const LandingPage: React.FC = () => {
                 </div>
 
                 <div className="relative z-10 mt-8">
-                  <div className="flex items-end gap-2">
-                    <span className="mb-2 text-base font-bold text-emerald-400">R$</span>
-                    <span className="text-5xl font-black tracking-[-0.06em] text-white sm:text-6xl md:text-7xl">
-                      20
-                    </span>
-                    <span className="mb-3 text-sm text-neutral-400">/mês</span>
-                  </div>
-                  <p className="mt-3 text-sm font-semibold text-emerald-300">
-                    Anual R$ 200 · economize R$ 40
-                  </p>
                   <p className="mt-4 text-sm font-medium leading-relaxed text-neutral-300">
-                    Tudo do Essencial + dashboard, financeiro, fiado e insights. R$ 6 a mais que o
-                    Essencial.
+                    Tudo do Essencial + dashboard, financeiro, fiado e insights.
                   </p>
                 </div>
 
@@ -2196,10 +2155,10 @@ export const LandingPage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate('/planos')}
                   className="group/btn relative z-10 mt-9 inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-400 px-6 py-4 text-sm font-black text-black shadow-[0_16px_50px_rgba(52,211,153,0.28)] transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-300"
                 >
-                  {trialCampaign.cta}
+                  Ver planos e preços
                   <ArrowRight size={24} className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
                 </button>
               </article>
@@ -2207,9 +2166,9 @@ export const LandingPage: React.FC = () => {
 
             <div data-reveal className="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-3">
               {[
-                { label: '1 corte', detail: 'paga o mês do plano', accent: true },
+                { label: 'Mensal', detail: 'Cobrança mês a mês', accent: true },
                 { label: 'Equipe ∞', detail: 'sem taxa por pessoa', accent: false },
-                { label: 'Anual', detail: '2 meses de graça', accent: false },
+                { label: 'Anual', detail: 'Cobrança uma vez por ano', accent: false },
               ].map(item => (
                 <div
                   key={item.label}

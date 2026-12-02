@@ -1,3 +1,4 @@
+import { isProPlan, plansForCycle } from '../utils/planCatalog';
 import { apiClient } from './apiClient';
 
 export type PlanBillingCycle = 'MONTHLY' | 'YEARLY';
@@ -26,11 +27,8 @@ export function pickPlanForCheckout(
   list: Plan[],
   billing: PlanBillingCycle = 'YEARLY'
 ): Plan | null {
-  const active = list.filter(p => p.active !== false);
-  const source = active.length > 0 ? active : list;
-  const cycle = source.filter(p => (p.billingCycle ?? 'MONTHLY') === billing);
-  const pool = cycle.length > 0 ? cycle : source;
-  return pool.find(p => p.hasDashboard !== false || /pro/i.test(p.name)) ?? pool[0] ?? null;
+  const available = plansForCycle(list, billing);
+  return available.find(isProPlan) ?? available[0] ?? null;
 }
 
 export const plansApi = {

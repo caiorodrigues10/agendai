@@ -68,7 +68,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'Feito para operação, não só para vitrine',
     proofBody:
-      `A ${BRAND_NAME} já cobre fila, agenda, clientes, financeiro e produtos no painel. O teste de 30 dias é o Pro completo, sem cartão. Essencial fica R$ 14/mês; Pro, R$ 20/mês.`,
+      `A ${BRAND_NAME} já cobre fila, agenda, clientes, financeiro e produtos no painel. O teste de 30 dias é o Pro completo, sem cartão. Consulte os preços de Essencial e Pro na página de planos.`,
     faqs: [
       {
         question: 'Serve para salão feminino e unissex?',
@@ -139,7 +139,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'Barbearia não precisa de ERP pesado',
     proofBody:
-      `A ${BRAND_NAME} é mobile-first: o barbeiro opera no celular. Trial de 30 dias no Pro, sem cartão. Planos a partir de R$ 14/mês.`,
+      `A ${BRAND_NAME} é mobile-first: o barbeiro opera no celular. Trial de 30 dias no Pro, sem cartão. Consulte as opções na página de planos.`,
     faqs: [
       {
         question: 'Funciona se a barbearia só atende por ordem de chegada?',
@@ -229,7 +229,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
       },
       {
         question: 'Quanto custa depois do teste?',
-        answer: 'Essencial a R$ 14/mês e Pro a R$ 20/mês. O trial de 30 dias é o Pro completo.',
+        answer: 'Consulte os preços de Essencial e Pro na página de planos. O trial de 30 dias é o Pro completo.',
       },
     ],
     related: [
@@ -352,7 +352,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'Feito para salão, não para escritório',
     proofBody:
-      'A Agenda Já cobre fila, agenda, clientes, financeiro e produtos. 30 dias de Pro completo, sem cartão. Essencial fica R$ 14/mês; Pro, R$ 20/mês.',
+      'A Agenda Já cobre fila, agenda, clientes, financeiro e produtos. 30 dias de Pro completo, sem cartão. Consulte os preços de Essencial e Pro na página de planos.',
     faqs: [
       {
         question: 'Precisa instalar alguma coisa?',
@@ -663,7 +663,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'O Pro mostra o que o Essencial não vê',
     proofBody:
-      'Financeiro, despesas e fiado ficam no plano Pro. 30 dias de teste completo, sem cartão. Depois R$ 20/mês.',
+      'Financeiro, despesas e fiado ficam no plano Pro. 30 dias de teste completo, sem cartão. Veja o preço do Pro na página de planos.',
     faqs: [
       {
         question: 'Preciso digitar tudo manualmente?',
