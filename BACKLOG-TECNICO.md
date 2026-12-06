@@ -1,5 +1,96 @@
 # Backlog Técnico — Frontend
 
+> **Nota (2026-12-04):** as entradas mais recentes (2026-12-04 e 2026-12-06) são do **backend**
+> (`agendai-back-end`), registradas aqui porque este é o único `BACKLOG-TECNICO.md`
+> do monorepo. Não foram corrigidas — são pré-existentes/observadas e ficam documentadas.
+
+## 2026-12-04 — `--verify` do demo showcase: 2 falhas pré-existentes (backend)
+
+**Arquivos afetados:** `backend/src/shared/utils/demoShowcaseSeed.ts`
+(invariante `overlapCount` em `verifyDemoShowcase`), `backend/src/shared/utils/demoShowcaseDensity.ts`.
+
+**Contexto:** regressão do seed de demonstração em 2026-12-04 (combos/promoções).
+Os testes de regressão do `--verify` falharam em invariantes **não relacionados**
+às ofertas — o módulo novo só escreve em `service_combos`, `combo_items`,
+`vouchers` e `voucher_usages`.
+
+### 1. Sobreposição de agenda envolvendo agendamentos `CANCELLED`
+
+| Item | Detalhe |
+|------|---------|
+| Sintoma | `Error: N sobreposição(s) de agenda em <negócio>` (barbearia é o primeiro a falhar) |
+| Alcance medido | **19 sobreposições em 13 dos 16** negócios do showcase (contagem por profissional/dia, igual à do verify) |
+| Padrão | **todas** envolvem um agendamento `CANCELLED` sobreposto a um `CONFIRMED`/`COMPLETED`/`NO_SHOW`/`CANCELLED` vizinho (ex.: `CANCELLED 17:00+30min` vs `17:20 CONFIRMED`) |
+| Causa provável | `countBusinessData` conta sobreposição de **todos os status**, enquanto a densidade só recria `CONFIRMED`/`CHECKED_IN` (`demoShowcaseDensity.ts:1191`) — cancelados são terminais e permanentes; a colocação de novos horários não considera (ou já não considerava) os slots ocupados por cancelados antigos |
+| Reprodução | `SEED_DEMO=true npm run prisma:seed:demo-showcase -- --verify` (falha na fase de banco, antes da matriz autenticada da API) |
+| Impacto | Impede o `--verify` completo em qualquer banco que já tenha cancelados sobrepostos |
+
+### 2. Regra "receita do mês corrente > anterior" dependente do dia do mês
+
+| Item | Detalhe |
+|------|---------|
+| Sintoma | `Error: Receita do mês corrente não superou a anterior em N negócios` |
+| Alcance medido | **0/16** negócios passam em **04/12** (ledger de 05/06 a agora; ex.: fotografia dez=24.746,62 ≤ nov=50.447,47) |
+| Causa provável | a regra compara dezembro parcial (4 dias) com novembro completo; só passa quando a receita acumulada do mês corrente ultrapassa a do anterior (em dezembro, por volta de ~dia 11-12 pelo ritmo médio) — invariante sensível à data de execução |
+| Reprodução | `SEED_DEMO=true npm run prisma:seed:demo-showcase -- --verify --only=fotografia` |
+| Impacto | `--verify` só é executável em parte do mês; não é regressão de código |
+
+**Decisão (2026-12-04):** registrar e **não corrigir agora** — correção de densidade/verify
+fica para tarefa própria, com aprovação explícita.
+
+**Reconferência (2026-12-04, após a aprovação da Fase 1):** as duas invariantes
+foram reprodutidas **sem alterar o `--verify`** (replicação em SQL das mesmas
+contagens: sobreposição por profissional/dia com a duração do serviço, e
+`cash_movements` de `SERVICE_SALE`/`PACKAGE_SALE` por mês civil de São Paulo).
+Os números continuam idênticos: **19 sobreposições em 13 dos 16** negócios —
+**todas** com um `CANCELLED` envolvido — e **0/16** passam na regra de receita
+(fotografia: dez = 24.746,62 ≤ nov = 50.447,47). Nenhuma correção aplicada.
+
+**Atualização (2026-12-05, Fase 3):** as duas falhas **não foram corrigidas**,
+mas deixaram de abortar o `--verify` no primeiro tenant: agora são coletadas
+por negócio (`overlapFailures`/`momFailures`) e lançadas juntas ao final em
+`DemoShowcaseVerificationError`, que carrega os **relatórios parciais** — o
+script imprime todas as tabelas antes de sair com exit ≠ 0. Todas as demais
+checagens novas (ofertas, referências 1:1, HEAD das URLs assinadas) rodam para
+os 16 negócios mesmo com as falhas pré-existentes presentes.
+
+**Encerramento (2026-12-06, Fase 3 — passos 3/4):** as duas invariantes
+continuam **sem correção**. Última rodada completa (`--verify --api=…`):
+exit 1 somente por elas, agora em **15/16 negócios** cada — `fotografia` passa
+nas duas porque foi recriada do zero no mesmo dia (`--purge --confirm
+--only=fotografia` + `--only=fotografia`), com ledger fresco e sem sobreposição
+herdada. Nenhuma checagem nova falhou: ofertas (4 combos + promoções,
+`GET /offers`, `pricing/preview`, 403 em `LAW_FIRM`), referências 1:1,
+**Cloudinary == banco nos 16 tenants** e HEAD 200 das URLs assinadas.
+
+---
+
+## 2026-12-06 — Fase 3 do showcase: efeitos colaterais conhecidos (backend)
+
+**Contexto:** Fase 3 do demo showcase (ofertas + imagens de referência).
+Nada abaixo é bug novo de produto; são **consequências esperadas** de execuções
+reais contra banco + Cloudinary, registradas para quem for rodar os scripts.
+
+### 1. Cancelamento real deixa o agendamento `CANCELLED` — restaurar exige `--purge --confirm` + seed
+
+| Item | Detalhe |
+|------|---------|
+| O que foi observado | O cancelamento executado pelo **fluxo real** da API (prova da Fase 3, linha `d1a0b030-5000-4000-8000-569c1447444b`) marcou o agendamento como `CANCELLED` (`canceledAt` + `cancellationSource`) e deixou a linha de referência com `deletedAt`, com **só o asset daquela linha** removido (as demais 9/9 URLs assinadas continuaram HTTP 200) |
+| Por que persiste | `CANCELLED` é **estado terminal**: o `--refresh` não recria nem desfaz (`demoShowcaseDensity.ts:1180-1182` — "concluídos, cancelados, faltas … permanecem imutáveis — inclusive no refresh"), e a linha com `deletedAt` **não é ressuscitada** pelo seed de referências |
+| Restauração | Seed/refresh **não** desfazem; a única restauração comprovada é `--purge --confirm` + seed. Feito em 2026-12-06 em `fotografia`: 4 combos, 4 promoções, 6 linhas → 6 assets novos, 0 órfãos |
+| Estado medido em 2026-12-06 | Banco com **0** linhas de referência em `deletedAt` e **nenhum** cancelamento com `canceledAt` na janela da prova — as execuções seguintes com **janela de datas deslocada** reancoraram a fixture; os 896 `CANCELLED` existentes são os gerados pelo seed (5 motivos do fixture). Sem correção registrada: quem precisar do estado pré-cancelamento deve purge + seed do tenant |
+
+### 2. `--refresh` gera assets NOVOS quando a janela de datas muda
+
+| Item | Detalhe |
+|------|---------|
+| Comportamento | O `public_id` é derivado do **id da linha** (Opção B). Janela deslocada ⇒ novos agendamentos futuros ⇒ **novas linhas com ids novos** ⇒ **novos uploads** para o Cloudinary (ex.: `fotografia` recriada em 2026-12-06: 6 linhas → 6 uploads novos) |
+| Quando NÃO envia nada | Só quando os **ids se repetem**: mesma janela/id de linha ⇒ 0 uploads, tudo resolve por reuso (medição da Fase 3: 7 negócios, 0 uploads) |
+| Limpeza automática | Os assets da fixture listados no Cloudinary **sem nenhuma linha viva** são apagados na reconciliação (`obsoleteCandidates`/`obsoleteRemoved`), sempre depois de todas as linhas novas `ATTACHED` e com checagem global de linha viva (inclusive de outros tenants) |
+| Por que não é bug | É o custo esperado do fixture com janela móvel; a contagem de assets é sempre reconciliada com o banco (`--verify` exige **Cloudinary == linhas vivas**) |
+
+---
+
 ## 2026-08-29 — Componente reutilizável ConfirmDialog + substituição no ServiceManager
 
 **Arquivos afetados:**
