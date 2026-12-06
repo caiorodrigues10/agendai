@@ -23,7 +23,7 @@ Código existente ≠ comprovadamente funcional em produção. Distinguir:
 | Combos e promoções | `OffersManager` (painel do dono), `ComboForm`, `PromotionForm`, `AppointmentScheduler` (cupom e combo na agenda pública) | `catalogApi` (combos), `offersApi` (promoções, ofertas, cotação) | `/api/barbershops/:id/combos*`, `/api/barbershops/:id/promotions*`, `/api/barbershops/:id/offers*`, `/api/barbershops/:id/pricing/preview` |
 | Equipe | `TeamManager` | `usersApi` | `/api/users` |
 | Fila | `QueueItemCard`, `PublicHome` | `schedulingApi` | `/api/queue` |
-| Agenda | `AppointmentScheduler`, booking modal | `schedulingApi` | `/api/appointments` |
+| Agenda | `AppointmentScheduler`, booking modal, `AppointmentCalendar` + `AppointmentCancelDialog` (cancelamento pelo painel) | `schedulingApi` | `/api/appointments`; cancelamento do painel: `POST /api/appointments/:id/cancel` (motivo opcional) |
 | Imagens de referência (agendamento) | `ReferenceImageUploader` (agenda pública + modal do dono), `AppointmentReferenceGallery` (galeria do dono), toggle em `AppointmentPolicySection` | `referenceImagesApi` | `/api/barbershops/:id/reference-images*` (config, upload, legenda, remoção), `/api/appointments/reference-images/upload`, `/api/appointments/:id/reference-images*` |
 | Clientes CRM | `ClientsManager`, `ClientProfileSheet` | `clientsApi`, `crmApi` | `/api/clients`, `/api/crm` |
 | Casos do cliente (advocacia) | `ClientCasesPanel` (aba "Casos") | `clientsApi` (`listCases`/`createCase`/`updateCase`/`deleteCase`) | `/api/clients/:id/cases` |

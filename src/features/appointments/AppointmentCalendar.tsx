@@ -31,6 +31,7 @@ import {
   getStaffName,
 } from '../../utils/schedulingUtils';
 import { AppointmentBookingModal } from './AppointmentBookingModal';
+import { AppointmentCancelDialog } from './AppointmentCancelDialog';
 import { AppointmentReferenceGallery } from './AppointmentReferenceGallery';
 import { ImportDataShortcut } from '../dataImport';
 
@@ -71,7 +72,8 @@ interface AppointmentCalendarProps {
   /** Id do salão — habilita combos, cupom e cotação de preço no modal. */
   barbershopId?: string | null;
   onBook: (data: any) => Promise<void>;
-  onCancel: (id: string) => void | Promise<void>;
+  /** Cancela o agendamento (motivo opcional — vai no POST /appointments/:id/cancel). */
+  onCancel: (id: string, reason?: string) => void | Promise<void>;
   onCheckIn: (appointment: Appointment) => void | Promise<void>;
   onNoShow: (id: string) => void | Promise<void>;
   onDateChange?: (date: string) => void;
@@ -121,6 +123,22 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
       setConfirmAction(null);
     } catch (error) {
       setActionError(getErrorMessage(error, 'Não foi possível concluir. Tente novamente.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  /** Cancelamento pelo painel: motivo opcional + aviso sobre o WhatsApp. */
+  const confirmAppointmentCancellation = async (reason: string) => {
+    if (!selectedAppt || actionLoading) return;
+    setActionLoading(true);
+    setActionError('');
+    try {
+      await onCancel(selectedAppt.id, reason);
+      setSelectedAppt(null);
+      setConfirmAction(null);
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Não foi possível cancelar o agendamento. Tente novamente.'));
     } finally {
       setActionLoading(false);
     }
@@ -647,31 +665,30 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         />
       )}
 
+      <AppointmentCancelDialog
+        open={confirmAction === 'cancel'}
+        appointment={selectedAppt}
+        barbershopId={barbershopId}
+        loading={actionLoading}
+        error={actionError}
+        onConfirm={confirmAppointmentCancellation}
+        onCancel={() => {
+          setConfirmAction(null);
+          setActionError('');
+        }}
+      />
+
       <ConfirmDialog
-        open={Boolean(confirmAction)}
-        title={
-          confirmAction === 'checkin'
-            ? 'Check-in'
-            : confirmAction === 'cancel'
-              ? 'Cancelar agendamento'
-              : 'Não compareceu'
-        }
+        open={confirmAction === 'checkin' || confirmAction === 'noshow'}
+        title={confirmAction === 'checkin' ? 'Check-in' : 'Não compareceu'}
         message={
           actionError ||
           (confirmAction === 'checkin'
             ? 'Mover para a fila de espera?'
-            : confirmAction === 'cancel'
-              ? 'Cancelar este agendamento?'
-              : 'Marcar este cliente como não compareceu?')
+            : 'Marcar este cliente como não compareceu?')
         }
-        confirmLabel={
-          confirmAction === 'checkin'
-            ? 'Check-in'
-            : confirmAction === 'cancel'
-              ? 'Cancelar agendamento'
-              : 'Marcar'
-        }
-        variant={confirmAction === 'cancel' ? 'danger' : 'default'}
+        confirmLabel={confirmAction === 'checkin' ? 'Check-in' : 'Marcar'}
+        variant="default"
         loading={actionLoading}
         onConfirm={() => void confirmAppointmentAction()}
         onCancel={() => {

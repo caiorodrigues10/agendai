@@ -601,8 +601,8 @@ export const StaffDashboard: React.FC = () => {
                   await bookAppointment(d);
                   showToast('Agendado com sucesso!');
                 }}
-                onCancel={async id => {
-                  await cancelAppointment(id);
+                onCancel={async (id, reason) => {
+                  await cancelAppointment(id, reason);
                   showToast('Agendamento cancelado');
                 }}
                 onCheckIn={async appt => {

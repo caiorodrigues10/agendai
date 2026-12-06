@@ -18,6 +18,13 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 - Modos de operação do salão controlam UI pública (`PublicHome`, `PublicLinkPanel`).
 - Booking público e staff usam `schedulingApi`; alinhamento guest vs auth depende do backend.
 
+## Cancelamento de agendamento pelo painel (`AppointmentCancelDialog`)
+
+- O cancelamento do painel usa **`POST /api/appointments/:id/cancel`** com `reason` **opcional** (máx. 300 caracteres, contador na UI). O backend persiste o cancelamento e dispara o aviso ao cliente por WhatsApp.
+- **O front não promete o que não sabe**: a frase "O cliente será avisado por WhatsApp." só aparece quando o painel consegue comprovar as três condições (cliente com telefone + WhatsApp do salão conectado + preferência `APPOINTMENT_CANCELED` ligada). Qualquer condição não verificável (sem permissão, erro de rede, dado ausente) mostra o texto neutro "O cliente poderá ser avisado por WhatsApp, se estiver configurado.".
+- Limitação conhecida: `GET /api/notifications/preferences` e `GET /api/barbershops/:id/whatsapp` são restritos ao **OWNER** — para `EMPLOYEE` (ou em falha de rede) o front não consegue comprovar e mostra sempre o texto neutro.
+- Diálogo acessível: `role="dialog"`, `aria-modal`, foco preso, `Esc` fecha (exceto durante o envio), contador e erro expostos por `aria-live`/`role="alert"`, estados de carregando e erro.
+
 ## Imagens de referência do agendamento (ver `backend/docs/REFERENCE_IMAGES.md`)
 
 - **Sempre opcional**: o bloco "Referências" some e o agendamento continua normal. Falha no upload **não** impede agendar — o usuário manda a foto depois ou agenda sem ela.

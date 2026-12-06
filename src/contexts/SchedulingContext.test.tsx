@@ -20,7 +20,7 @@ vi.mock('@/infra/schedulingApi', () => ({
     bookAppointment: vi.fn(),
     bookAppointmentPublic: vi.fn(),
     updateAppointment: vi.fn(),
-    deleteAppointment: vi.fn(),
+    cancelAppointment: vi.fn(),
     checkInAppointment: vi.fn(),
   },
 }));

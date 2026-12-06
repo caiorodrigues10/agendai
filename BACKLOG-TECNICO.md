@@ -3,6 +3,107 @@
 > **Nota (2026-12-04):** as entradas mais recentes (2026-12-04 e 2026-12-06) são do **backend**
 > (`agendai-back-end`), registradas aqui porque este é o único `BACKLOG-TECNICO.md`
 > do monorepo. Não foram corrigidas — são pré-existentes/observadas e ficam documentadas.
+> A entrada de 2026-12-06 sobre o **frontend** registra decisão de produto (melhoria
+> futura deliberadamente **não** implementada).
+
+## 2026-12-06 — Frontend: confirmação de cancelamento com motivo (Fase 2)
+
+**Arquivos afetados:** `frontend/src/features/appointments/AppointmentCancelDialog.tsx` (novo),
+`frontend/src/features/appointments/cancellationNotice.ts` (novo),
+`frontend/src/infra/schedulingApi.ts`, `frontend/src/contexts/SchedulingContext.tsx`.
+
+### 1. Endpoint "será avisado?" — melhoria futura (NÃO implementar agora)
+
+| Item | Detalhe |
+|------|---------|
+| Decisão (2026-12-06) | **Não** criar, neste momento, um endpoint do tipo "este cliente será avisado?". O painel continua exibindo a frase afirmativa só quando consegue comprovar as três condições (telefone do cliente + WhatsApp do salão conectado + preferência `APPOINTMENT_CANCELED` ligada) |
+| Limitação atual | Mesmo com as três condições comprovadas, o backend ainda pode **não** enviar: opt-out do cliente, tenant demo, plano/assinatura sem acesso, pausa global do WhatsApp, agendamento já encerrado ou horário já passado. Esses estados **não são expostos** por nenhuma API existente ao front — só o backend os conhece. Portanto, a frase afirmativa pode, em casos de borda raros, não virar envio |
+| Endereço | `GET /api/appointments/:id/cancellation-notice` (nome ilustrativo) — devolveria a decisão final ("vai avisar" / "não vai avisar" + motivo do bloqueio), calculada no backend com as mesmas guardas do `notifyClientCancellation` |
+| Benefício | O front passa a prometer apenas o que o backend realmente vai fazer (elimina a divergência entre o texto do diálogo e o envio efetivo) |
+| Custo | Novo endpoint OWNER-only + contrato OpenAPI + teste de integração; hoje o painel é OWNER/EMPLOYEE e o EMPLOYEE cai no texto neutro |
+| Estado | **Backlog — não implementado (decisão do dono em 2026-12-06).** Quando existir, trocar `frontend/src/features/appointments/cancellationNotice.ts` pela consulta ao endpoint e remover a composição local das três condições |
+
+## 2026-12-06 — Aviso de cancelamento ao cliente (backend)
+
+**Arquivos afetados:** `backend/src/modules/appointments/services/notifyClientCancellation.ts` (novo),
+`backend/src/modules/appointments/useCases/appointmentUseCases.ts`,
+`backend/src/modules/whatsappOwnerBot/ownerBotActions.ts`.
+
+### 1. Guarda demo/showcase — sem envio real
+
+| Item | Detalhe |
+|------|---------|
+| Regra | Tenants com id iniciados em `d0000000` (seed demo) ou `d1a0b0` (demo showcase) **nunca** recebem WhatsApp real quando um agendamento é cancelado |
+| Onde | `notifyClientCancellation.ts` → `isDemoTenant()` — guarda roda antes de qualquer consulta ou envio |
+| Efeito | Cancelamentos no demo/showcase não viram spam para números de teste; o bloqueio fica registrado no log (`DEMO_TENANT`) |
+
+### 2. Aviso transacional ao cliente (fire-and-forget)
+
+| Item | Detalhe |
+|------|---------|
+| Ordem | O cancelamento é **persistido antes** do aviso; o envio é fire-and-forget — falha de WhatsApp não desfaz nem atrasa o cancelamento |
+| Ponto único | `CancelAppointmentUseCase` é o único disparador: painel (`DELETE /appointments/:id` e `POST /appointments/:id/cancel`) e robô do dono (`whatsappOwnerBot`) usam o mesmo use case |
+| Idempotência | `deduplicationKey: appt-cancel-client:<appointmentId>` + `notificationType: APPOINTMENT_CANCELED` |
+| Guardas que bloqueiam o envio | Status já encerrado (`CANCELLED`/`COMPLETED`/`NO_SHOW`), horário já passado no fuso do salão, preferência `APPOINTMENT_CANCELED` desligada, opt-out do cliente, acesso de plano/assinatura e pausa global do WhatsApp |
+| Anti-spam (rotinas de sistema) | `CancelAppointmentUseCase.execute(id, user, motivo, { notifyClient: false })` — cancelamentos de sistema/massa (limpeza, remoção de profissional, rotinas automáticas) **devem** passar `notifyClient: false`. O padrão é `true` (painel e robô do dono) |
+
+### 3. O robô de atendimento (`whatsappAi`) não cancela agendamento
+
+| Item | Detalhe |
+|------|---------|
+| Situação | `backend/src/modules/whatsappAi` **não** cancela: não resolve nenhum use case de cancelamento — ele apenas classifica a intenção da mensagem (as palavras "cancelar"/"cancelamento" caem no intent `reschedule`, para transferir/responder, não para executar) |
+| Quem cancela | Apenas o **painel** (`AppointmentController.cancel` / `cancelWithReason`) e o **robô do dono** (`whatsappOwnerBot` → `ownerBotActions.cancelAppointment`), ambos pelo mesmo `CancelAppointmentUseCase` |
+| Consequência | Não existe cancelamento por robô de atendimento; o cancelamento público do cliente (`/api/appointments/public/cancel`) é outro fluxo (`cancellationSource: CUSTOMER`) e não passa por este aviso |
+
+## 2026-12-06 — Aviso de cancelamento ao dono (backend, Fase 3)
+
+**Arquivos afetados:** `backend/src/modules/appointments/services/notifyOwnerCancellation.ts` (novo),
+`backend/src/modules/appointments/useCases/publicManagement/PublicAppointmentManagementUseCase.ts`.
+
+### 1. Cliente cancela pelo link público → dono avisado por WhatsApp
+
+| Item | Detalhe |
+|------|---------|
+| Ponto de disparo | `PublicAppointmentManagementUseCase.cancel`, **depois** do cancelamento gravado (transação) — fire-and-forget; a resposta ao cliente não espera o envio |
+| Cobertura | **Todo** cancelamento do cliente (não só os urgentes). A mensagem destaca a urgência quando o horário é < 24h |
+| E-mail urgente | O e-mail existente (`appointment_urgent_cancelled`, janela de 24h) **permanece exatamente como está** e **não** é duplicado pelo WhatsApp |
+| Destino | Números vinculados ao robô do dono (`OwnerBotRepository.findActiveOwnerPhonesByShop`), enviados **pela instância da plataforma** (`platform: true`). Sem número vinculado → **só log** |
+| Mensagem | pt-BR, neutra (sem emoji de segmento): primeiro nome do cliente, serviço, data/hora do salão (sem conversão de fuso do servidor), motivo informado pelo cliente (sanitizado) e o destaque de urgência |
+| Idempotência | Base `appt-cancel-owner:{appointmentId}` + sufixo por destinatário (hash do telefone). O sufixo é necessário porque um salão pode ter vários números vinculados — sem ele, o ledger trataria o 2º envio como duplicata do 1º e apenas um dono receberia o aviso |
+| Falha | Nunca derruba o cancelamento (o serviço engole a exceção; o ponto de disparo também tem `.catch`) |
+
+### 2. Guardas reaproveitadas do aviso ao cliente
+
+| Guarda | Efeito |
+|--------|--------|
+| Tenant demo (`d0000000`/`d1a0b0`) | Não envia para o demo/showcase (log `DEMO_TENANT`) |
+| Status encerrado (`CANCELLED`/`COMPLETED`/`NO_SHOW`) | Não avisa (log `APPOINTMENT_NOT_NOTIFIABLE`) |
+| Horário já passado (fuso do salão) | Não avisa (log `APPOINTMENT_IN_PAST`) |
+| Plano/assinatura (`hasOwnerBotAccess`) | Não avisa sem acesso vigente ao assistente |
+| Preferência `APPOINTMENT_CANCELED_OWNER` do salão | Não avisa se a preferência estiver desligada (log `PREFERENCE_DISABLED`) |
+| Kill switch / pausa global | Não avisa com `outboundPaused` ou com o assistente globalmente desligado |
+| Opt-out do destinatário | Não avisa o número com supressão ativa (log `DESTINATION_SUPPRESSED`) |
+| Telefone mascarado nos logs | O número do dono nunca aparece em log (só `maskPhone`) |
+
+### 3. Preferências separadas por audiência (decisão de 2026-12-06 — IMPLEMENTADO)
+
+| Item | Detalhe |
+|------|---------|
+| Antes | Aviso ao cliente e aviso ao dono usavam a **mesma** preferência `APPOINTMENT_CANCELED` → desligar uma desligava a outra |
+| Depois | Tipo **próprio** para o aviso ao dono: `APPOINTMENT_CANCELED_OWNER` (audiência `SHOP`). O aviso ao cliente segue em `APPOINTMENT_CANCELED` (audiência `CLIENT`) |
+| Onde | `backend/src/modules/notifications/services/notificationRegistry.ts` (tipo + rótulo + audiência) e `backend/src/modules/appointments/services/notifyOwnerCancellation.ts` (consulta da preferência e `notificationType`) |
+| Custo | **Sem migration**: `NotificationPreference.type` é `VarChar(80)` (não é enum do banco). O tipo novo aparece sozinho no painel de preferências (`listNotificationPreferences()`) — o front renderiza a lista que a API devolve, sem mudança de código |
+| Default | Salão sem linha gravada para o tipo novo → **ligado** (`defaultEnabled: true`), ou seja, o aviso ao dono começa ativo sem tocar em banco |
+| Rótulos no painel | "Cancelamento de agendamento (aviso ao cliente)" e "Cancelamento de agendamento (aviso ao dono)" |
+
+### 4. Cancelamentos de sistema — decisão de 2026-12-06 (NÃO avisar agora)
+
+| Fluxo | Onde | Situação atual | Decisão |
+|-------|-------|----------------|---------|
+| Cron de resumo diário | `backend/src/shared/infra/cron/emailReminders.cron.ts:140-146` | **Não cancela nada** — apenas **conta** os cancelamentos do dia (`cancellationSource: CUSTOMER`) para o resumo por e-mail | **Sem aviso por WhatsApp** — o resumo diário já cobre o evento; notificar aqui repetiria a mesma informação várias vezes no dia |
+| Depósito recusado / expirado | `backend/src/modules/deposits/depositUseCases.ts:90-93` e `:127-130` | Cancela o agendamento com `cancellationSource: SYSTEM` (falha/ausência de pagamento) | **NÃO avisar agora** (decisão do dono em 2026-12-06). O mesmo motivo se repete para vários clientes (risco de spam) e o fluxo de depósito já tem e-mail próprio |
+| Ideia para o futuro (não implementada) | `depositUseCases.runDepositExpiration` | O cron expira vários depósitos de uma vez | Se um dia for avatar avisar, fazer **aviso agregado por lote** (1 mensagem por execução do cron com a contagem e a lista de horários liberados), **não** 1 mensagem por cliente. Reutilizar as mesmas guardas do `notifyOwnerCancellation` e um tipo de notificação próprio (ex.: `APPOINTMENT_CANCELED_OWNER_BATCH`) para não depender do toggle do aviso individual |
+| Demais cancelamentos de sistema | — | Não existe fluxo de cancelamento em massa | **Não** notificar (evitar spam); se um dia existir, usar o mesmo padrão de guarda/flag do `notifyClient: false` do aviso ao cliente |
 
 ## 2026-12-04 — `--verify` do demo showcase: 2 falhas pré-existentes (backend)
 

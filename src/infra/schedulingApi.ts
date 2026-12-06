@@ -229,9 +229,19 @@ export const schedulingApi = {
     );
     return unwrap<unknown>(res);
   },
-  deleteAppointment: (id: string) => {
+  /**
+   * Cancelamento pelo painel: usa o POST /appointments/:id/cancel (motivo
+   * opcional). O backend persiste o cancelamento e dispara o aviso ao
+   * cliente por WhatsApp.
+   */
+  cancelAppointment: (id: string, reason?: string) => {
     const token = authStorage.getAccessToken() || '';
-    return apiClient<void>(`/api/appointments/${id}`, 'DELETE', undefined, token);
+    return apiClient<void>(
+      `/api/appointments/${id}/cancel`,
+      'POST',
+      { reason },
+      token
+    );
   },
   checkInAppointment: async (appointmentId: string) => {
     const token = authStorage.getAccessToken() || '';

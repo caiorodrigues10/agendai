@@ -7,6 +7,14 @@ import type { Appointment } from '../../types';
 
 vi.mock('./AppointmentBookingModal', () => ({ AppointmentBookingModal: () => null }));
 
+vi.mock('../../infra/barbershopApi', () => ({
+  barbershopApi: { getWhatsAppStatus: vi.fn() },
+}));
+
+vi.mock('../../infra/notificationsApi', () => ({
+  notificationsApi: { getPreferences: vi.fn() },
+}));
+
 const appointment: Appointment = {
   id: 'appointment-test',
   customerName: 'Cliente de teste',
@@ -46,19 +54,54 @@ it('preserves the appointment on failure and blocks duplicate confirmation while
   );
   await user.click(screen.getAllByRole('button', { name: /Cliente de teste/ })[0]);
   await user.click(screen.getByRole('button', { name: 'Cancelar agendamento' }));
+  const cancelDialog = await screen.findByRole('dialog', { name: 'Cancelar agendamento' });
   await user.click(
-    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar agendamento' })
+    within(cancelDialog).getByRole('button', { name: 'Cancelar agendamento' })
   );
   expect(await screen.findByText('Falha ao cancelar')).toBeVisible();
   expect(screen.getByRole('dialog', { name: 'Cliente de teste' })).toBeInTheDocument();
   await user.click(
-    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar agendamento' })
+    within(cancelDialog).getByRole('button', { name: 'Cancelar agendamento' })
   );
-  expect(screen.getByRole('button', { name: 'Aguarde…' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Cancelando…' })).toBeDisabled();
   await user.keyboard('{Escape}');
-  expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  expect(cancelDialog).toBeInTheDocument();
   expect(cancel).toHaveBeenCalledTimes(2);
   await act(async () => finish());
-  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Cancelar agendamento' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog', { name: 'Cliente de teste' })).not.toBeInTheDocument();
+});
+
+it('asks for an optional reason and forwards it to the cancellation', async () => {
+  const user = userEvent.setup();
+  const cancel = vi.fn().mockResolvedValue(undefined);
+  render(
+    <AppointmentCalendar
+      appointments={[appointment]}
+      services={services}
+      staff={staff}
+      settings={{ ...settings, schedule: settings.schedule.map(day => ({ ...day, isOpen: true })) }}
+      occupancy={[]}
+      onBook={vi.fn()}
+      onCancel={cancel}
+      onCheckIn={vi.fn()}
+      onNoShow={vi.fn()}
+    />
+  );
+  await user.click(screen.getAllByRole('button', { name: /Cliente de teste/ })[0]);
+  await user.click(screen.getByRole('button', { name: 'Cancelar agendamento' }));
+  const cancelDialog = await screen.findByRole('dialog', { name: 'Cancelar agendamento' });
+
+  const reason = within(cancelDialog).getByRole('textbox', { name: /Motivo/i });
+  expect(reason).toHaveAttribute('maxlength', '300');
+  expect(within(cancelDialog).getByText('0/300 caracteres')).toBeInTheDocument();
+
+  await user.type(reason, 'Profissional indisponível');
+  await user.click(
+    within(cancelDialog).getByRole('button', { name: 'Cancelar agendamento' })
+  );
+
+  expect(cancel).toHaveBeenCalledWith('appointment-test', 'Profissional indisponível');
+  await act(async () => {});
+  expect(screen.queryByRole('dialog', { name: 'Cancelar agendamento' })).not.toBeInTheDocument();
 });

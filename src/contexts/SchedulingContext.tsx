@@ -71,7 +71,8 @@ interface SchedulingContextValue {
   deleteHistoryItem: (id: string) => Promise<void>;
   bookAppointment: (data: any) => Promise<void>;
   bookAppointmentPublic: (data: any) => Promise<unknown>;
-  cancelAppointment: (id: string) => Promise<void>;
+  /** Cancela pelo painel (motivo opcional) e avisa o cliente por WhatsApp. */
+  cancelAppointment: (id: string, reason?: string) => Promise<void>;
   markAppointmentNoShow: (id: string) => Promise<void>;
   checkInAppointment: (appt: Appointment) => Promise<void>;
   refreshQueue: () => Promise<void>;
@@ -622,8 +623,8 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     [barbershopId, loadAvailability]
   );
 
-  const cancelAppointment = async (id: string) => {
-    await schedulingApi.deleteAppointment(id);
+  const cancelAppointment = async (id: string, reason?: string) => {
+    await schedulingApi.cancelAppointment(id, reason);
     setAppointments(prev => prev.filter(a => a.id !== id));
   };
 
