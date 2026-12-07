@@ -2,6 +2,7 @@ export * from './Card';
 export * from './FilterToolbar';
 export * from './ModalShell';
 export * from './PageHeader';
+export * from './RecaptchaNotice';
 export * from './skeletons';
 export * from './StatCard';
 export * from './states/DataTableState';

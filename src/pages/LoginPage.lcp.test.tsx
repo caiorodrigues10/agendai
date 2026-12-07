@@ -6,7 +6,7 @@
  * - reCAPTCHA badge: baixado só em interação/idle, nunca no mount.
  * Todos falham antes da otimização e passam depois.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id');
 vi.stubEnv('VITE_RECAPTCHA_SITE_KEY', 'test-site-key');
@@ -92,5 +92,27 @@ describe('caminho crítico de LCP (/login)', () => {
     await waitFor(() => {
       expect(document.querySelector('script[src*="recaptcha"]')).not.toBeNull();
     });
+    // O selo flutuante continua escondido: nenhuma classe é colocada no `body`
+    // (o CSS esconde `.grecaptcha-badge` em todas as telas).
+    expect(document.body.className).not.toContain('recaptcha-visible');
+  });
+
+  it('exibe a atribuição do reCAPTCHA abaixo do botão Entrar, com os links oficiais', async () => {
+    renderWithProviders(<LoginPage />, { route: '/login' });
+
+    const notice = screen.getByText(/este site é protegido pelo reCAPTCHA/i);
+    const entrarBtn = screen.getByRole('button', { name: /^entrar$/i });
+    // o aviso vem DEPOIS do botão "Entrar" no DOM
+    expect(entrarBtn.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+
+    const privacy = within(notice).getByRole('link', { name: /política de privacidade/i });
+    expect(privacy).toHaveAttribute('href', 'https://policies.google.com/privacy');
+    expect(privacy).toHaveAttribute('target', '_blank');
+    expect(privacy).toHaveAttribute('rel', 'noopener');
+
+    const terms = within(notice).getByRole('link', { name: /termos de serviço/i });
+    expect(terms).toHaveAttribute('href', 'https://policies.google.com/terms');
+    expect(terms).toHaveAttribute('target', '_blank');
+    expect(terms).toHaveAttribute('rel', 'noopener');
   });
 });

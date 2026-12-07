@@ -20,6 +20,7 @@ import { SegmentPicker } from '../components/domain/SegmentPicker';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { Toast } from '../components/ui/Toast';
 import { ConsentCheckbox } from '../components/ui/ConsentCheckbox';
+import { RecaptchaNotice } from '../components/patterns/RecaptchaNotice';
 import {
   LuArrowRight as ArrowRight,
   LuArrowLeft as ArrowLeft,
@@ -51,7 +52,7 @@ import {
 } from '../utils/documentUtils';
 import { referralStorage } from '../utils/referralStorage';
 import { decodeGoogleCredential } from '../utils/googleCredential';
-import { getRecaptchaToken, useRecaptchaBadge, RECAPTCHA_ERROR_MESSAGE } from '../utils/recaptcha';
+import { getRecaptchaToken, useRecaptchaPreload, RECAPTCHA_ERROR_MESSAGE } from '../utils/recaptcha';
 import { plansApi, Plan } from '../infra/plansApi';
 import { subscriptionsApi } from '../infra/subscriptionsApi';
 import { needsPaywallAfterAuth } from '../utils/subscriptionPaywall';
@@ -226,7 +227,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
   const [registerVerificationEmail, setRegisterVerificationEmail] = useState<string | null>(null);
   const [resendVerificationStatus, setResendVerificationStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
-  useRecaptchaBadge();
+  useRecaptchaPreload();
 
   const showErrorToast = (message: string) => {
     setToast({ message, type: 'error' });
@@ -1120,6 +1121,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       </>
                     )}
                   </button>
+
+                  <RecaptchaNotice />
                 </motion.form>
               ) : (
                 <motion.form
@@ -1604,6 +1607,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           )}
                         </button>
                       </div>
+
+                      <RecaptchaNotice />
                     </>
                   )}
                 </motion.form>

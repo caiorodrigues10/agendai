@@ -101,8 +101,12 @@ test('sem requestIdleCallback: login com reCAPTCHA envia o token no corpo e nave
   expect(bodies[0].recaptchaToken).toBe('tok-e2e-login');
   expect(bodies[0].password).toBe('senha-forte-123');
 
-  // Badge do reCAPTCHA: sem rIC, o fallback por setTimeout ainda agenda o load.
-  await expect(page.locator('body')).toHaveClass(/recaptcha-visible/, { timeout: 9000 });
+  // Pré-carregamento: sem rIC, o fallback por setTimeout ainda agenda o load.
+  await expect(page.locator('script[src*="recaptcha/api.js"]')).toHaveCount(1, { timeout: 9000 });
+  // Selo flutuante sempre escondido: nenhuma classe no `body` e o CSS mantém
+  // `.grecaptcha-badge` oculto (a atribuição fica no texto abaixo do botão).
+  await expect(page.locator('body')).not.toHaveClass(/recaptcha-visible/);
+  await expect(page.locator('.grecaptcha-badge')).toBeHidden();
 });
 
 test('api.js bloqueado: erro claro, sem envio, e o retry reinjeta o script', async ({ page }) => {

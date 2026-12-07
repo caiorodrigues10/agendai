@@ -5,7 +5,7 @@
  * devolvia "" em falha).
  */
 import React from 'react';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { renderWithProviders } from './testUtils';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 
@@ -71,5 +71,21 @@ describe('ForgotPasswordPage — token reCAPTCHA', () => {
 
     expect(await screen.findByText(/verifique sua caixa de entrada/i)).toBeInTheDocument();
     expect(forgotPassword).toHaveBeenCalledWith('dono@salao.com', 'tok-ok');
+  });
+
+  it('exibe a atribuição do reCAPTCHA abaixo do botão de envio (badge fica escondido)', async () => {
+    await loadPage();
+
+    const notice = screen.getByText(/este site é protegido pelo reCAPTCHA/i);
+    const enviar = screen.getByRole('button', { name: /enviar instruções/i });
+    expect(enviar.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+
+    expect(
+      within(notice).getByRole('link', { name: /política de privacidade/i }),
+    ).toHaveAttribute('href', 'https://policies.google.com/privacy');
+    expect(
+      within(notice).getByRole('link', { name: /termos de serviço/i }),
+    ).toHaveAttribute('href', 'https://policies.google.com/terms');
+    expect(document.body.className).not.toContain('recaptcha-visible');
   });
 });

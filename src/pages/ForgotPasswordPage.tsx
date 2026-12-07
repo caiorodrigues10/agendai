@@ -4,6 +4,7 @@ import { authApi } from '../infra/authApi';
 import { getRecaptchaToken } from '../utils/recaptcha';
 import { getErrorMessage } from '../utils/errorMessage';
 import { Logo } from '../components/ui/Logo';
+import { RecaptchaNotice } from '../components/patterns/RecaptchaNotice';
 import { ThemeToggle } from '../components/infra/ThemeToggle';
 import { SectionError } from '../components/patterns/states/SectionError';
 import {
@@ -157,6 +158,8 @@ export const ForgotPasswordPage: React.FC = () => {
               >
                 {submitting ? <Loader2 size={14} className="animate-spin" /> : <>Enviar instruções <ArrowRight size={14} /></>}
               </button>
+
+              <RecaptchaNotice />
             </form>
 
           <button

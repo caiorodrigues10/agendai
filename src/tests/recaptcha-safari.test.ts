@@ -1,12 +1,13 @@
 /**
  * Contrato Safari/WebKit do reCAPTCHA (ITEM 1):
- * - sem `requestIdleCallback`, o badge ainda é agendado (fallback setTimeout);
+ * - sem `requestIdleCallback`, o pré-carregamento do script ainda é agendado
+ *   (fallback setTimeout);
+ * - o badge flutuante NUNCA é revelado (sem classe no `body`; o CSS o esconde);
  * - `getRecaptchaToken` LANÇA em falha quando há site key (não envia sem token);
  * - falha de carga do script permite retry (scriptPromise é resetada);
  * - timeout no `grecaptcha.execute` (página não fica travada no submit).
  */
 const SITE_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
-const BADGE_CLASS = 'recaptcha-visible';
 
 type IdleWindow = Window & { requestIdleCallback?: unknown; cancelIdleCallback?: unknown };
 const w = window as IdleWindow;
@@ -133,13 +134,13 @@ describe('getRecaptchaToken — Safari (sem requestIdleCallback)', () => {
   });
 });
 
-describe('useRecaptchaBadge — Safari (fallback setTimeout)', () => {
-  it('agenda o load do badge via setTimeout(3000) quando não há requestIdleCallback', async () => {
+describe('useRecaptchaPreload — Safari (fallback setTimeout)', () => {
+  it('agenda o load do script via setTimeout(3000) quando não há requestIdleCallback', async () => {
     vi.useFakeTimers();
-    const { useRecaptchaBadge } = await importRecaptcha();
+    const { useRecaptchaPreload } = await importRecaptcha();
     const { renderHook, act } = await import('@testing-library/react');
 
-    renderHook(() => useRecaptchaBadge());
+    renderHook(() => useRecaptchaPreload());
     expect(recaptchaScripts()).toHaveLength(0); // adiado
 
     await act(async () => {
@@ -150,26 +151,28 @@ describe('useRecaptchaBadge — Safari (fallback setTimeout)', () => {
     await act(async () => {
       recaptchaScripts()[0].dispatchEvent(new Event('load'));
     });
-    expect(document.body.classList.contains(BADGE_CLASS)).toBe(true);
+    // O script carrega, mas o selo flutuante continua escondido: nenhuma
+    // classe é mais colocada no `body` (o CSS esconde em todas as telas).
+    expect(document.body.className).toBe('');
   });
 
   it('com requestIdleCallback usa a API em vez do setTimeout', async () => {
     const ric = vi.fn();
     Object.defineProperty(w, 'requestIdleCallback', { value: ric, configurable: true, writable: true });
-    const { useRecaptchaBadge } = await importRecaptcha();
+    const { useRecaptchaPreload } = await importRecaptcha();
     const { renderHook } = await import('@testing-library/react');
 
-    renderHook(() => useRecaptchaBadge());
+    renderHook(() => useRecaptchaPreload());
     expect(ric).toHaveBeenCalledTimes(1);
     expect(ric.mock.calls[0][1]).toEqual({ timeout: 5000 });
   });
 
-  it('unmount cancela o idle adiado (badge não aparece depois)', async () => {
+  it('unmount cancela o idle adiado (script não carrega depois)', async () => {
     vi.useFakeTimers();
-    const { useRecaptchaBadge } = await importRecaptcha();
+    const { useRecaptchaPreload } = await importRecaptcha();
     const { renderHook, act } = await import('@testing-library/react');
 
-    const { unmount } = renderHook(() => useRecaptchaBadge());
+    const { unmount } = renderHook(() => useRecaptchaPreload());
     unmount();
     await act(async () => {
       vi.advanceTimersByTime(10000);
@@ -177,12 +180,12 @@ describe('useRecaptchaBadge — Safari (fallback setTimeout)', () => {
     expect(recaptchaScripts()).toHaveLength(0);
   });
 
-  it('falha na carga do script não adiciona o badge nem deixa rejeição pendurada', async () => {
+  it('falha na carga do script não toca no body nem deixa rejeição pendurada', async () => {
     vi.useFakeTimers();
-    const { useRecaptchaBadge } = await importRecaptcha();
+    const { useRecaptchaPreload } = await importRecaptcha();
     const { renderHook, act } = await import('@testing-library/react');
 
-    renderHook(() => useRecaptchaBadge());
+    renderHook(() => useRecaptchaPreload());
     await act(async () => {
       vi.advanceTimersByTime(3000);
     });
@@ -190,6 +193,7 @@ describe('useRecaptchaBadge — Safari (fallback setTimeout)', () => {
       recaptchaScripts()[0].dispatchEvent(new Event('error'));
       await Promise.resolve();
     });
-    expect(document.body.classList.contains(BADGE_CLASS)).toBe(false);
+    expect(document.body.className).toBe('');
+    expect(recaptchaScripts()).toHaveLength(0); // removido no onerror
   });
 });

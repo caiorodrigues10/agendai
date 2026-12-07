@@ -3,7 +3,6 @@ import { logger } from './logger';
 import { runWhenIdle } from './idle';
 
 const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || '';
-const BADGE_CLASS = 'recaptcha-visible';
 const EXECUTE_TIMEOUT_MS = 10000;
 
 /** Mensagem clara (PT) quando o token não pôde ser obtido. */
@@ -89,29 +88,31 @@ export async function getRecaptchaToken(action: string): Promise<string> {
 }
 
 /**
- * Carrega o script e mostra o badge enquanto a página de login estiver montada.
- * O download fica adiado para a primeira interação (pointerdown/focusin) ou para
- * um idle após o `load` — assim api.js não disputa banda com LCP. O token
+ * Pré-carrega o script do reCAPTCHA sem exibir o badge flutuante.
+ *
+ * O download fica adiado para a primeira interação (pointerdown/focusin) ou
+ * para um idle após o `load` — assim api.js não disputa banda com LCP. O token
  * (`getRecaptchaToken`) continua carregando sob demanda no submit.
+ *
+ * O badge em si fica sempre escondido pelo CSS (`.grecaptcha-badge` em
+ * `styles/vendors.css`); a atribuição exigida pelo Google vive no
+ * `RecaptchaNotice` abaixo dos botões de autenticação. Esta função só garante
+ * que o script esteja pronto a tempo de gerar o token.
  *
  * O idle usa `runWhenIdle` (src/utils/idle.ts): `requestIdleCallback` onde
  * existe e `setTimeout(3000)` no Safari/WebKit, que não implementa a API.
  */
-export function useRecaptchaBadge(): void {
+export function useRecaptchaPreload(): void {
   useEffect(() => {
     if (!RECAPTCHA_SITE_KEY) return;
     let cancelled = false;
     let started = false;
     let idleTask: { cancel: () => void } | null = null;
 
-    const show = () => {
+    const start = () => {
       if (cancelled || started) return;
       started = true;
-      void loadScript()
-        .then(() => {
-          if (!cancelled) document.body.classList.add(BADGE_CLASS);
-        })
-        .catch(err => logger.warn('reCAPTCHA badge error:', err));
+      void loadScript().catch(err => logger.warn('reCAPTCHA preload error:', err));
     };
 
     const onInteraction = () => {
@@ -119,11 +120,11 @@ export function useRecaptchaBadge(): void {
       document.removeEventListener('focusin', onInteraction, true);
       window.removeEventListener('load', onIdleFallback);
       idleTask?.cancel();
-      show();
+      start();
     };
 
     const onIdleFallback = () => {
-      idleTask = runWhenIdle(show, { timeout: 5000, delay: 3000 });
+      idleTask = runWhenIdle(start, { timeout: 5000, delay: 3000 });
     };
 
     document.addEventListener('pointerdown', onInteraction, true);
@@ -137,7 +138,6 @@ export function useRecaptchaBadge(): void {
       document.removeEventListener('pointerdown', onInteraction, true);
       document.removeEventListener('focusin', onInteraction, true);
       window.removeEventListener('load', onIdleFallback);
-      document.body.classList.remove(BADGE_CLASS);
     };
   }, []);
 }

@@ -19,10 +19,19 @@
   overflow: hidden;
 }
 
-/* reCAPTCHA v3: badge só na página de login (`body.recaptcha-visible`). */
+/*
+ * reCAPTCHA v3: o badge flutuante fica escondido em TODAS as telas.
+ * `!important` vence o `style` inline que o Google injeta no container
+ * (por isso o selo "pulava": a classe `recaptcha-visible` reabria ele só
+ * na página de login). `pointer-events: none` e `opacity: 0` reforçam o
+ * escondimento e eliminam o expandir no hover.
+ *
+ * A atribuição exigida pelos termos do Google fica no texto discreto
+ * (`RecaptchaNotice`) abaixo dos botões que geram o token.
+ * O script e a geração do token NÃO são afetados.
+ */
 .grecaptcha-badge {
   visibility: hidden !important;
-}
-body.recaptcha-visible .grecaptcha-badge {
-  visibility: visible !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
