@@ -29,6 +29,7 @@ export function hasPanelAccess(data: MySubscription | null, role?: string | null
  */
 export function needsPaywallAfterAuth(data: MySubscription | null): boolean {
   if (!data) return false;
+  if (data.adminPlanGrant) return false;
   if (data.subscription?.status === 'ACTIVE') return false;
   const paidUntil = data.subscription?.endDate;
   if (

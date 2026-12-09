@@ -7,6 +7,7 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 - Trial **30 dias** (Pro) desde criação do salão; UI não deve tratar trial calendário como `CPF_BLOCKED`.
 - Códigos: `SUBSCRIPTION_REQUIRED` (402), `CPF_BLOCKED` (403), `DASHBOARD_REQUIRED` (403) — `apiClient` / `AccessBlockedListener`.
 - Plano Essencial: sem dashboard/insights; painel deve respeitar paywall.
+- Cortesia concedida pelo master libera o plano selecionado sem cobrança até a revogação. A UI mostra a cortesia ativa, não oferece checkout/cancelamento da assinatura subjacente durante esse período e, ao revogar, volta a respeitar a assinatura/trial anterior (ou bloqueia se não havia acesso).
 
 ## Papéis
 

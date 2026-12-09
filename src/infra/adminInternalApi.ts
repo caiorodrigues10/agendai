@@ -269,6 +269,16 @@ export interface AccountSubscription {
   plan: AccountPlanInfo;
 }
 
+export interface AccountAdminPlanGrant {
+  planId: string;
+  planName: string;
+  planPrice: number;
+  planBillingCycle: string;
+  planHasDashboard: boolean;
+  reason: string;
+  grantedAt: string;
+}
+
 export interface AccountRow {
   id: string;
   name: string;
@@ -342,6 +352,7 @@ export interface AccountDetail {
         createdAt: string;
       })
     | null;
+  adminPlanGrant: AccountAdminPlanGrant | null;
   billing: { invoicesTotal: number; paid: number; overdue: number; pending: number; sumPaid: number };
   invite: { email: string; status: 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED'; expiresAt: string; acceptedAt: string | null; createdAt: string } | null;
   usage: {

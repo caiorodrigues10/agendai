@@ -147,9 +147,10 @@ export const OwnerSubscriptionPanel: React.FC = () => {
   }, [showCancelModal]);
 
   const sub = detail?.subscription;
+  const adminPlanGrant = detail?.adminPlanGrant;
   const trial = detail?.trial;
   const inCalendarTrial = Boolean(trial && !trial.isExpired);
-  const needsCard = inCalendarTrial && !sub?.hasPaymentMethod;
+  const needsCard = !adminPlanGrant && inCalendarTrial && !sub?.hasPaymentMethod;
   const hasPendingPayment = sub?.latestInvoice?.status === 'PENDING';
 
   const displayPlans = useMemo(() => {
@@ -271,7 +272,22 @@ export const OwnerSubscriptionPanel: React.FC = () => {
           needsCard ? 'border-warning/50 bg-warning/5' : 'border-border bg-surface'
         }`}
       >
-        {sub ? (
+        {adminPlanGrant ? (
+          <>
+            <div>
+              <p className="text-2xs uppercase tracking-wider text-text-muted font-bold">
+                Plano de cortesia ativo
+              </p>
+              <p className="text-xl font-bold">{adminPlanGrant.planName}</p>
+            </div>
+            <div className="rounded-xl border border-success/30 bg-success/10 px-3 py-2.5">
+              <p className="text-xs font-bold text-success">Acesso liberado sem cobrança</p>
+              <p className="mt-0.5 text-xs text-text-secondary">
+                A cortesia permanece até ser removida pelo suporte.
+              </p>
+            </div>
+          </>
+        ) : sub ? (
           <>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -315,7 +331,7 @@ export const OwnerSubscriptionPanel: React.FC = () => {
           <p className="text-sm text-text-muted">Nenhuma assinatura ativa.</p>
         )}
 
-        {sub && sub.status !== 'CANCELED' && (
+        {sub && !adminPlanGrant && sub.status !== 'CANCELED' && (
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               ref={cancelTriggerRef}
@@ -330,7 +346,12 @@ export const OwnerSubscriptionPanel: React.FC = () => {
         )}
       </div>
 
-      {/* Planos — pagamento */}
+      {adminPlanGrant ? (
+        <div className="rounded-2xl border border-accent/30 bg-accent/5 p-5 text-sm text-text-secondary">
+          Para contratar um plano com pagamento, solicite ao suporte a remoção da cortesia.
+        </div>
+      ) : (
+      /* Planos — pagamento */
       <div id="planos-pagamento" className="space-y-3 scroll-mt-24">
         <div className="flex items-end justify-between gap-3 flex-wrap">
           <div>
@@ -460,6 +481,7 @@ export const OwnerSubscriptionPanel: React.FC = () => {
           </button>
         )}
       </div>
+      )}
 
       <ModalShell
         open={showCancelModal}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ModalShell } from '../../components/patterns/ModalShell';
 import { Plan, plansApi } from '../../infra/plansApi';
 
-export type ActionExtra = 'days' | 'plans';
+export type ActionExtra = 'days' | 'plans' | 'grant-plan';
 
 export interface AccountActionDialogProps {
   open: boolean;
@@ -28,7 +28,7 @@ const isSubmitAllowed = (
   if (reason.trim().length < MIN_REASON) return false;
   if (extra === 'days' && (!Number.isInteger(days) || days < 1 || days > 90)) return false;
   // planId só é preenchido quando a lista de planos carrega com sucesso.
-  if (extra === 'plans' && planId === '') return false;
+  if ((extra === 'plans' || extra === 'grant-plan') && planId === '') return false;
   return true;
 };
 
@@ -104,7 +104,7 @@ export const AccountActionDialog: React.FC<AccountActionDialogProps> = ({
     if (!canSubmit || loading) return;
     const payload: { days?: number; planId?: string } = {};
     if (extra === 'days') payload.days = days;
-    if (extra === 'plans') payload.planId = planId;
+    if (extra === 'plans' || extra === 'grant-plan') payload.planId = planId;
     onConfirm(reason.trim(), payload);
   };
 
@@ -156,9 +156,11 @@ export const AccountActionDialog: React.FC<AccountActionDialogProps> = ({
           </label>
         )}
 
-        {extra === 'plans' && (
+        {(extra === 'plans' || extra === 'grant-plan') && (
           <label className="block text-sm" htmlFor={PLAN_SELECT_ID}>
-            <span className="mb-1 block font-medium text-text-primary">Novo plano</span>
+            <span className="mb-1 block font-medium text-text-primary">
+              {extra === 'grant-plan' ? 'Plano de cortesia' : 'Novo plano'}
+            </span>
             <PlanSelect value={planId} onChange={setPlanId} />
           </label>
         )}

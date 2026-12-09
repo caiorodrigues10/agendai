@@ -135,7 +135,7 @@ export const AccountDetailPage: React.FC = () => {
 
   if (!data) return null;
 
-  const { shop, members, subscription, billing, usage, attention, invite } = data;
+  const { shop, members, subscription, adminPlanGrant, billing, usage, attention, invite } = data;
 
   const stats: StatCard[] = [
     {
@@ -233,6 +233,7 @@ export const AccountDetailPage: React.FC = () => {
       <AccountActionsPanel
         shop={shop}
         subscription={subscription}
+        adminPlanGrant={adminPlanGrant}
         onDone={() => {
           setSuccess('Ação executada com sucesso.');
           setReloadKey((key) => key + 1);
@@ -314,6 +315,15 @@ export const AccountDetailPage: React.FC = () => {
             </div>
           ) : (
             <p className="text-sm text-text-muted">Sem assinatura registrada.</p>
+          )}
+          {adminPlanGrant && (
+            <div className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm">
+              <p className="font-bold text-accent">Cortesia ativa · sem cobrança</p>
+              <p className="mt-1">
+                {adminPlanGrant.planName} · concedido em {formatDate(adminPlanGrant.grantedAt)}
+              </p>
+              <p className="mt-1 text-xs text-text-muted">{adminPlanGrant.reason}</p>
+            </div>
           )}
         </div>
 

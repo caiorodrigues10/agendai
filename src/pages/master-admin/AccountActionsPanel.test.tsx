@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AccountActionsPanel } from './AccountActionsPanel';
 import { adminAccountActionsApi } from '../../infra/adminAccountActionsApi';
+import { plansApi } from '../../infra/plansApi';
 import { useAuth } from '../../contexts/AuthContext';
 
 vi.mock('../../infra/adminAccountActionsApi', () => ({
@@ -11,6 +12,10 @@ vi.mock('../../infra/adminAccountActionsApi', () => ({
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: vi.fn(),
+}));
+
+vi.mock('../../infra/plansApi', () => ({
+  plansApi: { list: vi.fn() },
 }));
 
 vi.mock('../../utils/errorMessage', () => ({
@@ -79,6 +84,71 @@ describe('AccountActionsPanel', () => {
     expect(screen.getByRole('button', { name: /Entrar agora/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Estender/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Trocar plano/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Conceder cortesia/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remover cortesia/ })).not.toBeInTheDocument();
+  });
+
+  it('concede plano de cortesia com motivo e recarrega os dados da conta', async () => {
+    vi.mocked(plansApi.list).mockResolvedValue([
+      { id: 'plan-a', name: 'Essencial', description: null, price: 99, maxEmployees: 3, features: [] },
+    ]);
+    vi.mocked(adminAccountActionsApi.accountAction).mockResolvedValue({ success: true, data: {} });
+    const { onDone } = renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: /Conceder cortesia/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    await screen.findByLabelText(/Plano de cortesia/);
+    fireEvent.change(within(dialog).getByPlaceholderText(/Por que esta ação/), {
+      target: { value: 'teste gratuito aprovado' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Conceder cortesia/ }));
+
+    await waitFor(() => {
+      expect(adminAccountActionsApi.accountAction).toHaveBeenCalledWith('shop-1', 'grant-plan', {
+        reason: 'teste gratuito aprovado',
+        planId: 'plan-a',
+      });
+    });
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('permite remover cortesia ativa com motivo', async () => {
+    vi.mocked(adminAccountActionsApi.accountAction).mockResolvedValue({ success: true, data: {} });
+    const onDone = vi.fn();
+    render(
+      <MemoryRouter>
+        <AccountActionsPanel
+          shop={SHOP}
+          subscription={{ status: 'ACTIVE' }}
+          adminPlanGrant={{
+            planId: 'plan-a',
+            planName: 'Essencial',
+            planPrice: 99,
+            planBillingCycle: 'MONTHLY',
+            planHasDashboard: false,
+            reason: 'teste gratuito aprovado',
+            grantedAt: '2026-10-01T12:00:00.000Z',
+          }}
+          onDone={onDone}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('button', { name: /Conceder cortesia/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Trocar plano/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Remover cortesia/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.change(within(dialog).getByPlaceholderText(/Por que esta ação/), {
+      target: { value: 'encerramento do teste gratuito' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Remover cortesia/ }));
+
+    await waitFor(() => {
+      expect(adminAccountActionsApi.accountAction).toHaveBeenCalledWith('shop-1', 'revoke-plan', {
+        reason: 'encerramento do teste gratuito',
+      });
+    });
+    expect(onDone).toHaveBeenCalled();
   });
 
   it('suspende a conta com motivo e recarrega via onDone', async () => {

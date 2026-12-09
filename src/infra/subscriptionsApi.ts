@@ -69,6 +69,15 @@ export interface TrialInfo {
  */
 export interface MySubscription {
   subscription: Subscription | null;
+  adminPlanGrant?: {
+    planId: string;
+    planName: string;
+    planPrice: number;
+    planBillingCycle: PlanBillingCycle;
+    planHasDashboard: boolean;
+    planTierKey: string | null;
+    grantedAt: string;
+  } | null;
   trial?: TrialInfo;
   invoices?: Invoice[];
   economics?: PlanEconomics;

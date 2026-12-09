@@ -31,6 +31,7 @@ interface SubscriptionContextValue {
 
 function deriveHasDashboard(data: MySubscription | null): boolean {
   if (!data) return true;
+  if (data.adminPlanGrant) return data.adminPlanGrant.planHasDashboard;
   if (data.trial && !data.trial.isExpired) return true;
   if (data.subscription?.status === 'ACTIVE') {
     return data.subscription.planHasDashboard !== false;
@@ -42,6 +43,7 @@ const SubscriptionContext = createContext<SubscriptionContextValue | undefined>(
 
 const deriveAccessState = (data: MySubscription | null): AccessState => {
   if (!data) return 'unknown';
+  if (data.adminPlanGrant) return 'active';
   const sub = data.subscription;
   if (sub?.status === 'ACTIVE') return 'active';
   if (sub?.status === 'TRIALING') return 'trial';

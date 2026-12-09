@@ -85,4 +85,23 @@ describe('AccountActionDialog', () => {
       planId: 'plan-b',
     });
   });
+
+  it('envia plano selecionado ao conceder cortesia', async () => {
+    vi.mocked(plansApi.list).mockResolvedValue([
+      { id: 'plan-a', name: 'Essencial', description: null, price: 99, maxEmployees: 3, features: [] },
+    ]);
+    const { onConfirm } = renderDialog({
+      extra: 'grant-plan',
+      confirmLabel: 'Conceder cortesia',
+    });
+
+    const select = await screen.findByLabelText(/Plano de cortesia/) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: 'plan-a' } });
+    fireEvent.change(screen.getByPlaceholderText(/Por que esta ação/), {
+      target: { value: 'teste gratuito aprovado' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Conceder cortesia' }));
+
+    expect(onConfirm).toHaveBeenCalledWith('teste gratuito aprovado', { planId: 'plan-a' });
+  });
 });

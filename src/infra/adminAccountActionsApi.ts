@@ -13,7 +13,9 @@ export type AccountControlAction =
   | 'block'
   | 'notify'
   | 'extend-trial'
-  | 'change-plan';
+  | 'change-plan'
+  | 'grant-plan'
+  | 'revoke-plan';
 
 export interface AccountActionBody {
   reason: string;

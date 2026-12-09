@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LuEye, LuBan, LuBell, LuPause, LuPlay, LuCheck, LuX, LuClock, LuRefreshCw } from 'react-icons/lu';
+import { LuEye, LuBan, LuBell, LuPause, LuPlay, LuCheck, LuX, LuClock, LuRefreshCw, LuGift } from 'react-icons/lu';
 import { adminAccountActionsApi, AccountControlAction } from '../../infra/adminAccountActionsApi';
+import { AccountAdminPlanGrant } from '../../infra/adminInternalApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { AccountActionDialog, ActionExtra } from './AccountActionDialog';
@@ -17,6 +18,7 @@ interface PanelShop {
 interface AccountActionsPanelProps {
   shop: PanelShop;
   subscription: { status: string } | null;
+  adminPlanGrant?: AccountAdminPlanGrant | null;
   onDone: () => void;
 }
 
@@ -40,7 +42,11 @@ const buttonTone = (danger?: boolean) =>
     ? 'border-danger/40 text-danger hover:bg-danger/10'
     : 'border-border text-text-secondary hover:bg-bg';
 
-const buildActions = (shop: PanelShop, subscription: { status: string } | null): ActionItem[] => [
+const buildActions = (
+  shop: PanelShop,
+  subscription: { status: string } | null,
+  adminPlanGrant: AccountAdminPlanGrant | null,
+): ActionItem[] => [
   {
     show: shop.active,
     icon: <LuPause size={14} />,
@@ -86,7 +92,7 @@ const buildActions = (shop: PanelShop, subscription: { status: string } | null):
     },
   },
   {
-    show: subscription?.status === 'TRIALING',
+    show: subscription?.status === 'TRIALING' && !adminPlanGrant,
     icon: <LuClock size={14} />,
     config: {
       action: 'extend-trial',
@@ -98,7 +104,7 @@ const buildActions = (shop: PanelShop, subscription: { status: string } | null):
     },
   },
   {
-    show: subscription !== null,
+    show: subscription !== null && !adminPlanGrant,
     icon: <LuRefreshCw size={14} />,
     config: {
       action: 'change-plan',
@@ -107,6 +113,29 @@ const buildActions = (shop: PanelShop, subscription: { status: string } | null):
       confirmLabel: 'Trocar plano',
       danger: false,
       extra: 'plans',
+    },
+  },
+  {
+    show: !adminPlanGrant,
+    icon: <LuGift size={14} />,
+    config: {
+      action: 'grant-plan',
+      title: 'Conceder plano de cortesia',
+      message: `Conceder um plano a "${shop.name}" sem cobrança enquanto a cortesia estiver ativa. Ao remover, a assinatura ou o trial anterior será restaurado; se não havia acesso, a conta será bloqueada.`,
+      confirmLabel: 'Conceder cortesia',
+      danger: false,
+      extra: 'grant-plan',
+    },
+  },
+  {
+    show: Boolean(adminPlanGrant),
+    icon: <LuX size={14} />,
+    config: {
+      action: 'revoke-plan',
+      title: 'Remover plano de cortesia',
+      message: `Remover a cortesia de "${shop.name}"? A assinatura ou o trial anterior será restaurado; se não havia acesso, a conta será bloqueada.`,
+      confirmLabel: 'Remover cortesia',
+      danger: true,
     },
   },
   {
@@ -152,6 +181,7 @@ const buildActions = (shop: PanelShop, subscription: { status: string } | null):
 export const AccountActionsPanel: React.FC<AccountActionsPanelProps> = ({
   shop,
   subscription,
+  adminPlanGrant = null,
   onDone,
 }) => {
   const navigate = useNavigate();
@@ -185,7 +215,7 @@ export const AccountActionsPanel: React.FC<AccountActionsPanelProps> = ({
     }
   };
 
-  const actions = buildActions(shop, subscription).filter((item) => item.show);
+  const actions = buildActions(shop, subscription, adminPlanGrant).filter((item) => item.show);
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4 space-y-3">

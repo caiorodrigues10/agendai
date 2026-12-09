@@ -58,6 +58,7 @@ const detail: AccountDetail = {
     createdAt: '2026-08-01T12:00:00.000Z',
     plan: { id: 'plan-1', name: 'Pro', price: 20, billingCycle: 'MONTHLY' },
   },
+  adminPlanGrant: null,
   billing: { invoicesTotal: 4, paid: 3, overdue: 1, pending: 0, sumPaid: 60 },
   invite: {
     email: 'dono@barbearia.com',
