@@ -23,7 +23,7 @@ export const QueueIndexRoute: React.FC = () => {
   if (loading) {
     return (
       <div role="status" aria-label="Carregando salão">
-        <PublicPageSkeleton />
+        <PublicPageSkeleton tab="queue" tabs={['queue', 'appointments', 'profile']} />
       </div>
     );
   }

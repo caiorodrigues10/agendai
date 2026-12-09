@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import { PublicProductCarousel } from '../components/domain/PublicProductCarousel';
 import { SeoHead } from '../components/marketing/SeoHead';
 import { Tabs } from '../components/patterns';
-import { PublicPageSkeleton } from '../components/patterns/skeletons';
+import { PublicPageSkeleton, PublicProfileSkeleton } from '../components/patterns/skeletons';
 import { DynamicIcon } from '../components/ui/DynamicIcon';
 import { Toast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
@@ -149,7 +149,7 @@ export const PublicHome: React.FC = () => {
   if (stillLoading) {
     return (
       <div role="status" aria-label="Carregando salão">
-        <PublicPageSkeleton />
+        <PublicPageSkeleton tab={activeTab} tabs={tabs} />
       </div>
     );
   }
@@ -230,7 +230,7 @@ export const PublicHome: React.FC = () => {
           onChange={setActiveTab}
         >
           {activeTab === 'profile' && (
-            <Suspense fallback={<PublicPageSkeleton />}>
+            <Suspense fallback={<PublicProfileSkeleton />}>
               <ShopProfile
                 settings={settings}
                 posts={feed}
