@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AppLayout } from '../layouts/app/AppLayout';
+import { LuArrowDown, LuCalendarPlus, LuMegaphone, LuUserPlus } from 'react-icons/lu';
+import { AppointmentReportPanel } from '../features/finance/components/AppointmentReportPanel';
 import {
   ClosedSalonJoinModal,
   QueueCapacityBanner,
@@ -104,6 +106,10 @@ const EquipmentPanel = lazy(() =>
 export const StaffDashboard: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  function openPanelArea(destination: string) {
+    navigate(`/app/${destination}`);
+    window.scrollTo(0, 0);
+  }
   const { user, logout, updateUserAvatar, impersonationShop } = useAuth();
   const { hasPermission, isOwnerOrAdmin } = usePermissions();
   const { hasDashboard, accessState, loading: subscriptionLoading } = useSubscription();
@@ -427,16 +433,50 @@ export const StaffDashboard: React.FC = () => {
         operationMode={operationMode}
         businessSegment={businessSegment}
         onboardingCompleted={onboardingCompleted}
-        onNavigate={tabId => navigate(`/app/${tabId}`)}
+        onNavigate={openPanelArea}
       >
-          {/* Tab Content */}
-          <Suspense fallback={<ListSkeleton rows={5} hasIcon />}>
-          {activeTab === 'overview' && (
-            <div className="space-y-4">
-              {supportsQueue(operationMode) && (
-                <QueueCapacityBanner barbershopId={barbershopId} waiting={peopleWaiting} onNavigate={tab => navigate(`/app/${tab}`)} canConfigure={user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN'} />
-              )}
-              {(user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN') && settings && barbershopId && (
+        {/* Tab Content */}
+        <Suspense fallback={<ListSkeleton rows={5} hasIcon />}>
+        {activeTab === 'overview' && (
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-labelledby="staff-today-title">
+              {settings?.shopName && <p className="break-words text-sm font-semibold text-text-secondary">{settings.shopName}</p>}
+              <h1 id="staff-today-title" className="mt-1 font-display text-2xl font-bold sm:text-3xl">Hoje</h1>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {supportsQueue(operationMode) && (isOwnerOrAdmin || hasPermission('QUEUE_MANAGE')) && (
+                  <Button onClick={() => {
+                    openPanelArea('queue');
+                    setShowJoinForm(true);
+                  }}>
+                    <LuUserPlus aria-hidden="true" /> Adicionar à fila
+                  </Button>
+                )}
+                {supportsAppointments(operationMode) && (isOwnerOrAdmin || hasPermission('APPOINTMENTS_MANAGE')) && (
+                  <Button variant="secondary" onClick={() => openPanelArea('appointments?novo=1')}>
+                    <LuCalendarPlus aria-hidden="true" /> Novo agendamento
+                  </Button>
+                )}
+                {canAccessTab('posts', user?.role, { permissions: user?.permissions, segment: businessSegment }) && (
+                  <Button variant="secondary" onClick={() => openPanelArea('posts?novo=1')}>
+                    <LuMegaphone aria-hidden="true" /> Criar post
+                  </Button>
+                )}
+                <a href="#recursos-do-painel" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent">
+                  Ver recursos <LuArrowDown aria-hidden="true" />
+                </a>
+              </div>
+            </section>
+            {supportsQueue(operationMode) && (
+              <QueueCapacityBanner
+                barbershopId={barbershopId}
+                waiting={peopleWaiting}
+                onNavigate={tab => navigate(`/app/${tab}`)}
+                canConfigure={user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN'}
+              />
+            )}
+            {(user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN') &&
+              settings &&
+              barbershopId && (
                 <ActivationChecklist
                   barbershopId={barbershopId}
                   onNavigate={tab => navigate(`/app/${tab}`)}
@@ -595,6 +635,11 @@ export const StaffDashboard: React.FC = () => {
                 settings={settings}
                 currentUserId={user?.id}
                 currentUserRole={user?.role}
+                openBookingFromShortcut={
+                  (isOwnerOrAdmin || hasPermission('APPOINTMENTS_MANAGE')) &&
+                  new URLSearchParams(location.search).get('novo') === '1'
+                }
+                onCloseBookingShortcut={() => navigate('/app/appointments', { replace: true })}
                 occupancy={availability}
                 barbershopId={barbershopId}
                 onBook={async d => {
@@ -697,6 +742,10 @@ export const StaffDashboard: React.FC = () => {
         {activeTab === 'reports' && user && (
           <ErrorBoundary variant="section">
             <div className="space-y-6">
+              {businessSegment === 'BARBERSHOP' && barbershopId &&
+                (user.role === 'OWNER' || user.role === 'MASTER_ADMIN') && (
+                  <AppointmentReportPanel key={barbershopId} barbershopId={barbershopId} />
+                )}
               <FinancialDashboard
                 queueHistory={queue}
                 services={services}
@@ -762,7 +811,10 @@ export const StaffDashboard: React.FC = () => {
         {activeTab === 'posts' &&
           postsEnabled &&
           canAccessTab('posts', user?.role, { hasDashboard, permissions: user?.permissions }) && (
-            <PostsManager />
+            <PostsManager
+              openNewPost={new URLSearchParams(location.search).get('novo') === '1'}
+              onCloseNewPost={() => navigate('/app/posts', { replace: true })}
+            />
           )}
 
         {activeTab === 'showcase' && (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && (

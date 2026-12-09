@@ -206,4 +206,9 @@ describe('PostsManager — seções Publicações / Galeria do perfil', () => {
     );
     expect(await screen.findByText('Foto enviada para a galeria do perfil.')).toBeInTheDocument();
   });
+
+  it('abre o editor Design v3 quando solicitado pelo atalho de criação', async () => {
+    render(<PostsManager openNewPost />);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
 });

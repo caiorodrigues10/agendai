@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { barbershopApi } from '../infra/barbershopApi';
 import { StaffMember, Service, ShopSettings, FeedPost, OperationMode, OpeningMode, ManualShopStatus, ShopOpenState } from '../types';
 import { mapScheduleFromApi, mapStaffFromApi } from '../utils/schedulingUtils';
@@ -55,7 +55,6 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [settings, setSettingsState] = useState<ShopSettings | null>(null);
   const [feed, setFeed] = useState<FeedPost[]>([]);
-
   // Owner/employee always bind to their own tenant — never pick the first public shop.
   useEffect(() => {
     if (authLoading) return;

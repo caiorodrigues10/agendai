@@ -1,3 +1,3 @@
 export * from './primitives';
 export { FinanceResumoSkeleton } from './FinanceResumoSkeleton';
-export { PublicPageSkeleton } from './PublicPageSkeleton';
+export { PublicPageSkeleton, PublicProfileSkeleton } from './PublicPageSkeleton';

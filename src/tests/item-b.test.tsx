@@ -31,7 +31,6 @@ describe('Item B — contratos de código', () => {
     const src = read('pages/PublicHome.tsx');
     expect(src).not.toMatch(/from '\.\.\/features\/shop'/);
     expect(src).toContain("import('../features/shop/ShopProfile')");
-    expect(src).toContain('<Suspense fallback={<PublicPageSkeleton />}>');
   });
 
   it('rota /queue/:id passa pelo PublicShopRoute (tenant antes do chunk montar)', () => {

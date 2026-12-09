@@ -30,6 +30,19 @@ test('compares registered routes, prefix and method; detects endpoint drift', t 
   assert.equal(backendRoutes(root).has(requests[1].key), false);
 });
 
+test('ignores the scoped CORS plugin and still extracts registered routes', t => {
+  const root = fixture(t, {
+    'src/shared/infra/http/app.ts': 'app.register(apiRoutes, { prefix: "/api" });',
+    'src/shared/infra/http/routes/api.ts': [
+      "import cors from '@fastify/cors';",
+      'import { healthRoutes } from "./health.routes";',
+      'async function apiRoutes(app) { await app.register(cors, corsOptions); await healthRoutes(app); }',
+    ].join('\n'),
+    'src/shared/infra/http/routes/health.routes.ts': 'function healthRoutes(app) { app.get("/health", handler); }',
+  });
+  assert.deepEqual([...backendRoutes(root)], ['GET /api/health']);
+});
+
 test('expands factories, query suffixes, multipart and default GET', t => {
   const root = fixture(t, { 'wrapper.ts': `
     function categoryApi(path: string) { return apiClient(\x60\x24{path}/\x24{id}\x24{buildQuery(params)}\x60, 'PATCH'); }

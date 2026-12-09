@@ -17,6 +17,7 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
+  page.setDefaultTimeout(10_000);
   const errors: string[] = [];
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   page.on('pageerror', error => errors.push(error.message));
@@ -93,6 +94,19 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     exact: true,
   });
   await expect(nav).toBeVisible({ timeout: 45_000 });
+  await test.step('abre os formulários diretamente de Hoje', async () => {
+    await page.getByRole('button', { name: 'Adicionar à fila', exact: true }).click();
+    await expect(page.getByLabel('Nome do Cliente', { exact: true })).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
+    await nav.getByRole('button', { name: 'Hoje', exact: true }).click();
+    await page.getByRole('button', { name: 'Novo agendamento', exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/appointments\?novo=1/);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.goBack();
+    await page.getByRole('button', { name: 'Criar post', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.goBack();
+  });
   // Só as abas que existem para o contexto do fixture: o salão do mock não
   // declara segmento (vira OTHER) e o dono não tem a feature `caseManagement`,
   // então a aba "Processos" não existe na navegação.
@@ -103,10 +117,10 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     await test.step(item.label, async () => {
       let container = nav;
       if (mobile && !MOBILE_PRIMARY_TAB_IDS.includes(item.id as never)) {
-        await nav.getByRole('button', { name: 'Mais', exact: true }).click();
-        container = page.getByRole('dialog', { name: 'Mais opções' });
+        await nav.getByRole('button', { name: 'Hoje', exact: true }).click();
+        container = page.getByRole('region', { name: 'Recursos do painel' });
       }
-      await container.getByRole('button', { name: item.label, exact: true }).click();
+      await container.getByRole('button', { name: item.label, exact: container === nav }).click();
       await expect(page).toHaveURL(new RegExp(`/app/${item.id}(?:\\?|$)`));
       await expect(nav).toBeVisible();
       await expect(page.locator('main')).toBeVisible();
@@ -121,5 +135,5 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
   }
   expect(errors).toEqual([]);
   await page.goBack();
-  await expect(page).toHaveURL(/\/app\/subscription/);
+  await expect(page).toHaveURL(mobile ? /\/app\/overview/ : /\/app\/subscription/);
 });

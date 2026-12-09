@@ -55,7 +55,15 @@ function formatDate(ts?: number | null) {
 
 // ─── Componente principal ─────────────────────────────────────
 
-export const PostsManager: React.FC = () => {
+interface PostsManagerProps {
+  openNewPost?: boolean;
+  onCloseNewPost?: () => void;
+}
+
+export const PostsManager: React.FC<PostsManagerProps> = ({
+  openNewPost = false,
+  onCloseNewPost,
+}) => {
   const { barbershopId } = useBarbershopFilters();
   const { user } = useAuth();
   const userId = user?.id ?? 'anon';
@@ -87,6 +95,10 @@ export const PostsManager: React.FC = () => {
   // Editor
   const [editingPost, setEditingPost] = useState<FeedPost | 'new' | null>(null);
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (openNewPost) setEditingPost('new');
+  }, [openNewPost]);
 
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ message: msg, type });
@@ -375,9 +387,13 @@ export const PostsManager: React.FC = () => {
           barbershopId={barbershopId!}
           userId={userId}
           mediaLibrary={mediaLibrary}
-          onClose={() => setEditingPost(null)}
+          onClose={() => {
+            setEditingPost(null);
+            if (openNewPost) onCloseNewPost?.();
+          }}
           onSaved={newStatus => {
             setEditingPost(null);
+            if (openNewPost) onCloseNewPost?.();
             setTab(newStatus);
             void loadTab(newStatus, 1);
           }}

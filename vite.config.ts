@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
 	// service worker (a rota nem existe neste build).
 	const postsEnabled = parseFeatureFlag(loadEnv(mode, process.cwd(), 'VITE_').VITE_POSTS_ENABLED)
 	return {
+		// Scan the application entry; generated Storybook builds have their own dependencies.
+		optimizeDeps: { entries: ['index.html'], include: ['react-dom/client'] },
 		server: {
 			port: 3003,
 			host: '0.0.0.0',

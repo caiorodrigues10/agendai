@@ -3,11 +3,20 @@
 ## Organização atual (não impor classes de backend ao React)
 
 1. **Páginas** (`pages/`) — composição de rota.
-2. **Domain** (`components/domain/`) — fluxos de negócio da UI.
-3. **UI** (`components/ui/`) — apresentação reutilizável (`Field`, `SmartSelect`, …).
-4. **Contexts / hooks** — estado e permissões com responsabilidade definida.
-5. **Infra** (`infra/*Api.ts`) — contratos HTTP.
-6. **Utils / schemas** — cálculos e validação testáveis (`schemas.ts`, `utils/`).
+2. **Features** (`features/<domínio>/`) — fluxos e componentes específicos de um domínio.
+3. **Domain compartilhado** (`components/domain/`) — fluxos de negócio de UI reutilizados entre áreas.
+4. **UI** (`components/ui/`, `components/patterns/`) — apresentação reutilizável, sem regra específica de uma feature.
+5. **Contexts / hooks** — estado compartilhado, permissões e comportamento reutilizável com responsabilidade definida.
+6. **Infra** (`infra/*Api.ts`) — contratos HTTP e integração externa.
+7. **Utils / schemas** — cálculos e validação testáveis (`schemas.ts`, `utils/`).
+
+## Direção das dependências
+
+- Páginas compõem features; features podem reutilizar UI, patterns, hooks e contexts compartilhados.
+- Chamadas HTTP passam por `infra/*Api.ts` / `apiClient`, nunca por `fetch` solto em páginas ou componentes.
+- Código compartilhado não deve importar componentes ou regras de uma feature concreta.
+- Mantenha regras de negócio testáveis e próximas ao domínio responsável; extraia helpers quando isso melhorar clareza ou reutilização real.
+- Não crie camadas de `repository`, `entity`, `use case` ou interfaces só para imitar uma arquitetura de backend. Use abstrações quando houver uma necessidade concreta de isolamento, variação ou teste.
 
 Autorização visual (`usePermissions`) **complementa** a validação do backend; nunca a substitui.
 
