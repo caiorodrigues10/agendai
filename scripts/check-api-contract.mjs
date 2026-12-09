@@ -70,6 +70,7 @@ export function backendRoutes(base) {
     for (const node of ast.statements) {
       if (!ts.isImportDeclaration(node)) continue;
       const source = literal(node.moduleSpecifier);
+      if (node.importClause?.name) imports.set(node.importClause.name.text, source);
       for (const binding of node.importClause?.namedBindings?.elements || []) {
         imports.set(binding.name.text, source);
       }
@@ -123,6 +124,9 @@ export function backendRoutes(base) {
       }
       if (!ts.isPropertyAccessExpression(node.expression) || node.expression.expression.getText() !== 'app') return;
       const method = node.expression.name.text;
+      const plugin = node.arguments[0];
+      const pluginSource = plugin && ts.isIdentifier(plugin) ? imports.get(plugin.text) : undefined;
+      if (method === 'register' && pluginSource === '@fastify/cors') return;
       if (method === 'register' || method === 'route') throw new Error(`Registro não suportado em ${file}: ${node.getText()}`);
       if (!methods.has(method)) return;
       const url = resolveUrl(node.arguments[0], file, consts);

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ShopProfile } from './ShopProfile';
 import { socialApi } from '../../infra/socialApi';
 import type { FeedPost, ShopSettings, StaffMember } from '../../types';
@@ -73,6 +73,24 @@ it('não busca tagged nem pendentes e não expõe moderação no perfil público
   expect(screen.queryByRole('button', { name: 'Alterar logo' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Criar publicação' })).not.toBeInTheDocument();
   expect(screen.queryByText('Aguardando sua aprovação')).not.toBeInTheDocument();
+});
+it('abre um novo post para um funcionário com permissão de marketing no próprio salão', async () => {
+  const employee: StaffMember = { ...owner, role: 'EMPLOYEE', permissions: ['MARKETING_MANAGE'] };
+  function Destination() {
+    const location = useLocation();
+    return <p>{location.pathname + location.search}</p>;
+  }
+  render(<MemoryRouter><Routes>
+    <Route path="/" element={<ShopProfile settings={settings} posts={[]} currentUser={employee} audience="staff" onDeletePost={vi.fn()} onLikePost={vi.fn()} />} />
+    <Route path="/app/posts" element={<Destination />} />
+  </Routes></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Criar publicação' }));
+  expect(await screen.findByText('/app/posts?novo=1')).toBeInTheDocument();
+});
+it('oculta o atalho de publicação de funcionários sem permissão de marketing', async () => {
+  mount({ currentUser: { ...owner, role: 'EMPLOYEE', permissions: [] }, audience: 'staff' });
+  await waitFor(() => expect(socialApi.stories).toHaveBeenCalled());
+  expect(screen.queryByRole('button', { name: 'Criar publicação' })).not.toBeInTheDocument();
 });
 it('oferece somente a fila quando o salão não trabalha com agendamentos', async () => {
   mount({ settings: { ...settings, operationMode: 'QUEUE_ONLY' } });

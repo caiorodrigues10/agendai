@@ -482,3 +482,12 @@ export const ProductReservationSchema = z.object({
 
 export type ProductReservationFormData = z.infer<typeof ProductReservationSchema>;
 
+export const ManualPostSchema = z.object({
+  title: z.string().trim().max(200, 'Use até 200 caracteres no título.'),
+  content: z.string().trim().max(5000, 'Use até 5.000 caracteres na legenda.'),
+  postMode: z.enum(['queue', 'appointments', 'both']),
+  ctaText: z.string().trim().max(120, 'Use até 120 caracteres no texto do botão.'),
+});
+
+export type ManualPostFormData = z.infer<typeof ManualPostSchema>;
+

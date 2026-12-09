@@ -11,9 +11,10 @@ import { getErrorMessage } from '../../utils/errorMessage';
 
 interface ClientPortalLoginProps {
   onAuthenticated: () => void;
+  commentSalonId?: string;
 }
 
-export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenticated }) => {
+export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenticated, commentSalonId }) => {
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
@@ -37,7 +38,7 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
     }
     setLoading(true);
     try {
-      await clientPortalApi.requestCode(digits, name.trim() || undefined);
+      await clientPortalApi.requestCode(digits, name.trim() || undefined, commentSalonId);
       setStep('code');
     } catch (err) {
       setError(getErrorMessage(err, 'Não foi possível enviar o código.'));
@@ -54,7 +55,11 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
     }
     setLoading(true);
     try {
-      await clientPortalApi.verifyCode(phone.replace(/\D/g, ''), code);
+      const session = await clientPortalApi.verifyCode(phone.replace(/\D/g, ''), code);
+      if (!session?.accessToken) {
+        setError('Código inválido ou expirado.');
+        return;
+      }
       onAuthenticated();
     } catch (err) {
       setError(getErrorMessage(err, 'Código inválido ou expirado.'));
@@ -64,8 +69,10 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
   };
 
   return (
-    <div className="mx-auto max-w-sm space-y-6 py-8">
-      <div className="text-center">
+    <div className={commentSalonId ? 'space-y-3' : 'mx-auto max-w-sm space-y-6 py-8'}>
+      {commentSalonId ? (
+        <p className="text-sm text-text-secondary">Confirme seu telefone pelo WhatsApp para comentar.</p>
+      ) : <div className="text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/12 text-accent">
           <Phone size={28} />
         </div>
@@ -73,7 +80,7 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
         <p className="mt-1 text-sm text-text-secondary">
           Acesse seus agendamentos, benefícios e histórico.
         </p>
-      </div>
+      </div>}
 
       {step === 'phone' && (
         <form

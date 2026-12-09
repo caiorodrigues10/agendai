@@ -1,6 +1,6 @@
 import { downloadPostArt } from './downloadPostArt';
 import { useSegmentLabels } from '../../hooks/useSegmentLabels';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LuChevronLeft as ChevronLeft,
   LuChevronRight as ChevronRight,
@@ -15,41 +15,14 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Toast } from '../../components/ui/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
-import { postsApi, type PostMedia, type PostPaletteDef } from '../../infra/postsApi';
-import { FeedPost, PostFormat, PostMode } from '../../types';
+import { postsApi, type PostMedia } from '../../infra/postsApi';
+import type { FeedPost } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { GalleryManager } from '../gallery';
-import { PostEditor } from './PostEditor';
-import { PostPreviewBox } from './PostPreviewBox';
+import { ManualPostEditor } from './ManualPostEditor';
 
-type PostTone = 'promocional' | 'informativo' | 'divertido' | null;
 type Tab = 'published' | 'draft';
 type Section = 'posts' | 'gallery';
-type EditorStep = 'goal' | 'content' | 'review';
-
-// ─── Objetivos → templates ─────────────────────────────────────
-
-const FORMAT_OPTIONS: { id: PostFormat; label: string; hint: string }[] = [
-  { id: 'square', label: 'Quadrado', hint: 'Feed · 1:1' },
-  { id: 'portrait', label: 'Retrato', hint: 'Feed · 4:5' },
-  { id: 'story', label: 'Story', hint: '9:16' },
-];
-
-const MODE_OPTIONS: { id: PostMode; label: string }[] = [
-  { id: 'queue', label: 'Fila' },
-  { id: 'appointments', label: 'Agenda' },
-  { id: 'both', label: 'Fila e Agenda' },
-];
-
-const TONE_OPTIONS: { id: NonNullable<PostTone>; label: string }[] = [
-  { id: 'promocional', label: 'Promocional' },
-  { id: 'informativo', label: 'Informativo' },
-  { id: 'divertido', label: 'Descontraído' },
-];
-
-// ─── Utilitários ───────────────────────────────────────────────
-
-
 
 function statusBadge(status?: FeedPost['status']) {
   switch (status) {
@@ -72,7 +45,11 @@ function formatDate(ts?: number | null) {
 
 // ─── Componente principal ─────────────────────────────────────
 
-export const PostsManager: React.FC = () => {
+export const PostsManager: React.FC<{
+  openNewPost?: boolean;
+  onCloseNewPost?: () => void;
+  onPublished?: (post: FeedPost) => void;
+}> = ({ openNewPost, onCloseNewPost, onPublished }) => {
   const { barbershopId } = useBarbershopFilters();
   const { user } = useAuth();
   const { config: segmentConfig } = useSegmentLabels();
@@ -84,7 +61,7 @@ export const PostsManager: React.FC = () => {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [total, setTotal] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
-  const [palettes, setPalettes] = useState<PostPaletteDef[]>([]);
+  const listRequest = useRef(0);
   const [mediaLibrary, setMediaLibrary] = useState<PostMedia[]>([]);
   const [mediaLoading, setMediaLoading] = useState(true);
   const [mediaError, setMediaError] = useState(false);
@@ -105,6 +82,11 @@ export const PostsManager: React.FC = () => {
 
   // Editor
   const [editingPost, setEditingPost] = useState<FeedPost | 'new' | null>(null);
+  const postInEditor = editingPost ?? (openNewPost ? 'new' : null);
+  const closeEditor = () => {
+    setEditingPost(null);
+    if (openNewPost) onCloseNewPost?.();
+  };
   const [actionInFlight, setActionInFlight] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
@@ -114,48 +96,44 @@ export const PostsManager: React.FC = () => {
   const loadTab = useCallback(
     async (t: Tab, p: number) => {
       if (!barbershopId) return;
+      const request = ++listRequest.current;
       setLoadingList(true);
       try {
         const res = await postsApi.list(barbershopId, { status: t, page: p, limit: 12 });
+        if (request !== listRequest.current) return;
         setPosts(res.data);
         setTotal(res.meta.total);
         setPage(p);
       } catch (err) {
+        if (request !== listRequest.current) return;
+        setPosts([]);
+        setTotal(0);
         showToast(getErrorMessage(err, 'Não foi possível carregar os posts.'), 'error');
       } finally {
-        setLoadingList(false);
+        if (request === listRequest.current) setLoadingList(false);
       }
     },
     [barbershopId, showToast]
   );
 
-  const loadMeta = useCallback(async () => {
-    if (!barbershopId) return;
-    try {
-      setPalettes(await postsApi.palettes());
-    } catch {
-      /* paleta não bloqueia a aba Imagem */
-    }
+  const editorOpen = postInEditor !== null;
+  useEffect(() => {
+    if (!barbershopId || !editorOpen) return;
+    let active = true;
+    setMediaLibrary([]);
     setMediaLoading(true);
     setMediaError(false);
-    try {
-      // Só as fotos da biblioteca do post: as fotos da galeria do perfil
-      // (inGallery=true) são enviadas na sub-aba "Galeria do perfil" e não
-      // aparecem aqui.
-      setMediaLibrary(await postsApi.listMedia(barbershopId, { inGallery: false }));
-    } catch {
-      setMediaError(true);
-    } finally {
-      setMediaLoading(false);
-    }
-  }, [barbershopId]);
+    void postsApi.listMedia(barbershopId, { inGallery: false })
+      .then(media => { if (active) setMediaLibrary(media); })
+      .catch(() => { if (active) setMediaError(true); })
+      .finally(() => { if (active) setMediaLoading(false); });
+    return () => { active = false; };
+  }, [barbershopId, editorOpen, mediaVersion]);
 
   useEffect(() => {
     void loadTab(tab, 1);
+    return () => { listRequest.current++; };
   }, [tab, loadTab]);
-  useEffect(() => {
-    void loadMeta();
-  }, [loadMeta, mediaVersion]);
 
   const pageCount = Math.max(1, Math.ceil(total / 12));
 
@@ -166,7 +144,8 @@ export const PostsManager: React.FC = () => {
     if (actionInFlight) return;
     setActionInFlight(key);
     try {
-      await postsApi.publish(post.id);
+      const published = await postsApi.publish(post.id);
+      onPublished?.(published);
       showToast('Post publicado no perfil.');
       void loadTab(tab, page);
     } catch (err) {
@@ -216,24 +195,20 @@ export const PostsManager: React.FC = () => {
     }
   };
 
-  /** Reutilizar: cria um novo rascunho copiando conteúdo/visual. */
-  const handleReuse = (post: FeedPost) => {
-    setEditingPost(post);
-  };
-
   // ── Render ──────────────────────────────────────────────────
 
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Posts"
-        description="Crie e publique artes do seu salão."
+        description="Publique novidades no perfil e acompanhe seus rascunhos."
         actions={
           section === 'posts' ? (
             <button
               type="button"
+              disabled={!barbershopId}
               onClick={() => setEditingPost('new')}
-              className="min-h-11 rounded-xl bg-accent px-4 font-bold text-accent-fg"
+              className="min-h-11 rounded-xl bg-accent px-4 font-bold text-accent-fg disabled:opacity-50"
             >
               Criar post
             </button>
@@ -313,29 +288,19 @@ export const PostsManager: React.FC = () => {
                         key={post.id}
                         className="group rounded-xl border border-border bg-surface overflow-hidden"
                       >
-                        <div className="relative bg-bg">
-                          <PostPreviewBox
-                            format={(post.format as any) ?? 'square'}
-                            previewUrl={post.imageUrl ?? null}
-                            className="!rounded-none !border-0"
-                          />
+                        <div className="relative">
+                          {post.imageUrl && (
+                            <img src={post.imageUrl} alt="" loading="lazy" className="aspect-square w-full bg-bg object-contain" />
+                          )}
                           <span
-                            className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                            className={`${post.imageUrl ? 'absolute left-2 top-2' : 'ml-3 mt-3 inline-block'} rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
                           >
                             {badge.label}
                           </span>
-                          <span className="absolute right-2 bottom-2 rounded-full bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white">
-                            {post.format === 'portrait'
-                              ? '4:5'
-                              : post.format === 'story'
-                                ? '9:16'
-                                : '1:1'}
-                          </span>
                         </div>
                         <div className="p-3 space-y-1.5">
-                          <p className="truncate text-sm font-semibold text-text-primary">
-                            {post.title || 'Sem título'}
-                          </p>
+                          {post.title && <p className="break-words text-sm font-semibold text-text-primary">{post.title}</p>}
+                          {post.content && <p className="line-clamp-3 whitespace-pre-line break-words text-sm text-text-secondary">{post.content}</p>}
                           <p className="text-[11px] text-text-muted">
                             {post.status === 'published'
                               ? `Publicado: ${formatDate(post.publishedAt)}`
@@ -346,7 +311,6 @@ export const PostsManager: React.FC = () => {
                             allowWhatsapp={!segmentConfig.advertisingRestricted}
                             busy={actionInFlight !== null}
                             onEdit={() => setEditingPost(post)}
-                            onReuse={() => handleReuse(post)}
                             onPublish={() => void handlePublish(post)}
                             onDelete={() => setDeletingPost(post)}
                             onWhatsapp={() => void openWhatsappConfirm(post)}
@@ -394,25 +358,26 @@ export const PostsManager: React.FC = () => {
         )}
       </div>
       {/* Editor */}
-      {editingPost && (
-        <PostEditor
-          post={editingPost === 'new' ? null : editingPost}
-          barbershopId={barbershopId!}
+      {postInEditor && barbershopId && (
+        <ManualPostEditor
+          key={`${userId}:${barbershopId}:${postInEditor === 'new' ? 'new' : postInEditor.id}`}
+          post={postInEditor === 'new' ? null : postInEditor}
+          barbershopId={barbershopId}
           userId={userId}
-          palettes={palettes}
           mediaLibrary={mediaLibrary}
-          onClose={() => setEditingPost(null)}
-          onSaved={newStatus => {
-            setEditingPost(null);
-            setTab(newStatus);
-            void loadTab(newStatus, 1);
+          onClose={closeEditor}
+          onSaved={(newStatus, savedPost) => {
+            if (newStatus === 'published') onPublished?.(savedPost);
+            closeEditor();
+            if (newStatus === tab) void loadTab(tab, 1);
+            else setTab(newStatus);
           }}
           showToast={showToast}
           onMediaUploaded={m => setMediaLibrary(prev => [m, ...prev])}
           mediaLoading={mediaLoading}
           mediaError={mediaError}
           onRetryMedia={() => setMediaVersion(v => v + 1)}
-          onMediaRemoved={id => setMediaLibrary(prev => prev.filter(m => m.id !== id))}
+          onMediaRemoved={id => setMediaLibrary(prev => prev.filter(media => media.id !== id))}
         />
       )}
 
@@ -451,7 +416,6 @@ interface RowActionsProps {
   post: FeedPost;
   busy: boolean;
   onEdit: () => void;
-  onReuse: () => void;
   onPublish: () => void;
   onDelete: () => void;
   onWhatsapp: () => void;
@@ -463,7 +427,6 @@ const PostRowActions: React.FC<RowActionsProps> = ({
   allowWhatsapp,
   busy,
   onEdit,
-  onReuse,
   onPublish,
   onDelete,
   onWhatsapp,
@@ -471,7 +434,7 @@ const PostRowActions: React.FC<RowActionsProps> = ({
 }) => {
   if (post.status === 'published') {
     return (
-      <div className="flex gap-1 pt-1">
+      <div className="flex flex-wrap gap-1 pt-1">
         {allowWhatsapp && <button
           type="button"
           onClick={onWhatsapp}
@@ -481,15 +444,16 @@ const PostRowActions: React.FC<RowActionsProps> = ({
         >
           WhatsApp
         </button>}
-        <button
+        {post.imageUrl && <button
           type="button"
           onClick={onDownload}
           disabled={busy}
-          title="Baixar PNG"
+          aria-label="Baixar imagem"
+          title="Baixar imagem"
           className="min-h-10 rounded-lg border border-border px-2 text-text-secondary hover:border-accent/40 hover:text-accent disabled:opacity-40"
         >
           <Download size={14} aria-hidden />
-        </button>
+        </button>}
         <button
           type="button"
           onClick={onEdit}
@@ -557,7 +521,7 @@ const WhatsAppConfirm: React.FC<{
     body={
       <>
         <p className="mt-1 text-sm text-text-secondary">
-          A arte de “{post.title || 'Sem título'}” será enviada para os clientes do salão.
+          A publicação{post.title ? ` “${post.title}”` : ''} será enviada para os clientes do salão.
         </p>
         {error ? (
           <div className="mt-3">

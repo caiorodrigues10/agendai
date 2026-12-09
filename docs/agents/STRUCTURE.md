@@ -55,7 +55,7 @@ agendai/
     │   │                      ← TeamManager; SupportPanel + support/* (+test); OrganizationsPanel,
     │   │                          MultiUnitDashboard (+test); OwnerReferralsPanel, ReferralTierBadge,
     │   │                          ShareReferralButton — barrels próprios (Etapa 6c)
-    │   ├── posts/             ← PostsManager, PostEditor, PostPreviewBox + objectives.ts unificado (Etapa 6d)
+    │   ├── posts/             ← PostsManager e ManualPostEditor (publicação manual com foto opcional)
     │   ├── showcase/          ← ShowcasePanel, ShowcasePublicPage, PublicLinkPanel (Etapa 6d)
     │   ├── notifications/     ← OwnerNotificationsPanel, NotificationDeliveriesPanel, NotificationHealthPanel (Etapa 6d)
     │   ├── subscription/      ← OwnerSubscriptionPanel (cancel → ModalShell), TrialExpiredPaywallModal (Etapa 6d)

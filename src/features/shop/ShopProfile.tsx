@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FocusLock from 'react-focus-lock';
 import { useNavigate } from 'react-router-dom';
+import { canAccessTab } from '../../config/tabRegistry';
 import {
   LuCamera as Camera,
   LuShare2 as Share2,
@@ -118,7 +119,10 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   const canCompose =
     !isPublic &&
     ownsSalon &&
-    Boolean(currentUser && ['OWNER', 'EMPLOYEE', 'MASTER_ADMIN'].includes(currentUser.role));
+    canAccessTab('posts', currentUser?.role, {
+      permissions: currentUser?.permissions,
+      segment: settings.businessSegment,
+    });
   const canModerate = canCompose && currentUser?.role !== 'EMPLOYEE';
   const social = useSalonSocial(previewMode ? null : barbershopId);
   // Vocabulário do segmento (o provider já carregou o salão; o override cobre
@@ -386,7 +390,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
             {canCompose && (
               <button
                 type="button"
-                onClick={() => navigate('/app/posts')}
+                onClick={() => navigate('/app/posts?novo=1')}
                 className={`${actionClass} bg-accent text-accent-fg hover:bg-accent-hover`}
               >
                 <Plus size={16} />

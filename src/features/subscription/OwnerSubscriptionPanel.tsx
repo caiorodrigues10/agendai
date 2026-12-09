@@ -72,8 +72,8 @@ const RETENTION_BENEFITS = [
   },
   {
     icon: <Megaphone size={18} />,
-    title: 'Posts automáticos',
-    desc: 'Divulgue o salão sem gastar tempo criando conteúdo.',
+    title: 'Posts no perfil',
+    desc: 'Compartilhe novidades e fotos com os seus clientes.',
   },
   {
     icon: <Wallet size={18} />,

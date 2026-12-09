@@ -5,7 +5,7 @@ import path from 'node:path';
 const salonId = '11111111-1111-4111-8111-111111111111';
 const postId = '22222222-2222-4222-8222-222222222222';
 const videoId = '33333333-3333-4333-8333-333333333333';
-const photo = readFileSync(path.resolve('../backend/src/modules/posts/assets/salon-editorial.png'));
+const photo = readFileSync(path.resolve('public/favicon.png'));
 const now = Date.now();
 const posts = [
   { id: postId, barbershopId: salonId, shopName: 'Studio Aurora', type: 'announcement', title: 'Seu momento de cuidado', content: 'Conheça nosso espaço. Imagem ilustrativa.', imageUrl: '/social-fixtures/salon.png', format: 'portrait', status: 'published', createdAt: now, publishedAt: now, likes: 12, commentsCount: 1 },
@@ -13,6 +13,7 @@ const posts = [
 ];
 
 test.beforeEach(async ({ page }) => {
+  const comments = [{ id: 'comment-1', authorId: 'client-2', authorName: 'Marina', content: 'Que espaço bonito!', createdAt: new Date(now).toISOString() }];
   page.on('pageerror', error => console.error('POST-SOCIAL PAGE ERROR:', error.stack));
   await page.addInitScript(() => localStorage.setItem('agendai:cookie-consent-v2', 'essential'));
   await page.route('**/social-fixtures/salon.png', route => route.fulfill({ contentType: 'image/png', body: photo }));
@@ -29,8 +30,16 @@ test.beforeEach(async ({ page }) => {
     else if (endpoint.endsWith('/public-products')) data = { products: [], shop: { name: 'Studio Aurora' } };
     else if (endpoint.endsWith('/reviews')) data = { count: 3, average: 4.7, threshold: 3, showAverage: true, reviews: [{ id: 'review-1', clientName: 'Marina', rating: 5, comment: 'Atendimento excelente!', createdAt: new Date(now).toISOString() }] };
     else if (endpoint.endsWith('/stories')) data = [{ ...posts[0], id: '44444444-4444-4444-8444-444444444444', format: 'story' }];
-    else if (endpoint.endsWith('/comments') && method === 'GET') { data = [{ id: 'comment-1', authorName: 'Marina', content: 'Que espaço bonito!', createdAt: new Date(now).toISOString() }]; meta = { page: 1, limit: 20, total: 1 }; }
-    else if (endpoint.endsWith('/comments') && method === 'POST') data = { id: 'comment-2', authorId: 'client-1', authorName: 'Ana', content: route.request().postDataJSON().content, createdAt: new Date(now).toISOString() };
+    else if (endpoint.endsWith('/comments') && method === 'GET') { data = comments; meta = { page: 1, limit: 20, total: comments.length }; }
+    else if (endpoint.endsWith('/comments') && method === 'POST') {
+      expect(route.request().headers().authorization).toBe('Bearer verified-client-session');
+      const created = { id: 'comment-2', authorId: 'client-1', authorName: 'Ana', content: route.request().postDataJSON().content, createdAt: new Date(now).toISOString() };
+      comments.push(created);
+      data = created;
+    } else if (endpoint.endsWith('/comments/comment-2') && method === 'DELETE') {
+      expect(route.request().headers().authorization).toBe('Bearer verified-client-session');
+      comments.splice(comments.findIndex(comment => comment.id === 'comment-2'), 1);
+    }
     else if (endpoint.endsWith('/request-otp')) data = {};
     else if (endpoint.endsWith('/verify-otp')) data = { accessToken: 'verified-client-session', identity: { id: 'client-1', name: 'Ana', phoneVerified: true } };
     else if (endpoint.endsWith('/portal/me')) data = { id: 'client-1', name: 'Ana', phoneVerified: true };
@@ -41,19 +50,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// FIXME: a UI de comentários/OTP foi removida do PostDetail (workstream de
-// comentários ainda não reintroduziu o fluxo). Reativar com essa workstream.
-test.fixme('link direto permite comentar via OTP sem conta de salão', async ({ page }) => {
+test('link direto permite comentar via OTP sem conta de salão', async ({ page }) => {
   await page.goto(`/saloes/${salonId}/posts/${postId}`);
   await expect(page.getByText('Que espaço bonito!')).toBeVisible();
-  await page.getByRole('textbox', { name: 'Celular', exact: true }).fill('11987654321');
-  await page.getByRole('button', { name: 'Receber código' }).click();
-  await page.getByRole('textbox', { name: 'Código de verificação' }).fill('123456');
-  await page.getByRole('button', { name: 'Confirmar e comentar' }).click();
+  await page.getByRole('button', { name: 'Entrar para comentar' }).click();
+  await page.getByRole('textbox', { name: 'Telefone (WhatsApp)' }).fill('11987654321');
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await page.getByRole('textbox', { name: 'Código de 6 dígitos' }).fill('123456');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('textbox', { name: 'Adicionar comentário' }).fill('Quero conhecer!');
   await page.getByRole('button', { name: 'Enviar comentário' }).click();
   await expect(page.getByText('Quero conhecer!')).toBeVisible();
   await page.getByRole('button', { name: 'Excluir comentário de Ana' }).click();
+  await expect(page.getByText('Que espaço bonito!')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comentários (1)' })).toBeVisible();
   await expect(page.getByText('Quero conhecer!')).not.toBeVisible();
   await expect(page).not.toHaveURL(/login/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);

@@ -101,6 +101,20 @@ describe('PostsManager — seções Publicações / Galeria do perfil', () => {
     ));
   });
 
+  it('exibe publicação de texto e abre o editor pelo atalho sem carregar o gerador', async () => {
+    mockedPostsApi.list.mockResolvedValue({
+      data: [{ ...DRAFT_POST, status: 'published', content: 'Atendimento no sábado.' }],
+      meta: { total: 1, page: 1, limit: 12 },
+    });
+    render(<PostsManager openNewPost />);
+    expect(await screen.findByText('Atendimento no sábado.')).toBeInTheDocument();
+    const editor = screen.getByRole('dialog');
+    expect(within(editor).getByRole('textbox', { name: /título/i })).toBeInTheDocument();
+    expect(within(editor).getByRole('textbox', { name: /legenda/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /baixar imagem/i })).not.toBeInTheDocument();
+    expect(mockedPostsApi.palettes).not.toHaveBeenCalled();
+  });
+
   it('na aba Rascunhos lista o post DRAFT com selo Rascunho e ações Publicar/Excluir', async () => {
     listDraftOnly();
     render(<PostsManager />);

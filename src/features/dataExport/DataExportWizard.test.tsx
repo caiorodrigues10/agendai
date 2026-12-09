@@ -13,7 +13,7 @@ vi.mock('../../hooks/useSegmentLabels', () => ({
 describe('DataExportWizard', () => {
   beforeEach(() => {
     segment.rawSegment = null;
-    vi.spyOn(dataExportApi.dataExportApi, 'create').mockResolvedValue({ id: 'export-1' });
+    vi.spyOn(dataExportApi.dataExportApi, 'create').mockResolvedValue({ id: 'export-1', periodPreset: 'ALL', periodFrom: null, periodTo: null, timezone: 'America/Sao_Paulo', modules: [], options: { anonymize: false, includeCase: false }, format: 'XLSX', status: 'PENDING', progress: null, fileSizeBytes: null, fileName: null, errorMessage: null, createdAt: '2026-11-02T00:00:00Z', finishedAt: null, expiresAt: null });
   });
 
   afterEach(() => {
@@ -73,8 +73,8 @@ describe('DataExportWizard', () => {
       expect(dataExportApi.dataExportApi.create).toHaveBeenCalledTimes(1);
     });
 
-    const callArg = dataExportApi.dataExportApi.create.mock.calls[0][1];
-    expect(callArg.options.includeCase).toBe(true);
+    const callArg = vi.mocked(dataExportApi.dataExportApi.create).mock.calls[0][1];
+    expect(callArg.options?.includeCase).toBe(true);
   });
 
   it('envia includeCase=false quando toggle está desligado', async () => {
@@ -90,7 +90,7 @@ describe('DataExportWizard', () => {
       expect(dataExportApi.dataExportApi.create).toHaveBeenCalledTimes(1);
     });
 
-    const callArg = dataExportApi.dataExportApi.create.mock.calls[0][1];
-    expect(callArg.options.includeCase).toBe(false);
+    const callArg = vi.mocked(dataExportApi.dataExportApi.create).mock.calls[0][1];
+    expect(callArg.options?.includeCase).toBe(false);
   });
 });

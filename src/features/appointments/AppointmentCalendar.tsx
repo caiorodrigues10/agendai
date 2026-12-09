@@ -71,6 +71,8 @@ interface AppointmentCalendarProps {
   onCheckIn: (appointment: Appointment) => void | Promise<void>;
   onNoShow: (id: string) => void | Promise<void>;
   onDateChange?: (date: string) => void;
+  openBookingFromShortcut?: boolean;
+  onCloseBookingShortcut?: () => void;
 }
 
 export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
@@ -86,6 +88,8 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   onCheckIn,
   onNoShow,
   onDateChange,
+  openBookingFromShortcut,
+  onCloseBookingShortcut,
 }) => {
   const [selectedDate, setSelectedDate] = useState(() => formatDateISO(new Date()));
   const hasMultipleStaff = staff.length > 1;
@@ -606,7 +610,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         />
       )}
 
-      {showBooking && (
+      {(showBooking || openBookingFromShortcut) && (
         <AppointmentBookingModal
           services={services}
           staff={staff}
@@ -615,7 +619,10 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
           defaultDate={selectedDate}
           defaultStaffId={view === 'professional' ? selectedStaffId : undefined}
           onBook={onBook}
-          onClose={() => setShowBooking(false)}
+          onClose={() => {
+            setShowBooking(false);
+            if (openBookingFromShortcut) onCloseBookingShortcut?.();
+          }}
         />
       )}
 

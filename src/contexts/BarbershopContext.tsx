@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { barbershopApi } from '../infra/barbershopApi';
 import { StaffMember, Service, ShopSettings, FeedPost, OperationMode, OpeningMode, ManualShopStatus, ShopOpenState } from '../types';
 import { mapScheduleFromApi, mapStaffFromApi } from '../utils/schedulingUtils';
@@ -26,6 +26,7 @@ interface BarbershopContextValue {
   deleteService: (id: string) => Promise<void>;
   updateTeam: (team: StaffMember[]) => Promise<void>;
   addPost: (post: FeedPost) => Promise<void>;
+  updatePublishedPost: (post: FeedPost) => void;
   deletePost: (id: string) => Promise<void>;
   likePost: (id: string) => Promise<void>;
   isShopOpen: () => boolean;
@@ -50,6 +51,14 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [settings, setSettingsState] = useState<ShopSettings | null>(null);
   const [feed, setFeed] = useState<FeedPost[]>([]);
+  const activeShop = useRef(barbershopId);
+  useEffect(() => { activeShop.current = barbershopId; }, [barbershopId]);
+  const updatePublishedPost = useCallback((post: FeedPost) => {
+    if (post.status !== 'published' || post.barbershopId !== activeShop.current) return;
+    setFeed(previous => previous.some(item => item.id === post.id)
+      ? previous.map(item => item.id === post.id ? post : item)
+      : [post, ...previous]);
+  }, []);
 
   // Owner/employee always bind to their own tenant — never pick the first public shop.
   useEffect(() => {
@@ -421,13 +430,14 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       deleteService,
       updateTeam,
       addPost,
+      updatePublishedPost,
       deletePost,
       likePost,
       isShopOpen,
       isQueueClosed,
       getTodayScheduleDisplay,
     }),
-    [loading, services, staff, settings, feed]
+    [loading, services, staff, settings, feed, updatePublishedPost]
   );
 
   return <BarbershopContext.Provider value={value}>{children}</BarbershopContext.Provider>;

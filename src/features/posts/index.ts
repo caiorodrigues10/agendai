@@ -1,3 +1,3 @@
 export { PostsManager } from './PostsManager';
-export { PostEditor } from './PostEditor';
+export { ManualPostEditor as PostEditor } from './ManualPostEditor';
 export { PostPreviewBox } from './PostPreviewBox';

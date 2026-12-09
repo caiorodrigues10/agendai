@@ -41,7 +41,7 @@ export function ProfileGrid({
           type="button"
           key={post.id}
           onClick={() => onOpen(post)}
-          aria-label={`Abrir ${post.videoUrl ? 'vídeo' : 'publicação'}: ${post.title || 'Post do salão'}`}
+          aria-label={`Abrir ${post.videoUrl ? 'vídeo' : 'publicação'}: ${post.title || post.content || 'Post do salão'}`}
           className="group relative aspect-square overflow-hidden rounded-sm bg-surface-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
         >
           {post.imageUrl ? (
@@ -60,7 +60,7 @@ export function ProfileGrid({
             />
           ) : (
             <div className="flex h-full items-center justify-center p-3 sm:p-5">
-              <p className="line-clamp-4 text-xs sm:text-lg font-bold text-text-primary">
+              <p className="line-clamp-4 break-words text-xs sm:text-lg font-bold text-text-primary">
                 {post.title || post.content}
               </p>
             </div>
@@ -70,9 +70,9 @@ export function ProfileGrid({
               <Play size={16} fill="currentColor" aria-hidden />
             </span>
           )}
-          <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-5 text-[10px] sm:text-xs text-white">
+          {(post.imageUrl || post.videoUrl) && <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-5 text-[10px] sm:text-xs text-white">
             {post.title || 'Publicação'}
-          </span>
+          </span>}
         </button>
       ))}
     </div>

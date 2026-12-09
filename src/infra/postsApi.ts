@@ -203,7 +203,7 @@ export const postsApi = {
     ).then(r => unwrap<FeedPost>(r));
   },
 
-  /** Edição de conteúdo/mídia/visual — regenera a imagem quando necessário. */
+  /** Atualiza o conteúdo do post e a foto selecionada. */
   update(id: string, payload: UpdatePostPayload) {
     return apiClient<{ success: boolean; data: FeedPost }>(
       `/api/posts/${id}`, 'PATCH', payload, token()
@@ -252,7 +252,7 @@ export const postsApi = {
   uploadMedia(barbershopId: string, file: File, opts: { inGallery?: boolean } = {}) {
     const form = new FormData();
     // Field antes do arquivo: o Fastify multipart só expõe fields que chegam antes do stream.
-    form.append('inGallery', String(opts.inGallery ?? false));
+    if (opts.inGallery) form.append('inGallery', 'true');
     form.append('file', file);
     return apiFetch(`/api/posts/media/${encodeURIComponent(barbershopId)}`, {
       method: 'POST',

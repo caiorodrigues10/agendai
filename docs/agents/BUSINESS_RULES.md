@@ -21,11 +21,11 @@ Invariantes confirmadas pelo consumo de API e UI. A fonte de verdade autoritativ
 ## Publicações do feed (posts)
 
 - `PostsManager` só tem as sub-abas **Publicados** e **Rascunhos** — não existe sub-aba "Agendados", nem ação de agendar/cancelar agendamento na UI.
-- Salvar rascunho: `postsApi.create({status:'draft'})` (post novo) ou `postsApi.update` (edição); publicar: `postsApi.publish(id)`. Publicação exige modelo carregado + fotos exigidas pelo template + preço (quando o modelo usa lista de preços).
-- Rascunho local (`draftStorage`, `DRAFT_VERSION`) vale só para post **novo** (`storageKey 'new'`) e é limpo ao salvar/publicar.
-- O catálogo de posts recebe `barbershopId` e usa o segmento cadastrado. Cada segmento tem dez modelos próprios. O editor deriva os objetivos dos novos segmentos do catálogo recebido e solicita `includeLegacy=1` ao editar modelos antigos. Advocacia usa objetivos informativos e identificação em `designOptions.legalPost`. A publicação exige nome, inscrição e os campos obrigatórios do modelo. Mensagens em massa ficam ocultas nesse segmento.
-- Modelos com `priceMode: 'single'` editam o serviço e o **valor da oferta do post** (`priceSplit.items[0]`), usados na prévia e na publicação. Não inferir o preço a partir do título nem usar silenciosamente o primeiro serviço do estabelecimento.
-- Falha ao publicar depois de criar o rascunho conserva o ID para a próxima tentativa. Falha de prévia permite tentar novamente sem apagar campos ou substituir a imagem anterior por uma arte incorreta.
+- O editor manual aceita título (até 200 caracteres), legenda (até 5.000 caracteres) e foto opcional. Para publicar um post novo, é preciso preencher ao menos um desses campos. O rascunho pode ficar incompleto.
+- O editor salva com `postsApi.create({status:'draft'})` ou `postsApi.update`. A ação `postsApi.publish(id)` publica o rascunho no perfil. Editar somente o texto de um post antigo preserva sua imagem e seus comentários.
+- O rascunho local do post novo é identificado pelo usuário e estabelecimento. Se a publicação falhar após a criação, a próxima tentativa reutiliza o ID do rascunho salvo.
+- O link do post público permite ler os comentários. Clientes autenticados por código e usuários da equipe podem comentar conforme as regras da API social.
+- A geração automática está desativada. A interface mantém a restrição de envio em massa para segmentos com publicidade restrita.
 - Rotas legadas de agendamento continuam existindo no backend por compatibilidade, mas nenhum consumidor no frontend as chama.
 
 ## Pacotes / fiado / produtos

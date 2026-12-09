@@ -79,6 +79,13 @@ describe('postsApi — galeria (inGallery)', () => {
     expect([...form.keys()][0]).toBe('inGallery');
   });
 
+  it('envia só o arquivo para a biblioteca de posts', async () => {
+    mockedFetch.mockResolvedValueOnce(jsonResponse(201, JSON.stringify({ success: true, data: { id: 'm1' } })));
+    await postsApi.uploadMedia(shop, file);
+    const [, init] = mockedFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect([...(init.body as FormData).keys()]).toEqual(['file']);
+  });
+
 });
 
 describe('postsApi — catálogo por estabelecimento', () => {

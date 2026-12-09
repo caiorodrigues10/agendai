@@ -8,6 +8,7 @@ import {
 import type { PublicSocialPost } from '../../infra/socialApi';
 import { SectionError } from '../../components/patterns';
 import { Link } from 'react-router-dom';
+import { PostComments } from './PostComments';
 
 export function buildPostShareUrl(salonId: string, postId: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -164,7 +165,7 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
 
       {(post.title || post.content) && (
         <div className="px-4 py-3 border-b border-border">
-          {post.title && <h2 className="text-sm font-bold text-text-primary">{post.title}</h2>}
+          {post.title && <h2 className="break-words text-sm font-bold text-text-primary">{post.title}</h2>}
           {post.content && (
             <p className="mt-1 break-words text-sm text-text-secondary leading-relaxed whitespace-pre-line">
               {post.content}
@@ -178,6 +179,7 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
         {post.postMode !== 'appointments' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=queue`} className="flex-1 rounded-xl border border-border px-3 py-3 text-center text-xs font-bold text-text-primary">{post.postMode === 'queue' ? post.ctaText || 'Entrar na fila' : 'Entrar na fila'}</Link>}
       </div>}
       {likeError && <div className="px-4 py-3"><SectionError message={likeError} /></div>}
+      <PostComments key={`${salonId}/${post.id}`} salonId={salonId} postId={post.id} />
     </div>
   );
 };
