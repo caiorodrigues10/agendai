@@ -37,35 +37,70 @@ export interface ComboFormFieldsProps {
   estimatedPrice: number;
   discountPercent: number;
   onToggleService: (serviceId: string) => void;
+  /** Valor atual do campo de nome (para saber se a sugestão difere). */
+  name: string;
+  /** Nome sugerido a partir dos serviços marcados. */
+  suggestedName: string;
+  /** Aplica o nome sugerido no campo de nome. */
+  onApplySuggestedName: () => void;
+  /** Notifica cada digitação no campo de nome. */
+  onNameInput: (value: string) => void;
 }
 
 /** Nome e descrição do combo. */
 const ComboBasicsFields: React.FC<{
   register: UseFormRegister<ComboFormData>;
   errors: FieldErrors<ComboFormData>;
-}> = ({ register, errors }) => (
-  <>
-    <Field label="Nome do combo" error={errors.name?.message}>
-      <input
-        type="text"
-        placeholder="Ex.: Corte + Barba"
-        aria-label="Nome do combo"
-        {...register('name')}
-        className={errors.name ? FIELD_CONTROL.replace('border-input-border', 'border-danger') : FIELD_CONTROL}
-      />
-    </Field>
+  name: string;
+  suggestedName: string;
+  onApplySuggestedName: () => void;
+  onNameInput: (value: string) => void;
+}> = ({ register, errors, name, suggestedName, onApplySuggestedName, onNameInput }) => {
+  const nameField = register('name');
+  const showSuggestion = suggestedName !== '' && suggestedName !== name;
+  return (
+    <>
+      <Field label="Nome do combo" error={errors.name?.message}>
+        <input
+          type="text"
+          placeholder="Ex.: Corte + Barba"
+          aria-label="Nome do combo"
+          {...nameField}
+          onChange={event => {
+            nameField.onChange(event);
+            onNameInput(event.target.value);
+          }}
+          className={errors.name ? FIELD_CONTROL.replace('border-input-border', 'border-danger') : FIELD_CONTROL}
+        />
+      </Field>
 
-    <Field label="Descrição (opcional)" error={errors.description?.message}>
-      <textarea
-        rows={2}
-        placeholder="Explique o que o combo inclui"
-        aria-label="Descrição do combo"
-        {...register('description')}
-        className={FIELD_CONTROL}
-      />
-    </Field>
-  </>
-);
+      {showSuggestion && (
+        <button
+          type="button"
+          onClick={onApplySuggestedName}
+          className="inline-flex min-h-11 w-full items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-left text-xs font-bold text-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:w-auto"
+        >
+          Usar nome sugerido: {suggestedName}
+        </button>
+      )}
+
+      {/* Leitor de tela: a sugestão acompanha a seleção de serviços. */}
+      <p aria-live="polite" className="sr-only">
+        {suggestedName ? `Nome sugerido: ${suggestedName}` : ''}
+      </p>
+
+      <Field label="Descrição (opcional)" error={errors.description?.message}>
+        <textarea
+          rows={2}
+          placeholder="Explique o que o combo inclui"
+          aria-label="Descrição do combo"
+          {...register('description')}
+          className={FIELD_CONTROL}
+        />
+      </Field>
+    </>
+  );
+};
 
 /** Como definir o preço: fixo ou desconto percentual sobre a tabela. */
 const ComboPriceModePicker: React.FC<{
@@ -169,7 +204,9 @@ const ComboServicesPicker: React.FC<{
             {errors.serviceIds.message}
           </p>
         )}
-        <div className="max-h-56 space-y-1 overflow-y-auto ag-scroll rounded-xl border border-border p-2">
+        {/* Sem scroller próprio: a lista cresce e quem rola é o corpo do sheet
+            (a lista interna roubava a roda do mouse e travava o modal). */}
+        <div className="space-y-1 rounded-xl border border-border p-2">
           {services.length === 0 && (
             <p className="px-2 py-3 text-xs text-text-muted">
               Cadastre serviços antes de criar um combo.
@@ -275,13 +312,31 @@ export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
   estimatedPrice,
   discountPercent,
   onToggleService,
+  name,
+  suggestedName,
+  onApplySuggestedName,
+  onNameInput,
 }) => (
   <div className="space-y-4">
-    <ComboBasicsFields register={register} errors={errors} />
+    <ComboBasicsFields
+      register={register}
+      errors={errors}
+      name={name}
+      suggestedName={suggestedName}
+      onApplySuggestedName={onApplySuggestedName}
+      onNameInput={onNameInput}
+    />
 
     <ComboPriceModePicker
       priceMode={priceMode}
-      onChange={mode => setValue('priceMode', mode)}
+      onChange={mode => {
+        // Rádio já selecionado: nada muda (senão limparia o campo do usuário).
+        if (mode === priceMode) return;
+        setValue('priceMode', mode);
+        // Limpa o campo que não se aplica — sem valor antigo escondido.
+        if (mode === 'PERCENT') setValue('comboPrice', 0);
+        else setValue('discountPercent', 0);
+      }}
     />
     <ComboPriceField priceMode={priceMode} register={register} errors={errors} />
 

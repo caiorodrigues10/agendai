@@ -98,7 +98,7 @@ agendai/
 
 ## Componentes UI compartilhados (reusar antes de criar)
 
-**`components/ui`:** `Avatar`, `chart`, `ConfirmDialog`, `ConsentCheckbox`, `DynamicIcon`, `EmptyState`, `Field`, `Loader`, `Logo`, `PaginationBar`, `PasswordInput`, `SmartSelect`, `StatusBadge`, `ThemedCalendar`, `Toast`.
+**`components/ui`:** `Avatar`, `chart`, `ConfirmDialog`, `ConsentCheckbox`, `DynamicIcon`, `EmptyState`, `Field`, `Loader`, `Logo`, `PaginationBar`, `PasswordInput`, `SmartSelect`, `StatusBadge`, `Switch`, `ThemedCalendar`, `Toast`.
 
 **`components/patterns`:** `Card` (+Header/Title/Body), `ModalShell` (shell único dos modais; variants `dialog`/`sheet`/`fullscreen`), `Tabs`, `Tooltip`, `StatCard`, `DataTableState`/`SectionError` (trio estados), `skeletons/` (base + variantes + composições de domínio).
 

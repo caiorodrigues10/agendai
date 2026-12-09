@@ -177,4 +177,24 @@ describe('AccountSegmentCard', () => {
       });
     });
   });
+
+  it('renderiza o conteúdo no corpo rolável e mantém o footer fora dele', async () => {
+    render(<AccountSegmentCard shop={shop} onChanged={vi.fn()} />);
+    await screen.findByText('Barbearia');
+
+    fireEvent.click(screen.getByRole('button', { name: /Alterar segmento/ }));
+
+    const dialog = await screen.findByRole('dialog');
+    const body = dialog.querySelector('[data-modal-body="sheet"]') as HTMLElement;
+    const footer = dialog.querySelector('[data-modal-footer="sheet"]') as HTMLElement;
+
+    expect(body).toBeTruthy();
+    expect(body).toHaveClass('overflow-y-auto');
+    expect(body).toContainElement(await screen.findByLabelText('Novo segmento'));
+
+    expect(footer).toBeTruthy();
+    expect(footer).toContainElement(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(footer).toContainElement(screen.getByRole('button', { name: 'Revisar troca' }));
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Revisar troca' }));
+  });
 });

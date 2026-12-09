@@ -208,7 +208,8 @@ export const PromotionForm: React.FC<PromotionFormProps> = ({
         startMinutes: timeToMinutes(data.startMinutes),
         endMinutes: timeToMinutes(data.endMinutes),
         firstAppointmentOnly: data.firstAppointmentOnly,
-        professionalIds: [],
+        // `professionalIds` fica de fora: o servidor usa [] por padrão na
+        // criação e a edição não pode zerar uma restrição já existente.
         channels: data.channels,
         maxUses: data.maxUses ?? null,
         perClientLimit: data.perClientLimit ?? 0,

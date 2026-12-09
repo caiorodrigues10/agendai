@@ -11,6 +11,7 @@ import { catalogApi, ServiceCombo } from '../../infra/catalogApi';
 import { Service } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { ComboFormFields } from './ComboFormFields';
+import { buildSuggestedComboName } from './comboName';
 
 interface ComboFormProps {
   open: boolean;
@@ -76,6 +77,8 @@ export const ComboForm: React.FC<ComboFormProps> = ({
 }) => {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  /** O dono digitou o nome? Enquanto não digitar, o nome acompanha a seleção. */
+  const [nameIsManual, setNameIsManual] = useState(false);
 
   const {
     register,
@@ -94,18 +97,54 @@ export const ComboForm: React.FC<ComboFormProps> = ({
   useEffect(() => {
     if (!open) return;
     setFormError('');
+    setNameIsManual(false);
     reset(defaultValues(combo));
   }, [open, combo, reset]);
 
   // `watch` do react-hook-form: a biblioteca de formulários do painel não é
   // memoizável pelo React Compiler (regra `incompatible-library`).
   // eslint-disable-next-line react-hooks/incompatible-library -- watch() do react-hook-form (lib de formulários do painel)
-  const [priceMode, selectedIds, comboPrice, discountPercent] = watch([
+  const [priceMode, selectedIds, comboPrice, discountPercent, name] = watch([
     'priceMode',
     'serviceIds',
     'comboPrice',
     'discountPercent',
+    'name',
   ]);
+
+  /** Nome sugerido: serviços marcados, na ordem em que foram marcados. */
+  const suggestedName = useMemo(
+    () =>
+      buildSuggestedComboName(
+        selectedIds
+          .map(id => services.find(service => service.id === id)?.name ?? '')
+          .filter(Boolean),
+      ),
+    [selectedIds, services],
+  );
+
+  /**
+   * O nome acompanha os serviços marcados — mas só enquanto o dono não digitar
+   * o dele (campo vazio volta a ser automático). Em "Editar combo" o nome
+   * salvo **nunca** é sobrescrito: a sugestão vira a ação explícita
+   * "Usar nome sugerido: …".
+   */
+  useEffect(() => {
+    if (combo || nameIsManual) return;
+    if (name === suggestedName) return;
+    setValue('name', suggestedName, { shouldDirty: false, shouldValidate: true });
+  }, [combo, name, nameIsManual, setValue, suggestedName]);
+
+  /** Aplica o nome sugerido (ação explícita — vale também na edição). */
+  const applySuggestedName = () => {
+    setNameIsManual(true);
+    setValue('name', suggestedName, { shouldDirty: true, shouldValidate: true });
+  };
+
+  /** Digitação no campo de nome: campo vazio devolve o controle ao automático. */
+  const handleNameInput = (value: string) => {
+    setNameIsManual(value.trim() !== '');
+  };
 
   /** Soma dos preços de tabela dos serviços escolhidos (só para pré-visualizar). */
   const listPrice = useMemo(
@@ -205,6 +244,10 @@ export const ComboForm: React.FC<ComboFormProps> = ({
           estimatedPrice={estimatedPrice}
           discountPercent={discountPercent}
           onToggleService={toggleService}
+          name={name ?? ''}
+          suggestedName={suggestedName}
+          onApplySuggestedName={applySuggestedName}
+          onNameInput={handleNameInput}
         />
       </form>
     </ModalShell>

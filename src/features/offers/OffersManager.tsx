@@ -48,6 +48,12 @@ export const OffersManager: React.FC = () => {
     [services]
   );
 
+  /** Duração por serviço — o card deriva a duração do combo quando o servidor não manda. */
+  const serviceDurations = useMemo(
+    () => new Map(services.map(service => [service.id, service.avgTimeMinutes])),
+    [services]
+  );
+
   if (!barbershopId) return null;
 
   return (
@@ -81,11 +87,12 @@ export const OffersManager: React.FC = () => {
       ) : tab === 'combos' ? (
         <ComboList
           combos={catalog.combos}
+          serviceDurations={serviceDurations}
           onEdit={combo => {
             setEditingCombo(combo);
             setComboFormOpen(true);
           }}
-          onToggle={combo => void catalog.toggleCombo(combo)}
+          onToggle={combo => catalog.toggleCombo(combo)}
           onDuplicate={combo => void catalog.duplicateCombo(combo)}
           onDelete={combo => void catalog.deleteCombo(combo)}
         />
@@ -96,7 +103,7 @@ export const OffersManager: React.FC = () => {
             setEditingPromotion(promotion);
             setPromotionFormOpen(true);
           }}
-          onToggle={promotion => void catalog.togglePromotion(promotion)}
+          onToggle={promotion => catalog.togglePromotion(promotion)}
           onDuplicate={promotion => void catalog.duplicatePromotion(promotion)}
           onReport={promotion => void report.open(promotion)}
           onDelete={promotion => void catalog.deletePromotion(promotion)}

@@ -11,6 +11,7 @@ import {
   LuUserCheck as UserCheck,
 } from 'react-icons/lu';
 import { Button } from '../../components/ui/Button';
+import { Switch } from '../../components/ui/Switch';
 import {
   aiConversationStatusLabel,
   aiHandledByLabel,
@@ -74,23 +75,12 @@ export const WhatsAppAiSection: React.FC<{
         <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
           <Bot size={18} /> Atendente de IA no WhatsApp
         </h3>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Atendente de IA"
+        <Switch
+          checked={enabled}
+          onToggle={() => void toggleEnabled(!enabled)}
+          label="Atendente de IA"
           disabled={busy || !settings}
-          onClick={() => void toggleEnabled(!enabled)}
-          className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${
-            enabled ? 'bg-accent' : 'bg-surface-2'
-          }`}
-        >
-          <span
-            className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-transform ${
-              enabled ? 'translate-x-5' : 'translate-x-0.5'
-            }`}
-          />
-        </button>
+        />
       </div>
       <p className="text-xs text-text-muted mb-4">
         Respostas automáticas para o cliente final: preços, horário de funcionamento e endereço.

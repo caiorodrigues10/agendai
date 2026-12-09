@@ -150,6 +150,16 @@ export const PromotionFormSchema = z
         message: 'O desconto percentual não pode passar de 100%',
       });
     }
+    // O backend rejeita cupom com menos de 3 caracteres (`promotionSchema.ts`);
+    // sem isto o form passava e a API devolvia 400. Vazio/branco continua
+    // valendo "sem cupom" (promoção automática).
+    if (data.code && data.code.trim().length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['code'],
+        message: 'O cupom precisa de pelo menos 3 caracteres',
+      });
+    }
     if (data.scope !== 'ALL' && data.targetIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

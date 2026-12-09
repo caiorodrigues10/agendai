@@ -156,4 +156,22 @@ describe('FinancialDrilldown', () => {
 
     expect(adminApi.getFinancialBarbershopDetail).not.toHaveBeenCalled();
   });
+
+  it('renderiza o conteúdo no corpo rolável e mantém o footer fora dele', async () => {
+    renderDrilldown();
+    await screen.findByText('Pro');
+
+    const dialog = screen.getByRole('dialog');
+    const body = dialog.querySelector('[data-modal-body="sheet"]') as HTMLElement;
+    const footer = dialog.querySelector('[data-modal-footer="sheet"]') as HTMLElement;
+
+    expect(body).toBeTruthy();
+    expect(body).toHaveClass('overflow-y-auto');
+    expect(body).toContainElement(screen.getByLabelText('De'));
+
+    expect(footer).toBeTruthy();
+    expect(footer).toContainElement(screen.getByRole('button', { name: /Atualizar/ }));
+    expect(footer).toContainElement(screen.getByRole('button', { name: /Exportar CSV/ }));
+    expect(body).not.toContainElement(screen.getByRole('button', { name: /Exportar CSV/ }));
+  });
 });

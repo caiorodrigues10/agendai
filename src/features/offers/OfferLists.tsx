@@ -1,22 +1,31 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  LuBadgePercent as BadgePercent,
-  LuCopy as Copy,
-  LuPause as Pause,
-  LuPencil as Pencil,
-  LuPlay as Play,
-  LuPower as Power,
-  LuTrash2 as Trash2,
+  LuCalendarClock as CalendarClock,
+  LuCircleCheck as CircleCheck,
+  LuCircleSlash as CircleSlash,
 } from 'react-icons/lu';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { Switch } from '../../components/ui/Switch';
 import { ServiceCombo } from '../../infra/catalogApi';
 import { Promotion, PromotionStatus } from '../../infra/offersApi';
-import { formatCurrencyBRL, formatDateBR } from '../../utils/formatters';
+import { formatDateBR, formatCurrencyBRL } from '../../utils/formatters';
+import {
+  CardMenu,
+  ComboItems,
+  ComboPriceBlock,
+  MENU_ICONS,
+  OfferBadge,
+  STATUS_ICONS,
+  comboDurationLabel,
+} from './OfferCardParts';
 
 /**
- * Listagem de promoções do painel do dono.
+ * Listagem de combos e promoções do painel do dono.
  *
  * O painel **não calcula preço**: mostra exatamente o que o servidor devolveu
- * (valor da regra, status, janela de vigência e usos).
+ * (preço do combo, rateio dos itens, status e vigência). O que é derivado na
+ * UI — soma das durações, desconto sobre a tabela — é marcado como aproximado
+ * ou só aparece quando existe economia real.
  */
 
 export const STATUS_LABELS: Record<PromotionStatus, string> = {
@@ -35,98 +44,189 @@ export const STATUS_STYLES: Record<PromotionStatus, string> = {
   EXHAUSTED: 'bg-danger/15 text-danger',
 };
 
-/** Botão de ícone com rótulo acessível (ações da listagem). */
-export const IconAction: React.FC<{
+/** Ação de card que devolve `void` ou uma promise (para o `ConfirmDialog`). */
+type CardAction<T> = (entity: T) => void | Promise<void>;
+
+/**
+ * Estado de carregamento do interruptor ativar/desativar.
+ *
+ * Enquanto a promise do `onToggle` não resolve, o controle fica `disabled`
+ * (com `aria-busy`) e um ref trava o acionamento **antes** do re-render —
+ * não existe duplo clique. O `finally` reabilita em sucesso e em falha: como
+ * a lista não faz atualização otimista, uma falha mantém o estado anterior
+ * na tela e o erro aparece em `OffersManager` (`catalog.error`).
+ */
+function useToggleBusy(onToggle: () => void | Promise<void>): {
+  busy: boolean;
+  run: () => Promise<void>;
+} {
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+
+  const run = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await onToggle();
+    } catch {
+      // A falha já é tratada pelo dono do estado (a API de ofertas grava
+      // `catalog.error`); aqui o papel é só reabilitar o controle. Sem
+      // atualização otimista, o estado exibido permanece o anterior.
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  return { busy, run };
+}
+
+/** Selo da promoção: `DRAFT` que ainda não começou aparece como "Agendada". */
+function promotionBadge(promotion: Promotion): {
+  icon: React.ReactNode;
   label: string;
-  onClick: () => void;
-  danger?: boolean;
+  tone: string;
+} {
+  const startsAt = new Date(promotion.startAt).getTime();
+  if (promotion.status === 'DRAFT' && Number.isFinite(startsAt) && startsAt > Date.now()) {
+    return {
+      icon: <CalendarClock size={11} aria-hidden="true" />,
+      label: 'Agendada',
+      tone: 'bg-accent/15 text-accent',
+    };
+  }
+  return {
+    icon: STATUS_ICONS[promotion.status],
+    label: STATUS_LABELS[promotion.status],
+    tone: STATUS_STYLES[promotion.status],
+  };
+}
+
+/** Linha de ações padrão: interruptor + "Editar" + menu "⋯". */
+const CardActions: React.FC<{
+  switchControl: React.ReactNode;
+  onEdit: () => void;
+  editLabel: string;
   children: React.ReactNode;
-}> = ({ label, onClick, danger, children }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    title={label}
-    aria-label={label}
-    className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-      danger
-        ? 'border-border text-text-muted hover:border-danger hover:text-danger'
-        : 'border-border text-text-secondary hover:bg-surface-2 hover:text-text-primary'
-    }`}
-  >
+}> = ({ switchControl, onEdit, editLabel, children }) => (
+  <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
+    {switchControl}
+    <button
+      type="button"
+      onClick={onEdit}
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-text-secondary outline-none transition-colors hover:bg-surface-2 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-focus"
+    >
+      {MENU_ICONS.edit}
+      {editLabel}
+    </button>
     {children}
-  </button>
+  </div>
 );
 
 export interface PromotionListProps {
   promotions: Promotion[];
   onEdit: (promotion: Promotion) => void;
-  onToggle: (promotion: Promotion) => void;
+  onToggle: CardAction<Promotion>;
   onDuplicate: (promotion: Promotion) => void;
   onReport: (promotion: Promotion) => void;
-  onDelete: (promotion: Promotion) => void;
+  onDelete: CardAction<Promotion>;
 }
 
-/** Cartão de uma promoção (regra + vigência + ações). */
+/** Cartão de uma promoção (regra + vigência + interruptor + menu). */
 const PromotionCard: React.FC<{
   promotion: Promotion;
   onEdit: (promotion: Promotion) => void;
-  onToggle: (promotion: Promotion) => void;
+  onToggle: CardAction<Promotion>;
   onDuplicate: (promotion: Promotion) => void;
   onReport: (promotion: Promotion) => void;
-  onDelete: (promotion: Promotion) => void;
-}> = ({ promotion, onEdit, onToggle, onDuplicate, onReport, onDelete }) => (
-  <li className="rounded-xl border border-border bg-surface p-3.5">
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-sm font-bold text-text-primary">{promotion.name}</p>
-        <p className="mt-0.5 text-xs text-text-secondary">
-          {promotion.type === 'PERCENT'
-            ? `${promotion.value}% de desconto`
-            : `${formatCurrencyBRL(promotion.value)} de desconto`}
-          {promotion.code ? ` · cupom ${promotion.code}` : ' · automática'}
-        </p>
+  onDelete: CardAction<Promotion>;
+}> = ({ promotion, onEdit, onToggle, onDuplicate, onReport, onDelete }) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const toggle = useToggleBusy(() => onToggle(promotion));
+  const active = promotion.status === 'ACTIVE';
+  const badge = promotionBadge(promotion);
+
+  return (
+    <li
+      className={`flex h-full flex-col rounded-xl border border-border bg-surface p-3.5 transition-opacity ${
+        active ? '' : 'opacity-70'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-text-primary" title={promotion.name}>
+            {promotion.name}
+          </p>
+          <p className="mt-0.5 text-xs text-text-secondary">
+            {promotion.type === 'PERCENT'
+              ? `${promotion.value}% de desconto`
+              : `${formatCurrencyBRL(promotion.value)} de desconto`}
+            {promotion.code ? ` · cupom ${promotion.code}` : ' · automática'}
+          </p>
+        </div>
+        <OfferBadge icon={badge.icon} label={badge.label} tone={badge.tone} />
       </div>
-      <span
-        className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold ${
-          STATUS_STYLES[promotion.status]
-        }`}
+
+      <p className="mt-2 text-2xs text-text-muted">
+        Válida de {formatDateBR(promotion.startAt)} até {formatDateBR(promotion.endAt)}
+        {promotion.maxUses
+          ? ` · ${promotion.usedCount}/${promotion.maxUses} usos`
+          : ` · ${promotion.usedCount} usos`}
+        {promotion.stackable ? ' · empilhável' : ''}
+      </p>
+
+      <CardActions
+        editLabel="Editar"
+        onEdit={() => onEdit(promotion)}
+        switchControl={
+          <Switch
+            checked={active}
+            onToggle={() => void toggle.run()}
+            label={active ? 'Pausar promoção' : 'Ativar promoção'}
+            busy={toggle.busy}
+          />
+        }
       >
-        {STATUS_LABELS[promotion.status]}
-      </span>
-    </div>
+        <CardMenu
+          label="Mais ações da promoção"
+          items={[
+            {
+              label: 'Duplicar',
+              icon: MENU_ICONS.duplicate,
+              onClick: () => onDuplicate(promotion),
+            },
+            {
+              label: 'Ver usos',
+              icon: MENU_ICONS.usages,
+              onClick: () => onReport(promotion),
+            },
+            {
+              label: 'Excluir',
+              icon: MENU_ICONS.delete,
+              danger: true,
+              onClick: () => setConfirmDelete(true),
+            },
+          ]}
+        />
+      </CardActions>
 
-    <p className="mt-2 text-2xs text-text-muted">
-      Válida de {formatDateBR(promotion.startAt)} até {formatDateBR(promotion.endAt)}
-      {promotion.maxUses
-        ? ` · ${promotion.usedCount}/${promotion.maxUses} usos`
-        : ` · ${promotion.usedCount} usos`}
-      {promotion.stackable ? ' · empilhável' : ''}
-    </p>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Excluir promoção"
+        message={`Deseja realmente excluir a promoção "${promotion.name}"? Esta ação não pode ser desfeita.`}
+        confirmLabel="Excluir"
+        variant="danger"
+        onConfirm={() => {
+          void Promise.resolve(onDelete(promotion)).finally(() => setConfirmDelete(false));
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </li>
+  );
+};
 
-    <div className="mt-3 flex flex-wrap gap-1.5">
-      <IconAction label="Editar promoção" onClick={() => onEdit(promotion)}>
-        <Pencil size={13} />
-      </IconAction>
-      <IconAction
-        label={promotion.status === 'ACTIVE' ? 'Pausar promoção' : 'Ativar promoção'}
-        onClick={() => onToggle(promotion)}
-      >
-        {promotion.status === 'ACTIVE' ? <Pause size={13} /> : <Play size={13} />}
-      </IconAction>
-      <IconAction label="Duplicar promoção" onClick={() => onDuplicate(promotion)}>
-        <Copy size={13} />
-      </IconAction>
-      <IconAction label="Ver relatório de descontos" onClick={() => onReport(promotion)}>
-        <BadgePercent size={13} />
-      </IconAction>
-      <IconAction label="Remover promoção" danger onClick={() => onDelete(promotion)}>
-        <Trash2 size={13} />
-      </IconAction>
-    </div>
-  </li>
-);
-
-/** Lista de promoções do salão. */
+/** Lista de promoções do salão (grade de 1 coluna → 2 em telas médias). */
 export const PromotionList: React.FC<PromotionListProps> = ({
   promotions,
   onEdit,
@@ -143,7 +243,7 @@ export const PromotionList: React.FC<PromotionListProps> = ({
     );
   }
   return (
-    <ul className="space-y-3">
+    <ul className="grid gap-3 sm:grid-cols-2">
       {promotions.map(promotion => (
         <PromotionCard
           key={promotion.id}
@@ -161,106 +261,122 @@ export const PromotionList: React.FC<PromotionListProps> = ({
 
 export interface ComboListProps {
   combos: ServiceCombo[];
+  /** Duração por serviço (`id → minutos`) para derivar a duração do combo. */
+  serviceDurations?: ReadonlyMap<string, number>;
   onEdit: (combo: ServiceCombo) => void;
-  onToggle: (combo: ServiceCombo) => void;
+  onToggle: CardAction<ServiceCombo>;
   onDuplicate: (combo: ServiceCombo) => void;
-  onDelete: (combo: ServiceCombo) => void;
+  onDelete: CardAction<ServiceCombo>;
 }
 
-/** Desconto total do combo (preço de tabela − preço do combo). */
-function comboSavings(combo: ServiceCombo): number {
-  const listPrice = combo.items.reduce((acc, item) => acc + (item.originalPrice || 0), 0);
-  return Math.max(listPrice - (combo.comboPrice || 0), 0);
-}
-
-/** Cartão de um combo (preço do servidor + rateio + ações). */
+/** Cartão de um combo (preço do servidor + itens + interruptor + menu). */
 const ComboCard: React.FC<{
   combo: ServiceCombo;
+  serviceDurations: ReadonlyMap<string, number>;
   onEdit: (combo: ServiceCombo) => void;
-  onToggle: (combo: ServiceCombo) => void;
+  onToggle: CardAction<ServiceCombo>;
   onDuplicate: (combo: ServiceCombo) => void;
-  onDelete: (combo: ServiceCombo) => void;
-}> = ({ combo, onEdit, onToggle, onDuplicate, onDelete }) => {
-  const savings = comboSavings(combo);
-  const listPrice = combo.items.reduce((acc, item) => acc + (item.originalPrice || 0), 0);
+  onDelete: CardAction<ServiceCombo>;
+}> = ({ combo, serviceDurations, onEdit, onToggle, onDuplicate, onDelete }) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const toggle = useToggleBusy(() => onToggle(combo));
+  const active = combo.isActive;
+  const validity = combo.validUntil
+    ? combo.validFrom
+      ? `Válido de ${formatDateBR(combo.validFrom)} até ${formatDateBR(combo.validUntil)}`
+      : `Válido até ${formatDateBR(combo.validUntil)}`
+    : combo.validFrom
+      ? `Válido a partir de ${formatDateBR(combo.validFrom)}`
+      : null;
+
   return (
-    <li className="rounded-xl border border-border bg-surface p-3.5">
+    <li
+      className={`flex h-full flex-col rounded-xl border border-border bg-surface p-3.5 transition-opacity ${
+        active ? '' : 'opacity-70'
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-bold text-text-primary">{combo.name}</p>
+          <p className="truncate text-sm font-bold text-text-primary" title={combo.name}>
+            {combo.name}
+          </p>
           {combo.description && (
-            <p className="mt-0.5 text-xs text-text-muted">{combo.description}</p>
+            <p className="mt-0.5 truncate text-xs text-text-muted" title={combo.description}>
+              {combo.description}
+            </p>
           )}
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold ${
-            combo.isActive ? 'bg-success/15 text-success' : 'bg-surface-2 text-text-muted'
-          }`}
-        >
-          {combo.isActive ? 'Ativo' : 'Inativo'}
-        </span>
+        <OfferBadge
+          icon={
+            active ? (
+              <CircleCheck size={11} aria-hidden="true" />
+            ) : (
+              <CircleSlash size={11} aria-hidden="true" />
+            )
+          }
+          label={active ? 'Ativo' : 'Inativo'}
+          tone={active ? 'bg-success/15 text-success' : 'bg-surface-2 text-text-muted'}
+        />
       </div>
 
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        {savings > 0 && (
-          <span className="text-xs text-text-muted line-through">
-            {formatCurrencyBRL(listPrice)}
-          </span>
-        )}
-        <span className="text-base font-bold text-accent">
-          {formatCurrencyBRL(combo.comboPrice)}
-        </span>
-        {savings > 0 && (
-          <span className="text-xs font-bold text-success">
-            economia de {formatCurrencyBRL(savings)}
-          </span>
-        )}
-      </div>
+      <ComboPriceBlock
+        combo={combo}
+        durationLabel={comboDurationLabel(combo, serviceDurations)}
+      />
 
-      <ul className="mt-2 space-y-0.5">
-        {combo.items.map(item => (
-          <li
-            key={`${combo.id}-${item.serviceId}`}
-            className="flex items-center justify-between text-xs text-text-secondary"
-          >
-            <span className="truncate">{item.serviceName}</span>
-            <span>{formatCurrencyBRL(item.discountedPrice)}</span>
-          </li>
-        ))}
-      </ul>
+      <ComboItems comboId={combo.id} items={combo.items} />
 
-      {(combo.validUntil || combo.discountPercent) && (
-        <p className="mt-2 text-2xs text-text-muted">
-          {combo.discountPercent ? `${combo.discountPercent}% de desconto` : null}
-          {combo.discountPercent && combo.validUntil ? ' · ' : null}
-          {combo.validUntil ? `válido até ${formatDateBR(combo.validUntil)}` : null}
-        </p>
-      )}
+      {validity && <p className="mt-2 text-2xs text-text-muted">{validity}</p>}
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <IconAction label="Editar combo" onClick={() => onEdit(combo)}>
-          <Pencil size={13} />
-        </IconAction>
-        <IconAction label="Duplicar combo" onClick={() => onDuplicate(combo)}>
-          <Copy size={13} />
-        </IconAction>
-        <IconAction
-          label={combo.isActive ? 'Desativar combo' : 'Ativar combo'}
-          onClick={() => onToggle(combo)}
-        >
-          <Power size={13} />
-        </IconAction>
-        <IconAction label="Remover combo" danger onClick={() => onDelete(combo)}>
-          <Trash2 size={13} />
-        </IconAction>
-      </div>
+      <CardActions
+        editLabel="Editar"
+        onEdit={() => onEdit(combo)}
+        switchControl={
+          <Switch
+            checked={active}
+            onToggle={() => void toggle.run()}
+            label={active ? 'Desativar combo' : 'Ativar combo'}
+            busy={toggle.busy}
+          />
+        }
+      >
+        <CardMenu
+          label="Mais ações do combo"
+          items={[
+            {
+              label: 'Duplicar',
+              icon: MENU_ICONS.duplicate,
+              onClick: () => onDuplicate(combo),
+            },
+            {
+              label: 'Excluir',
+              icon: MENU_ICONS.delete,
+              danger: true,
+              onClick: () => setConfirmDelete(true),
+            },
+          ]}
+        />
+      </CardActions>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Excluir combo"
+        message={`Deseja realmente excluir o combo "${combo.name}"? Esta ação não pode ser desfeita.`}
+        confirmLabel="Excluir"
+        variant="danger"
+        onConfirm={() => {
+          void Promise.resolve(onDelete(combo)).finally(() => setConfirmDelete(false));
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </li>
   );
 };
 
-/** Lista de combos do salão. */
+/** Lista de combos do salão (grade de 1 coluna → 2 em telas médias). */
 export const ComboList: React.FC<ComboListProps> = ({
   combos,
+  serviceDurations,
   onEdit,
   onToggle,
   onDuplicate,
@@ -274,11 +390,12 @@ export const ComboList: React.FC<ComboListProps> = ({
     );
   }
   return (
-    <ul className="space-y-3">
+    <ul className="grid gap-3 sm:grid-cols-2">
       {combos.map(combo => (
         <ComboCard
           key={combo.id}
           combo={combo}
+          serviceDurations={serviceDurations ?? new Map()}
           onEdit={onEdit}
           onToggle={onToggle}
           onDuplicate={onDuplicate}

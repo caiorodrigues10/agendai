@@ -80,7 +80,8 @@ export interface PromotionInput {
   startMinutes?: number | null;
   endMinutes?: number | null;
   firstAppointmentOnly: boolean;
-  professionalIds: string[];
+  /** Opcional: o servidor usa `[]` (todos os profissionais) por padrão. */
+  professionalIds?: string[];
   channels: PromotionChannel[];
   maxUses?: number | null;
   perClientLimit?: number | null;

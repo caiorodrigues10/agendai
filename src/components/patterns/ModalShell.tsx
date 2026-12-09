@@ -9,6 +9,38 @@ import { prefersReducedMotion } from '../../utils/reducedMotion';
 // Reference-counted so closing a nested dialog doesn't unlock the page behind it.
 const openDialogs: symbol[] = [];
 let previousBodyOverflow = '';
+let previousBodyPaddingRight = '';
+let previousHtmlOverflow = '';
+
+/**
+ * Trava o scroll da página **inteira** enquanto há modal aberto.
+ *
+ * Travar só o `body` não basta: em vários navegadores o elemento que rola é
+ * o `<html>` (`document.scrollingElement`), e o `overflow:hidden` no `body`
+ * deixava a página rolar por baixo do modal. Por isso travamos os dois e
+ * compensamos a scrollbar que some — sem isso o layout "puxa" para a esquerda
+ * ao abrir/fechar o modal.
+ */
+function lockPageScroll() {
+  if (openDialogs.length > 0) return;
+  const root = document.documentElement;
+  const body = document.body;
+  previousBodyOverflow = body.style.overflow;
+  previousBodyPaddingRight = body.style.paddingRight;
+  previousHtmlOverflow = root.style.overflow;
+  // Largura da scrollbar do viewport (0 em ambientes sem layout, como o jsdom).
+  const scrollbarWidth = root.clientWidth > 0 ? window.innerWidth - root.clientWidth : 0;
+  body.style.overflow = 'hidden';
+  root.style.overflow = 'hidden';
+  if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+}
+
+/** Destrava a página e devolve os estilos originais de quem travou. */
+function unlockPageScroll() {
+  document.body.style.overflow = previousBodyOverflow;
+  document.body.style.paddingRight = previousBodyPaddingRight;
+  document.documentElement.style.overflow = previousHtmlOverflow;
+}
 
 export type ModalShellVariant = 'dialog' | 'sheet' | 'fullscreen';
 
@@ -27,7 +59,8 @@ export interface ModalShellProps {
   /**
    * `dialog` (padrão): painel centrado `max-w-md` com padding interno.
    * `sheet`: bottom-sheet `max-w-2xl` (colado na base no mobile), header fixo
-   * com `border-b` e corpo rolável (`flex-1 overflow-y-auto`).
+   * com `border-b` e corpo rolável (`flex-1 overflow-y-auto`). Sem `body`, o
+   * `children` **é** o corpo rolável; com `body`, o `children` fica no header.
    * `fullscreen`: painel em `100dvw × 100dvh`, com header compacto e toolbar
    * horizontal rolável; não usa max-width nem cantos arredondados.
    */
@@ -40,6 +73,11 @@ export interface ModalShellProps {
   /** Slot de ações ao lado do botão de fechar (ex.: WhatsApp/Agendar). */
   actions?: React.ReactNode;
   children?: React.ReactNode;
+  /**
+   * Conteúdo rolável. No `sheet`, quando presente, o `children` continua no
+   * header (retrocompatibilidade) e o `body` é quem rola; quando ausente, o
+   * `children` é renderizado no corpo rolável.
+   */
   body?: React.ReactNode;
   /** Classes extras no container do `body` (complementa `mt-4` ou o scroller do sheet). */
   bodyClassName?: string;
@@ -272,6 +310,20 @@ function StandardModalPortal({
   panelStyle,
 }: StandardModalPortalProps) {
   const sheet = variant === 'sheet';
+  /**
+   * Regra do `variant="sheet"` (retrocompatível):
+   *
+   *  · **sem `body`**: o `children` vira o **corpo rolável** — header fixo em
+   *    cima, footer fixo embaixo e o conteúdo rolando no meio. Era o que
+   *    faltava: antes o `children` ia parar dentro do `<header>` e o painel
+   *    (`overflow-hidden`) cortava o conteúdo, empurrando o footer para fora
+   *    da viewport em janelas baixas.
+   *  · **com `body`**: o `children` continua no **header** (ex.: as abas do
+   *    `ClientProfileSheet`) e quem rola é o `body` — como sempre foi.
+   */
+  const childrenInBody = sheet && !body;
+  const headerChildren = childrenInBody ? undefined : headerProps.children;
+  const scrollable = childrenInBody ? headerProps.children : body;
   return createPortal(
     <FocusLock returnFocus>
       <div
@@ -301,21 +353,23 @@ function StandardModalPortal({
         >
           {sheet ? (
             <header className="shrink-0 border-b border-border px-4 py-4 sm:px-5">
-              <ShellHeader {...headerProps} />
+              <ShellHeader {...headerProps} children={headerChildren} />
             </header>
           ) : (
             <ShellHeader {...headerProps} />
           )}
-          {body && (
+          {scrollable && (
             <div
               className={`${sheet ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain ag-scroll px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5' : 'mt-4'} ${bodyClassName}`}
+              data-modal-body={sheet ? 'sheet' : undefined}
             >
-              {body}
+              {scrollable}
             </div>
           )}
           {footer && (
             <div
               className={`flex gap-2 ${sheet ? 'shrink-0 border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5' : 'mt-5'}`}
+              data-modal-footer={sheet ? 'sheet' : undefined}
             >
               {footer}
             </div>
@@ -358,7 +412,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     const index = openDialogs.indexOf(dialogKey.current);
     if (index < 0) return;
     openDialogs.splice(index, 1);
-    if (openDialogs.length === 0) document.body.style.overflow = previousBodyOverflow;
+    if (openDialogs.length === 0) unlockPageScroll();
   }, []);
 
   useEffect(() => {
@@ -368,10 +422,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   useEffect(() => {
     if (!open) return;
     const key = dialogKey.current;
-    if (openDialogs.length === 0) {
-      previousBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-    }
+    lockPageScroll();
     if (!openDialogs.includes(key)) openDialogs.push(key);
     return () => {
       // O fullscreen permanece travado durante a animação de saída; o

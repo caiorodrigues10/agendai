@@ -224,15 +224,8 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
       .catch(() => setCatalog([]));
   }, []);
 
-  // Escape/foco ficam por conta do ModalShell (FocusLock + keydown); aqui só
-  // travamos o scroll do body enquanto o sheet está aberto.
-  useEffect(() => {
-    if (!clientId) return;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [clientId]);
+  // Escape/foco e o travamento de scroll ficam por conta do ModalShell
+  // (FocusLock + keydown + trava do body/html com contagem dereferences).
 
   const refresh = async () => {
     await loadDetail();
@@ -452,10 +445,7 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
         variant="sheet"
         titleId={titleId}
         ariaLabel="Perfil do cliente"
-        onClose={() => {
-          document.body.style.overflow = '';
-          onClose();
-        }}
+        onClose={onClose}
         title={
           loading && !detail ? (
             <div className="space-y-3 animate-pulse">
