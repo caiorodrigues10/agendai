@@ -2,12 +2,14 @@
 import React, { useEffect, useState } from 'react';
 import {
   LuHeart as Heart,
+  LuMessageCircle as MessageCircle,
   LuShare2 as Share2,
   LuX as X,
 } from 'react-icons/lu';
 import type { PublicSocialPost } from '../../infra/socialApi';
 import { SectionError } from '../../components/patterns';
 import { Link } from 'react-router-dom';
+import { getPublicSiteUrl } from '../../marketing/siteUrl';
 import { PostComments } from './PostComments';
 
 export function buildPostShareUrl(salonId: string, postId: string): string {
@@ -16,8 +18,7 @@ export function buildPostShareUrl(salonId: string, postId: string): string {
 }
 
 export function buildProfileShareUrl(salonId: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/queue/${encodeURIComponent(salonId)}?tab=profile`;
+  return `${getPublicSiteUrl()}/s/salon/${encodeURIComponent(salonId)}`;
 }
 
 export async function shareUrl(url: string, title?: string): Promise<'shared' | 'copied' | 'cancelled'> {
@@ -60,9 +61,16 @@ export interface PostDetailProps {
   onLike?: (postId: string) => void | Promise<void>;
   /** Quando presente, renderiza botão de fechar (uso em modal). */
   onClose?: () => void;
+  onDeletedComment?: (postId: string) => void;
 }
 
-export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, onClose }) => {
+export const PostDetail: React.FC<PostDetailProps> = ({
+  salonId,
+  post,
+  onLike,
+  onClose,
+  onDeletedComment,
+}) => {
   const [likes, setLikes] = useState(post.likes);
   const [liked, setLiked] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
@@ -70,20 +78,28 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
 
   useEffect(() => {
     setLikes(post.likes);
-    try { setLiked(localStorage.getItem(`agendai:liked-post:${salonId}:${post.id}`) === 'true'); } catch { setLiked(false); }
+    try {
+      setLiked(localStorage.getItem(`agendai:liked-post:${salonId}:${post.id}`) === 'true');
+    } catch {
+      setLiked(false);
+    }
   }, [post.id, post.likes, salonId]);
 
   const handleLike = async () => {
     if (liked || !onLike) return;
     setLiked(true);
-    setLikes(v => v + 1);
+    setLikes(value => value + 1);
     setLikeError(null);
     try {
       await onLike(post.id);
-      try { localStorage.setItem(`agendai:liked-post:${salonId}:${post.id}`, 'true'); } catch { /* private storage */ }
+      try {
+        localStorage.setItem(`agendai:liked-post:${salonId}:${post.id}`, 'true');
+      } catch {
+        // Armazenamento privado não impede a curtida atual.
+      }
     } catch {
       setLiked(false);
-      setLikes(v => Math.max(0, v - 1));
+      setLikes(value => Math.max(0, value - 1));
       setLikeError('Não foi possível curtir a publicação.');
     }
   };
@@ -109,7 +125,12 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <Link to={`/queue/${encodeURIComponent(salonId)}?tab=profile`} className="text-sm font-bold text-text-primary truncate hover:underline">{post.shopName}</Link>
+          <Link
+            to={`/queue/${encodeURIComponent(salonId)}?tab=profile`}
+            className="text-sm font-bold text-text-primary truncate hover:underline"
+          >
+            {post.shopName}
+          </Link>
           <p className="text-[11px] text-text-muted">{formatDate(post.createdAt)}</p>
         </div>
         {onClose && (
@@ -125,17 +146,21 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
       </div>
 
       {(post.imageUrl || post.videoUrl) && (
-        <div className="bg-black flex items-center justify-center max-h-[70dvh] overflow-hidden">
+        <div className="bg-black flex items-center justify-center max-h-[70vh] overflow-hidden">
           {post.videoUrl ? (
             <video
               src={post.videoUrl}
               poster={post.imageUrl}
               controls
               preload="metadata"
-              className="max-h-[70dvh] w-auto max-w-full object-contain"
+              className="max-h-[70vh] w-auto max-w-full object-contain"
             />
           ) : (
-            <img src={post.imageUrl} alt={post.title || 'Publicação'} className="max-h-[70dvh] w-auto max-w-full object-contain" />
+            <img
+              src={post.imageUrl}
+              alt={post.title || 'Publicação'}
+              className="max-h-[70vh] w-auto max-w-full object-contain"
+            />
           )}
         </div>
       )}
@@ -153,6 +178,9 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
         >
           <Heart size={18} className={liked ? 'fill-danger' : ''} /> {likes}
         </button>
+        <span className="flex items-center gap-1.5 text-xs font-bold text-text-secondary">
+          <MessageCircle size={18} /> {post.commentsCount ?? 0}
+        </span>
         <button
           type="button"
           onClick={() => void handleShare()}
@@ -174,12 +202,39 @@ export const PostDetail: React.FC<PostDetailProps> = ({ salonId, post, onLike, o
         </div>
       )}
 
-      {(post.postMode || post.ctaText) && <div className="flex gap-2 border-b border-border px-4 py-3">
-        {post.postMode !== 'queue' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=appointments`} className="flex-1 rounded-xl bg-accent px-3 py-3 text-center text-xs font-bold text-accent-fg">{post.templateKey?.startsWith('advocacia-') ? 'Agendar atendimento' : post.ctaText || 'Agendar'}</Link>}
-        {post.postMode !== 'appointments' && <Link to={`/queue/${encodeURIComponent(salonId)}?tab=queue`} className="flex-1 rounded-xl border border-border px-3 py-3 text-center text-xs font-bold text-text-primary">{post.postMode === 'queue' ? post.ctaText || 'Entrar na fila' : 'Entrar na fila'}</Link>}
-      </div>}
-      {likeError && <div className="px-4 py-3"><SectionError message={likeError} /></div>}
-      <PostComments key={`${salonId}/${post.id}`} salonId={salonId} postId={post.id} />
+      {(post.postMode || post.ctaText) && (
+        <div className="flex gap-2 border-b border-border px-4 py-3">
+          {post.postMode !== 'queue' && (
+            <Link
+              to={`/queue/${encodeURIComponent(salonId)}?tab=appointments`}
+              className="flex-1 rounded-xl bg-accent px-3 py-3 text-center text-xs font-bold text-accent-fg"
+            >
+              {post.templateKey?.startsWith('advocacia-')
+                ? 'Agendar atendimento'
+                : post.ctaText || 'Agendar'}
+            </Link>
+          )}
+          {post.postMode !== 'appointments' && (
+            <Link
+              to={`/queue/${encodeURIComponent(salonId)}?tab=queue`}
+              className="flex-1 rounded-xl border border-border px-3 py-3 text-center text-xs font-bold text-text-primary"
+            >
+              {post.postMode === 'queue' ? post.ctaText || 'Entrar na fila' : 'Entrar na fila'}
+            </Link>
+          )}
+        </div>
+      )}
+      {likeError && (
+        <div className="px-4 py-3">
+          <SectionError message={likeError} />
+        </div>
+      )}
+      <PostComments
+        key={`${salonId}/${post.id}`}
+        salonId={salonId}
+        postId={post.id}
+        onDeletedComment={onDeletedComment}
+      />
     </div>
   );
 };

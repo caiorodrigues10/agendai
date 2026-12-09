@@ -9,7 +9,15 @@ import { socialApi, type CommentsPage } from '../../infra/socialApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { ClientPortalLogin } from '../client-portal/ClientPortalLogin';
 
-export function PostComments({ salonId, postId }: { salonId: string; postId: string }) {
+export function PostComments({
+  salonId,
+  postId,
+  onDeletedComment,
+}: {
+  salonId: string;
+  postId: string;
+  onDeletedComment?: (postId: string) => void;
+}) {
   const auth = useAuthOptional();
   const staff = authStorage.getAccessToken() ? auth?.user ?? authStorage.getUser() : null;
   const [clientId, setClientId] = useState<string>();
@@ -61,6 +69,7 @@ export function PostComments({ salonId, postId }: { salonId: string; postId: str
     try {
       if (commentId) {
         await socialApi.deleteComment(salonId, postId, commentId);
+        onDeletedComment?.(postId);
       } else {
         await socialApi.comment(salonId, postId, content);
         setDraft('');

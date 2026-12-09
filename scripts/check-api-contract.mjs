@@ -124,10 +124,23 @@ export function backendRoutes(base) {
       }
       if (!ts.isPropertyAccessExpression(node.expression) || node.expression.expression.getText() !== 'app') return;
       const method = node.expression.name.text;
-      const plugin = node.arguments[0];
-      const pluginSource = plugin && ts.isIdentifier(plugin) ? imports.get(plugin.text) : undefined;
-      if (method === 'register' && pluginSource === '@fastify/cors') return;
-      if (method === 'register' || method === 'route') throw new Error(`Registro não suportado em ${file}: ${node.getText()}`);
+      if (method === 'register' || method === 'route') {
+        // `app.register(middleware)` (ex.: `cors` de @fastify/cors) não declara
+        // rotas; módulos locais registrados são seguidos como delegação. Qualquer
+        // outra forma falha fechada — registro não suportado nunca some em silêncio.
+        const first = node.arguments[0];
+        if (method === 'register' && ts.isIdentifier(first)) {
+          const source = imports.get(first.getText());
+          if (source === '@fastify/cors') return;
+          if (source && (source.startsWith('.') || source.startsWith('@/'))) {
+            const target = resolveImport(source, file);
+            if (!fs.existsSync(target)) throw new Error(`Registro não suportado em ${file}: ${node.getText()}`);
+            delegated += visit(target, false);
+            return;
+          }
+        }
+        throw new Error(`Registro não suportado em ${file}: ${node.getText()}`);
+      }
       if (!methods.has(method)) return;
       const url = resolveUrl(node.arguments[0], file, consts);
       routes.add(`${method.toUpperCase()} ${normalize(prefix + url)}`);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { TAB_GROUPS, MOBILE_PRIMARY_TAB_IDS, canAccessTab } from '../src/config/tabRegistry';
+import { canAccessTab, TAB_GROUPS, MOBILE_PRIMARY_TAB_IDS } from '../src/config/tabRegistry';
 
 const shopId = '11111111-1111-4111-8111-111111111111';
 const owner = {
@@ -107,8 +107,13 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.goBack();
   });
-  const items = TAB_GROUPS.flatMap(group => group.tabs).filter(item => canAccessTab(item.id, owner.role));
-  for (const item of items) {
+  // Só as abas que existem para o contexto do fixture: o salão do mock não
+  // declara segmento (vira OTHER) e o dono não tem a feature `caseManagement`,
+  // então a aba "Processos" não existe na navegação.
+  const accessibleTabs = TAB_GROUPS.flatMap(group => group.tabs).filter(tab =>
+    canAccessTab(tab.id, owner.role, { segment: 'OTHER', permissions: [] })
+  );
+  for (const item of accessibleTabs) {
     await test.step(item.label, async () => {
       let container = nav;
       if (mobile && !MOBILE_PRIMARY_TAB_IDS.includes(item.id as never)) {
