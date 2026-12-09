@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence } from 'framer-motion';
 import type { OperationMode, StaffMember } from '../../types';
 import type { BusinessSegment } from '../../shared/segments';
 import { Header } from './Header';
@@ -46,7 +47,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       Pular para o conteúdo
     </a>
     <Header currentUser={user} onOpenLogin={onLogin} onLogout={onLogout} logoUrl={logoUrl} />
-    {toast}
+    <AnimatePresence>{toast}</AnimatePresence>
     <div className="mx-auto flex w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <StaffNavigation
         activeTab={activeTab}
@@ -58,8 +59,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         businessSegment={businessSegment}
         onNavigate={onNavigate}
       />
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 space-y-6">
-        {children}
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
+        {/* `key` por aba: cada troca reexecuta a entrada (opacidade + 8px). Só CSS, sem
+            JS: termina em `transform: none`, então nada `fixed` do conteúdo é afetado. */}
+        <div key={activeTab} className="animate-page-in space-y-6">
+          {children}
+        </div>
       </main>
     </div>
   </div>

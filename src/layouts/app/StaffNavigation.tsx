@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import FocusLock from 'react-focus-lock';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { LuEllipsis, LuX } from 'react-icons/lu';
 import {
   canAccessTab,
@@ -14,6 +15,19 @@ import { TAB_ICONS } from '../../config/tabIcons';
 import type { OperationMode } from '../../types';
 import type { BusinessSegment } from '../../shared/segments';
 import { useSegmentLabels } from '../../hooks/useSegmentLabels';
+import {
+  backdropVariants,
+  SPRING_SNAPPY,
+  SPRING_TAP,
+  TAP_SCALE,
+  sheetDragProps,
+  sheetItemVariants,
+  sheetVariants,
+  shouldDismissSheet,
+} from '../../utils/motion';
+
+/** Id compartilhado: a pílula de destaque "desliza" entre as abas da barra inferior. */
+const ACTIVE_PILL_ID = 'staff-nav-active-pill';
 
 interface StaffNavigationProps {
   activeTab: string;
@@ -50,6 +64,7 @@ export function StaffNavigation({
   onNavigate,
 }: StaffNavigationProps) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const dragControls = useDragControls();
   const { labels } = useSegmentLabels(businessSegment ?? null);
 
   const groups = useMemo(
@@ -64,7 +79,15 @@ export function StaffNavigation({
           onboardingCompleted
         ),
       })).filter(group => group.tabs.length > 0),
-    [userRole, hasDashboard, permissions, operationMode, onboardingCompleted, businessSegment, labels]
+    [
+      userRole,
+      hasDashboard,
+      permissions,
+      operationMode,
+      onboardingCompleted,
+      businessSegment,
+      labels,
+    ]
   );
 
   const primaryTabs = useMemo(() => {
@@ -87,6 +110,9 @@ export function StaffNavigation({
   );
 
   const moreIsActive = moreGroups.some(group => group.tabs.some(tab => tab.id === activeTab));
+  // Só uma aba carrega a pílula: "Mais" enquanto a folha está aberta (ou quando
+  // a aba ativa mora nela); do contrário, a aba ativa da barra.
+  const pillOwner = moreOpen || moreIsActive ? 'more' : activeTab;
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -165,93 +191,125 @@ export function StaffNavigation({
               key={tab.id}
               tab={tab}
               active={activeTab === tab.id}
+              highlighted={pillOwner === tab.id}
               onNavigate={navigateTo}
             />
           ))}
-          <button
+          <motion.button
             type="button"
             aria-expanded={moreOpen}
             aria-controls="staff-navigation-more"
             aria-current={moreIsActive ? 'page' : undefined}
             onClick={() => setMoreOpen(open => !open)}
-            className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors ${
-              moreIsActive || moreOpen
-                ? 'border-accent/30 bg-selection text-accent'
+            whileTap={{ scale: TAP_SCALE }}
+            transition={SPRING_TAP}
+            className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors duration-200 ${pillOwner === 'more'
+                ? 'text-accent'
                 : 'text-text-muted hover:bg-bg hover:text-text-primary'
-            }`}
+              }`}
           >
-            <LuEllipsis size={20} aria-hidden="true" />
-            <span className="font-display font-semibold">Mais</span>
-          </button>
+            {pillOwner === 'more' && <ActivePill />}
+            <motion.span
+              aria-hidden="true"
+              className="relative flex h-5 w-5 items-center justify-center"
+              animate={{ rotate: moreOpen ? 90 : 0 }}
+              transition={SPRING_SNAPPY}
+            >
+              <LuEllipsis size={20} />
+            </motion.span>
+            <span className="relative font-display font-semibold">Mais</span>
+          </motion.button>
         </div>
       </nav>
 
-      {moreOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
-          <button
-            type="button"
-            aria-label="Fechar menu de mais opções"
-            tabIndex={-1}
-            className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-            onClick={() => setMoreOpen(false)}
-          />
-          <FocusLock returnFocus>
-            <section
-              id="staff-navigation-more"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="staff-navigation-more-title"
-              className="absolute inset-x-0 bottom-0 max-h-[min(78dvh,42rem)] overflow-y-auto rounded-t-3xl border-x border-t border-border bg-surface px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl"
-            >
-              <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border-strong" />
-              <div className="mb-5 flex items-center justify-between gap-4">
-                <div>
-                  <p className="font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">
-                    Navegação
-                  </p>
-                  <h2
-                    id="staff-navigation-more-title"
-                    className="mt-1 font-display text-lg font-bold tracking-wide text-text-primary"
-                  >
-                    Mais opções
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMoreOpen(false)}
-                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-text-secondary transition-colors hover:bg-bg hover:text-text-primary"
-                  aria-label="Fechar"
+      <AnimatePresence>
+        {moreOpen && (
+          <div key="staff-navigation-more-layer" className="fixed inset-0 z-[60] lg:hidden">
+            <motion.button
+              type="button"
+              aria-label="Fechar menu de mais opções"
+              tabIndex={-1}
+              className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+              variants={backdropVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={() => setMoreOpen(false)}
+            />
+            <FocusLock returnFocus>
+              <motion.section
+                id="staff-navigation-more"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="staff-navigation-more-title"
+                className="absolute inset-x-0 bottom-0 flex max-h-[min(78dvh,42rem)] flex-col overflow-hidden rounded-t-3xl border-x border-t border-border bg-surface shadow-2xl will-change-transform"
+                variants={sheetVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                {...sheetDragProps}
+                dragControls={dragControls}
+                onDragEnd={(_, info) => {
+                  if (shouldDismissSheet(info)) setMoreOpen(false);
+                }}
+              >
+                {/* Alça + título: área de arraste (o conteúdo abaixo rola normalmente). */}
+                <div
+                  className="shrink-0 cursor-grab touch-none px-4 pb-4 pt-3 active:cursor-grabbing"
+                  onPointerDown={event => dragControls.start(event)}
                 >
-                  <LuX size={21} />
-                </button>
-              </div>
-
-              <div className="space-y-5">
-                {moreGroups.map(group => (
-                  <section key={group.id} aria-labelledby={`mobile-nav-${group.id}`}>
-                    <p
-                      id={`mobile-nav-${group.id}`}
-                      className="mb-2 font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted"
-                    >
-                      {group.label}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {group.tabs.map(tab => (
-                        <MoreNavigationItem
-                          key={tab.id}
-                          tab={tab}
-                          active={activeTab === tab.id}
-                          onNavigate={navigateTo}
-                        />
-                      ))}
+                  <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border-strong" />
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">
+                        Navegação
+                      </p>
+                      <h2
+                        id="staff-navigation-more-title"
+                        className="mt-1 font-display text-lg font-bold tracking-wide text-text-primary"
+                      >
+                        Mais opções
+                      </h2>
                     </div>
-                  </section>
-                ))}
-              </div>
-            </section>
-          </FocusLock>
-        </div>
-      )}
+                    <button
+                      type="button"
+                      onClick={() => setMoreOpen(false)}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-text-secondary transition-colors hover:bg-bg hover:text-text-primary active:scale-95"
+                      aria-label="Fechar"
+                    >
+                      <LuX size={21} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  {moreGroups.map(group => (
+                    <section key={group.id} aria-labelledby={`mobile-nav-${group.id}`}>
+                      <motion.p
+                        id={`mobile-nav-${group.id}`}
+                        variants={sheetItemVariants}
+                        className="mb-2 font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted"
+                      >
+                        {group.label}
+                      </motion.p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {group.tabs.map(tab => (
+                          <MoreNavigationItem
+                            key={tab.id}
+                            tab={tab}
+                            active={activeTab === tab.id}
+                            onNavigate={navigateTo}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              </motion.section>
+            </FocusLock>
+          </div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
@@ -271,11 +329,10 @@ function DesktopNavigationItem({
       type="button"
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
-      className={`group relative flex min-h-11 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors ${
-        active
+      className={`group relative flex min-h-11 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors ${active
           ? 'border-accent/30 bg-selection text-accent'
           : 'text-text-secondary hover:bg-bg hover:text-text-primary'
-      }`}
+        }`}
     >
       {active && (
         <span
@@ -284,9 +341,8 @@ function DesktopNavigationItem({
         />
       )}
       <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-          active ? 'text-accent' : 'text-text-muted group-hover:text-accent'
-        }`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'text-accent' : 'text-text-muted group-hover:text-accent'
+          }`}
       >
         <TabIcon size={19} aria-hidden="true" />
       </span>
@@ -295,36 +351,53 @@ function DesktopNavigationItem({
   );
 }
 
+/** Pílula de destaque compartilhada (layout animation entre as abas). */
+function ActivePill() {
+  return (
+    <motion.span
+      layoutId={ACTIVE_PILL_ID}
+      aria-hidden="true"
+      className="absolute inset-0 rounded-xl border border-accent/30 bg-selection"
+      transition={SPRING_SNAPPY}
+    />
+  );
+}
+
 function MobileNavigationItem({
   tab,
   active,
+  highlighted,
   onNavigate,
 }: {
   tab: TabDef;
+  /** Aba atual (`aria-current`). */
   active: boolean;
+  /** Dona da pílula de destaque (pode divergir de `active` com a folha "Mais" aberta). */
+  highlighted: boolean;
   onNavigate: (tabId: string) => void;
 }) {
   const TabIcon = TAB_ICONS[tab.icon];
   return (
-    <button
+    <motion.button
       type="button"
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
-      className={`group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors ${
-        active
-          ? 'border-accent/30 bg-selection text-accent'
-          : 'text-text-muted hover:bg-bg hover:text-text-primary'
-      }`}
-    >
-      <span
-        className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-          active ? 'text-accent' : 'text-text-muted group-hover:text-accent'
+      whileTap={{ scale: TAP_SCALE }}
+      transition={SPRING_TAP}
+      className={`group relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted hover:bg-bg hover:text-text-primary'
         }`}
+    >
+      {highlighted && <ActivePill />}
+      <motion.span
+        className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted group-hover:text-accent'
+          }`}
+        animate={{ scale: highlighted ? 1.1 : 1, y: highlighted ? -1 : 0 }}
+        transition={SPRING_SNAPPY}
       >
         <TabIcon size={20} aria-hidden="true" />
-      </span>
-      <span className="max-w-full truncate leading-tight">{tab.label}</span>
-    </button>
+      </motion.span>
+      <span className="relative max-w-full truncate leading-tight">{tab.label}</span>
+    </motion.button>
   );
 }
 
@@ -339,26 +412,26 @@ function MoreNavigationItem({
 }) {
   const TabIcon = TAB_ICONS[tab.icon];
   return (
-    <button
+    <motion.button
       type="button"
+      variants={sheetItemVariants}
+      whileTap={{ scale: 0.96 }}
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-h-16 items-center gap-3 rounded-2xl border px-3 text-left transition-colors ${
-        active
+      className={`flex min-h-16 items-center gap-3 rounded-2xl border px-3 text-left transition-colors ${active
           ? 'border-accent/30 bg-accent/12 text-text-primary'
           : 'border-border bg-bg text-text-secondary hover:border-accent/30 hover:text-text-primary'
-      }`}
+        }`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-          active ? 'text-accent' : 'text-text-muted'
-        }`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'text-accent' : 'text-text-muted'
+          }`}
       >
         <TabIcon size={20} aria-hidden="true" />
       </span>
       <span className="min-w-0 font-display text-sm font-semibold [overflow-wrap:anywhere]">
         {tab.label}
       </span>
-    </button>
+    </motion.button>
   );
 }

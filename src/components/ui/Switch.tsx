@@ -28,9 +28,9 @@ import React, { useEffect, useRef } from 'react';
  *    "Editar"; ±1 px dava 44×46 "no papel", mas o hit-test do Chromium
  *    mede a borda de forma exclusiva e o passo inteiro do teste E2E lia
  *    43 px) e ±12 px no vertical → 46×46 px medidos, sem inflar a trilha.
- *  · Transição do thumb via `transition-all` (propriedade `translate` do
- *    Tailwind v4); `prefers-reduced-motion` é coberto globalmente em
- *    `styles/base.css`.
+ *  · Transição do thumb só em `translate`/cor, com curva de leve overshoot
+ *    (assenta com um "tchan"); a trilha cede 5% ao toque (`active:scale-95`).
+ *    `prefers-reduced-motion` é coberto globalmente em `styles/base.css`.
  *
  * O `<button>` nativo já aciona com **Espaço e Enter** e dispara `click`;
  * `busy` desabilita o controle (sem duplo clique) e marca `aria-busy`. Como
@@ -78,15 +78,13 @@ export const Switch: React.FC<SwitchProps> = ({ checked, onToggle, label, disabl
       title={label}
       disabled={disabled || busy}
       onClick={handleToggle}
-      className={`relative h-6 w-11 shrink-0 rounded-full border outline-none transition-colors before:absolute before:-inset-x-0.5 before:-inset-y-3 before:content-[''] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-50 ${
-        checked ? 'border-accent bg-accent' : 'border-border bg-surface-2'
-      }`}
+      className={`relative h-6 w-11 shrink-0 rounded-full border outline-none transition-[background-color,border-color,transform] duration-200 active:scale-95 before:absolute before:-inset-x-0.5 before:-inset-y-3 before:content-[''] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-50 ${checked ? 'border-accent bg-accent' : 'border-border bg-surface-2'
+        }`}
     >
       <span
         aria-hidden="true"
-        className={`absolute left-px top-px h-5 w-5 rounded-full shadow transition-all ${
-          checked ? 'translate-x-5 bg-accent-fg' : 'translate-x-0 bg-text-primary'
-        }`}
+        className={`absolute left-px top-px h-5 w-5 rounded-full shadow transition-[translate,background-color] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${checked ? 'translate-x-5 bg-accent-fg' : 'translate-x-0 bg-text-primary'
+          }`}
       />
     </button>
   );

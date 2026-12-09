@@ -1,9 +1,18 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import FocusLock from 'react-focus-lock';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { LuX as X } from 'react-icons/lu';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
+import {
+  backdropVariants,
+  dialogVariants,
+  sheetDragProps,
+  shouldDismissSheet,
+  SPRING_SHEET,
+  EASE_IN,
+  useIsMobileViewport,
+} from '../../utils/motion';
 import { prefersReducedMotion } from '../../utils/reducedMotion';
 
 // Reference-counted so closing a nested dialog doesn't unlock the page behind it.
@@ -277,6 +286,7 @@ function FullscreenModalPortal({
 }
 
 interface StandardModalPortalProps {
+  open: boolean;
   titleId: string;
   role: 'dialog' | 'alertdialog';
   ariaLabel?: string;
@@ -294,6 +304,7 @@ interface StandardModalPortalProps {
 }
 
 function StandardModalPortal({
+  open,
   titleId,
   role,
   ariaLabel,
@@ -324,59 +335,126 @@ function StandardModalPortal({
   const childrenInBody = sheet && !body;
   const headerChildren = childrenInBody ? undefined : headerProps.children;
   const scrollable = childrenInBody ? headerProps.children : body;
+
+  const isMobile = useIsMobileViewport();
+  const dragControls = useDragControls();
+  // Só a folha (`sheet`) no mobile pode ser arrastada para fechar; o conteúdo
+  // continua rolando normalmente porque o arraste só começa pela alça.
+  const draggable = sheet && isMobile && !loading;
+
+  /**
+   * Movimento por contexto:
+   *  · mobile + `sheet`  → sobe da base por mola e desce ao fechar;
+   *  · mobile + `dialog` → cartão flutuante sobe 32px com fade;
+   *  · ≥ sm              → fade + leve escala (dialog centrado).
+   */
+  const panelMotion =
+    isMobile && sheet
+      ? {
+        initial: { y: '100%' },
+        animate: { y: 0, transition: SPRING_SHEET },
+        exit: { y: '100%', transition: { duration: 0.24, ease: EASE_IN } },
+      }
+      : isMobile
+        ? {
+          initial: { opacity: 0, y: 32 },
+          animate: { opacity: 1, y: 0, transition: SPRING_SHEET },
+          exit: { opacity: 0, y: 20, transition: { duration: 0.18, ease: 'easeIn' as const } },
+        }
+        : {
+          initial: 'hidden',
+          animate: 'visible',
+          exit: 'exit',
+          variants: dialogVariants,
+        };
+
   return createPortal(
-    <FocusLock returnFocus>
-      <div
-        className={`fixed inset-0 z-[110] flex items-end justify-center bg-black/70 ${sheet ? 'sm:p-4' : 'p-4'} sm:items-center`}
-        style={overlayStyle}
-      >
-        <button
-          type="button"
-          aria-label="Fechar"
-          tabIndex={-1}
-          aria-hidden="true"
-          disabled={loading}
-          onClick={onClose}
-          className="absolute inset-0 cursor-default"
-        />
-        <div
-          role={role}
-          aria-modal="true"
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabel ? undefined : titleId}
-          className={`relative w-full border ${borderClassName} bg-surface shadow-2xl ${
-            sheet
-              ? 'flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl max-w-2xl'
-              : 'max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-5 max-w-md'
-          } ${className}`}
-          style={panelStyle}
-        >
-          {sheet ? (
-            <header className="shrink-0 border-b border-border px-4 py-4 sm:px-5">
-              <ShellHeader {...headerProps} children={headerChildren} />
-            </header>
-          ) : (
-            <ShellHeader {...headerProps} />
-          )}
-          {scrollable && (
-            <div
-              className={`${sheet ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain ag-scroll px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5' : 'mt-4'} ${bodyClassName}`}
-              data-modal-body={sheet ? 'sheet' : undefined}
+    <AnimatePresence>
+      {open && (
+        <FocusLock key="modal-lock" returnFocus>
+          <div
+            className={`fixed inset-0 z-[110] flex items-end justify-center ${sheet ? 'sm:p-4' : 'p-4'} sm:items-center`}
+            style={overlayStyle}
+          >
+            {/* Backdrop separado do painel: o fade não deixa a folha translúcida. */}
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 bg-black/70"
+              variants={backdropVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+            />
+            <button
+              type="button"
+              aria-label="Fechar"
+              tabIndex={-1}
+              aria-hidden="true"
+              disabled={loading}
+              onClick={onClose}
+              className="absolute inset-0 cursor-default"
+            />
+            <motion.div
+              role={role}
+              aria-modal="true"
+              aria-label={ariaLabel}
+              aria-labelledby={ariaLabel ? undefined : titleId}
+              className={`relative w-full border ${borderClassName} bg-surface shadow-2xl will-change-transform ${sheet
+                  ? 'flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl max-w-2xl'
+                  : 'max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-5 max-w-md'
+                } ${className}`}
+              style={panelStyle}
+              {...panelMotion}
+              {...(draggable ? sheetDragProps : {})}
+              dragControls={draggable ? dragControls : undefined}
+              onDragEnd={
+                draggable
+                  ? (_event, info) => {
+                    if (shouldDismissSheet(info)) onClose();
+                  }
+                  : undefined
+              }
             >
-              {scrollable}
-            </div>
-          )}
-          {footer && (
-            <div
-              className={`flex gap-2 ${sheet ? 'shrink-0 border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5' : 'mt-5'}`}
-              data-modal-footer={sheet ? 'sheet' : undefined}
-            >
-              {footer}
-            </div>
-          )}
-        </div>
-      </div>
-    </FocusLock>,
+              {sheet && (
+                <div
+                  data-testid="modal-sheet-grabber"
+                  aria-hidden="true"
+                  className={`flex h-6 shrink-0 touch-none items-center justify-center sm:hidden ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                  onPointerDown={event => {
+                    if (draggable) dragControls.start(event);
+                  }}
+                >
+                  <span className="h-1 w-9 rounded-full bg-border-strong" />
+                </div>
+              )}
+              {sheet ? (
+                <header className="shrink-0 border-b border-border px-4 pb-4 pt-1 sm:px-5 sm:pt-4">
+                  <ShellHeader {...headerProps} children={headerChildren} />
+                </header>
+              ) : (
+                <ShellHeader {...headerProps} />
+              )}
+              {scrollable && (
+                <div
+                  className={`${sheet ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain ag-scroll px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-5' : 'mt-4'} ${bodyClassName}`}
+                  data-modal-body={sheet ? 'sheet' : undefined}
+                >
+                  {scrollable}
+                </div>
+              )}
+              {footer && (
+                <div
+                  className={`flex gap-2 ${sheet ? 'shrink-0 border-t border-border px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5' : 'mt-5'}`}
+                  data-modal-footer={sheet ? 'sheet' : undefined}
+                >
+                  {footer}
+                </div>
+              )}
+            </motion.div>
+          </div>
+        </FocusLock>
+      )}
+    </AnimatePresence>,
     document.body
   );
 }
@@ -464,7 +542,6 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   const sheet = variant === 'sheet';
   const visualViewport = useVisualViewport(open);
-  if (!open && !fullscreen) return null;
   const headerProps = {
     variant,
     icon,
@@ -480,11 +557,11 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   const overlayStyle = visualViewport
     ? fullscreen
       ? {
-          top: `${visualViewport.top}px`,
-          left: `${visualViewport.left}px`,
-          width: `${visualViewport.width}px`,
-          height: `${visualViewport.height}px`,
-        }
+        top: `${visualViewport.top}px`,
+        left: `${visualViewport.left}px`,
+        width: `${visualViewport.width}px`,
+        height: `${visualViewport.height}px`,
+      }
       : { top: `${visualViewport.top}px`, height: `${visualViewport.height}px` }
     : undefined;
   const panelStyle = visualViewport
@@ -516,6 +593,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   return (
     <StandardModalPortal
+      open={open}
       titleId={titleId}
       role={role}
       ariaLabel={ariaLabel}

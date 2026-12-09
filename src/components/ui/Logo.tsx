@@ -39,7 +39,7 @@ export const Logo: React.FC<LogoProps> = ({
   if (customImageUrl) {
     return (
       <div
-        className={`${s.iconOnly} overflow-hidden border border-border bg-surface shadow-sm select-none flex items-center justify-center`}
+        className={`${s.iconOnly} overflow-hidden border border-border bg-surface shadow-sm select-none flex items-center justify-center ${className ?? ''}`}
       >
         <img src={customImageUrl} alt="Agenda Já" className="w-full h-full object-contain p-0.5" />
       </div>

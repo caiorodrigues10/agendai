@@ -125,10 +125,15 @@ describe('ComboList — card de combo', () => {
     expect(screen.getByText('R$ 160,00')).toBeInTheDocument();
     // Desconto derivado: 20 / 160 = 12,5% → arredonda para 13%.
     expect(screen.getByText('-13%')).toBeInTheDocument();
-    expect(screen.getByText('economia de R$ 20,00')).toBeInTheDocument();
+    expect(screen.getByText('Você economiza R$ 20,00')).toBeInTheDocument();
     // Duração derivada (soma dos serviços) é marcada como aproximada.
     expect(screen.getByText('~50min')).toBeInTheDocument();
-    expect(screen.getByText('Ativo')).toBeInTheDocument();
+    // Combo ativo não ganha selo: o interruptor (ligado) já indica o estado.
+    expect(screen.queryByText('Ativo')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Desativar combo' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 
   it('renderiza sem descrição sem quebrar o card', () => {
@@ -176,7 +181,8 @@ describe('ComboList — card de combo', () => {
     renderCombos([makeCombo({ isActive: false })]);
 
     const card = screen.getByText('Corte + Barba').closest('li');
-    expect(card).toHaveClass('opacity-70');
+    // O card inteiro (preço incluso) perde opacidade; só o inativo ganha selo.
+    expect(card).toHaveClass('opacity-50');
     expect(screen.getByText('Inativo')).toBeInTheDocument();
 
     const toggle = screen.getByRole('switch', { name: 'Ativar combo' });
@@ -226,7 +232,8 @@ describe('ComboList — card de combo', () => {
 
     expect(screen.getByText('R$ 160,00')).toBeInTheDocument();
     expect(container.textContent).not.toContain('%');
-    expect(container.textContent).not.toContain('economia de');
+    expect(container.textContent).not.toContain('economiza');
+    expect(container.querySelector('.line-through')).toBeNull();
   });
 
   it('mostra o desconto do servidor quando existe', () => {
@@ -261,7 +268,7 @@ describe('ComboList — card de combo', () => {
     // Tabela riscada = soma dos `originalPrice` (45 + 30 + 45).
     expect(screen.getByText('R$ 120,00')).toBeInTheDocument();
     expect(screen.getByText('-20%')).toBeInTheDocument();
-    expect(screen.getByText('economia de R$ 24,00')).toBeInTheDocument();
+    expect(screen.getByText('Você economiza R$ 24,00')).toBeInTheDocument();
     // 2 itens visíveis + o terceiro atrás do "+1".
     expect(screen.getByRole('button', { name: '+1 serviço' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+1 serviço' }));
@@ -276,20 +283,60 @@ describe('ComboList — card de combo', () => {
     // O percentual do servidor não depende da soma dos itens…
     expect(screen.getByText('-20%')).toBeInTheDocument();
     // …mas sem economia real não há tabela riscada nem economia (nada inventado).
-    expect(container.textContent).not.toContain('economia de');
+    expect(container.textContent).not.toContain('economiza');
     expect(container.querySelector('.line-through')).toBeNull();
   });
 
-  it('mostra o nome do serviço junto de cada preço', () => {
+  it('mostra junto de cada serviço o preço de tabela (não a parcela rateada)', () => {
     renderCombos([makeCombo()]);
 
+    // Corte: tabela R$ 100,00 (a parcela rateada de R$ 80,00 não aparece).
     const corte = screen.getByText('Corte').closest('li');
     expect(corte).not.toBeNull();
-    expect(within(corte as HTMLElement).getByText('R$ 80,00')).toBeInTheDocument();
+    expect(within(corte as HTMLElement).getByText('R$ 100,00')).toBeInTheDocument();
+    expect(within(corte as HTMLElement).queryByText('R$ 80,00')).not.toBeInTheDocument();
 
     const barba = screen.getByText('Barba').closest('li');
     expect(barba).not.toBeNull();
     expect(within(barba as HTMLElement).getByText('R$ 60,00')).toBeInTheDocument();
+  });
+
+  it('o mesmo serviço mostra o mesmo preço em combos diferentes', () => {
+    renderCombos([
+      makeCombo({ id: 'combo-a', name: 'Combo A' }),
+      makeCombo({
+        id: 'combo-b',
+        name: 'Combo B',
+        items: [
+          makeItem({ serviceId: 'svc-1', serviceName: 'Corte', originalPrice: 100, discountedPrice: 70, sortOrder: 0 }),
+          makeItem({ serviceId: 'svc-2', serviceName: 'Barba', originalPrice: 60, discountedPrice: 50, sortOrder: 1 }),
+        ],
+      }),
+    ]);
+
+    const cortes = screen.getAllByText('Corte').map(el => el.closest('li') as HTMLElement);
+    expect(cortes).toHaveLength(2);
+    cortes.forEach(li => expect(within(li).getByText('R$ 100,00')).toBeInTheDocument());
+  });
+
+  it('mobile: lista em 1 coluna (2 no sm) e cards que podem encolher', () => {
+    const { container } = renderCombos([makeCombo(), makeCombo({ id: 'combo-2', name: 'Outro' })]);
+
+    const list = container.querySelector('ul');
+    expect(list).toHaveClass('grid', 'grid-cols-1', 'sm:grid-cols-2');
+    const card = screen.getByText('Corte + Barba').closest('li');
+    // Sem `min-w-0` um conteúdo largo empurraria o card para fora da tela.
+    expect(card).toHaveClass('min-w-0');
+  });
+
+  it('a altura mínima da área de itens só vale a partir do sm (sem buraco no celular)', () => {
+    renderCombos([makeCombo()]);
+
+    const itemsArea = screen.getByText('Corte').closest('ul')?.parentElement;
+    expect(itemsArea).not.toBeNull();
+    expect(itemsArea).toHaveClass('sm:min-h-20');
+    // `min-h-20` puro deixaria um espaço vazio antes das ações em 1 coluna.
+    expect(itemsArea).not.toHaveClass('min-h-20');
   });
 
   it('o menu "⋯" expõe rótulo acessível, duplicar e excluir por último', () => {

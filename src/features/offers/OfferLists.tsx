@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import {
   LuCalendarClock as CalendarClock,
-  LuCircleCheck as CircleCheck,
+  LuCalendarDays as CalendarDays,
   LuCircleSlash as CircleSlash,
+  LuClock as Clock,
 } from 'react-icons/lu';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Switch } from '../../components/ui/Switch';
@@ -149,9 +150,8 @@ const PromotionCard: React.FC<{
 
   return (
     <li
-      className={`flex h-full flex-col rounded-xl border border-border bg-surface p-3.5 transition-opacity ${
-        active ? '' : 'opacity-70'
-      }`}
+      className={`flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-3.5 transition-opacity ${active ? '' : 'opacity-70'
+        }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -243,7 +243,7 @@ export const PromotionList: React.FC<PromotionListProps> = ({
     );
   }
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {promotions.map(promotion => (
         <PromotionCard
           key={promotion.id}
@@ -269,7 +269,14 @@ export interface ComboListProps {
   onDelete: CardAction<ServiceCombo>;
 }
 
-/** Cartão de um combo (preço do servidor + itens + interruptor + menu). */
+/**
+ * Cartão de um combo (preço do servidor + itens + interruptor + menu).
+ *
+ * Hierarquia: nome/descrição → duração (neutra, junto do subtítulo) → chip
+ * de vigência → preço em 2 linhas → itens → ações. Verde forte só no preço
+ * final; o selo aparece apenas quando **inativo** (o interruptor já indica o
+ * estado ativo) e o card inativo perde opacidade inteiro, preço incluso.
+ */
 const ComboCard: React.FC<{
   combo: ServiceCombo;
   serviceDurations: ReadonlyMap<string, number>;
@@ -281,6 +288,7 @@ const ComboCard: React.FC<{
   const [confirmDelete, setConfirmDelete] = useState(false);
   const toggle = useToggleBusy(() => onToggle(combo));
   const active = combo.isActive;
+  const durationLabel = comboDurationLabel(combo, serviceDurations);
   const validity = combo.validUntil
     ? combo.validFrom
       ? `Válido de ${formatDateBR(combo.validFrom)} até ${formatDateBR(combo.validUntil)}`
@@ -291,9 +299,8 @@ const ComboCard: React.FC<{
 
   return (
     <li
-      className={`flex h-full flex-col rounded-xl border border-border bg-surface p-3.5 transition-opacity ${
-        active ? '' : 'opacity-70'
-      }`}
+      className={`flex h-full min-w-0 flex-col rounded-xl border border-border bg-surface p-3.5 transition-opacity ${active ? '' : 'opacity-50'
+        }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -305,28 +312,35 @@ const ComboCard: React.FC<{
               {combo.description}
             </p>
           )}
+          {durationLabel && (
+            <p className="mt-1 flex items-center gap-1 text-2xs text-text-muted">
+              <Clock size={11} aria-hidden="true" />
+              {durationLabel}
+            </p>
+          )}
         </div>
-        <OfferBadge
-          icon={
-            active ? (
-              <CircleCheck size={11} aria-hidden="true" />
-            ) : (
-              <CircleSlash size={11} aria-hidden="true" />
-            )
-          }
-          label={active ? 'Ativo' : 'Inativo'}
-          tone={active ? 'bg-success/15 text-success' : 'bg-surface-2 text-text-muted'}
-        />
+        {/* Só o inativo ganha selo discreto em cinza: o próprio interruptor
+            (verde quando ligado) indica o estado ativo. */}
+        {!active && (
+          <OfferBadge
+            icon={<CircleSlash size={11} aria-hidden="true" />}
+            label="Inativo"
+            tone="bg-surface-2 text-text-muted"
+          />
+        )}
       </div>
 
-      <ComboPriceBlock
-        combo={combo}
-        durationLabel={comboDurationLabel(combo, serviceDurations)}
-      />
+      {/* Chip de vigência abaixo do subtítulo, só quando há período. */}
+      {validity && (
+        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-border bg-surface-2 px-2 py-0.5 text-2xs text-text-secondary">
+          <CalendarDays size={11} aria-hidden="true" />
+          {validity}
+        </span>
+      )}
+
+      <ComboPriceBlock combo={combo} />
 
       <ComboItems comboId={combo.id} items={combo.items} />
-
-      {validity && <p className="mt-2 text-2xs text-text-muted">{validity}</p>}
 
       <CardActions
         editLabel="Editar"
@@ -390,7 +404,7 @@ export const ComboList: React.FC<ComboListProps> = ({
     );
   }
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {combos.map(combo => (
         <ComboCard
           key={combo.id}

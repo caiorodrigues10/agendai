@@ -186,23 +186,29 @@ describe('ComboForm — salvar edição', () => {
     ]);
   });
 
-  it('trocar de modo limpa o campo que não se aplica (sem valor antigo)', async () => {
+  it('trocar de modo preserva o valor digitado em cada modo', async () => {
     vi.mocked(catalogApi.updateCombo).mockResolvedValue(existingCombo);
     renderForm(existingCombo);
 
     expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue(140);
 
-    // Preço fixo → Desconto %: o preço fixo sai e o desconto entra zerado.
+    // Preço fixo → Desconto %: digita 15.
     fireEvent.click(screen.getByRole('radio', { name: 'Desconto %' }));
     expect(screen.queryByLabelText('Preço do combo em reais')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Desconto percentual do combo'), {
       target: { value: '15' },
     });
 
-    // Desconto % → Preço fixo: o desconto é limpo e o valor antigo não volta.
+    // Desconto % → Preço fixo: o preço original (140) continua lá.
     fireEvent.click(screen.getByRole('radio', { name: 'Preço fixo' }));
-    expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue(0);
+    expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue(140);
 
+    // Preço fixo → Desconto %: o 15 digitado antes continua lá.
+    fireEvent.click(screen.getByRole('radio', { name: 'Desconto %' }));
+    expect(screen.getByLabelText('Desconto percentual do combo')).toHaveValue(15);
+
+    // Volta para preço fixo, edita e salva: só o preço fixo é enviado.
+    fireEvent.click(screen.getByRole('radio', { name: 'Preço fixo' }));
     fireEvent.change(screen.getByLabelText('Preço do combo em reais'), {
       target: { value: '200' },
     });

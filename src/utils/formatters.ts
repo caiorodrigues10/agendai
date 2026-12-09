@@ -32,6 +32,35 @@ export function formatPercentBR(value: number | null | undefined, fractionDigits
   }).format(Number(value ?? 0));
 }
 
+/**
+ * Lê um valor decimal digitado pelo dono — aceita **vírgula e ponto**
+ * ("52,5", "52.5", "1.234,56"; com os dois separadores, o último é o
+ * decimal). Vazio ou inválido → `NaN` (o schema do form mostra o erro do
+ * campo; nada é convertido silenciosamente).
+ */
+export function parseDecimalPtBr(value: string | number | null | undefined): number {
+  const raw = String(value ?? '').trim();
+  if (raw === '') return Number.NaN;
+  const lastComma = raw.lastIndexOf(',');
+  const lastDot = raw.lastIndexOf('.');
+  const normalized =
+    lastComma >= 0 && lastDot >= 0
+      ? lastComma > lastDot
+        ? raw.replace(/\./g, '').replace(',', '.') // 1.234,56 → 1234.56
+        : raw.replace(/,/g, '') // 1,234.56 → 1234.56
+      : raw.replace(',', '.'); // 52,5 | 52.5 → 52.5
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+/**
+ * Formata para 2 casas no padrão do campo de preço ("52,50") — usado no
+ * `onBlur` para o "52,5" não ficar sem casa decimal.
+ */
+export function formatDecimalPtBr(value: number): string {
+  return value.toFixed(2).replace('.', ',');
+}
+
 function parseDate(value: Date | string | null | undefined): Date | null {
   if (!value) return null;
   if (value instanceof Date) {

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   LuBan as Ban,
   LuBadgePercent as BadgePercent,
@@ -14,6 +15,7 @@ import {
 import { ServiceCombo, ServiceComboItem } from '../../infra/catalogApi';
 import { PromotionStatus } from '../../infra/offersApi';
 import { formatCurrencyBRL, formatPercentBR } from '../../utils/formatters';
+import { SPRING_SNAPPY } from '../../utils/motion';
 
 /**
  * Peças reaproveitadas pelos cards de combo e de promoção (painel do dono).
@@ -82,7 +84,11 @@ export function comboDurationLabel(
   combo: ServiceCombo,
   serviceDurations: ReadonlyMap<string, number>
 ): string {
-  if (combo.durationMinutes !== null && combo.durationMinutes !== undefined && combo.durationMinutes > 0) {
+  if (
+    combo.durationMinutes !== null &&
+    combo.durationMinutes !== undefined &&
+    combo.durationMinutes > 0
+  ) {
     return formatDuration(combo.durationMinutes);
   }
   const total = combo.items.reduce(
@@ -145,10 +151,7 @@ export interface CardMenuItem {
  * Menu de ações secundárias do card. "Excluir" entra **por último** (o
  * card monta a lista); fecha com clique fora ou `Escape`.
  */
-export const CardMenu: React.FC<{ label: string; items: CardMenuItem[] }> = ({
-  label,
-  items,
-}) => {
+export const CardMenu: React.FC<{ label: string; items: CardMenuItem[] }> = ({ label, items }) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -182,33 +185,38 @@ export const CardMenu: React.FC<{ label: string; items: CardMenuItem[] }> = ({
         <Ellipsis size={16} aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          role="menu"
-          aria-label={label}
-          className="absolute bottom-full right-0 z-20 mb-1 min-w-40 rounded-xl border border-border bg-surface p-1 shadow-lg"
-        >
-          {items.map(item => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                item.onClick();
-              }}
-              className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${
-                item.danger
-                  ? 'text-danger hover:bg-danger/10'
-                  : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            aria-label={label}
+            className="absolute bottom-full right-0 z-20 mb-1 min-w-40 origin-bottom-right rounded-xl border border-border bg-surface p-1 shadow-lg"
+            initial={{ opacity: 0, scale: 0.92, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 4, transition: { duration: 0.12 } }}
+            transition={SPRING_SNAPPY}
+          >
+            {items.map(item => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick();
+                }}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus ${item.danger
+                    ? 'text-danger hover:bg-danger/10'
+                    : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
+                  }`}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -234,13 +242,9 @@ export const ComboPriceBlock: React.FC<{
 
   return (
     <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span className="text-base font-bold text-accent">
-        {formatCurrencyBRL(combo.comboPrice)}
-      </span>
+      <span className="text-base font-bold text-accent">{formatCurrencyBRL(combo.comboPrice)}</span>
       {savings > 0 && (
-        <span className="text-xs text-text-muted line-through">
-          {formatCurrencyBRL(listPrice)}
-        </span>
+        <span className="text-xs text-text-muted line-through">{formatCurrencyBRL(listPrice)}</span>
       )}
       {discount !== null && (
         <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-2xs font-bold text-success">
@@ -254,9 +258,7 @@ export const ComboPriceBlock: React.FC<{
         </span>
       )}
       {savings > 0 && (
-        <span className="text-2xs text-success">
-          economia de {formatCurrencyBRL(savings)}
-        </span>
+        <span className="text-2xs text-success">economia de {formatCurrencyBRL(savings)}</span>
       )}
     </div>
   );
@@ -275,9 +277,7 @@ export const ComboItems: React.FC<{
   const [expanded, setExpanded] = useState(false);
 
   if (items.length === 0) {
-    return (
-      <p className="mt-2 text-2xs text-text-muted">Serviços do combo não informados.</p>
-    );
+    return <p className="mt-2 text-2xs text-text-muted">Serviços do combo não informados.</p>;
   }
 
   const hidden = items.length - VISIBLE_ITEMS;

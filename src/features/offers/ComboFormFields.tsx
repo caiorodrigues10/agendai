@@ -9,7 +9,7 @@ import {
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
 import { ComboFormData } from '../../schemas.offers';
 import { Service } from '../../types';
-import { formatCurrencyBRL } from '../../utils/formatters';
+import { formatCurrencyBRL, formatDecimalPtBr, parseDecimalPtBr } from '../../utils/formatters';
 
 /**
  * Campos do formulário de combo (dono).
@@ -115,11 +115,10 @@ const ComboPriceModePicker: React.FC<{
       {PRICE_MODES.map(option => (
         <label
           key={option.id}
-          className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${
-            priceMode === option.id
+          className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${priceMode === option.id
               ? 'border-accent bg-accent/15 text-text-primary'
               : 'border-border text-text-secondary hover:bg-surface-2'
-          }`}
+            }`}
         >
           <input
             type="radio"
@@ -135,52 +134,83 @@ const ComboPriceModePicker: React.FC<{
   </fieldset>
 );
 
-/** Preço fixo **ou** desconto percentual — conforme o modo escolhido. */
+/**
+ * Preço fixo **ou** desconto percentual — conforme o modo escolhido.
+ *
+ * Os dois valores são independentes: trocar de modo só re-renderiza o campo
+ * do modo ativo (nada é zerado nem convertido). O preço fixo é texto para
+ * aceitar vírgula e ponto, formatando 2 casas no `onBlur` ("52,5" → "52,50").
+ *
+ * Cada `Field` tem `key` própria para o React não reaproveitar o mesmo
+ * `<input>` entre os modos (isso fazia o valor digitado vazar de um para o outro).
+ */
 const ComboPriceField: React.FC<{
   priceMode: ComboFormData['priceMode'];
   register: UseFormRegister<ComboFormData>;
   errors: FieldErrors<ComboFormData>;
-}> = ({ priceMode, register, errors }) =>
-  priceMode === 'FIXED' ? (
+  setValue: UseFormSetValue<ComboFormData>;
+}> = ({ priceMode, register, errors, setValue }) => {
+  if (priceMode !== 'FIXED') {
+    return (
+      <Field
+        key="discountPercent"
+        label="Desconto (%)"
+        hint="Aplicado sobre a soma dos preços de tabela dos serviços."
+        error={errors.discountPercent?.message}
+      >
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          max="100"
+          inputMode="decimal"
+          placeholder="10"
+          aria-label="Desconto percentual do combo"
+          {...register('discountPercent')}
+          className={
+            errors.discountPercent
+              ? FIELD_CONTROL.replace('border-input-border', 'border-danger')
+              : FIELD_CONTROL
+          }
+        />
+      </Field>
+    );
+  }
+
+  const priceField = register('comboPrice');
+  return (
     <Field
+      key="comboPrice"
       label="Preço do combo (R$)"
       hint="O valor final dos serviços rateados é calculado pelo servidor."
       error={errors.comboPrice?.message}
     >
       <input
-        type="number"
-        step="0.01"
-        min="0"
+        type="text"
         inputMode="decimal"
         placeholder="0,00"
         aria-label="Preço do combo em reais"
-        {...register('comboPrice')}
-        className={errors.comboPrice ? FIELD_CONTROL.replace('border-input-border', 'border-danger') : FIELD_CONTROL}
-      />
-    </Field>
-  ) : (
-    <Field
-      label="Desconto (%)"
-      hint="Aplicado sobre a soma dos preços de tabela dos serviços."
-      error={errors.discountPercent?.message}
-    >
-      <input
-        type="number"
-        step="0.01"
-        min="0"
-        max="100"
-        inputMode="decimal"
-        placeholder="10"
-        aria-label="Desconto percentual do combo"
-        {...register('discountPercent')}
+        {...priceField}
+        onBlur={event => {
+          priceField.onBlur(event);
+          // "52,5" → "52,50": 2 casas no padrão pt-BR ao sair do campo.
+          const parsed = parseDecimalPtBr(event.target.value);
+          if (!Number.isNaN(parsed) && parsed >= 0) {
+            setValue('comboPrice', formatDecimalPtBr(parsed), {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+          }
+        }}
         className={
-          errors.discountPercent
+          errors.comboPrice
             ? FIELD_CONTROL.replace('border-input-border', 'border-danger')
             : FIELD_CONTROL
         }
       />
     </Field>
   );
+};
 
 /** Serviços do combo (ids apenas — o preço é do servidor). */
 const ComboServicesPicker: React.FC<{
@@ -217,9 +247,8 @@ const ComboServicesPicker: React.FC<{
             return (
               <label
                 key={service.id}
-                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
-                  checked ? 'bg-accent/10 text-text-primary' : 'text-text-secondary hover:bg-surface-2'
-                }`}
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${checked ? 'bg-accent/10 text-text-primary' : 'text-text-secondary hover:bg-surface-2'
+                  }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <input
@@ -278,26 +307,31 @@ const ComboValidityFields: React.FC<{
   </>
 );
 
-/** Prévia do preço — apenas informativo (o servidor decide o valor final). */
+/**
+ * Prévia do preço — "Total de tabela → Preço final (economia)", com base nos
+ * serviços marcados. Apenas informativa: o servidor decide o valor final.
+ */
 const ComboPricePreview: React.FC<{
   listPrice: number;
   estimatedPrice: number;
   discountPercent: number;
   priceMode: ComboFormData['priceMode'];
-}> = ({ listPrice, estimatedPrice, discountPercent, priceMode }) => (
-  <div className="rounded-xl border border-border bg-surface p-3 text-xs text-text-secondary">
-    <p>
-      Soma dos serviços: <strong>{formatCurrencyBRL(listPrice)}</strong>
-    </p>
-    <p className="mt-0.5">
-      Preço previsto: <strong>{formatCurrencyBRL(estimatedPrice)}</strong>
-      {priceMode === 'PERCENT' && ` (${discountPercent || 0}% de desconto)`}
-    </p>
-    <p className="mt-1 text-text-muted">
-      O servidor recalcula tudo no agendamento e registra o snapshot de preço.
-    </p>
-  </div>
-);
+}> = ({ listPrice, estimatedPrice, discountPercent, priceMode }) => {
+  const savings = listPrice - estimatedPrice;
+  return (
+    <div className="rounded-xl border border-border bg-surface p-3 text-xs text-text-secondary">
+      <p>
+        Total de tabela <strong>{formatCurrencyBRL(listPrice)}</strong> → Preço final{' '}
+        <strong>{formatCurrencyBRL(estimatedPrice)}</strong>
+        {priceMode === 'PERCENT' && ` (${discountPercent || 0}% de desconto)`}
+        {savings > 0 && <> (economia {formatCurrencyBRL(savings)})</>}
+      </p>
+      <p className="mt-1 text-text-muted">
+        O servidor recalcula tudo no agendamento e registra o snapshot de preço.
+      </p>
+    </div>
+  );
+};
 
 /** Conteúdo do formulário de combo (sem o `ModalShell`). */
 export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
@@ -330,15 +364,18 @@ export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
     <ComboPriceModePicker
       priceMode={priceMode}
       onChange={mode => {
-        // Rádio já selecionado: nada muda (senão limparia o campo do usuário).
         if (mode === priceMode) return;
+        // Só troca o modo. Os dois valores (comboPrice e discountPercent) ficam
+        // guardados no formulário; o envio manda apenas o do modo ativo.
         setValue('priceMode', mode);
-        // Limpa o campo que não se aplica — sem valor antigo escondido.
-        if (mode === 'PERCENT') setValue('comboPrice', 0);
-        else setValue('discountPercent', 0);
       }}
     />
-    <ComboPriceField priceMode={priceMode} register={register} errors={errors} />
+    <ComboPriceField
+      priceMode={priceMode}
+      register={register}
+      errors={errors}
+      setValue={setValue}
+    />
 
     <ComboServicesPicker
       control={control}

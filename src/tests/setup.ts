@@ -55,16 +55,16 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 class ResizeObserverMock {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe() { }
+  unobserve() { }
+  disconnect() { }
 }
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 
 class IntersectionObserverMock {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe() { }
+  unobserve() { }
+  disconnect() { }
   takeRecords() {
     return [];
   }
@@ -85,32 +85,44 @@ vi.mock('react-focus-lock', () => {
 });
 
 vi.mock('framer-motion', () => {
-  const stripMotionProps = (props: Record<string, unknown>) => {
-    const {
-      animate: _a,
-      initial: _i,
-      exit: _e,
-      transition: _t,
-      variants: _v,
-      whileHover: _wh,
-      whileTap: _wt,
-      whileInView: _wiv,
-      layout: _l,
-      layoutId: _lid,
-      drag: _d,
-      ...rest
-    } = props;
-    return rest;
-  };
+  // Props do framer-motion que não existem no DOM (ficam de fora do elemento mockado).
+  const MOTION_ONLY_PROPS = new Set([
+    'animate',
+    'initial',
+    'exit',
+    'transition',
+    'variants',
+    'whileHover',
+    'whileTap',
+    'whileInView',
+    'layout',
+    'layoutId',
+    'drag',
+    'dragControls',
+    'dragListener',
+    'dragConstraints',
+    'dragElastic',
+    'dragMomentum',
+    'dragSnapToOrigin',
+    'onDragEnd',
+  ]);
+  const stripMotionProps = (props: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(props).filter(([key]) => !MOTION_ONLY_PROPS.has(key)));
+  // Um componente por tag (cache): `motion.div` precisa ter identidade estável entre
+  // renders, como no framer-motion real — senão a subárvore remonta a cada render.
+  const motionComponents = new Map<string, React.ComponentType<Record<string, unknown>>>();
   const motion = new Proxy(
     {},
     {
       get: (_target, tag: string) => {
+        const cached = motionComponents.get(tag);
+        if (cached) return cached;
         const MotionComponent = React.forwardRef(
           (props: Record<string, unknown> & { children?: React.ReactNode }, ref) =>
             React.createElement(tag, { ...stripMotionProps(props), ref }, props.children)
         );
         MotionComponent.displayName = `motion.${tag}`;
+        motionComponents.set(tag, MotionComponent as never);
         return MotionComponent;
       },
     }
@@ -120,6 +132,7 @@ vi.mock('framer-motion', () => {
     AnimatePresence: ({ children }: { children?: React.ReactNode }) => children ?? null,
     MotionConfig: ({ children }: { children?: React.ReactNode }) => children ?? null,
     useAnimation: () => ({ start: vi.fn(), stop: vi.fn(), set: vi.fn() }),
+    useDragControls: () => ({ start: vi.fn() }),
     useReducedMotion: () => true,
   };
 });

@@ -7,9 +7,10 @@ import {
 } from 'react-icons/lu';
 import { ComboFormSchema, ComboFormData } from '../../schemas.offers';
 import { ModalShell } from '../../components/patterns/ModalShell';
-import { catalogApi, ServiceCombo } from '../../infra/catalogApi';
+import { catalogApi, ServiceCombo, ServiceComboInput } from '../../infra/catalogApi';
 import { Service } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { formatDecimalPtBr, parseDecimalPtBr } from '../../utils/formatters';
 import { ComboFormFields } from './ComboFormFields';
 import { buildSuggestedComboName } from './comboName';
 
@@ -37,8 +38,10 @@ function defaultValues(combo?: ServiceCombo | null): ComboFormData {
       name: '',
       description: '',
       priceMode: 'FIXED',
-      comboPrice: 0,
-      discountPercent: 0,
+      // Os dois preços são textos independentes: vazios = placeholder
+      // (nunca "0" pré-preenchido).
+      comboPrice: '',
+      discountPercent: '',
       serviceIds: [],
       validFrom: '',
       validUntil: '',
@@ -52,13 +55,53 @@ function defaultValues(combo?: ServiceCombo | null): ComboFormData {
       combo.discountPercent !== null && combo.discountPercent !== undefined
         ? 'PERCENT'
         : 'FIXED',
-    comboPrice: combo.comboPrice ?? 0,
-    discountPercent: combo.discountPercent ?? 0,
+    // Formato pt-BR de 2 casas (mesmo do onBlur do campo): "52,50".
+    comboPrice: formatDecimalPtBr(combo.comboPrice ?? 0),
+    // Sem desconto salvo → campo vazio com placeholder (não "0").
+    discountPercent:
+      combo.discountPercent !== null && combo.discountPercent !== undefined
+        ? String(combo.discountPercent)
+        : '',
     serviceIds: combo.items.map(item => item.serviceId),
     validFrom: combo.validFrom ? combo.validFrom.slice(0, 16) : '',
     validUntil: combo.validUntil ? combo.validUntil.slice(0, 16) : '',
     isActive: combo.isActive,
   };
+}
+
+/**
+ * Payloads de criação e edição — **só o campo do modo ativo viaja**.
+ *
+ * - Edição (PATCH): no modo percentual o `comboPrice` fica de fora — o
+ *   servidor calcula Σ tabela − %; no modo fixo o `discountPercent` vai
+ *   `null`, que é o que desliga o cálculo do servidor (sem isto ele
+ *   manteria o percentual antigo e ignoraria o preço fixo).
+ * - Criação (POST): o contrato exige `comboPrice`; no modo percentual ele
+ *   vem `0` e é **ignorado** pelo servidor, que grava Σ tabela − % (regra
+ *   dele, intacta). Nada aqui calcula preço final no front.
+ */
+function buildPayloads(data: ComboFormData): {
+  updatePayload: Partial<ServiceComboInput>;
+  createPayload: ServiceComboInput;
+} {
+  const common = {
+    name: data.name.trim(),
+    description: data.description?.trim() ? data.description.trim() : null,
+    validFrom: toIso(data.validFrom),
+    validUntil: toIso(data.validUntil),
+    isActive: data.isActive,
+    items: data.serviceIds.map((serviceId, index) => ({ serviceId, sortOrder: index })),
+  };
+  const updatePayload: Partial<ServiceComboInput> =
+    data.priceMode === 'FIXED'
+      ? { ...common, comboPrice: parseDecimalPtBr(data.comboPrice), discountPercent: null }
+      : { ...common, discountPercent: parseDecimalPtBr(data.discountPercent) };
+  const createPayload: ServiceComboInput = {
+    ...common,
+    comboPrice: data.priceMode === 'FIXED' ? parseDecimalPtBr(data.comboPrice) : 0,
+    discountPercent: data.priceMode === 'PERCENT' ? parseDecimalPtBr(data.discountPercent) : null,
+  };
+  return { updatePayload, createPayload };
 }
 
 /**
@@ -155,11 +198,17 @@ export const ComboForm: React.FC<ComboFormProps> = ({
     [services, selectedIds]
   );
 
+  /** Valores digitados nos campos de texto (`NaN` quando vazio). */
+  const typedPrice = parseDecimalPtBr(comboPrice);
+  const typedDiscount = parseDecimalPtBr(discountPercent);
+
   /** Preço previsto — o servidor é quem decide o valor final. */
   const estimatedPrice =
     priceMode === 'PERCENT'
-      ? Math.max(listPrice * (1 - (discountPercent || 0) / 100), 0)
-      : comboPrice || 0;
+      ? Math.max(listPrice * (1 - (Number.isNaN(typedDiscount) ? 0 : typedDiscount) / 100), 0)
+      : Number.isNaN(typedPrice)
+        ? 0
+        : typedPrice;
 
   const toggleService = (serviceId: string) => {
     const next = selectedIds.includes(serviceId)
@@ -172,20 +221,10 @@ export const ComboForm: React.FC<ComboFormProps> = ({
     setSaving(true);
     setFormError('');
     try {
-      const payload = {
-        name: data.name.trim(),
-        description: data.description?.trim() ? data.description.trim() : null,
-        comboPrice: data.priceMode === 'FIXED' ? data.comboPrice : estimatedPrice,
-        discountPercent: data.priceMode === 'PERCENT' ? data.discountPercent : null,
-        validFrom: toIso(data.validFrom),
-        validUntil: toIso(data.validUntil),
-        isActive: data.isActive,
-        items: data.serviceIds.map((serviceId, index) => ({ serviceId, sortOrder: index })),
-      };
-
+      const { updatePayload, createPayload } = buildPayloads(data);
       const saved = combo
-        ? await catalogApi.updateCombo(barbershopId, combo.id, payload)
-        : await catalogApi.createCombo(barbershopId, payload);
+        ? await catalogApi.updateCombo(barbershopId, combo.id, updatePayload)
+        : await catalogApi.createCombo(barbershopId, createPayload);
 
       onSaved(saved);
       onClose();
@@ -242,7 +281,6 @@ export const ComboForm: React.FC<ComboFormProps> = ({
           selectedIds={selectedIds}
           listPrice={listPrice}
           estimatedPrice={estimatedPrice}
-          discountPercent={discountPercent}
           onToggleService={toggleService}
           name={name ?? ''}
           suggestedName={suggestedName}

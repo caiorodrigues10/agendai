@@ -56,11 +56,10 @@ const StatusFilter: React.FC<{
       type="button"
       onClick={() => onChange('')}
       aria-pressed={value === ''}
-      className={`rounded-lg border px-2.5 py-1.5 text-2xs font-bold ${
-        value === ''
+      className={`rounded-lg border px-2.5 py-1.5 text-2xs font-bold ${value === ''
           ? 'border-accent bg-accent/15 text-text-primary'
           : 'border-border text-text-secondary hover:bg-surface-2'
-      }`}
+        }`}
     >
       Todas
     </button>
@@ -70,11 +69,10 @@ const StatusFilter: React.FC<{
         type="button"
         onClick={() => onChange(status)}
         aria-pressed={value === status}
-        className={`rounded-lg border px-2.5 py-1.5 text-2xs font-bold ${
-          value === status
+        className={`rounded-lg border px-2.5 py-1.5 text-2xs font-bold ${value === status
             ? 'border-accent bg-accent/15 text-text-primary'
             : 'border-border text-text-secondary hover:bg-surface-2'
-        }`}
+          }`}
       >
         {STATUS_LABELS[status]}
       </button>
@@ -97,7 +95,7 @@ export const OffersToolbar: React.FC<OffersToolbarProps> = ({
       ariaLabel="Combos e promoções"
       value={tab}
       onChange={id => onTabChange(id as OffersTab)}
-      className="w-full"
+      className="w-fit max-w-full"
       items={[
         { id: 'combos', label: 'Combos', icon: <Package size={14} /> },
         { id: 'promocoes', label: 'Promoções', icon: <BadgePercent size={14} /> },

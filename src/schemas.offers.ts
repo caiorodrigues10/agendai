@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDecimalPtBr } from './utils/formatters';
 
 /**
  * Schemas de formulário do sistema de ofertas (combos e promoções).
@@ -24,16 +25,14 @@ export const ComboFormSchema = z
       .max(100, 'Nome muito longo'),
     description: z.string().trim().max(500, 'Descrição muito longa').optional().or(z.literal('')),
     priceMode: ComboPriceModeSchema,
-    /** Preço fixo do combo (reais). */
-    comboPrice: z.coerce
-      .number({ errorMap: () => ({ message: 'Informe o preço do combo' }) })
-      .min(0, 'O preço não pode ser negativo')
-      .max(1_000_000, 'Valor muito alto'),
-    /** Desconto percentual (0–100). */
-    discountPercent: z.coerce
-      .number({ errorMap: () => ({ message: 'Informe o desconto' }) })
-      .min(0, 'O desconto não pode ser negativo')
-      .max(100, 'O desconto não pode passar de 100%'),
+    /**
+     * Preço fixo como **texto**: o input aceita "52,5" e "52.5" e pode ficar
+     * vazio (placeholder, não "0"). A leitura numérica é `parseDecimalPtBr`
+     * e só o campo do modo ativo é validado/embutido no payload.
+     */
+    comboPrice: z.string(),
+    /** Desconto percentual como texto (vazio = ainda não preenchido). */
+    discountPercent: z.string(),
     /** Serviços do combo — ids apenas. Mínimo de 2 (regra do servidor). */
     serviceIds: z
       .array(z.string().uuid())
@@ -46,12 +45,58 @@ export const ComboFormSchema = z
     isActive: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    if (data.priceMode === 'FIXED' && data.comboPrice <= 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['comboPrice'],
-        message: 'Informe um preço maior que zero',
-      });
+    // Só o modo ativo é validado: o outro campo fica independente (o dono
+    // pode ter um valor guardado nele sem ser obrigado a preenchê-lo).
+    if (data.priceMode === 'FIXED') {
+      const price = parseDecimalPtBr(data.comboPrice);
+      if (Number.isNaN(price)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['comboPrice'],
+          message: data.comboPrice.trim() === ''
+            ? 'Informe um preço maior que zero'
+            : 'Informe o preço do combo',
+        });
+      } else if (price < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['comboPrice'],
+          message: 'O preço não pode ser negativo',
+        });
+      } else if (price === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['comboPrice'],
+          message: 'Informe um preço maior que zero',
+        });
+      } else if (price > 1_000_000) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['comboPrice'],
+          message: 'Valor muito alto',
+        });
+      }
+    } else {
+      const discount = parseDecimalPtBr(data.discountPercent);
+      if (Number.isNaN(discount)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discountPercent'],
+          message: 'Informe o desconto',
+        });
+      } else if (discount < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discountPercent'],
+          message: 'O desconto não pode ser negativo',
+        });
+      } else if (discount > 100) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discountPercent'],
+          message: 'O desconto não pode passar de 100%',
+        });
+      }
     }
     if (data.validFrom && data.validUntil && new Date(data.validUntil) <= new Date(data.validFrom)) {
       ctx.addIssue({

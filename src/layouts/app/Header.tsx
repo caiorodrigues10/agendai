@@ -88,7 +88,12 @@ export const Header: React.FC<HeaderProps> = ({ currentUser, onOpenLogin, onLogo
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <span className="shrink-0">
-          <Logo size="sm" customImageUrl={logoUrl} />
+          {/* Logo do salão maior: 44px no celular, 52px a partir de `sm` (cabe na altura atual do header). */}
+          <Logo
+            size="md"
+            customImageUrl={logoUrl}
+            className={logoUrl ? 'sm:h-[3.25rem] sm:w-[3.25rem]' : undefined}
+          />
         </span>
         {currentUser && isSwitched && (
           <div
