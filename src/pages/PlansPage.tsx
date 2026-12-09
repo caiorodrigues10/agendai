@@ -1,4 +1,4 @@
-import React, { lazy, useEffect, useState } from 'react';
+import React, { lazy, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -118,6 +118,7 @@ export const PlansPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isYearly, setIsYearly] = useState(true);
   const [stickyVisible, setStickyVisible] = useState(false);
+  const paidPlansRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     plansApi
@@ -138,6 +139,9 @@ export const PlansPage: React.FC = () => {
 
   const currentPlanId = subscriptionData?.subscription?.planId;
   const alreadyPaid = isPaidSubscription(subscriptionData);
+  const trialExpiredForUser = Boolean(
+    user && subscriptionData?.trial?.isExpired && !alreadyPaid
+  );
 
   const handleSubscribe = (plan: Plan) => {
     const billing = (plan.billingCycle ?? (isYearly ? 'YEARLY' : 'MONTHLY')) as
@@ -166,13 +170,21 @@ export const PlansPage: React.FC = () => {
 
   const startTrial = () => {
     if (user) {
+      if (trialExpiredForUser) {
+        paidPlansRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       navigate(staffHomePath(user.role));
       return;
     }
     navigate('/cadastro');
   };
 
-  const trialCta = goToExistingPanel ? trialCampaign.ctaGoToPanel : 'Começar teste grátis';
+  const trialCta = goToExistingPanel
+    ? trialCampaign.ctaGoToPanel
+    : trialExpiredForUser
+      ? 'Escolher plano'
+      : 'Começar teste grátis';
 
   const paidCta = (name: 'Essencial' | 'Pro', isCurrent: boolean) => {
     if (isCurrent) return 'Assinado';
@@ -237,10 +249,12 @@ export const PlansPage: React.FC = () => {
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-2xl text-center">
               <h1 className="text-4xl font-black tracking-[-0.04em] text-text-primary sm:text-5xl md:text-6xl planos-hero-rise planos-hero-rise-1">
-                Teste grátis ou escolha o plano
+                {trialExpiredForUser ? 'Escolha um plano para continuar' : 'Teste grátis ou escolha o plano'}
               </h1>
               <p className="mx-auto mt-4 max-w-xl text-base font-medium leading-relaxed text-text-secondary md:text-lg planos-hero-rise planos-hero-rise-2">
-                {trialCampaign.body} {trialCampaign.afterTrial}
+                {trialExpiredForUser
+                  ? 'Seu período de teste grátis terminou. Escolha Essencial ou Pro para continuar usando a plataforma.'
+                  : <>{trialCampaign.body} {trialCampaign.afterTrial}</>}
               </p>
             </div>
 
@@ -291,21 +305,28 @@ export const PlansPage: React.FC = () => {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-sm font-black uppercase tracking-[0.18em] text-text-primary">
-                      Teste grátis
+                      {trialExpiredForUser ? 'Teste encerrado' : 'Teste grátis'}
                     </h2>
                     <span className="rounded-full border border-border bg-surface-2 px-2.5 py-1 text-2xs font-black uppercase tracking-wider text-text-primary">
-                      30 dias
+                      {trialExpiredForUser ? 'Já utilizado' : '30 dias'}
                     </span>
                   </div>
                   <p className="mt-3 text-sm font-medium leading-relaxed text-text-secondary">
-                    Para quem quer ver o Pro antes de pagar. Fila, agenda, dashboard e financeiro,
-                    sem cartão.
+                    {trialExpiredForUser
+                      ? 'O período gratuito desta conta já terminou. Escolha um dos planos abaixo para reativar seu acesso.'
+                      : 'Para quem quer ver o Pro antes de pagar. Fila, agenda, dashboard e financeiro, sem cartão.'}
                   </p>
                   <div className="mt-5" data-testid="plan-price-trial">
-                    <span className="text-4xl font-black tracking-tight text-text-primary sm:text-5xl">
-                      R$ 0
-                    </span>
-                    <p className="mt-1 text-xs font-medium text-text-secondary">por 30 dias</p>
+                    {trialExpiredForUser ? (
+                      <p className="text-sm font-bold text-text-muted">Trial gratuito já utilizado</p>
+                    ) : (
+                      <>
+                        <span className="text-4xl font-black tracking-tight text-text-primary sm:text-5xl">
+                          R$ 0
+                        </span>
+                        <p className="mt-1 text-xs font-medium text-text-secondary">por 30 dias</p>
+                      </>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -315,12 +336,15 @@ export const PlansPage: React.FC = () => {
                     {trialCta}
                   </button>
                   <p className="mt-2 text-center text-2xs text-text-muted">
-                    Sem cartão, sem cobrança automática
+                    {trialExpiredForUser
+                      ? 'Escolha Essencial ou Pro para continuar.'
+                      : 'Sem cartão, sem cobrança automática'}
                   </p>
-                  <FeatureList rows={trialRows} />
+                  {!trialExpiredForUser && <FeatureList rows={trialRows} />}
                 </motion.article>
 
                 <motion.article
+                  ref={paidPlansRef}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.05 }}
@@ -458,8 +482,9 @@ export const PlansPage: React.FC = () => {
               </div>
 
             <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-relaxed text-text-muted">
-              O teste de 30 dias de Pro começa no cadastro, sem cartão. A cobrança só é criada
-              quando você contrata Essencial ou Pro. No anual, você paga 10 meses e usa 12.
+              {trialExpiredForUser
+                ? 'Seu teste grátis já foi utilizado. A cobrança só começa quando você contrata Essencial ou Pro.'
+                : 'O teste de 30 dias de Pro começa no cadastro, sem cartão. A cobrança só é criada quando você contrata Essencial ou Pro. No anual, você paga 10 meses e usa 12.'}
             </p>
             {goToExistingPanel && user?.role?.toUpperCase() === 'OWNER' && (
               <div className="mt-4 text-center">

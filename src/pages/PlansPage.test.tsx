@@ -1,12 +1,21 @@
 /// <reference types="vitest/globals" />
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router-dom';
 import { PlansPage } from './PlansPage';
 import { renderWithProviders } from '../tests/testUtils';
 
+const contextState = vi.hoisted(() => ({
+  user: null as { role: string } | null,
+  subscriptionData: null as {
+    subscription: null;
+    trial: { isExpired: boolean };
+  } | null,
+}));
+
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: null,
+    user: contextState.user,
     loading: false,
     login: vi.fn(),
     register: vi.fn(),
@@ -17,7 +26,7 @@ vi.mock('../contexts/AuthContext', () => ({
 
 vi.mock('../contexts/SubscriptionContext', () => ({
   useSubscription: () => ({
-    data: null,
+    data: contextState.subscriptionData,
     loading: false,
     blockInfo: null,
     refresh: vi.fn(),
@@ -66,9 +75,16 @@ vi.mock('../features/marketing/PricingPersuasionCharts', () => ({
   PricingPersuasionCharts: () => <div data-testid="pricing-charts" />,
 }));
 
+function CurrentPath() {
+  const { pathname } = useLocation();
+  return <span data-testid="current-path">{pathname}</span>;
+}
+
 describe('PlansPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    contextState.user = null;
+    contextState.subscriptionData = null;
   });
 
   it('mostra teste, essencial e pro com o selo do plano popular', async () => {
@@ -118,5 +134,34 @@ describe('PlansPage', () => {
         })
       ).toBeInTheDocument();
     });
+  });
+
+  it('mantém na página de planos quem já usou o trial e orienta para os planos pagos', async () => {
+    const user = userEvent.setup();
+    contextState.user = { role: 'OWNER' };
+    contextState.subscriptionData = {
+      subscription: null,
+      trial: { isExpired: true },
+    };
+
+    renderWithProviders(
+      <>
+        <PlansPage />
+        <CurrentPath />
+      </>,
+      { route: '/planos' }
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Escolha um plano para continuar' }))
+      .toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Teste encerrado' })).toBeInTheDocument();
+    expect(screen.getByText('Trial gratuito já utilizado')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Escolher plano' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Escolher plano' }));
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/planos');
+    expect(screen.getByRole('heading', { name: /^essencial$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^pro$/i })).toBeInTheDocument();
   });
 });
