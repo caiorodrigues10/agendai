@@ -28,8 +28,8 @@ export const SupportReportList: React.FC<SupportReportListProps> = ({
   onRetry,
   onSelect,
 }) => (
-  <section className="bg-surface border border-border rounded-xl overflow-hidden">
-    <div className="px-4 sm:px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+  <section className="bg-surface border border-border rounded-2xl overflow-hidden">
+    <div className="px-6 sm:px-8 py-5 border-b border-border flex items-center justify-between gap-3">
       <h2 className="font-bold text-text-primary">Meus relatórios</h2>
       {!loading && !error && reports.length > 0 && (
         <span className="text-xs text-text-muted">{meta.total} relatório(s)</span>
@@ -69,7 +69,7 @@ export const SupportReportList: React.FC<SupportReportListProps> = ({
             key={report.id}
             type="button"
             onClick={() => onSelect(report.id)}
-            className="w-full text-left px-4 sm:px-5 py-3.5 hover:bg-surface-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+            className="w-full text-left px-6 sm:px-8 py-5 hover:bg-surface-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-text-muted">{report.protocol}</span>

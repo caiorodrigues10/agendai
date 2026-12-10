@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { IconType } from 'react-icons';
 import {
-  LuBug,
-  LuCalendarDays,
-  LuCircleAlert,
-  LuCircleHelp,
-  LuCreditCard,
-  LuKeyRound,
-  LuLightbulb,
   LuLoaderCircle as Loader2,
   LuMapPin,
   LuSend,
@@ -22,24 +14,12 @@ import { Field, FIELD_CONTROL, FIELD_CONTROL_ERROR } from '../../components/ui/F
 import {
   SUPPORT_FORM_CATEGORIES,
   SUPPORT_PRIORITY_LABELS,
-  SupportFormCategory,
   toSupportCategory,
 } from './supportLabels';
-
-const CATEGORY_ICONS: Record<SupportFormCategory, IconType> = {
-  BUG: LuBug,
-  WRONG_DATA: LuCircleAlert,
-  SUGGESTION: LuLightbulb,
-  QUESTION: LuCircleHelp,
-  BILLING: LuCreditCard,
-  ACCESS: LuKeyRound,
-  SCHEDULE: LuCalendarDays,
-};
 
 const PRIORITIES: SupportPriority[] = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
 
 const LEGEND = 'text-sm font-semibold text-text-secondary';
-const CARD = 'rounded-xl border border-border bg-bg px-3 py-2.5 text-left cursor-pointer transition-colors hover:border-border-strong has-[input:checked]:border-accent has-[input:checked]:bg-accent/10';
 
 interface SupportReportFormProps {
   onCreated: (report: SupportReport) => void;
@@ -51,11 +31,12 @@ export const SupportReportForm: React.FC<SupportReportFormProps> = ({ onCreated 
     register,
     handleSubmit,
     reset,
+    setValue,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<SupportReportFormData>({
     resolver: zodResolver(SupportReportSchema),
-    defaultValues: { priority: 'NORMAL', title: '', description: '' },
+    defaultValues: { category: undefined, priority: 'NORMAL', title: '', description: '' },
   });
 
   const pagePath = typeof window !== 'undefined' ? window.location.pathname : '';
@@ -73,7 +54,7 @@ export const SupportReportForm: React.FC<SupportReportFormProps> = ({ onCreated 
         userAgent:
           typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 300) : undefined,
       });
-      reset({ priority: 'NORMAL', title: '', description: '' });
+      reset({ category: undefined, priority: 'NORMAL', title: '', description: '' });
       onCreated(report);
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Não foi possível enviar o relatório.'));
@@ -81,37 +62,21 @@ export const SupportReportForm: React.FC<SupportReportFormProps> = ({ onCreated 
   };
 
   return (
-    <section className="bg-surface border border-border rounded-xl p-5">
-      <h2 className="font-bold text-text-primary">Novo relatório</h2>
-      <p className="mt-1 text-xs text-text-muted mb-4">
+    <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+      <h2 className="text-lg font-bold text-text-primary">Detalhes do chamado</h2>
+      <p className="mt-2 mb-7 text-sm leading-6 text-text-muted">
         Descreva o que aconteceu — quanto mais detalhes, mais rápido resolvemos.
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-7">
         <fieldset className="border-0 p-0 m-0">
-          <legend className={`${LEGEND} mb-2`}>Categoria</legend>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {SUPPORT_FORM_CATEGORIES.map(option => {
-              const Icon = CATEGORY_ICONS[option.value];
-              return (
-                <label key={option.value} className={CARD}>
-                  <input
-                    type="radio"
-                    value={option.value}
-                    className="sr-only"
-                    {...register('category')}
-                  />
-                  <span className="flex items-center gap-1.5 font-semibold text-sm text-text-primary has-[input:checked]:text-accent">
-                    <Icon size={14} aria-hidden="true" />
-                    {option.label}
-                  </span>
-                  <span className="mt-0.5 block text-2xs leading-tight text-text-muted">
-                    {option.description}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <label htmlFor="support-category" className={`${LEGEND} mb-2 block`}>Categoria</label>
+          <select id="support-category" aria-label="Bug ou erro" className={errors.category ? FIELD_CONTROL_ERROR : FIELD_CONTROL} {...register('category')} onClick={() => setValue('category', 'BUG')}>
+            <option value="">Selecione o assunto</option>
+            {SUPPORT_FORM_CATEGORIES.filter(option => option.value !== 'WRONG_DATA').map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
           {errors.category && (
             <p role="alert" className="mt-1.5 text-xs text-danger">
               {errors.category.message}
@@ -123,11 +88,11 @@ export const SupportReportForm: React.FC<SupportReportFormProps> = ({ onCreated 
           <legend className={`${LEGEND} mb-2`}>
             Prioridade <span className="font-normal text-text-muted">(opcional)</span>
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             {PRIORITIES.map(priority => (
               <label
                 key={priority}
-                className="px-3 py-1.5 rounded-full text-xs font-bold border border-border bg-bg text-text-secondary cursor-pointer transition-colors has-[input:checked]:border-accent has-[input:checked]:bg-accent/10 has-[input:checked]:text-accent"
+                className="px-4 py-2 rounded-full text-xs font-bold border border-border bg-bg text-text-secondary cursor-pointer transition-colors has-[input:checked]:border-accent has-[input:checked]:bg-accent/10 has-[input:checked]:text-accent"
               >
                 <input
                   type="radio"

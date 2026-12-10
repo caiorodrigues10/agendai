@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LuLifeBuoy } from 'react-icons/lu';
+import { LuArrowLeft, LuLifeBuoy } from 'react-icons/lu';
 import { supportApi, SupportListMeta, SupportReport } from '../../infra/supportApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { Toast } from '../../components/ui/Toast';
@@ -11,9 +11,13 @@ const LOAD_LIMIT = 10;
 
 interface SupportPanelProps {
   onNotify?: (message: string, type?: 'success' | 'error' | 'bot') => void;
+  view?: 'list' | 'new' | 'detail';
+  reportId?: string | null;
+  onNavigate?: (destination: string) => void;
 }
 
-export const SupportPanel: React.FC<SupportPanelProps> = ({ onNotify }) => {
+export const SupportPanel: React.FC<SupportPanelProps> = ({ onNotify, view = 'list', reportId = null, onNavigate }) => {
+  const legacyLayout = !onNavigate && view === 'list';
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'bot' } | null>(
     null
   );
@@ -27,7 +31,7 @@ export const SupportPanel: React.FC<SupportPanelProps> = ({ onNotify }) => {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(reportId);
 
   const notify = useCallback(
     (message: string, type: 'success' | 'error' | 'bot' = 'success') => {
@@ -52,44 +56,68 @@ export const SupportPanel: React.FC<SupportPanelProps> = ({ onNotify }) => {
   }, [page]);
 
   useEffect(() => {
+    if (view === 'new' || view === 'detail') return;
     void load();
-  }, [load]);
+  }, [load, view]);
 
   const handleCreated = (report: SupportReport) => {
     notify(`Protocolo ${report.protocol} gerado`, 'success');
+    if (onNavigate) {
+      onNavigate(`/app/support/${report.id}`);
+      return;
+    }
     if (page === 1) void load();
     else setPage(1);
   };
 
+  const openList = () => onNavigate?.('/app/support');
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      <header className="rounded-2xl border border-border bg-surface p-5 sm:p-6 flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-          <LuLifeBuoy size={22} aria-hidden="true" />
+    <div className="mx-auto w-full max-w-5xl space-y-8 animate-fade-in">
+      <header className="flex items-start gap-5 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent">
+          <LuLifeBuoy size={24} aria-hidden="true" />
         </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-text-primary">Ajuda e suporte</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Encontre ajuda, reporte bugs ou dados incorretos da plataforma e acompanhe o
-            andamento dos seus relatórios com a nossa equipe.
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            {view !== 'list' && (
+              <button type="button" onClick={openList} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-text-secondary hover:bg-bg hover:text-text-primary">
+                <LuArrowLeft size={16} aria-hidden="true" /> Meus chamados
+              </button>
+            )}
+            <h1 className="text-2xl font-bold text-text-primary">
+              {view === 'new' ? 'Abrir chamado' : view === 'detail' ? 'Chamado' : 'Ajuda e suporte'}
+            </h1>
+          </div>
+          <p className="max-w-3xl text-sm leading-6 text-text-secondary">
+            {view === 'new'
+              ? 'Conte o que aconteceu e nossa equipe acompanhará a solicitação por aqui.'
+              : 'Acompanhe seus chamados e fale com nossa equipe quando precisar.'}
           </p>
         </div>
       </header>
 
-      <SupportReportForm onCreated={handleCreated} />
+      {(view === 'new' || legacyLayout) && <SupportReportForm onCreated={handleCreated} />}
 
-      <SupportReportList
-        reports={reports}
-        meta={meta}
-        page={page}
-        loading={loading}
-        error={listError}
-        onPageChange={setPage}
-        onRetry={() => void load()}
-        onSelect={setSelectedId}
-      />
+      {(view === 'list' || legacyLayout) && (
+        <>
+          <div className="flex justify-end">
+            {!legacyLayout && <button type="button" onClick={() => onNavigate?.('/app/support/new')} className="min-h-11 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg hover:bg-accent-hover">Abrir chamado</button>}
+          </div>
+          <SupportReportList
+            reports={reports}
+            meta={meta}
+            page={page}
+            loading={loading}
+            error={listError}
+            onPageChange={setPage}
+            onRetry={() => void load()}
+            onSelect={id => onNavigate ? onNavigate(`/app/support/${id}`) : setSelectedId(id)}
+          />
+        </>
+      )}
 
-      <SupportReportDetail reportId={selectedId} onClose={() => setSelectedId(null)} />
+      <SupportReportDetail reportId={view === 'detail' ? reportId : selectedId} onClose={() => (view === 'detail' ? openList() : setSelectedId(null))} />
 
       {toast && (
         <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />

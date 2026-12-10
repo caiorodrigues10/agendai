@@ -77,6 +77,7 @@ describe('App route table (contrato)', () => {
         "whatsapp/failures",
         "whatsapp/owner-logs",
         "/app/account",
+        "/app/support/:supportView",
         "/app/:tab",
         "/app",
         "/minha-conta",
@@ -99,6 +100,10 @@ describe('App route table (contrato)', () => {
         [
           "/master",
           "'MASTER_ADMIN'",
+        ],
+        [
+          "/app/support/:supportView",
+          "'OWNER', 'EMPLOYEE', 'MASTER_ADMIN'",
         ],
         [
           "/app/:tab",

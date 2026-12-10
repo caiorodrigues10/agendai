@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { LuLoader } from 'react-icons/lu';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
@@ -38,7 +38,9 @@ export const TabGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { hasDashboard, data, loading: subscriptionLoading } = useSubscription();
   const { settings } = useBarbershop();
   const segment = settings?.businessSegment ?? null;
+  const location = useLocation();
   const { tab } = useParams<{ tab: string }>();
+  const routeTab = tab ?? location.pathname.split('/')[2];
 
   // PrivateRoute (ancora a rota /app/:tab) já trata loading e ausência de usuário.
   if (loading || !user) return <>{children}</>;
@@ -60,12 +62,12 @@ export const TabGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
     return <Navigate to={`/app/${getDefaultTab(user.role, operationMode, { segment })}`} replace />;
   }
 
-  const canAccess = canAccessTab(tab ?? 'overview', user.role, {
+  const canAccess = canAccessTab(routeTab ?? 'overview', user.role, {
     hasDashboard: true,
     permissions: user.permissions,
   });
-  if (!canAccess) return <AccessDeniedPage attemptedTab={tab} />;
-  if (tab && DASHBOARD_GATED_TAB_IDS.includes(tab) && !hasDashboard) {
+  if (!canAccess) return <AccessDeniedPage attemptedTab={routeTab} />;
+  if (routeTab && DASHBOARD_GATED_TAB_IDS.includes(routeTab) && !hasDashboard) {
     const operationMode = settings?.operationMode ?? 'HYBRID';
     return <Navigate to={`/app/${getDefaultTab(user.role, operationMode, { segment })}`} replace />;
   }

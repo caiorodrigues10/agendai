@@ -180,6 +180,9 @@ export const StaffDashboard: React.FC = () => {
   );
 
   const rawTab = location.pathname.split('/')[2] || 'overview';
+  const supportView = rawTab === 'support' ? location.pathname.split('/')[3] : undefined;
+  const requestedFinanceView = new URLSearchParams(location.search).get('view') ?? 'summary';
+  const financeView = !isOwnerOrAdmin && requestedFinanceView !== 'summary' ? 'summary' : requestedFinanceView;
   const operationMode = settings?.operationMode ?? 'HYBRID';
   const businessSegment = settings?.businessSegment ?? null;
   // Abas antigas (ex.: /app/gallery) caem na aba equivalente atual.
@@ -761,29 +764,39 @@ export const StaffDashboard: React.FC = () => {
         {activeTab === 'finance' &&
           canAccessTab('finance', user?.role, { hasDashboard, permissions: user?.permissions }) && (
             <div className="space-y-6">
+              <nav aria-label="Tarefas financeiras" className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+                {[
+                  ['summary', 'Resumo'],
+                  ['cash', 'Caixa'],
+                  ['deposits', 'Política de sinal'],
+                  ['waitlist', 'Lista de espera'],
+                  ['packages', 'Pacotes'],
+                  ['loyalty', 'Fidelidade'],
+                  ['goals', 'Metas'],
+                ].filter(([view]) => view === 'summary' || isOwnerOrAdmin).map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => navigate(`/app/finance?view=${view}`)}
+                    className={`min-h-10 rounded-xl px-3 text-sm font-semibold transition-colors ${
+                      financeView === view ? 'bg-accent/15 text-accent' : 'text-text-secondary hover:bg-bg hover:text-text-primary'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
               <ErrorBoundary variant="section">
-                <OwnerFinancialPanel />
+                {financeView === 'summary' && <OwnerFinancialPanel />}
               </ErrorBoundary>
               {isOwnerOrAdmin && (
                 <>
-                  <ErrorBoundary variant="section">
-                    <CashPanel />
-                  </ErrorBoundary>
-                  <ErrorBoundary variant="section">
-                    <DepositPolicyPanel />
-                  </ErrorBoundary>
-                  <ErrorBoundary variant="section">
-                    <WaitlistPanel />
-                  </ErrorBoundary>
-                  <ErrorBoundary variant="section">
-                    <RecurringPackagesPanel />
-                  </ErrorBoundary>
-                  <ErrorBoundary variant="section">
-                    <LoyaltyPanel />
-                  </ErrorBoundary>
-                  <ErrorBoundary variant="section">
-                    <GoalsPanel />
-                  </ErrorBoundary>
+                  {financeView === 'cash' && <ErrorBoundary variant="section"><CashPanel /></ErrorBoundary>}
+                  {financeView === 'deposits' && <ErrorBoundary variant="section"><DepositPolicyPanel /></ErrorBoundary>}
+                  {financeView === 'waitlist' && <ErrorBoundary variant="section"><WaitlistPanel /></ErrorBoundary>}
+                  {financeView === 'packages' && <ErrorBoundary variant="section"><RecurringPackagesPanel /></ErrorBoundary>}
+                  {financeView === 'loyalty' && <ErrorBoundary variant="section"><LoyaltyPanel /></ErrorBoundary>}
+                  {financeView === 'goals' && <ErrorBoundary variant="section"><GoalsPanel /></ErrorBoundary>}
                 </>
               )}
             </div>
@@ -897,7 +910,13 @@ export const StaffDashboard: React.FC = () => {
           </>
         )}
 
-        {activeTab === 'support' && <SupportPanel />}
+        {activeTab === 'support' && (
+          <SupportPanel
+            view={supportView === 'new' ? 'new' : supportView ? 'detail' : 'list'}
+            reportId={supportView && supportView !== 'new' ? supportView : null}
+            onNavigate={destination => navigate(destination)}
+          />
+        )}
 
           {activeTab === 'profile' && settings && (
             <div className="@container">

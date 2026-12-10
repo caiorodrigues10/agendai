@@ -179,6 +179,16 @@ const App: React.FC = () => {
           </Route>
           <Route path="/app/account" element={<Navigate to="/app/settings" replace />} />
           <Route
+            path="/app/support/:supportView"
+            element={
+              <PrivateRoute roles={['OWNER', 'EMPLOYEE', 'MASTER_ADMIN']}>
+                <TabGuard>
+                  <StaffDashboard />
+                </TabGuard>
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/app/:tab"
             element={
               <PrivateRoute roles={['OWNER', 'EMPLOYEE', 'MASTER_ADMIN']}>

@@ -145,7 +145,7 @@ export const TAB_GROUPS: TabGroup[] = [
         roles: ['OWNER', 'MASTER_ADMIN', 'EMPLOYEE'],
         permissions: ['REPORTS_VIEW'],
       },
-      { id: 'equipment', label: 'Estoque', icon: 'LuStore', roles: ['OWNER', 'MASTER_ADMIN'] },
+      { id: 'equipment', label: 'Equipamentos', icon: 'LuStore', roles: ['OWNER', 'MASTER_ADMIN'] },
     ],
   },
   {
