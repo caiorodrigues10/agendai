@@ -5,7 +5,6 @@ import {
   LuBadgePercent as BadgePercent,
   LuCalendarX as CalendarX,
   LuCircleCheck as CircleCheck,
-  LuClock as Clock,
   LuCopy as Copy,
   LuEllipsis as Ellipsis,
   LuPencil as Pencil,
@@ -231,11 +230,10 @@ export const MENU_ICONS = {
 
 /* ── Bloco de preço do combo ─────────────────────────────────────────────── */
 
-/** Preço compacto: preço do combo + tabela riscada + desconto + duração. */
+/** Preço compacto: preço do combo + tabela riscada + desconto + economia. */
 export const ComboPriceBlock: React.FC<{
   combo: ServiceCombo;
-  durationLabel: string;
-}> = ({ combo, durationLabel }) => {
+}> = ({ combo }) => {
   const listPrice = comboListPrice(combo);
   const savings = comboSavings(combo);
   const discount = comboDiscountPercent(combo);
@@ -251,14 +249,8 @@ export const ComboPriceBlock: React.FC<{
           -{formatDiscountPercent(discount)}
         </span>
       )}
-      {durationLabel && (
-        <span className="inline-flex items-center gap-1 text-2xs text-text-muted">
-          <Clock size={11} aria-hidden="true" />
-          {durationLabel}
-        </span>
-      )}
       {savings > 0 && (
-        <span className="text-2xs text-success">economia de {formatCurrencyBRL(savings)}</span>
+        <span className="text-2xs text-success">Você economiza {formatCurrencyBRL(savings)}</span>
       )}
     </div>
   );
@@ -285,7 +277,7 @@ export const ComboItems: React.FC<{
   const listId = `combo-items-${comboId}`;
 
   return (
-    <div className="mt-2">
+    <div className="mt-2 sm:min-h-20">
       <ul id={listId} className="space-y-0.5">
         {visible.map((item, index) => {
           const name = item.serviceName.trim() || 'Serviço';
@@ -298,7 +290,7 @@ export const ComboItems: React.FC<{
                 {name}
               </span>
               <span className="shrink-0 tabular-nums text-text-primary">
-                {formatCurrencyBRL(item.discountedPrice)}
+                {formatCurrencyBRL(item.originalPrice)}
               </span>
             </li>
           );

@@ -26,9 +26,10 @@ export const ComboFormSchema = z
     description: z.string().trim().max(500, 'Descrição muito longa').optional().or(z.literal('')),
     priceMode: ComboPriceModeSchema,
     /**
-     * Preço fixo como **texto**: o input aceita "52,5" e "52.5" e pode ficar
-     * vazio (placeholder, não "0"). A leitura numérica é `parseDecimalPtBr`
-     * e só o campo do modo ativo é validado/embutido no payload.
+     * Preço fixo como **texto** no form (input de texto, aceita vírgula e
+     * ponto): pode ficar vazio (placeholder, não "0"). A leitura numérica é
+     * `parseDecimalPtBr` e só o campo do modo ativo é validado/embutido no
+     * payload.
      */
     comboPrice: z.string(),
     /** Desconto percentual como texto (vazio = ainda não preenchido). */

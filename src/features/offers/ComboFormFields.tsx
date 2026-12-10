@@ -35,7 +35,6 @@ export interface ComboFormFieldsProps {
   selectedIds: string[];
   listPrice: number;
   estimatedPrice: number;
-  discountPercent: number;
   onToggleService: (serviceId: string) => void;
   /** Valor atual do campo de nome (para saber se a sugestão difere). */
   name: string;
@@ -308,23 +307,21 @@ const ComboValidityFields: React.FC<{
 );
 
 /**
- * Prévia do preço — "Total de tabela → Preço final (economia)", com base nos
- * serviços marcados. Apenas informativa: o servidor decide o valor final.
+ * Prévia do preço — "Total de tabela R$ X → Preço final R$ Y (economia R$ Z)",
+ * com base nos serviços marcados. Apenas informativa: o servidor decide o
+ * valor final (e recalcula tudo no agendamento).
  */
 const ComboPricePreview: React.FC<{
   listPrice: number;
   estimatedPrice: number;
-  discountPercent: number;
-  priceMode: ComboFormData['priceMode'];
-}> = ({ listPrice, estimatedPrice, discountPercent, priceMode }) => {
+}> = ({ listPrice, estimatedPrice }) => {
   const savings = listPrice - estimatedPrice;
   return (
     <div className="rounded-xl border border-border bg-surface p-3 text-xs text-text-secondary">
       <p>
         Total de tabela <strong>{formatCurrencyBRL(listPrice)}</strong> → Preço final{' '}
-        <strong>{formatCurrencyBRL(estimatedPrice)}</strong>
-        {priceMode === 'PERCENT' && ` (${discountPercent || 0}% de desconto)`}
-        {savings > 0 && <> (economia {formatCurrencyBRL(savings)})</>}
+        <strong>{formatCurrencyBRL(estimatedPrice)}</strong>{' '}
+        {savings > 0 ? `(economia ${formatCurrencyBRL(savings)})` : '(sem economia)'}
       </p>
       <p className="mt-1 text-text-muted">
         O servidor recalcula tudo no agendamento e registra o snapshot de preço.
@@ -344,7 +341,6 @@ export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
   selectedIds,
   listPrice,
   estimatedPrice,
-  discountPercent,
   onToggleService,
   name,
   suggestedName,
@@ -366,7 +362,8 @@ export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
       onChange={mode => {
         if (mode === priceMode) return;
         // Só troca o modo. Os dois valores (comboPrice e discountPercent) ficam
-        // guardados no formulário; o envio manda apenas o do modo ativo.
+        // guardados no formulário; o envio usa **apenas** o campo do modo
+        // ativo (no percentual o preço final é calculado pelo servidor).
         setValue('priceMode', mode);
       }}
     />
@@ -388,12 +385,7 @@ export const ComboFormFields: React.FC<ComboFormFieldsProps> = ({
     <ComboValidityFields register={register} errors={errors} />
 
     {selectedIds.length > 0 && (
-      <ComboPricePreview
-        listPrice={listPrice}
-        estimatedPrice={estimatedPrice}
-        discountPercent={discountPercent}
-        priceMode={priceMode}
-      />
+      <ComboPricePreview listPrice={listPrice} estimatedPrice={estimatedPrice} />
     )}
   </div>
 );

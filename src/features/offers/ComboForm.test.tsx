@@ -160,7 +160,7 @@ describe('ComboForm — salvar edição', () => {
     vi.mocked(catalogApi.createCombo).mockClear();
   });
 
-  it('em "Desconto %" envia items, discountPercent e comboPrice calculado', async () => {
+  it('em "Desconto %" envia items e discountPercent (o preço é do servidor)', async () => {
     vi.mocked(catalogApi.updateCombo).mockResolvedValue(existingCombo);
     renderForm(existingCombo);
 
@@ -176,8 +176,9 @@ describe('ComboForm — salvar edição', () => {
     const [, , payload] = vi.mocked(catalogApi.updateCombo).mock.calls[0];
 
     expect(payload.discountPercent).toBe(20);
-    // 100 + 60 + 120 = 280 → menos 20% = 224 (o preço fixo não viaja).
-    expect(payload.comboPrice).toBe(224);
+    // No modo percentual só o desconto viaja: o preço final (Σ tabela − %) é
+    // calculado pelo servidor (100 + 60 + 120 = 280 → menos 20% = 224).
+    expect(payload.comboPrice).toBeUndefined();
     // Os itens são os serviços marcados, na ordem em que foram marcados.
     expect(payload.items?.map(item => item.serviceId)).toEqual([
       SERVICE_CORTE,
@@ -190,7 +191,8 @@ describe('ComboForm — salvar edição', () => {
     vi.mocked(catalogApi.updateCombo).mockResolvedValue(existingCombo);
     renderForm(existingCombo);
 
-    expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue(140);
+    // O preço fixo abre em pt-BR com 2 casas ("140,00").
+    expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue('140,00');
 
     // Preço fixo → Desconto %: digita 15.
     fireEvent.click(screen.getByRole('radio', { name: 'Desconto %' }));
@@ -199,9 +201,9 @@ describe('ComboForm — salvar edição', () => {
       target: { value: '15' },
     });
 
-    // Desconto % → Preço fixo: o preço original (140) continua lá.
+    // Desconto % → Preço fixo: o preço original (140,00) continua lá.
     fireEvent.click(screen.getByRole('radio', { name: 'Preço fixo' }));
-    expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue(140);
+    expect(screen.getByLabelText('Preço do combo em reais')).toHaveValue('140,00');
 
     // Preço fixo → Desconto %: o 15 digitado antes continua lá.
     fireEvent.click(screen.getByRole('radio', { name: 'Desconto %' }));
@@ -218,5 +220,19 @@ describe('ComboForm — salvar edição', () => {
     const [, , payload] = vi.mocked(catalogApi.updateCombo).mock.calls[0];
     expect(payload.comboPrice).toBe(200);
     expect(payload.discountPercent).toBeNull();
+  });
+
+  it('o preço fixo aceita vírgula e ponto e formata 2 casas ao sair do campo', async () => {
+    vi.mocked(catalogApi.updateCombo).mockResolvedValue(existingCombo);
+    renderForm(existingCombo);
+
+    const priceInput = screen.getByLabelText('Preço do combo em reais');
+    fireEvent.change(priceInput, { target: { value: '52,5' } });
+    fireEvent.blur(priceInput);
+    await waitFor(() => expect(priceInput).toHaveValue('52,50'));
+
+    fireEvent.change(priceInput, { target: { value: '52.5' } });
+    fireEvent.blur(priceInput);
+    await waitFor(() => expect(priceInput).toHaveValue('52,50'));
   });
 });
