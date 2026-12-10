@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useState } from 'react';
-import { LuCoffee as Coffee, LuStore as Store } from 'react-icons/lu';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { LuArrowLeft as ArrowLeft, LuCoffee as Coffee, LuStore as Store } from 'react-icons/lu';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PublicProductCarousel } from '../components/domain/PublicProductCarousel';
 import { SeoHead } from '../components/marketing/SeoHead';
 import { Tabs } from '../components/patterns';
@@ -25,6 +25,7 @@ import { schedulingApi } from '../infra/schedulingApi';
 import { sanitizeSalonTrafficTab } from '../infra/trafficBeaconApi';
 import { buildCoverOgUrl } from '../shared/coverImage';
 import { visiblePublicTabs, type PublicTab } from '../shared/publicTabs';
+import { staffHomePath } from '../utils/subscriptionPaywall';
 
 // Perfil não é crítico (aba não padrão): sai do closure inicial da rota.
 const ShopProfile = React.lazy(() =>
@@ -229,16 +230,32 @@ export const PublicHome: React.FC = () => {
           image={
             pageTheme?.coverUrl
               ? buildCoverOgUrl(pageTheme.coverUrl, {
-                  focalX: pageTheme.coverFocalX,
-                  focalY: pageTheme.coverFocalY,
-                  originalWidth: pageTheme.coverWidth,
-                  originalHeight: pageTheme.coverHeight,
-                })
+                focalX: pageTheme.coverFocalX,
+                focalY: pageTheme.coverFocalY,
+                originalWidth: pageTheme.coverWidth,
+                originalHeight: pageTheme.coverHeight,
+              })
               : `${API_BASE}/api/barbershops/${barbershopId}/page-theme/og-image`
           }
         />
       )}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+
+      {/* Equipe logada que abriu a página pública não tinha como voltar ao painel. */}
+      {user && (
+        <div
+          className="fixed left-3 z-50"
+          style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+        >
+          <Link
+            to={staffHomePath(user.role)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-black/60 px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur transition-colors hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Voltar ao painel
+          </Link>
+        </div>
+      )}
 
       <div className="@container">
         <main className="mx-auto max-w-md px-4 pt-6 @min-[640px]:max-w-xl @min-[768px]:max-w-3xl @min-[1024px]:max-w-4xl">
@@ -425,7 +442,7 @@ export const PublicHome: React.FC = () => {
                         isAdmin={false}
                         shopName={settings?.shopName}
                         isCurrentUser={item.customerId === clientId}
-                        onStatusChange={() => {}}
+                        onStatusChange={() => { }}
                         onLeaveQueue={id => {
                           leaveQueue(id);
                           showToast('Você saiu da fila.', 'bot');

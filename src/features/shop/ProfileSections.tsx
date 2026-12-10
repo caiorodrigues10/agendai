@@ -1,10 +1,5 @@
 /* eslint-disable jsx-a11y/media-has-caption -- miniatura silenciosa; o player completo é aberto no detalhe */
-import {
-  LuPlay as Play,
-  LuExternalLink as ExternalLink,
-  LuHeart as Heart,
-  LuMessageCircle as MessageCircle,
-} from 'react-icons/lu';
+import { LuPlay as Play, LuExternalLink as ExternalLink } from 'react-icons/lu';
 import type { FeedPost, ShopSettings, Service } from '../../types';
 import { listSocialLinks } from '../../utils/socialLinks';
 import { formatOabRegistration } from '../../utils/oabRegistration';
@@ -34,32 +29,9 @@ export function ProfileEmpty({ title, text }: { title: string; text: string }) {
     </div>
   );
 }
-function PublicationStats({ post, onMedia = false }: { post: FeedPost; onMedia?: boolean }) {
-  return (
-    <span
-      className={`flex shrink-0 items-center gap-2 text-xs font-medium ${onMedia ? 'text-on-media' : 'text-text-secondary'}`}
-    >
-      <span className="flex items-center gap-1">
-        <Heart size={12} aria-hidden />
-        {post.likes ?? 0}
-      </span>
-      <span className="flex items-center gap-1">
-        <MessageCircle size={12} aria-hidden />
-        {post.commentsCount ?? 0}
-      </span>
-    </span>
-  );
-}
-
-function metricLabel(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
 function publicationAccessibleLabel(post: FeedPost, label: string): string {
   const kind = post.videoUrl ? 'vídeo' : 'publicação';
-  const likes = metricLabel(post.likes ?? 0, 'curtida', 'curtidas');
-  const comments = metricLabel(post.commentsCount ?? 0, 'comentário', 'comentários');
-  return `Abrir ${kind}: ${label}. ${likes}, ${comments}.`;
+  return `Abrir ${kind}: ${label}.`;
 }
 
 function photoAccessibleLabel(photo: Extract<ProfilePublicationItem, { kind: 'photo' }>['photo']): string {
@@ -95,15 +67,6 @@ function ProfilePostTile({
         <span className="line-clamp-3 break-words hyphens-auto text-sm font-semibold leading-snug text-text-primary">
           {label}
         </span>
-        <span
-          className="mt-auto flex items-center justify-end gap-2 border-t border-border pt-2 @min-[640px]:justify-between"
-          data-testid="profile-post-footer"
-        >
-          <span className="hidden min-w-0 truncate text-xs text-text-muted @min-[640px]:inline">
-            Publicação
-          </span>
-          <PublicationStats post={post} />
-        </span>
       </button>
     );
   }
@@ -136,9 +99,6 @@ function ProfilePostTile({
       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-media-overlay/90 via-media-overlay/60 to-transparent px-2 pb-2 pt-8">
         <span className="line-clamp-2 block break-words text-xs font-semibold leading-snug text-on-media">
           {label}
-        </span>
-        <span className="mt-1 flex items-center justify-between gap-2">
-          <PublicationStats post={post} onMedia />
         </span>
       </span>
     </button>

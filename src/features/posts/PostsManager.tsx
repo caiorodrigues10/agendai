@@ -23,6 +23,13 @@ import { PostPreviewBox } from './PostPreviewBox';
 type Tab = 'published' | 'draft';
 type Section = 'posts' | 'gallery';
 
+/**
+ * Liga o gerador de artes ("Criar post"), a lista de posts e os rascunhos.
+ * Desligado: a tela vira só o envio de fotos (Galeria do perfil), que aparecem
+ * em "Publicações" no perfil público. Mude para `true` para reativar tudo.
+ */
+const DESIGN_POSTS_ENABLED = false as boolean;
+
 // ─── Utilitários ───────────────────────────────────────────────
 
 function downloadPostImage(imageUrl: string, filename: string) {
@@ -69,7 +76,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   const userId = user?.id ?? 'anon';
 
   const [tab, setTab] = useState<Tab>('published');
-  const [section, setSection] = useState<Section>('posts');
+  const [section, setSection] = useState<Section>(DESIGN_POSTS_ENABLED ? 'posts' : 'gallery');
   const [page, setPage] = useState(1);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [total, setTotal] = useState(0);
@@ -139,9 +146,11 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   }, [barbershopId]);
 
   useEffect(() => {
+    if (!DESIGN_POSTS_ENABLED) return;
     void loadTab(tab, 1);
   }, [tab, loadTab]);
   useEffect(() => {
+    if (!DESIGN_POSTS_ENABLED) return;
     void loadMeta();
   }, [loadMeta, mediaVersion]);
 
@@ -210,6 +219,18 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   };
 
   // ── Render ──────────────────────────────────────────────────
+
+  if (!DESIGN_POSTS_ENABLED) {
+    return (
+      <section className="flex flex-col gap-5">
+        <PageHeader
+          title="Fotos"
+          description="Envie as fotos dos trabalhos do seu salão. Elas aparecem em Publicações no seu perfil."
+        />
+        <GalleryManager />
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-5">

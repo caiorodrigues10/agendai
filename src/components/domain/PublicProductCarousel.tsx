@@ -9,7 +9,6 @@ interface Props {
   barbershopId: string;
 }
 
-/** `1–3` produtos viram grade (sem scroll horizontal); `4+` mantêm o carrossel. */
 function availabilityLabel(product: PublicProduct): string {
   if (product.available === null) return 'Disponível';
   return `${product.available} disponível${product.available === 1 ? '' : 'is'}`;
@@ -18,10 +17,9 @@ function availabilityLabel(product: PublicProduct): string {
 interface ProductCardProps {
   barbershopId: string;
   product: PublicProduct;
-  variant: 'grid' | 'carousel';
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ barbershopId, product, variant }) => {
+const ProductCard: React.FC<ProductCardProps> = ({ barbershopId, product }) => {
   const navigate = useNavigate();
   const soldOut = product.available === 0;
 
@@ -29,14 +27,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ barbershopId, product, varian
     <button
       type="button"
       onClick={() => navigate(`/queue/${barbershopId}/produtos/${product.id}`)}
-      className={
-        variant === 'grid'
-          ? 'w-full rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-accent/40 focus:outline-none focus-visible:border-accent'
-          : 'w-44 shrink-0 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-accent/40 focus:outline-none focus-visible:border-accent'
-      }
+      className="w-full rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-border-strong hover:bg-surface-2 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
       aria-label={`Ver ${product.name}`}
     >
-      <div className="mb-2 flex h-20 w-full items-center justify-center overflow-hidden rounded-lg bg-surface-2 text-text-muted">
+      <div className="mb-2 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg bg-bg text-text-muted">
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
@@ -50,7 +44,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ barbershopId, product, varian
       </div>
 
       <p className="truncate text-sm font-bold text-text-primary">{product.name}</p>
-      {variant === 'grid' && product.description && (
+      {product.description && (
         <p className="truncate text-2xs text-text-secondary">{product.description}</p>
       )}
       <p className="truncate text-2xs text-text-muted">
@@ -58,7 +52,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ barbershopId, product, varian
       </p>
 
       <div className="mt-2 flex items-center justify-between gap-1">
-        <span className="text-sm font-bold text-accent">
+        <span className="text-sm font-bold text-text-primary">
           {productMoney.format(product.price)}
         </span>
         <ChevronRight size={14} className="text-text-muted" aria-hidden />
@@ -108,8 +102,6 @@ export const PublicProductCarousel: React.FC<Props> = ({ barbershopId }) => {
 
   if (loading || products.length === 0) return null;
 
-  const variant = products.length <= 3 ? 'grid' : 'carousel';
-
   return (
     <section className="mt-8" aria-label="Produtos para reserva">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -122,19 +114,12 @@ export const PublicProductCarousel: React.FC<Props> = ({ barbershopId }) => {
         </span>
       </div>
 
-      <div
-        className={
-          variant === 'grid'
-            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
-            : 'flex gap-3 overflow-x-auto pb-2'
-        }
-      >
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {products.map(product => (
           <ProductCard
             key={product.id}
             barbershopId={barbershopId}
             product={product}
-            variant={variant}
           />
         ))}
       </div>
