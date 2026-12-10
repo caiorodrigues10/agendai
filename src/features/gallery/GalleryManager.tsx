@@ -3,6 +3,7 @@ import {
   LuImagePlus as ImagePlus,
   LuImageOff as ImageOff,
   LuTrash2 as Trash2,
+  LuPencil as Pencil,
   LuLoaderCircle as Loader2,
 } from 'react-icons/lu';
 import { postsApi, type PostMedia } from '../../infra/postsApi';
@@ -18,6 +19,8 @@ import {
   mediaValidationErrorPT,
   validatePostMediaFile,
 } from '../posts/postMediaValidation';
+import { formatPhotoPrice } from '../../utils/photoPrice';
+import { PhotoDetailsDialog, type PhotoDetailsValues } from './PhotoDetailsDialog';
 
 /** Limite de fotos na galeria pública (espelha `GALLERY_MAX_PHOTOS` do backend). */
 const GALLERY_MAX_PHOTOS = 30;
@@ -26,24 +29,53 @@ interface GalleryPhotoGridProps {
   photos: PostMedia[];
   disabled?: boolean;
   onDelete: (photo: PostMedia) => void;
+  onEdit: (photo: PostMedia) => void;
 }
 
 /** Grade da galeria (mais recentes primeiro). */
-const GalleryPhotoGrid: React.FC<GalleryPhotoGridProps> = ({ photos, disabled, onDelete }) => (
+const GalleryPhotoGrid: React.FC<GalleryPhotoGridProps> = ({ photos, disabled, onDelete, onEdit }) => (
   <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
     {photos.map(photo => (
-      <li key={photo.id} className="group relative overflow-hidden rounded-xl border border-border bg-bg">
+      <li
+        key={photo.id}
+        className="group relative overflow-hidden rounded-xl border border-border bg-bg"
+      >
         <img
           src={photo.url}
           alt="Foto da galeria do perfil"
           loading="lazy"
           className="aspect-square w-full object-cover"
         />
+        <div className="space-y-0.5 px-2 py-1.5">
+          {photo.title || photo.priceCents != null ? (
+            <>
+              {photo.title && (
+                <p className="truncate text-xs font-bold text-text-primary">{photo.title}</p>
+              )}
+              {photo.priceCents != null && (
+                <p className="text-2xs font-semibold text-text-secondary">
+                  {formatPhotoPrice(photo.priceCents)}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="truncate text-2xs text-text-muted">Sem detalhes</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onEdit(photo)}
+          disabled={disabled}
+          className="absolute left-1 top-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-media-overlay/80 text-on-media transition hover:bg-media-overlay focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 motion-reduce:transition-none"
+          aria-label="Editar detalhes da foto"
+        >
+          <Pencil size={12} aria-hidden />
+        </button>
         <button
           type="button"
           onClick={() => onDelete(photo)}
           disabled={disabled}
-          className="absolute bottom-1 right-1 rounded-lg bg-black/60 p-1 text-white transition hover:bg-black/80 disabled:opacity-40"
+          className="absolute right-1 top-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-media-overlay/80 text-on-media transition hover:bg-media-overlay focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 motion-reduce:transition-none"
           aria-label="Remover foto da galeria"
         >
           <Trash2 size={12} aria-hidden />
@@ -59,15 +91,15 @@ const GalleryEmptyState: React.FC = () => (
     <ImageOff size={28} className="text-text-muted" aria-hidden />
     <p className="text-sm font-bold text-text-primary">Envie a primeira foto do seu salão</p>
     <p className="text-xs text-text-muted">
-      As fotos enviadas aqui aparecem na aba Fotos do seu perfil.
+      As fotos enviadas aqui aparecem em Publicações no seu perfil.
     </p>
   </div>
 );
 
 /**
- * Área exclusiva do dono para subir as fotos da galeria do perfil (aba "Fotos"
- * do perfil público). O editor de posts é independente: as fotos dele vão com
- * `inGallery: false` e nunca aparecem no perfil.
+ * Área exclusiva do dono para subir as fotos da galeria do perfil. As fotos
+ * marcadas com `inGallery: true` aparecem na área "Publicações" do perfil
+ * público; o editor de posts pode reutilizar a mesma biblioteca de mídia.
  */
 export const GalleryManager: React.FC = () => {
   const { barbershopId } = useBarbershopFilters();
@@ -78,6 +110,10 @@ export const GalleryManager: React.FC = () => {
   const [progress, setProgress] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PostMedia | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // Arquivos escolhidos aguardando o formulário de detalhes (opcional).
+  const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
+  const [editTarget, setEditTarget] = useState<PostMedia | null>(null);
+  const [savingDetails, setSavingDetails] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -110,10 +146,17 @@ export const GalleryManager: React.FC = () => {
     void load();
   };
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilesChosen = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
+    if (!files.length || uploading) return;
+    setPendingFiles(files);
+  };
+
+  const handleUpload = async (files: File[], details: PhotoDetailsValues) => {
     if (!files.length || !barbershopId || uploading) return;
+    const hasDetails = Boolean(details.title || details.description || details.priceCents != null);
+    let detailsFailed = false;
     setUploading(true);
     const uploaded: PostMedia[] = [];
     const errors: string[] = [];
@@ -133,7 +176,14 @@ export const GalleryManager: React.FC = () => {
           continue;
         }
         try {
-          const media = await postsApi.uploadMedia(barbershopId, candidate, { inGallery: true });
+          let media = await postsApi.uploadMedia(barbershopId, candidate, { inGallery: true });
+          if (hasDetails) {
+            try {
+              media = await postsApi.updateMedia(media.id, details);
+            } catch {
+              detailsFailed = true;
+            }
+          }
           uploaded.push(media);
           setPhotos(prev => [media, ...prev]);
         } catch (err) {
@@ -153,12 +203,39 @@ export const GalleryManager: React.FC = () => {
           : `${uploaded.length} fotos enviadas para a galeria do perfil.`
       );
     }
+    if (detailsFailed) {
+      showToast(
+        'Fotos enviadas, mas não foi possível salvar os detalhes. Use o lápis para tentar de novo.',
+        'error'
+      );
+    }
     // Mensagens repetidas (ex.: galeria cheia em vários arquivos) aparecem uma vez.
     const uniqueErrors = Array.from(new Set(errors));
     if (uniqueErrors.length === 1) {
       showToast(uniqueErrors[0], 'error');
     } else if (uniqueErrors.length > 1) {
-      showToast(uniqueErrors.slice(0, 3).map((msg, i) => `${i + 1}) ${msg}`).join(' '), 'error');
+      showToast(
+        uniqueErrors
+          .slice(0, 3)
+          .map((msg, i) => `${i + 1}) ${msg}`)
+          .join(' '),
+        'error'
+      );
+    }
+  };
+
+  const handleSaveDetails = async (values: PhotoDetailsValues) => {
+    if (!editTarget || savingDetails) return;
+    setSavingDetails(true);
+    try {
+      const updated = await postsApi.updateMedia(editTarget.id, values);
+      setPhotos(prev => prev.map(p => (p.id === updated.id ? { ...p, ...updated } : p)));
+      setEditTarget(null);
+      showToast('Detalhes da foto salvos.');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Não foi possível salvar os detalhes.'), 'error');
+    } finally {
+      setSavingDetails(false);
     }
   };
 
@@ -182,7 +259,7 @@ export const GalleryManager: React.FC = () => {
       <header className="space-y-1">
         <h2 className="text-lg font-bold text-text-primary">Suas fotos</h2>
         <p className="text-xs text-text-muted">
-          As fotos enviadas aqui aparecem na aba Fotos do seu perfil.
+          As fotos enviadas aqui aparecem em Publicações no seu perfil.
         </p>
       </header>
 
@@ -199,7 +276,8 @@ export const GalleryManager: React.FC = () => {
         >
           {uploading ? (
             <>
-              <Loader2 size={14} className="animate-spin" aria-hidden /> {progress ?? 'Enviando…'}
+              <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />{' '}
+              {progress ?? 'Enviando…'}
             </>
           ) : (
             <>
@@ -213,7 +291,7 @@ export const GalleryManager: React.FC = () => {
           accept="image/jpeg,image/png,image/webp"
           multiple
           className="hidden"
-          onChange={e => void handleUpload(e)}
+          onChange={handleFilesChosen}
         />
       </div>
 
@@ -224,14 +302,24 @@ export const GalleryManager: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4" role="status" aria-busy="true" aria-label="Carregando fotos">
+        <div
+          className="grid grid-cols-3 gap-3 sm:grid-cols-4"
+          role="status"
+          aria-busy="true"
+          aria-label="Carregando fotos"
+        >
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} variant="rounded" width="100%" height="8rem" />
           ))}
         </div>
       ) : loadError ? (
-        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 p-6 text-center">
-          <p className="text-sm font-semibold text-danger">Não foi possível carregar a galeria do perfil.</p>
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 p-6 text-center"
+        >
+          <p className="text-sm font-semibold text-danger">
+            Não foi possível carregar a galeria do perfil.
+          </p>
           <Button variant="secondary" size="sm" onClick={handleRetry}>
             Tentar novamente
           </Button>
@@ -239,8 +327,40 @@ export const GalleryManager: React.FC = () => {
       ) : photos.length === 0 ? (
         <GalleryEmptyState />
       ) : (
-        <GalleryPhotoGrid photos={photos} disabled={deleting} onDelete={setDeleteTarget} />
+        <GalleryPhotoGrid
+          photos={photos}
+          disabled={deleting}
+          onDelete={setDeleteTarget}
+          onEdit={setEditTarget}
+        />
       )}
+
+      <PhotoDetailsDialog
+        open={pendingFiles !== null}
+        heading="Detalhes da foto"
+        hint={
+          pendingFiles && pendingFiles.length > 1
+            ? `Todos os campos são opcionais. Valem para as ${pendingFiles.length} fotos; você pode editar cada uma depois.`
+            : 'Todos os campos são opcionais. Você pode editar depois.'
+        }
+        submitLabel="Enviar"
+        onCancel={() => setPendingFiles(null)}
+        onSubmit={values => {
+          const files = pendingFiles ?? [];
+          setPendingFiles(null);
+          void handleUpload(files, values);
+        }}
+      />
+
+      <PhotoDetailsDialog
+        open={editTarget !== null}
+        heading="Editar detalhes"
+        initial={editTarget ?? undefined}
+        submitLabel="Salvar"
+        submitting={savingDetails}
+        onCancel={() => setEditTarget(null)}
+        onSubmit={values => void handleSaveDetails(values)}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}

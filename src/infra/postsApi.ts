@@ -1,10 +1,31 @@
-import { apiClient, apiFetch } from './apiClient';
+import { API_BASE, ApiError, apiClient, apiFetch } from './apiClient';
 import { authStorage } from './authStorage';
 import { COVER_IMAGE_SPEC } from '../shared/imageSpecs';
-import type { FeedPost, PostMode, PriceSplitPayload } from '../types';
+import { isPostsEnabled } from '../config/features';
+import type { FeedPost, PostMode } from '../types';
 
 function token() {
   return authStorage.getAccessToken() || '';
+}
+
+/**
+ * Guarda da feature flag do módulo de Posts.
+ *
+ * Defesa em profundidade: mesmo que alguma tela escape do gate de UI, NENHUMA
+ * requisição `/api/posts*` sai do navegador com o módulo desligado. A
+ * exceção é local (antes do `fetch`) — não há tráfego de rede.
+ *
+ * Os métodos que fazem rede são `async`: o erro vira uma Promise rejeitada
+ * (e não uma exceção síncrona), para o tratamento de erro do chamador
+ * (`catch`/`.catch`) funcionar igual ao de uma falha da API.
+ */
+function assertPostsEnabled(): void {
+  if (isPostsEnabled()) return;
+  throw new ApiError(
+    'O módulo de publicações está desativado.',
+    404,
+    'POSTS_DISABLED',
+  );
 }
 
 function unwrap<T>(res: unknown): T {
@@ -16,74 +37,218 @@ function unwrap<T>(res: unknown): T {
 
 export type PostStatus = 'draft' | 'published';
 export type PostFormat = 'square' | 'portrait' | 'story';
-export type PostPhotoMode = 'none' | 'optional' | 'required';
 
-export interface PostDesignOptions {
-  focalX?: number;
-  focalY?: number;
+export type DesignFontPair =
+  | 'montserrat-inter'
+  | 'playfair-poppins'
+  | 'bebas-oswald'
+  | 'dmserif-poppins'
+  | 'anton-barlow'
+  | 'playfair-barlow';
+
+export type DesignCommercialBlock =
+  | 'promo'
+  | 'price'
+  | 'services'
+  | 'validity'
+  | 'loyalty'
+  | 'before-after';
+
+const DESIGN_COMMERCIAL_BLOCKS = new Set<DesignCommercialBlock>([
+  'promo',
+  'price',
+  'services',
+  'validity',
+  'loyalty',
+  'before-after',
+]);
+
+export interface DesignEditable {
+  maxChars?: number;
+  minScale?: number;
+  maxScale?: number;
+  canHide?: boolean;
+  canMove?: boolean;
+}
+
+export interface DesignVariant {
+  paletteId: string;
+  fontPair: DesignFontPair;
+  motif: 'none' | 'lines' | 'dots' | 'diagonal' | 'frame' | 'texture';
+  photoTreatment: 'full' | 'cutout' | 'circle' | 'duotone' | 'none';
+  density: 'airy' | 'full';
+}
+
+export interface PostDesign {
+  key: string;
+  version: number;
+  layoutId: string;
+  variant: DesignVariant;
+  slots: Record<string, string>;
+  editable: Record<string, DesignEditable>;
+  vocabulary: Record<string, string>;
+  heroIcon: string;
+  thumbnailUrl: string | null;
+  /** Blocos comerciais suportados pela família, conforme o catálogo do servidor. */
+  commercialBlocks: DesignCommercialBlock[];
+}
+
+/** `data` do catálogo de designs devolvido pelo servidor. */
+export interface DesignCatalogData {
+  segment: string;
+  designs: PostDesign[];
+  etag: string;
+  /** Flag do servidor; o front não infere restrição por segmento. */
+  advertisingRestricted: boolean;
+  /** Biblioteca exata de ícones da pele do segmento. */
+  icons: string[];
+}
+
+export interface DesignCatalog extends DesignCatalogData {
+  /** `true` quando a requisição condicional respondeu 304. */
+  notModified?: boolean;
+}
+
+export interface DesignService {
+  name: string;
+  price?: number | null;
+  icon?: string;
+}
+
+export type DesignPromoKind = 'percent' | 'money' | 'from-to' | 'free' | 'custom';
+
+export interface DesignPromo {
+  kind: DesignPromoKind;
+  percent?: number;
+  amount?: number;
+  from?: number;
+  to?: number;
+  /** Texto literal do dono; o render nunca acrescenta rótulos comerciais. */
+  promoLabel?: string;
+  /** Complemento literal do dono. */
+  promoUnit?: string;
+}
+
+export interface DesignContent {
+  businessName?: string;
+  headline?: string;
+  highlight?: string;
+  tagline?: string;
+  cta?: string;
+  whatsapp?: string | null;
+  instagram?: string | null;
+  address?: string | null;
+  photoUrl?: string | null;
+  logoUrl?: string | null;
+  focal?: { x: number; y: number };
+  services?: DesignService[];
+  promo?: DesignPromo;
+  validUntil?: string;
+}
+
+export interface DesignBackgroundColor {
+  kind: 'color';
+  color: string;
+}
+
+export interface DesignBackgroundGradient {
+  kind: 'gradient';
+  stops: { color: string; at: number }[];
+  angle?: number;
+}
+
+export interface DesignBackgroundPhoto {
+  kind: 'photo';
+  url: string;
+  focal?: { x: number; y: number };
   overlay?: number;
 }
 
+export type DesignBackground =
+  | DesignBackgroundColor
+  | DesignBackgroundGradient
+  | DesignBackgroundPhoto;
+
+export interface DesignOverrides {
+  colors?: {
+    bg?: string;
+    panel?: string;
+    accent?: string;
+    text?: string;
+  };
+  fontPair?: DesignFontPair;
+  textScale?: number;
+  align?: 'left' | 'center' | 'right';
+  visible?: Record<string, boolean>;
+  background?: DesignBackground;
+  logo?: {
+    src?: string | null;
+    shape?: 'round' | 'square' | 'none';
+  };
+  contacts?: {
+    whatsapp?: string | null;
+    instagram?: string | null;
+    address?: string | null;
+  };
+  qr?: {
+    data: string;
+    enabled?: boolean;
+  };
+  nudge?: Record<string, { dx: number; dy: number; scale: number }>;
+}
+
+export interface DesignPreviewWarning {
+  code?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export interface DesignPreviewResult {
+  imageUrl: string;
+  warnings: DesignPreviewWarning[];
+  suggestions: Record<string, string>;
+  width: number;
+}
+
+export interface PreviewDesignPayload {
+  barbershopId: string;
+  designKey: string;
+  designVersion?: number;
+  format?: PostFormat;
+  overrides?: DesignOverrides;
+  data?: DesignContent;
+}
+
+/** Create do Design v3: não aceita campos do contrato legado. */
 export interface CreatePostPayload {
   barbershopId: string;
   type: 'haircut' | 'beard' | 'announcement';
-  title?: string;
   content?: string;
-  ctaText?: string;
-  templateKey?: string;
   format?: PostFormat;
-  paletteKey?: string;
-  designOptions?: PostDesignOptions;
-  /** Lista de preços do modelo price-split (também persistida em designOptions). */
-  priceSplit?: PriceSplitPayload;
+  designKey?: string;
+  designVersion?: number;
+  designOverrides?: DesignOverrides;
+  designContent?: DesignContent;
   primaryMediaId?: string | null;
-  secondaryMediaId?: string | null;
   postMode?: PostMode;
   status?: 'draft';
 }
 
+/** Update do Design v3: não aceita campos do contrato legado. */
 export type UpdatePostPayload = Partial<{
-  title: string | null;
-  ctaText: string | null;
   content: string;
   postMode: PostMode;
-  templateKey: string;
   format: PostFormat;
-  paletteKey: string;
   primaryMediaId: string | null;
-  secondaryMediaId: string | null;
-  designOptions: PostDesignOptions;
-  priceSplit: PriceSplitPayload;
+  designKey: string;
+  designVersion: number;
+  designOverrides: DesignOverrides;
+  designContent: DesignContent;
 }>;
 
 export interface PostListResponse {
   data: FeedPost[];
   meta: { total: number; page: number; limit: number };
-}
-
-export interface PostTemplateDef {
-  key: string;
-  name: string;
-  description: string;
-  requiredMedia: number;
-  formats: string[];
-  previewUrl: string;
-  /** Grupo de exibição no catálogo (agenda, ofertas, …). */
-  group: string;
-  /** 'none' = sem foto; 'optional' = foto opcional (usa imagem ilustrativa se ausente); 'required' = foto obrigatória. */
-  photoMode: PostPhotoMode;
-  /** Chave da imagem ilustrativa padrão (ex.: salon/barber/beauty) quando photoMode = 'optional'. */
-  stockImageKey?: string | null;
-  /**
-   * Formato padrão da arte do modelo (fonte única = catálogo do back;
-   * regra e paridade em `docs/agents/BUSINESS_RULES.md`).
-   */
-  defaultFormat?: 'square' | 'portrait' | 'story';
-}
-
-export interface PostPaletteDef {
-  key: string;
-  label: string;
 }
 
 export interface WhatsappAudience {
@@ -98,14 +263,145 @@ export interface PostMedia {
   mimeType: string;
   size: number;
   createdAt: string;
-  /** Marcada para a galeria pública do perfil (aba "Fotos"). */
+  /** Marcada para aparecer na área "Publicações" do perfil público. */
   inGallery: boolean;
+  /** Detalhes opcionais exibidos junto da foto no perfil público. */
+  title?: string | null;
+  priceCents?: number | null;
+  description?: string | null;
+}
+
+export interface UpdateMediaInput {
+  inGallery?: boolean;
+  title?: string | null;
+  priceCents?: number | null;
+  description?: string | null;
 }
 
 // ─── API ───────────────────────────────────────────────────────
 
 /** Tamanho máximo por imagem, derivado da spec compartilhada (não duplica o número). */
 const UPLOAD_MAX_MB = Math.round(COVER_IMAGE_SPEC.maxBytes / (1024 * 1024));
+
+/** Cache somente em memória para revalidar o catálogo com If-None-Match. */
+const designCatalogCache = new Map<string, DesignCatalog>();
+
+/** Resolve a URL relativa da miniatura contra a API configurada no front. */
+export function resolveDesignThumbnailUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = API_BASE.replace(/\/$/, '');
+  return `${base}${url.startsWith('/') ? url : `/${url}`}`;
+}
+
+async function designResponseError(response: Response): Promise<ApiError> {
+  const raw = await response.text().catch(() => '');
+  let message = raw || `HTTP ${response.status}`;
+  let code: string | undefined;
+  let data: unknown = raw;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof parsed.message === 'string') message = parsed.message;
+    if (typeof parsed.code === 'string') code = parsed.code;
+    data = parsed;
+  } catch {
+    /* resposta não-JSON */
+  }
+  return new ApiError(message, response.status, code, data);
+}
+
+function invalidDesignCatalog(): never {
+  throw new ApiError(
+    'O servidor devolveu um catálogo de designs com capacidades comerciais inválidas.',
+    502,
+    'INVALID_DESIGN_CATALOG',
+  );
+}
+
+/**
+ * Valida as capacidades que o backend filtrou. O front não infere restrições
+ * por segmento nem completa uma lista ausente: um contrato incompleto falha
+ * fechado em vez de liberar controles comerciais indevidamente.
+ */
+function assertDesignCatalogCapabilities(data: {
+  designs?: unknown;
+  advertisingRestricted?: unknown;
+}): void {
+  if (
+    typeof data.advertisingRestricted !== 'boolean' ||
+    !Array.isArray(data.designs)
+  ) {
+    invalidDesignCatalog();
+  }
+
+  for (const design of data.designs) {
+    if (!design || typeof design !== 'object') invalidDesignCatalog();
+    const blocks = (design as { commercialBlocks?: unknown }).commercialBlocks;
+    if (!Array.isArray(blocks)) invalidDesignCatalog();
+    if (blocks.some(block => !DESIGN_COMMERCIAL_BLOCKS.has(block as DesignCommercialBlock))) {
+      invalidDesignCatalog();
+    }
+  }
+}
+
+/** GET condicional do catálogo; 304 reaproveita o payload cacheado. */
+async function requestDesignCatalog(
+  barbershopId: string,
+  opts: { etag?: string; signal?: AbortSignal } = {},
+  retriedWithoutEtag = false,
+): Promise<DesignCatalog> {
+  const params = new URLSearchParams({ barbershopId });
+  const cached = designCatalogCache.get(barbershopId);
+  const etag = opts.etag ?? cached?.etag;
+  const response = await apiFetch(
+    `/api/posts/designs?${params.toString()}`,
+    {
+      method: 'GET',
+      headers: etag ? { 'If-None-Match': etag } : undefined,
+      signal: opts.signal,
+    },
+    token(),
+  );
+
+  if (response.status === 304) {
+    if (cached) return { ...cached, notModified: true };
+    // Um 304 sem cache local não pode virar um catálogo vazio: refaz uma
+    // requisição sem If-None-Match para recuperar o payload completo.
+    if (!retriedWithoutEtag) {
+      return requestDesignCatalog(barbershopId, { signal: opts.signal }, true);
+    }
+    throw new ApiError('O servidor respondeu 304 sem um catálogo disponível.', 304);
+  }
+  if (!response.ok) throw await designResponseError(response);
+
+  const body = (await response.json()) as {
+    success?: boolean;
+    data?: {
+      segment?: string;
+      designs?: PostDesign[];
+      etag?: string;
+      advertisingRestricted?: boolean;
+      icons?: string[];
+    };
+  };
+  const data = body.data ?? {};
+  assertDesignCatalogCapabilities(data);
+  const result: DesignCatalog = {
+    segment: data.segment ?? '',
+    designs: (data.designs as PostDesign[]).map(design => ({
+      ...design,
+      slots: design.slots ?? {},
+      editable: design.editable ?? {},
+      vocabulary: design.vocabulary ?? {},
+      thumbnailUrl: resolveDesignThumbnailUrl(design.thumbnailUrl),
+    })),
+    etag: data.etag ?? response.headers.get('etag') ?? '',
+    advertisingRestricted: data.advertisingRestricted as boolean,
+    icons: data.icons ?? [],
+  };
+  designCatalogCache.set(barbershopId, result);
+  return result;
+}
 
 /**
  * Converte a resposta de erro do upload em Error com mensagem amigável:
@@ -137,67 +433,60 @@ async function uploadMediaError(res: Response): Promise<Error> {
 
 export const postsApi = {
   /** Listagem paginada filtrada por status. */
-  list(barbershopId: string, opts: { status?: PostStatus; page?: number; limit?: number } = {}) {
+  async list(barbershopId: string, opts: { status?: PostStatus; page?: number; limit?: number } = {}) {
+    assertPostsEnabled();
     const params = new URLSearchParams({ barbershopId });
     if (opts.status) params.set('status', opts.status);
     if (opts.page) params.set('page', String(opts.page));
     if (opts.limit) params.set('limit', String(opts.limit));
-    return apiClient<{ success: boolean; data: FeedPost[]; meta: { total: number; page: number; limit: number } }>(
+    return apiClient<{
+      success: boolean;
+      data: FeedPost[];
+      meta?: { total: number; page: number; limit: number };
+    }>(
       `/api/posts?${params.toString()}`, 'GET', undefined, token()
-    ).then(r => ({ data: unwrap<FeedPost[]>(r), meta: (r as any).meta ?? { total: 0, page: 1, limit: 12 } }));
+    ).then(r => ({ data: unwrap<FeedPost[]>(r), meta: r.meta ?? { total: 0, page: 1, limit: 12 } }));
   },
 
-  templates() {
-    return apiClient<{ success: boolean; data: PostTemplateDef[] }>(
-      '/api/posts/templates', 'GET', undefined, token()
-    ).then(r => unwrap<PostTemplateDef[]>(r));
+  /**
+   * Catálogo de designs do segmento, resolvido no servidor. A segunda
+   * chamada usa If-None-Match e reaproveita o payload em memória no 304.
+   */
+  async listDesigns(barbershopId: string, opts: { etag?: string; signal?: AbortSignal } = {}) {
+    assertPostsEnabled();
+    return requestDesignCatalog(barbershopId, opts);
   },
 
-  palettes() {
-    return apiClient<{ success: boolean; data: PostPaletteDef[] }>(
-      '/api/posts/palettes', 'GET', undefined, token()
-    ).then(r => unwrap<PostPaletteDef[]>(r));
+  /** Limpa o cache condicional do catálogo (usado ao trocar de salão/teste). */
+  clearDesignCache(barbershopId?: string) {
+    if (barbershopId) designCatalogCache.delete(barbershopId);
+    else designCatalogCache.clear();
   },
 
-  /** Preview com debounce/cache do lado do componente. */
-  preview(barbershopId: string, opts: {
-    postMode?: PostMode;
-    type?: 'haircut' | 'beard' | 'announcement';
-    title?: string;
-    ctaText?: string;
-    templateKey?: string;
-    format?: PostFormat;
-    paletteKey?: string;
-    primaryMediaId?: string | null;
-    secondaryMediaId?: string | null;
-    priceSplit?: PriceSplitPayload;
-  }) {
-    const params = new URLSearchParams({ barbershopId });
-    if (opts.postMode) params.set('postMode', opts.postMode);
-    if (opts.type) params.set('type', opts.type);
-    if (opts.title) params.set('title', opts.title);
-    if (opts.ctaText) params.set('ctaText', opts.ctaText);
-    if (opts.templateKey) params.set('templateKey', opts.templateKey);
-    if (opts.format) params.set('format', opts.format);
-    if (opts.paletteKey) params.set('paletteKey', opts.paletteKey);
-    if (opts.primaryMediaId) params.set('primaryMediaId', opts.primaryMediaId);
-    if (opts.secondaryMediaId) params.set('secondaryMediaId', opts.secondaryMediaId);
-    // Objeto viaja como JSON na query (o backend faz preprocess no schema).
-    if (opts.priceSplit) params.set('priceSplit', JSON.stringify(opts.priceSplit));
-    return apiClient<{ success: boolean; data: { imageUrl: string } }>(
-      `/api/posts/preview?${params.toString()}`, 'GET', undefined, token()
-    ).then(r => unwrap<{ imageUrl: string }>(r).imageUrl);
+  /** URL absoluta/relativa pronta para <img src> da miniatura estática. */
+  designThumbnailUrl(url: string | null | undefined) {
+    return resolveDesignThumbnailUrl(url);
+  },
+
+  /** Prévia renderizada do design; o signal cancela requests obsoletos. */
+  async previewDesign(payload: PreviewDesignPayload, signal?: AbortSignal) {
+    assertPostsEnabled();
+    return apiClient<{ success: boolean; data: DesignPreviewResult }>(
+      '/api/posts/designs/preview', 'POST', payload, token(), { signal }
+    ).then(r => unwrap<DesignPreviewResult>(r));
   },
 
   /** Cria como rascunho por padrão. Publicar usa a ação abaixo. */
-  create(payload: CreatePostPayload) {
+  async create(payload: CreatePostPayload) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: FeedPost }>(
       '/api/posts', 'POST', payload, token()
     ).then(r => unwrap<FeedPost>(r));
   },
 
   /** Edição de conteúdo/mídia/visual — regenera a imagem quando necessário. */
-  update(id: string, payload: UpdatePostPayload) {
+  async update(id: string, payload: UpdatePostPayload) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: FeedPost }>(
       `/api/posts/${id}`, 'PATCH', payload, token()
     ).then(r => unwrap<FeedPost>(r));
@@ -205,7 +494,8 @@ export const postsApi = {
 
   // ── Transições explícitas ─────────────────────────────────
 
-  publish(id: string) {
+  async publish(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: FeedPost }>(
       `/api/posts/${id}/publish`, 'POST', undefined, token()
     ).then(r => unwrap<FeedPost>(r));
@@ -213,19 +503,22 @@ export const postsApi = {
 
   // ── WhatsApp (ação separada) ──────────────────────────────
 
-  whatsappAudience(id: string) {
+  async whatsappAudience(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: WhatsappAudience }>(
       `/api/posts/${id}/whatsapp-audience`, 'GET', undefined, token()
     ).then(r => unwrap<WhatsappAudience>(r));
   },
 
-  sendWhatsapp(id: string) {
+  async sendWhatsapp(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean; data: { queued: number } }>(
       `/api/posts/${id}/whatsapp`, 'POST', undefined, token()
     ).then(r => unwrap<{ queued: number }>(r));
   },
 
-  remove(id: string) {
+  async remove(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean }>(
       `/api/posts/${id}`, 'DELETE', undefined, token()
     );
@@ -233,7 +526,8 @@ export const postsApi = {
 
   // ── Mídia ─────────────────────────────────────────────────
 
-  listMedia(barbershopId: string, opts: { inGallery?: boolean } = {}) {
+  async listMedia(barbershopId: string, opts: { inGallery?: boolean } = {}) {
+    assertPostsEnabled();
     const params = new URLSearchParams({ barbershopId });
     if (opts.inGallery !== undefined) params.set('inGallery', String(opts.inGallery));
     return apiClient<{ success: boolean; data: PostMedia[] }>(
@@ -242,7 +536,8 @@ export const postsApi = {
     ).then(r => unwrap<PostMedia[]>(r));
   },
 
-  uploadMedia(barbershopId: string, file: File, opts: { inGallery?: boolean } = {}) {
+  async uploadMedia(barbershopId: string, file: File, opts: { inGallery?: boolean } = {}) {
+    assertPostsEnabled();
     const form = new FormData();
     // Field antes do arquivo: o Fastify multipart só expõe fields que chegam antes do stream.
     form.append('inGallery', String(opts.inGallery ?? false));
@@ -257,7 +552,15 @@ export const postsApi = {
     });
   },
 
-  deleteMedia(id: string) {
+  async updateMedia(id: string, body: UpdateMediaInput) {
+    assertPostsEnabled();
+    return apiClient<{ success: boolean; data: PostMedia }>(
+      `/api/posts/media/${id}`, 'PATCH', body, token()
+    ).then(r => unwrap<PostMedia>(r));
+  },
+
+  async deleteMedia(id: string) {
+    assertPostsEnabled();
     return apiClient<{ success: boolean }>(
       `/api/posts/media/${id}`, 'DELETE', undefined, token()
     );
