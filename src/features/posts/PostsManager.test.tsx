@@ -107,6 +107,14 @@ function listPublishedOnly() {
 }
 
 describe('PostsManager — seções Publicações / Galeria do perfil', () => {
+  beforeEach(() => {
+    // Modo com o gerador de artes ligado (o default do produto é "só Fotos").
+    vi.stubEnv('VITE_DESIGN_POSTS_ENABLED', 'true');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('mostra a área de conteúdo e começa em Publicações', async () => {
     render(<PostsManager />);
     expect(screen.getByRole('combobox', { name: 'Área de conteúdo' })).toBeInTheDocument();
@@ -210,6 +218,9 @@ describe('PostsManager — seções Publicações / Galeria do perfil', () => {
     fireEvent.click(screen.getByRole('option', { name: /Galeria do perfil/ }));
     await screen.findByText('0 de 30 fotos');
     fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+    // O envio passa pelo modal de revisão (nome e preço opcionais).
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
     await waitFor(() =>
       expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('shop-1', expect.any(File), {
         inGallery: true,
@@ -221,5 +232,46 @@ describe('PostsManager — seções Publicações / Galeria do perfil', () => {
   it('abre o editor Design v3 quando solicitado pelo atalho de criação', async () => {
     render(<PostsManager openNewPost />);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('PostsManager — modo "só Fotos" (gerador de artes desligado)', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_DESIGN_POSTS_ENABLED', 'false');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('mostra só a galeria do perfil: sem seletor de área, sem "Criar post" e sem lista de posts', async () => {
+    render(<PostsManager />);
+
+    expect(await screen.findByText('0 de 30 fotos')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Fotos' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Área de conteúdo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /criar post/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    // Nenhuma requisição de posts: a tela não tem lista nem editor.
+    await waitFor(() =>
+      expect(mockedPostsApi.listMedia).toHaveBeenCalledWith('shop-1', { inGallery: true })
+    );
+    expect(mockedPostsApi.list).not.toHaveBeenCalled();
+  });
+
+  it('envia a foto pela tela de Fotos (mesmo pipeline com modal e inGallery=true)', async () => {
+    mockedPostsApi.uploadMedia.mockResolvedValueOnce(PHOTO);
+    render(<PostsManager />);
+    await screen.findByText('0 de 30 fotos');
+
+    fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+
+    await waitFor(() =>
+      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('shop-1', expect.any(File), {
+        inGallery: true,
+      })
+    );
+    expect(await screen.findByText('Foto enviada para a galeria do perfil.')).toBeInTheDocument();
   });
 });

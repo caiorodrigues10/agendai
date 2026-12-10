@@ -38,7 +38,7 @@ Código existente ≠ comprovadamente funcional em produção. Distinguir:
 | Comissões | painéis de comissão (domain) | `commissionsApi` | `/api/commissions` |
 | Notificações | `OwnerNotificationsPanel`, health | `notificationsApi` | `/api/notifications` |
 | Posts / feed / perfil social | `PostsManager`, `ShopProfile`, `PublicPostPage` | `postsApi`, `barbershopApi`, `socialApi` | `/api/feed`, `/api/posts`, `/api/salons/:salonId/*`; link direto `/saloes/:salonId/posts/:postId`; listar, apagar, publicar e enviar posts pelo painel |
-| Editor de posts (Design v3) | `PostEditor`, `DesignEditor`, `PostPreviewBox` | `postsApi` | `GET /api/posts/designs`, `POST /api/posts/designs/preview`, `POST /api/posts`, `PATCH /api/posts/:id`, `POST /api/posts/:id/publish`, mídia em `/api/posts/media*` e envio em `/api/posts/:id/whatsapp*`; o frontend não consome `GET /api/posts/templates`, `GET /api/posts/palettes`, `GET /api/posts/preview` nem `POST /api/posts/generate`; sem agendamento na UI (rotas `POST /api/posts/:id/schedule*` e `GET /api/posts/scheduled` permanecem só no backend) |
+| Editor de posts (Design v3) | `PostEditor`, `DesignEditor`, `PostPreviewBox` | `postsApi` | `GET /api/posts/designs`, `POST /api/posts/designs/preview`, `POST /api/posts`, `PATCH /api/posts/:id`, `POST /api/posts/:id/publish`, mídia em `/api/posts/media*` (upload multipart com `inGallery`, `title`, `priceCents` — campos antes do arquivo — e `PATCH /api/posts/media/:id` para editar nome/preço) e envio em `/api/posts/:id/whatsapp*`; o frontend não consome `GET /api/posts/templates`, `GET /api/posts/palettes`, `GET /api/posts/preview` nem `POST /api/posts/generate`; sem agendamento na UI (rotas `POST /api/posts/:id/schedule*` e `GET /api/posts/scheduled` permanecem só no backend) |
 | Indicações | `OwnerReferralsPanel` | `referralsApi` | `/api/referrals` |
 | Master admin | `BillingTab` + páginas de `pages/master-admin/` | `adminApi` | `/api/admin/*` |
 | Tráfego do site (master) | `TrafficOverviewPage` (`/master/traffic`: períodos, áreas, KPIs, série, origens e CSV) + `OverviewTrafficCard` (`/master/overview`: visitantes de hoje e dos últimos 7 dias, somente com `internal:traffic:read`) | `adminTrafficApi` (`getTrafficReport`, `exportTrafficCsv`) | `/api/admin/traffic`, `/api/admin/traffic/export` |
@@ -63,5 +63,7 @@ Código existente ≠ comprovadamente funcional em produção. Distinguir:
 | `VITE_PRODUCT_TOUR_VIDEO_URL` | Vídeo de tour (opcional) |
 | `VITE_PWA_INSTALL_VIDEO_URL` | Vídeo PWA (opcional) |
 | `VITE_TRAFFIC_BEACON_ENABLED` | Beacon anônimo de tráfego; `false` no `.env.example`, habilitado no build de produção por `render.yaml` (novo deploy necessário) |
+| `VITE_POSTS_ENABLED` | Liga o módulo de Posts (editor, feed público, stories); `false` no `.env.example` |
+| `VITE_DESIGN_POSTS_ENABLED` | Sub-flag de `VITE_POSTS_ENABLED`: liga o gerador de artes em `/app/posts`; `false` = a tela é "só Fotos" (galeria do perfil) |
 
 Fonte: `.env.example`. Não documentar segredos.

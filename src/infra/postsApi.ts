@@ -265,6 +265,10 @@ export interface PostMedia {
   createdAt: string;
   /** Marcada para aparecer na área "Publicações" do perfil público. */
   inGallery: boolean;
+  /** Nome do serviço exibido na foto (opcional). */
+  title?: string | null;
+  /** Preço em centavos (opcional) — `null` = sem preço informado. */
+  priceCents?: number | null;
 }
 
 // ─── API ───────────────────────────────────────────────────────
@@ -525,11 +529,23 @@ export const postsApi = {
     ).then(r => unwrap<PostMedia[]>(r));
   },
 
-  async uploadMedia(barbershopId: string, file: File, opts: { inGallery?: boolean } = {}) {
+  async uploadMedia(
+    barbershopId: string,
+    file: File,
+    opts: { inGallery?: boolean; title?: string; priceCents?: number | null } = {},
+  ) {
     assertPostsEnabled();
     const form = new FormData();
     // Field antes do arquivo: o Fastify multipart só expõe fields que chegam antes do stream.
-    form.append('inGallery', String(opts.inGallery ?? false));
+    // `inGallery` só entra quando chamado passando a opção (ausente → o back
+    // mantém o comportamento legado de entrar na galeria).
+    if (opts.inGallery !== undefined) form.append('inGallery', String(opts.inGallery));
+    const title = opts.title?.trim();
+    if (title) form.append('title', title);
+    // 0/nulo = preço não informado (não envia o campo).
+    if (opts.priceCents != null && opts.priceCents > 0) {
+      form.append('priceCents', String(opts.priceCents));
+    }
     form.append('file', file);
     return apiFetch(`/api/posts/media/${encodeURIComponent(barbershopId)}`, {
       method: 'POST',
@@ -539,6 +555,17 @@ export const postsApi = {
       const json = await res.json();
       return unwrap<PostMedia>(json);
     });
+  },
+
+  /** Edita nome/preço/galeria da foto (`undefined` mantém; `null` limpa). */
+  async updateMedia(
+    id: string,
+    data: { inGallery?: boolean; title?: string | null; priceCents?: number | null },
+  ) {
+    assertPostsEnabled();
+    return apiClient<{ success: boolean; data: PostMedia }>(
+      `/api/posts/media/${encodeURIComponent(id)}`, 'PATCH', data, token()
+    ).then(r => unwrap<PostMedia>(r));
   },
 
   async deleteMedia(id: string) {

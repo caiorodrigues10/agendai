@@ -161,11 +161,14 @@ describe('PostEditor — fluxo exclusivo do Design v3', () => {
 });
 
 describe('PostPreviewBox — formato', () => {
-  it('preserva aspect ratio 9:16 via maxWidth proporcional', () => {
+  it('preserva aspect ratio 9:16 com maxWidth limitado pela altura da tela', () => {
     const { container } = render(<PostPreviewBox format="story" previewUrl={null} />);
     const box = container.firstChild as HTMLElement;
     expect(box).toHaveClass('aspect-[9/16]');
-    expect(box.style.maxWidth).toBe('303.75px');
+    // `min(303.75px, …)`: a largura máxima nunca ultrapassa 303.75px e, em
+    // tela baixa, encolhe mantendo 9:16 (303.75 / 540 = 0.5625).
+    expect(box.style.maxWidth).toMatch(/^min\(303\.75px, calc\(/);
+    expect(box.style.maxWidth).toContain('* 0.5625)');
     expect(box.style.maxHeight).toBe('540px');
   });
 

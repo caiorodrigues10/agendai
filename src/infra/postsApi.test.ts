@@ -86,4 +86,33 @@ describe('postsApi — galeria (inGallery)', () => {
     expect([...(init.body as FormData).keys()]).toEqual(['file']);
   });
 
+  it('uploadMedia envia title e priceCents no FormData, todos antes do arquivo', async () => {
+    mockedFetch.mockResolvedValueOnce(jsonResponse(201, JSON.stringify({ success: true, data: { id: 'm1' } })));
+    await postsApi.uploadMedia(shop, file, { inGallery: true, title: 'Corte + barba', priceCents: 4500 });
+    const [, init] = mockedFetch.mock.calls[0] as unknown as [string, RequestInit];
+    const form = init.body as FormData;
+    expect(form.get('title')).toBe('Corte + barba');
+    expect(form.get('priceCents')).toBe('4500');
+    // Ordem importa: fields antes do file (multipart do Fastify).
+    expect([...form.keys()]).toEqual(['inGallery', 'title', 'priceCents', 'file']);
+  });
+
+  it('uploadMedia não anexa title vazio nem priceCents zerado', async () => {
+    mockedFetch.mockResolvedValueOnce(jsonResponse(201, JSON.stringify({ success: true, data: { id: 'm1' } })));
+    await postsApi.uploadMedia(shop, file, { title: '   ', priceCents: 0 });
+    const [, init] = mockedFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect([...(init.body as FormData).keys()]).toEqual(['file']);
+  });
+
+  it('updateMedia faz PATCH em /api/posts/media/:id com o corpo informado', async () => {
+    mockedClient.mockResolvedValueOnce({ success: true, data: { id: 'm1' } });
+    await postsApi.updateMedia('m1', { title: 'Corte', priceCents: null });
+    expect(mockedClient).toHaveBeenCalledWith(
+      '/api/posts/media/m1',
+      'PATCH',
+      { title: 'Corte', priceCents: null },
+      'test-token'
+    );
+  });
+
 });

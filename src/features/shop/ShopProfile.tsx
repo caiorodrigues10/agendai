@@ -18,6 +18,7 @@ import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { useSegmentLabels } from '../../hooks/useSegmentLabels';
 import { AUDIENCE_OPTIONS } from '../../shared/segments';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { formatCurrencyBRL } from '../../utils/formatters';
 import { listSocialLinks } from '../../utils/socialLinks';
 import { isPostsEnabled } from '../../config/features';
 import { SOCIAL_NETWORK_ICONS } from '../../components/domain/SocialLinks';
@@ -156,7 +157,10 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     postsEnabled &&
     !isPublic &&
     ownsSalon &&
-    Boolean(currentUser && ['OWNER', 'EMPLOYEE', 'MASTER_ADMIN'].includes(currentUser.role));
+    Boolean(currentUser && ['OWNER', 'EMPLOYEE', 'MASTER_ADMIN'].includes(currentUser.role)) &&
+    // Funcionário precisa de MARKETING_MANAGE (fail-closed: sem o campo, []).
+    (currentUser?.role !== 'EMPLOYEE' ||
+      Boolean(currentUser?.permissions?.includes('MARKETING_MANAGE')));
   const canModerate = canCompose && currentUser?.role !== 'EMPLOYEE';
   const social = useSalonSocial(previewMode ? null : barbershopId);
   // Vocabulário do segmento (o provider já carregou o salão; o override cobre
@@ -420,7 +424,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
             {canCompose && (
               <button
                 type="button"
-                onClick={() => navigate('/app/posts')}
+                onClick={() => navigate('/app/posts?novo=1')}
                 className={activeActionClass}
               >
                 <Plus size={16} />
@@ -629,6 +633,23 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
                 alt="Foto do salão"
                 className="max-h-[82dvh] w-full rounded-xl object-contain"
               />
+              {(selected.photo.title || (selected.photo.priceCents != null && selected.photo.priceCents > 0)) && (
+                <div
+                  className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"
+                  data-testid="profile-photo-details"
+                >
+                  {selected.photo.title && (
+                    <p className="min-w-0 break-words text-sm font-bold text-text-primary">
+                      {selected.photo.title}
+                    </p>
+                  )}
+                  {selected.photo.priceCents != null && selected.photo.priceCents > 0 && (
+                    <p className="text-sm font-semibold text-accent">
+                      {formatCurrencyBRL(selected.photo.priceCents / 100)}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           ) : detail ? (
             <>

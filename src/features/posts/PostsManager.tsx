@@ -13,6 +13,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Toast } from '../../components/ui/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
+import { isDesignPostsEnabled } from '../../config/features';
 import { postsApi, type PostMedia } from '../../infra/postsApi';
 import { FeedPost } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
@@ -25,10 +26,12 @@ type Section = 'posts' | 'gallery';
 
 /**
  * Liga o gerador de artes ("Criar post"), a lista de posts e os rascunhos.
- * Desligado: a tela vira só o envio de fotos (Galeria do perfil), que aparecem
- * em "Publicações" no perfil público. Mude para `true` para reativar tudo.
+ *
+ * Desligado (default): a tela vira só o envio de fotos (Galeria do perfil),
+ * que aparecem em "Publicações" no perfil público. A flag é lida a cada
+ * render em `isDesignPostsEnabled()` (`VITE_DESIGN_POSTS_ENABLED`), então os
+ * testes alternam o modo com `vi.stubEnv`.
  */
-const DESIGN_POSTS_ENABLED = false as boolean;
 
 // ─── Utilitários ───────────────────────────────────────────────
 
@@ -76,7 +79,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   const userId = user?.id ?? 'anon';
 
   const [tab, setTab] = useState<Tab>('published');
-  const [section, setSection] = useState<Section>(DESIGN_POSTS_ENABLED ? 'posts' : 'gallery');
+  const [section, setSection] = useState<Section>(isDesignPostsEnabled() ? 'posts' : 'gallery');
   const [page, setPage] = useState(1);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [total, setTotal] = useState(0);
@@ -146,11 +149,11 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
   }, [barbershopId]);
 
   useEffect(() => {
-    if (!DESIGN_POSTS_ENABLED) return;
+    if (!isDesignPostsEnabled()) return;
     void loadTab(tab, 1);
   }, [tab, loadTab]);
   useEffect(() => {
-    if (!DESIGN_POSTS_ENABLED) return;
+    if (!isDesignPostsEnabled()) return;
     void loadMeta();
   }, [loadMeta, mediaVersion]);
 
@@ -220,7 +223,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
 
   // ── Render ──────────────────────────────────────────────────
 
-  if (!DESIGN_POSTS_ENABLED) {
+  if (!isDesignPostsEnabled()) {
     return (
       <section className="flex flex-col gap-5">
         <PageHeader

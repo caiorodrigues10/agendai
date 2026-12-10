@@ -16,6 +16,10 @@ export interface GalleryPhoto {
   url: string;
   mimeType: string;
   createdAt: string;
+  /** Nome do serviço exibido na foto (opcional). */
+  title?: string | null;
+  /** Preço em centavos (opcional) — `null` = sem preço informado. */
+  priceCents?: number | null;
 }
 
 const base = (salonId: string) => `/api/salons/${encodeURIComponent(salonId)}`;

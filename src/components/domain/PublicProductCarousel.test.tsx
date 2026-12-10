@@ -36,7 +36,7 @@ describe('PublicProductCarousel', () => {
     vi.clearAllMocks();
   });
 
-  it('renderiza grade (sem scroll horizontal) com 1 a 3 produtos', async () => {
+  it('renderiza grade fixa (sem scroll horizontal) com 1 a 3 produtos', async () => {
     mockList.mockResolvedValue({ shop, products: [product(1), product(2)] });
     const { container } = renderCarousel();
 
@@ -45,11 +45,12 @@ describe('PublicProductCarousel', () => {
     expect(screen.getByText('Produto 1')).toBeInTheDocument();
     expect(screen.getByText('Produto 2')).toBeInTheDocument();
     expect(screen.getByText('Descrição curta 1')).toBeInTheDocument();
-    expect(container.querySelector('.grid-cols-1')).not.toBeNull();
+    expect(container.querySelector('.grid-cols-2')).not.toBeNull();
+    expect(container.querySelector('.sm\\:grid-cols-3')).not.toBeNull();
     expect(container.querySelector('.overflow-x-auto')).toBeNull();
   });
 
-  it('mantém o carrossel com scroll horizontal a partir de 4 produtos', async () => {
+  it('mantém a mesma grade fixa com 5 produtos (sem variante de carrossel)', async () => {
     mockList.mockResolvedValue({
       shop,
       products: [product(1), product(2), product(3), product(4), product(5)],
@@ -58,8 +59,8 @@ describe('PublicProductCarousel', () => {
 
     await screen.findByRole('region', { name: 'Produtos para reserva' });
     expect(screen.getByText('Produto 5')).toBeInTheDocument();
-    expect(container.querySelector('.overflow-x-auto')).not.toBeNull();
-    expect(container.querySelector('.grid-cols-1')).toBeNull();
+    expect(container.querySelector('.grid-cols-2')).not.toBeNull();
+    expect(container.querySelector('.overflow-x-auto')).toBeNull();
   });
 
   it('marca produto sem estoque como Esgotado', async () => {

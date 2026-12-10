@@ -118,17 +118,17 @@ describe('ProfileAbout', () => {
 });
 
 describe('ProfileGrid — tiles responsivos', () => {
-  it('post só de texto usa tile quadrado, título limitado e rodapé em linha própria', () => {
+  it('post só de texto usa tile quadrado e título limitado (sem rodapé de métricas)', () => {
     renderGrid([{ ...feedPost('square'), imageUrl: undefined, title: 'Corte + barba Agenda de sexta abriu' }]);
     const card = screen.getByRole('button');
     const title = card.querySelector('span.line-clamp-3');
-    const footer = card.querySelector('[data-testid="profile-post-footer"]');
 
     expect(card.className).toContain('aspect-square');
     expect(card.className).not.toContain('aspect-[4/5]');
     expect(title).toHaveClass('break-words', 'hyphens-auto', 'text-sm', 'font-semibold');
-    expect(footer?.className).not.toMatch(/\babsolute\b/);
-    expect(footer?.parentElement).toBe(card);
+    // Curtidas/comentários saíram da grade: o tile fica só com o título.
+    expect(card.querySelector('[data-testid="profile-post-footer"]')).toBeNull();
+    expect(title?.parentElement).toBe(card);
   });
 
   it.each(FORMATS)('%s: célula 4:5 com fundo e o fit do formato', format => {

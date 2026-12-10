@@ -10,6 +10,7 @@ vi.mock('../../infra/postsApi', async importOriginal => {
       ...actual.postsApi,
       listMedia: vi.fn(),
       uploadMedia: vi.fn(),
+      updateMedia: vi.fn(),
       deleteMedia: vi.fn(),
     },
   };
@@ -37,6 +38,13 @@ function fileInput(): HTMLInputElement {
 
 function pngFile(name = 'foto.png') {
   return new File([new Uint8Array(16)], name, { type: 'image/png' });
+}
+
+/** Escolhe os arquivos e confirma o envio no modal de revisão. */
+async function confirmUpload() {
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+  return dialog;
 }
 
 beforeEach(() => {
@@ -93,6 +101,8 @@ describe('GalleryManager — galeria do perfil', () => {
     render(<GalleryManager />);
     await screen.findByText('Envie a primeira foto do seu salão');
     fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+    // A escolha abre o modal de revisão (nome e preço opcionais).
+    await confirmUpload();
     await waitFor(() =>
       expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('shop-1', expect.any(File), {
         inGallery: true,
@@ -107,6 +117,7 @@ describe('GalleryManager — galeria do perfil', () => {
     render(<GalleryManager />);
     await screen.findByText('Envie a primeira foto do seu salão');
     fireEvent.change(fileInput(), { target: { files: [pngFile('1.png'), pngFile('2.png')] } });
+    await confirmUpload();
     await waitFor(() => expect(mockedPostsApi.uploadMedia).toHaveBeenCalledTimes(2));
     expect(mockedPostsApi.uploadMedia.mock.calls.map(c => c[0])).toEqual(['shop-1', 'shop-1']);
     expect(
@@ -121,7 +132,111 @@ describe('GalleryManager — galeria do perfil', () => {
     render(<GalleryManager />);
     await screen.findByText('Envie a primeira foto do seu salão');
     fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+    await confirmUpload();
     expect(await screen.findByText(/galeria já tem 30 fotos/i)).toBeInTheDocument();
+  });
+
+  it('no modal dá para nomear e precificar a foto antes de enviar', async () => {
+    mockedPostsApi.uploadMedia.mockResolvedValueOnce(PHOTO_B);
+    render(<GalleryManager />);
+    await screen.findByText('Envie a primeira foto do seu salão');
+    fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Enviar fotos')).toBeInTheDocument();
+    const title = within(dialog).getByLabelText('Nome do serviço (opcional)');
+    // O rótulo do campo inclui o prefixo "R$" do CurrencyInput.
+    const price = within(dialog).getByLabelText(/Preço \(opcional\)/);
+    expect(title).toHaveAttribute('maxlength', '120');
+    // Nome e preço são independentes: ambos opcionais, nada obrigatório aqui.
+    expect(within(dialog).getByText(/nome e preço são opcionais/i)).toBeInTheDocument();
+
+    fireEvent.change(title, { target: { value: 'Corte + barba' } });
+    // CurrencyInput trabalha em dígitos de centavos: 4500 = R$ 45,00.
+    fireEvent.change(price, { target: { value: '4500' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+
+    await waitFor(() =>
+      expect(mockedPostsApi.uploadMedia).toHaveBeenCalledWith('shop-1', expect.any(File), {
+        inGallery: true,
+        title: 'Corte + barba',
+        priceCents: 4500,
+      })
+    );
+    expect(await screen.findByText('Foto enviada para a galeria do perfil.')).toBeInTheDocument();
+  });
+
+  it('fecha o modal com Esc sem enviar nada', async () => {
+    render(<GalleryManager />);
+    await screen.findByText('Envie a primeira foto do seu salão');
+    fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+
+    expect(await screen.findByText('Envie a primeira foto do seu salão')).toBeInTheDocument();
+    expect(mockedPostsApi.uploadMedia).not.toHaveBeenCalled();
+  });
+
+  it('galeria cheia: avisa e recusa o envio antes de chamar a API', async () => {
+    const full = Array.from({ length: 30 }, (_, index) => ({
+      ...PHOTO_A,
+      id: `media-${index}`,
+      url: `https://cdn.example.com/${index}.png`,
+    }));
+    mockedPostsApi.listMedia.mockResolvedValue(full);
+    render(<GalleryManager />);
+    await screen.findByText('30 de 30 fotos');
+    fireEvent.change(fileInput(), { target: { files: [pngFile()] } });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/só cabem mais 0/i);
+    expect(within(dialog).getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    expect(mockedPostsApi.uploadMedia).not.toHaveBeenCalled();
+  });
+
+  it('a grade mostra nome e preço na faixa da foto, fora do botão de excluir', async () => {
+    mockedPostsApi.listMedia.mockResolvedValue([
+      { ...PHOTO_A, title: 'Corte + barba', priceCents: 4500 },
+    ]);
+    render(<GalleryManager />);
+    await screen.findByAltText('Foto da galeria do perfil');
+
+    const strip = screen.getByTestId('photo-details-strip');
+    expect(strip).toHaveTextContent('Corte + barba');
+    expect(strip).toHaveTextContent('R$ 45,00');
+    // O strip não pode cobrir o botão de remover.
+    const trash = screen.getByRole('button', { name: 'Remover foto da galeria' });
+    expect(strip).not.toContainElement(trash);
+  });
+
+  it('editar detalhes abre o modal com os dados e salva via updateMedia', async () => {
+    mockedPostsApi.listMedia.mockResolvedValue([
+      { ...PHOTO_A, title: 'Corte', priceCents: 4500 },
+    ]);
+    mockedPostsApi.updateMedia.mockResolvedValue({ ...PHOTO_A, title: 'Barba', priceCents: 6000 });
+    render(<GalleryManager />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar detalhes da foto Corte' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Editar detalhes da foto' })).toBeInTheDocument();
+    const title = within(dialog).getByLabelText('Nome do serviço (opcional)');
+    expect(title).toHaveValue('Corte');
+    fireEvent.change(title, { target: { value: 'Barba' } });
+    // CurrencyInput: 6000 dígitos = R$ 60,00 → 6000 centavos.
+    fireEvent.change(within(dialog).getByLabelText(/Preço \(opcional\)/), {
+      target: { value: '6000' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() =>
+      expect(mockedPostsApi.updateMedia).toHaveBeenCalledWith('media-a', {
+        title: 'Barba',
+        priceCents: 6000,
+      })
+    );
+    expect(await screen.findByText('Detalhes da foto salvos.')).toBeInTheDocument();
   });
 
   it('exclui a foto com confirmação e some da grade', async () => {

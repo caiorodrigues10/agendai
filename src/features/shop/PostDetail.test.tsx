@@ -14,21 +14,23 @@ const post: PublicSocialPost = {
   ctaText: 'Agendar atendimento',
 };
 
-describe('PostDetail comments', () => {
-  it('exibe título e legenda sem mídia e permite ler outras páginas de comentários como visitante', async () => {
-    const first = { id: 'a', content: 'Primeiro comentário', authorName: 'João', createdAt: '2026-10-01' };
-    vi.mocked(socialApi.comments)
-      .mockResolvedValueOnce({ data: [first], meta: { page: 1, limit: 1, total: 2 } })
-      .mockResolvedValueOnce({ data: [{ ...first, id: 'b', content: 'Outro comentário' }], meta: { page: 2, limit: 1, total: 2 } });
-    render(<MemoryRouter><PostDetail salonId="salon" post={{ ...post, title: 'Feriado', content: 'Abriremos na segunda-feira.' }} /></MemoryRouter>);
+describe('PostDetail', () => {
+  it('exibe título e legenda sem mídia, sem bloco de comentários (removidos)', async () => {
+    render(
+      <MemoryRouter>
+        <PostDetail
+          salonId="salon"
+          post={{ ...post, title: 'Feriado', content: 'Abriremos na segunda-feira.' }}
+        />
+      </MemoryRouter>
+    );
     expect(screen.getByRole('heading', { name: 'Feriado' })).toBeInTheDocument();
     expect(screen.getByText('Abriremos na segunda-feira.')).toBeInTheDocument();
-    expect(await screen.findByText(first.content)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Excluir comentário/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver mais comentários' }));
-    expect(await screen.findByText('Outro comentário')).toBeInTheDocument();
-    expect(socialApi.comments).toHaveBeenLastCalledWith('salon', 'post-1', 2);
-    expect(screen.getByRole('button', { name: 'Receber código' })).toBeInTheDocument();
+    // Comentários (e o login inline de cliente para comentar) saíram do post.
+    expect(socialApi.comments).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Ver mais comentários' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Receber código' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/comentário/i)).not.toBeInTheDocument();
   });
 });
 

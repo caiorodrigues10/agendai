@@ -93,7 +93,7 @@ it('mostra apenas publicações públicas na grade, sem rascunhos e sem stories'
   expect(screen.getByTestId('profile-post-grid').querySelectorAll('button')).toHaveLength(1);
   expect(screen.queryByText('0.0')).not.toBeInTheDocument();
 });
-it('mantém o título de post sem imagem limitado e o rodapé em linha própria', async () => {
+it('mantém o título de post sem imagem limitado e sem rodapé de métricas', async () => {
   mount({
     posts: [
       {
@@ -108,9 +108,8 @@ it('mantém o título de post sem imagem limitado e o rodapé em linha própria'
   expect(tile).toHaveClass('aspect-square');
   expect(title).toHaveClass('break-words', 'hyphens-auto', 'text-sm', 'font-semibold');
   expect(title?.className).not.toMatch(/absolute|sm:text-|text-lg/);
-  const footer = screen.getByTestId('profile-post-footer');
-  expect(footer.className).not.toMatch(/\babsolute\b/);
-  expect(footer.parentElement).toBe(tile);
+  // Curtidas/comentários não aparecem mais no tile de texto.
+  expect(screen.queryByTestId('profile-post-footer')).not.toBeInTheDocument();
 });
 
 it('exibe apenas as abas Publicações e Sobre', async () => {
@@ -189,6 +188,27 @@ it('foto avulsa abre no mesmo lightbox usado pelo perfil', async () => {
   expect(screen.getByRole('dialog', { name: 'Foto do salão' })).toBeInTheDocument();
   expect(screen.getByTestId('profile-photo-lightbox')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Fechar foto' })).toBeInTheDocument();
+  // Sem nome/preço na foto não há bloco de detalhes.
+  expect(screen.queryByTestId('profile-photo-details')).not.toBeInTheDocument();
+});
+it('lightbox da foto mostra nome e preço quando a galeria traz title/priceCents', async () => {
+  vi.mocked(socialApi.gallery).mockResolvedValue([
+    {
+      id: 'ph-priced',
+      url: 'https://cdn.example.com/3.png',
+      mimeType: 'image/png',
+      createdAt: '2026-10-21T10:00:00.000Z',
+      title: 'Corte + barba',
+      priceCents: 4500,
+    },
+  ]);
+  mount();
+  const photoButton = await screen.findByRole('button', { name: /^Abrir foto do salão/ });
+  fireEvent.click(photoButton);
+
+  const details = screen.getByTestId('profile-photo-details');
+  expect(details).toHaveTextContent('Corte + barba');
+  expect(details).toHaveTextContent('R$ 45,00');
 });
 it('vídeos publicados continuam visíveis na grade de Publicações', async () => {
   mount({ posts: [post, { ...post, id: 'video', title: 'Bastidores', videoUrl: '/reel.mp4' }] });

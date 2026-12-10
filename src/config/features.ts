@@ -48,3 +48,21 @@ export function isPostsEnabled(): boolean {
     return false;
   }
 }
+
+/**
+ * O gerador de artes do módulo de Posts (Design v3) está habilitado?
+ *
+ * Lê `import.meta.env.VITE_DESIGN_POSTS_ENABLED` a cada chamada (mesmo
+ * motivo de `isPostsEnabled`: os testes alternam o modo com `vi.stubEnv`
+ * sem recarregar módulos). É um sub-flag do módulo de Posts — sem
+ * `VITE_POSTS_ENABLED` a tela de Posts nem existe; com ela DESLIGADA (default)
+ * `/app/posts` vira "só Fotos" (envio da galeria do perfil), que é o estado
+ * do produto hoje.
+ */
+export function isDesignPostsEnabled(): boolean {
+  try {
+    return parseFeatureFlag(import.meta.env.VITE_DESIGN_POSTS_ENABLED);
+  } catch {
+    return false;
+  }
+}
