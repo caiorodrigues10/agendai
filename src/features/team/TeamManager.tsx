@@ -12,10 +12,10 @@ import {
   LuShield as RiShieldLine,
 } from 'react-icons/lu';
 import { Link } from 'react-router-dom';
-import { SectionError } from '../../components/patterns';
 import { PageHeader } from '../../components/patterns/PageHeader';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
+import { Toast } from '../../components/ui/Toast';
 import {
   Field,
   FIELD_CONTROL,
@@ -43,7 +43,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
   const [isAdding, setIsAdding] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [errorToast, setErrorToast] = useState<string | null>(null);
   const [avatarUploadingId, setAvatarUploadingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarTargetId, setAvatarTargetId] = useState<string | null>(null);
@@ -62,7 +62,6 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
 
   const handleAddMember = async (data: TeamMemberFormData) => {
     setSaving(true);
-    setFormError(null);
     const newMember: StaffMember & { cpf: string; password: string } = {
       id: crypto.randomUUID(),
       name: data.name,
@@ -78,22 +77,18 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
       reset();
       setIsAdding(false);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Não foi possível cadastrar o funcionário';
-      setFormError(message);
+      setErrorToast(getErrorMessage(err, 'Não foi possível cadastrar o funcionário'));
     } finally {
       setSaving(false);
     }
   };
 
   const confirmDelete = async (id: string) => {
-    setFormError(null);
     try {
       await onUpdateTeam(staff.filter(m => m.id !== id));
       setDeleteConfirmId(null);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Não foi possível remover o membro';
-      setFormError(message);
+      setErrorToast(getErrorMessage(err, 'Não foi possível remover o membro'));
     }
   };
 
@@ -121,7 +116,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
       );
       await onUpdateTeam(updated);
     } catch (err) {
-      setFormError(getErrorMessage(err, 'Erro ao enviar foto'));
+      setErrorToast(getErrorMessage(err, 'Erro ao enviar foto'));
     } finally {
       setAvatarUploadingId(null);
       setAvatarTargetId(null);
@@ -139,7 +134,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
       const newTeam = staff.map(m => (m.id === memberId ? { ...m, permissions: updated } : m));
       await onUpdateTeam(newTeam);
     } catch (err) {
-      setFormError(getErrorMessage(err, 'Erro ao atualizar permissões'));
+      setErrorToast(getErrorMessage(err, 'Erro ao atualizar permissões'));
     } finally {
       setPermissionsSaving(false);
     }
@@ -147,6 +142,9 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
 
   return (
     <div className="mt-6 animate-fade-in">
+      {errorToast && (
+        <Toast message={errorToast} type="error" duration={6000} onClose={() => setErrorToast(null)} />
+      )}
       <input
         ref={fileInputRef}
         type="file"
@@ -163,15 +161,13 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
           <Button
             onClick={() => {
               setIsAdding(!isAdding);
-              setFormError(null);
+              setErrorToast(null);
             }}
           >
             <RiAddLine size={16} /> Adicionar
           </Button>
         }
       />
-
-      {formError && !isAdding && <SectionError message={formError} className="mb-3" />}
 
       {isAdding && (
         <form
@@ -180,7 +176,6 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
           className="mb-4 rounded-xl border border-border bg-surface p-4 animate-fade-in-down"
         >
           <h4 className="mb-3 text-sm font-bold text-text-primary">Novo Membro</h4>
-          {formError && <SectionError message={formError} className="mb-3" />}
           <div className="space-y-4">
             <Field label="Nome" error={errors.name?.message}>
               <input

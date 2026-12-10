@@ -151,7 +151,7 @@ export const Default: Story = {
 
 /**
  * Falha do cadastro (POST /api/users → 500): modal "Novo Membro" aberto com o
- * banner de erro DENTRO do formulário (TeamManager L174).
+ * toast de erro sobre o formulário, mantendo os dados para nova tentativa.
  */
 export const ErroForm: Story = {
   parameters: { msw: { handlers: [...baseHandlers, addErro()] } },
@@ -178,14 +178,12 @@ export const ErroForm: Story = {
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Cadastrar' }, { timeout: 10000 })
     );
-    await canvas.findByText(/Não foi possível cadastrar/, {}, { timeout: 10000 });
+    await canvas.findByRole('alert', {}, { timeout: 10000 });
   },
 };
 
 /**
- * Falha da remoção (DELETE /api/users/:id → 500): modal FECHADO, banner de
- * erro fora do formulário (TeamManager L161) — `formError` fica setado com
- * `isAdding === false` pelo catch do `confirmDelete`.
+ * Falha da remoção (DELETE /api/users/:id → 500): exibe toast de erro.
  */
 export const ErroLista: Story = {
   parameters: { msw: { handlers: [...baseHandlers, deleteErro()] } },

@@ -58,7 +58,7 @@ export const ImpersonationBanner: React.FC = () => {
     >
       <span className="inline-flex items-center gap-1.5">
         <LuShieldAlert size={16} aria-hidden />
-        Visão temporária somente-leitura — {impersonationShop.name}
+        Visão temporária — cadastro de equipe permitido, demais alterações bloqueadas — {impersonationShop.name}
       </span>
       <span className="font-mono">expira em {formatTime(seconds)}</span>
       <button

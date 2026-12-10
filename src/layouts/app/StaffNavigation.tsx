@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import FocusLock from 'react-focus-lock';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import { LuEllipsis, LuX } from 'react-icons/lu';
+import { LuArrowUpRight, LuEllipsis, LuX } from 'react-icons/lu';
 import {
   canAccessTab,
   canAccessTabByMode,
   MOBILE_PRIMARY_TAB_IDS,
+  DASHBOARD_GATED_TAB_IDS,
   resolveTabLabel,
   TAB_GROUPS,
   type TabDef,
@@ -50,8 +51,35 @@ const visibleTabs = (
 ) =>
   group.tabs.filter(tab => {
     if (tab.id === 'onboarding' && onboardingCompleted) return false;
+    if (extras?.hasDashboard === false && DASHBOARD_GATED_TAB_IDS.includes(tab.id)) return false;
     return canAccessTab(tab.id, userRole, extras) && canAccessTabByMode(tab.id, operationMode);
   });
+
+function useNavigationGroups({
+  userRole,
+  hasDashboard,
+  permissions,
+  operationMode,
+  onboardingCompleted,
+  businessSegment,
+}: NavigationAccess) {
+  const { labels } = useSegmentLabels(businessSegment ?? null);
+  return useMemo(
+    () => TAB_GROUPS.map(group => ({
+      ...group,
+      tabs: visibleTabs(
+        group,
+        userRole,
+        operationMode,
+        { hasDashboard, permissions, segment: businessSegment },
+        onboardingCompleted,
+      ).map(tab => ({ ...tab, label: resolveTabLabel(tab, labels) })),
+    })).filter(group => group.tabs.length > 0),
+    [userRole, hasDashboard, permissions, operationMode, onboardingCompleted, businessSegment, labels],
+  );
+}
+
+type NavigationAccess = Omit<StaffNavigationProps, 'activeTab' | 'onNavigate'>;
 
 export function StaffNavigation({
   activeTab,
@@ -398,6 +426,84 @@ function MobileNavigationItem({
       </motion.span>
       <span className="relative max-w-full truncate leading-tight">{tab.label}</span>
     </motion.button>
+  );
+}
+
+const descriptions: Record<string, string> = {
+  onboarding: 'Conclua os primeiros passos',
+  queue: 'Veja quem está esperando',
+  appointments: 'Consulte e organize os horários',
+  clients: 'Consulte cadastros e histórico',
+  cases: 'Acompanhe os processos',
+  products: 'Gerencie o catálogo e as vendas',
+  services: 'Ajuste preços e duração',
+  team: 'Gerencie profissionais e acessos',
+  reports: 'Confira o desempenho do negócio',
+  finance: 'Acompanhe o caixa e as despesas',
+  profit: 'Entenda custos e margens',
+  equipment: 'Acompanhe equipamentos e movimentações',
+  posts: 'Crie e publique conteúdo',
+  showcase: 'Mostre resultados do seu trabalho',
+  link: 'Configure e divulgue sua página',
+  referrals: 'Acompanhe suas indicações',
+  organizations: 'Gerencie suas unidades',
+  settings: 'Ajuste conta e estabelecimento',
+  support: 'Abra e acompanhe chamados',
+  subscription: 'Consulte sua assinatura',
+  profile: 'Veja o perfil do estabelecimento',
+};
+
+export function StaffResourceDirectory({ onNavigate, ...access }: NavigationAccess & Pick<StaffNavigationProps, 'onNavigate'>) {
+  const groups = useNavigationGroups(access).map(group => ({
+    ...group, tabs: group.tabs.filter(tab => tab.id !== 'overview'),
+  }));
+
+  return (
+    <section id="recursos-do-painel" aria-labelledby="staff-resources-title" className="scroll-mt-24 space-y-5">
+      <h2 id="staff-resources-title" className="font-display text-xl font-bold">Recursos do painel</h2>
+      {groups.filter(group => group.tabs.length > 0).map(group => (
+        <section key={group.id} aria-labelledby={`staff-resources-${group.id}`}>
+          <h3 id={`staff-resources-${group.id}`} className="mb-2 text-sm font-semibold text-text-secondary">{group.label}</h3>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {group.tabs.map(tab => {
+              const TabIcon = TAB_ICONS[tab.icon];
+              return (
+                <button
+                  type="button"
+                  key={tab.id}
+                  onClick={() => onNavigate(tab.id)}
+                  className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left transition-colors hover:border-accent/50 hover:bg-selection focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <TabIcon size={20} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-text-primary">{tab.label}</span>
+                    <span className="block text-sm text-text-secondary">{descriptions[tab.id]}</span>
+                  </span>
+                  <LuArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-text-muted" />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      {access.hasDashboard === false &&
+        (access.userRole === 'OWNER' || access.userRole === 'MASTER_ADMIN') && (
+          <div className="rounded-2xl border border-accent/25 bg-accent/5 p-5">
+            <p className="text-xs font-bold uppercase tracking-widest text-accent">Plano Pro</p>
+            <h3 className="mt-2 font-display text-lg font-bold text-text-primary">Mais recursos para crescer</h3>
+            <p className="mt-1 text-sm text-text-secondary">
+              Relatórios, financeiro e outras ferramentas avançadas ficam disponíveis no Pro.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('subscription')}
+              className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Conhecer o Pro
+            </button>
+          </div>
+        )}
+    </section>
   );
 }
 

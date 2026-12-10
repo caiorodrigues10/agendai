@@ -4,6 +4,7 @@ import {
   LuCircleCheck as CheckCircle,
   LuCircleAlert as AlertCircle,
   LuBot as Bot,
+  LuX as CloseIcon,
 } from 'react-icons/lu';
 import { SPRING_SHEET } from '../../utils/motion';
 
@@ -65,9 +66,20 @@ export const Toast: React.FC<ToastProps> = ({
         >
           {getIcon()}
         </div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-text-primary">{message}</p>
+        <div className="min-w-0 flex-1 py-0.5">
+          <p className="text-sm font-semibold text-text-primary">
+            {isError ? 'Não foi possível concluir' : type === 'bot' ? 'Assistente' : 'Tudo certo'}
+          </p>
+          <p className="mt-0.5 break-words text-sm leading-relaxed text-text-muted">{message}</p>
         </div>
+        <button
+          type="button"
+          aria-label="Fechar aviso"
+          onClick={onClose}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <CloseIcon size={16} aria-hidden="true" />
+        </button>
       </div>
     </motion.div>
   );

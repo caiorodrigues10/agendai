@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Toast } from './Toast';
 
 describe('Toast', () => {
@@ -24,5 +24,14 @@ describe('Toast', () => {
     const region = screen.getByRole('status');
     expect(region.querySelector('[aria-hidden="true"]')).not.toBeNull();
     expect(region.textContent).toContain('Mensagem do bot');
+  });
+
+  it('permite fechar o aviso pelo botão', () => {
+    const onClose = vi.fn();
+    render(<Toast message="Não foi possível cadastrar" type="error" onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
