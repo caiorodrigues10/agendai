@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   LuEye as Eye,
   LuEyeOff as EyeOff,
@@ -21,11 +22,17 @@ import {
 } from '../../infra/showcaseApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Rascunho',
+  PUBLISHED: 'Publicado',
+  HIDDEN: 'Oculto',
+};
+
 export const ShowcasePanel: React.FC = () => {
   const { barbershopId } = useBarbershopFilters();
-  const { services, staff, feed } = useBarbershop();
+  const { services, staff, feed, loading: feedLoading, feedError } = useBarbershop();
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedBarbershopId, setLoadedBarbershopId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'ALL' | 'DRAFT' | 'PUBLISHED' | 'HIDDEN'>('ALL');
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -44,13 +51,35 @@ export const ShowcasePanel: React.FC = () => {
 
   useEffect(() => {
     if (!barbershopId) return;
-    setLoading(true);
+    let active = true;
     showcaseApi
-      .listEntries(barbershopId, filter !== 'ALL' ? { status: filter } : undefined)
-      .then(setEntries)
-      .catch(err => setError(getErrorMessage(err, 'Erro ao carregar showcase.')))
-      .finally(() => setLoading(false));
-  }, [barbershopId, filter]);
+      .listEntries(barbershopId)
+      .then(result => {
+        if (active) {
+          setEntries(result);
+          setError('');
+          setLoadedBarbershopId(barbershopId);
+        }
+      })
+      .catch(err => {
+        if (active) {
+          setEntries([]);
+          setError(getErrorMessage(err, 'Erro ao carregar showcase.'));
+          setLoadedBarbershopId(barbershopId);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [barbershopId]);
+
+  const loading = Boolean(barbershopId && loadedBarbershopId !== barbershopId);
+  const currentEntries = barbershopId && loadedBarbershopId === barbershopId ? entries : [];
+  const availableFeedPosts = feed.filter(
+    post => !currentEntries.some(entry => entry.postId === post.id)
+  );
+  const visibleEntries =
+    filter === 'ALL' ? currentEntries : currentEntries.filter(entry => entry.status === filter);
 
   const handleCreate = async () => {
     if (!barbershopId || !newTitle.trim() || !newPostId) return;
@@ -67,6 +96,7 @@ export const ShowcasePanel: React.FC = () => {
         staffId: newStaffId || undefined,
       });
       setEntries(prev => [entry, ...prev]);
+      setFilter('ALL');
       setShowCreate(false);
       setNewTitle('');
       setNewDescription('');
@@ -105,9 +135,12 @@ export const ShowcasePanel: React.FC = () => {
     }
   };
 
-  const handleDragStart = (idx: number) => setDragIdx(idx);
+  const handleDragStart = (idx: number) => {
+    if (filter === 'ALL') setDragIdx(idx);
+  };
 
   const handleDragOver = (e: React.DragEvent, idx: number) => {
+    if (filter !== 'ALL') return;
     e.preventDefault();
     if (dragIdx === null || dragIdx === idx) return;
     const reordered = [...entries];
@@ -119,7 +152,7 @@ export const ShowcasePanel: React.FC = () => {
 
   const handleDragEnd = async () => {
     setDragIdx(null);
-    if (!barbershopId) return;
+    if (!barbershopId || filter !== 'ALL') return;
     const order = entries.map((e, i) => ({ id: e.id, position: i }));
     try {
       await showcaseApi.reorder(barbershopId, order);
@@ -128,7 +161,7 @@ export const ShowcasePanel: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (barbershopId && loading) {
     return (
       <div className="flex min-h-[200px] items-center justify-center">
         <Loader2 className="animate-spin text-accent" size={28} />
@@ -158,125 +191,173 @@ export const ShowcasePanel: React.FC = () => {
       {/* Create form */}
       {showCreate && (
         <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
-          <SmartSelect
-            value={newPostId || null}
-            onChange={val => setNewPostId(val ?? '')}
-            options={feed
-              .filter(post => !entries.some(entry => entry.postId === post.id))
-              .map(post => ({ value: post.id, label: post.title || post.content || post.id }))}
-            placeholder="Post do feed *"
-            size="sm"
-            aria-label="Post do feed"
-          />
-          <input
-            type="text"
-            placeholder="Título do resultado"
-            value={newTitle}
-            onChange={e => setNewTitle(e.target.value)}
-            className="w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
-          />
-          <textarea
-            placeholder="Descrição (opcional)"
-            value={newDescription}
-            onChange={e => setNewDescription(e.target.value)}
-            rows={2}
-            className="w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none resize-none"
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <SmartSelect
-              value={newMode}
-              onChange={val => setNewMode((val as ShowcaseMode) ?? 'direct_service')}
-              options={[
-                { value: 'direct_service', label: 'Agendar serviço' },
-                { value: 'whatsapp_evaluation', label: 'Avaliação no WhatsApp' },
-              ]}
-              placeholder="Modo"
-              size="sm"
-              aria-label="Modo"
-              clearable={false}
-            />
-            <SmartSelect
-              value={newAuthorization}
-              onChange={val =>
-                setNewAuthorization((val as ShowcaseImageAuthorization) ?? 'team_confirmed')
-              }
-              options={[
-                { value: 'team_confirmed', label: 'Autorizada pela equipe' },
-                { value: 'no_identifiable_client', label: 'Sem cliente identificável' },
-                { value: 'pending_review', label: 'Pendente de revisão' },
-              ]}
-              placeholder="Autorização da imagem"
-              size="sm"
-              aria-label="Autorização da imagem"
-              clearable={false}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <SmartSelect
-              value={newServiceId || null}
-              onChange={val => setNewServiceId(val ?? '')}
-              options={services.map(s => ({ value: s.id, label: s.name }))}
-              placeholder="Serviço (opcional)"
-              size="sm"
-              aria-label="Serviço"
-            />
-            <SmartSelect
-              value={newStaffId || null}
-              onChange={val => setNewStaffId(val ?? '')}
-              options={staff.map(s => ({ value: s.id, label: s.name }))}
-              placeholder="Profissional (opcional)"
-              size="sm"
-              aria-label="Profissional"
-            />
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => void handleCreate()}
-              disabled={creating || !newTitle.trim() || !newPostId}
-              className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-bold text-accent-fg disabled:opacity-50"
-            >
-              {creating ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />}
-              Criar
-            </button>
-            <button
-              onClick={() => setShowCreate(false)}
-              className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold text-text-secondary hover:bg-surface-2"
-            >
-              Cancelar
-            </button>
-          </div>
+          {feedLoading ? (
+            <p role="status" className="text-sm text-text-secondary">
+              Carregando publicações do feed...
+            </p>
+          ) : feedError ? (
+            <p role="alert" className="text-sm text-danger">
+              {feedError} Atualize a página e tente novamente.
+            </p>
+          ) : availableFeedPosts.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-bg p-4">
+              <p className="text-sm font-semibold text-text-primary">
+                {feed.length === 0
+                  ? 'Não há publicações no feed para adicionar ao Showcase.'
+                  : 'Todas as publicações disponíveis já foram adicionadas ao Showcase.'}
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">
+                Crie uma publicação para poder adicioná-la aos resultados do salão.
+              </p>
+              <Link
+                to="/app/posts?novo=1"
+                className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-accent px-3 text-xs font-bold text-accent-fg"
+              >
+                Criar publicação
+              </Link>
+            </div>
+          ) : (
+            <>
+              <SmartSelect
+                value={newPostId || null}
+                onChange={val => setNewPostId(val ?? '')}
+                options={availableFeedPosts.map(post => ({
+                  value: post.id,
+                  label: post.title?.trim() || post.content.trim() || post.id,
+                }))}
+                placeholder="Post do feed *"
+                size="sm"
+                aria-label="Post do feed"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Título do resultado"
+                value={newTitle}
+                onChange={e => setNewTitle(e.target.value)}
+                className="w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+              />
+              <textarea
+                placeholder="Descrição (opcional)"
+                value={newDescription}
+                onChange={e => setNewDescription(e.target.value)}
+                rows={2}
+                className="w-full rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none resize-none"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <SmartSelect
+                  value={newMode}
+                  onChange={val => setNewMode((val as ShowcaseMode) ?? 'direct_service')}
+                  options={[
+                    { value: 'direct_service', label: 'Agendar serviço' },
+                    { value: 'whatsapp_evaluation', label: 'Avaliação no WhatsApp' },
+                  ]}
+                  placeholder="Modo"
+                  size="sm"
+                  aria-label="Modo"
+                  clearable={false}
+                />
+                <SmartSelect
+                  value={newAuthorization}
+                  onChange={val =>
+                    setNewAuthorization((val as ShowcaseImageAuthorization) ?? 'team_confirmed')
+                  }
+                  options={[
+                    { value: 'team_confirmed', label: 'Autorizada pela equipe' },
+                    { value: 'no_identifiable_client', label: 'Sem cliente identificável' },
+                    { value: 'pending_review', label: 'Pendente de revisão' },
+                  ]}
+                  placeholder="Autorização da imagem"
+                  size="sm"
+                  aria-label="Autorização da imagem"
+                  clearable={false}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <SmartSelect
+                  value={newServiceId || null}
+                  onChange={val => setNewServiceId(val ?? '')}
+                  options={services.map(s => ({ value: s.id, label: s.name }))}
+                  placeholder="Serviço (opcional)"
+                  size="sm"
+                  aria-label="Serviço"
+                />
+                <SmartSelect
+                  value={newStaffId || null}
+                  onChange={val => setNewStaffId(val ?? '')}
+                  options={staff.map(s => ({ value: s.id, label: s.name }))}
+                  placeholder="Profissional (opcional)"
+                  size="sm"
+                  aria-label="Profissional"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => void handleCreate()}
+                  disabled={creating || !newTitle.trim() || !newPostId}
+                  className="flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-bold text-accent-fg disabled:opacity-50"
+                >
+                  {creating ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />}
+                  Criar
+                </button>
+                <button
+                  onClick={() => setShowCreate(false)}
+                  className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold text-text-secondary hover:bg-surface-2"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* Filter */}
-      <div className="flex gap-2 overflow-x-auto">
-        {(['ALL', 'DRAFT', 'PUBLISHED', 'HIDDEN'] as const).map(s => (
+      <div role="group" aria-label="Filtrar resultados" className="flex flex-wrap gap-2">
+        {(
+          [
+            ['ALL', 'Todos'],
+            ['DRAFT', 'Rascunhos'],
+            ['PUBLISHED', 'Publicados'],
+            ['HIDDEN', 'Ocultos'],
+          ] as const
+        ).map(([s, label]) => (
           <button
             key={s}
-            onClick={() => setFilter(s)}
+            type="button"
+            onClick={() => {
+              setDragIdx(null);
+              setFilter(s);
+            }}
+            aria-pressed={filter === s}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap ${
               filter === s
                 ? 'bg-accent text-accent-fg'
                 : 'bg-surface text-text-secondary hover:bg-surface-2'
             }`}
           >
-            {s === 'ALL' ? 'Todos' : s}
+            {label}
           </button>
         ))}
       </div>
+      {filter !== 'ALL' && entries.length > 0 && (
+        <p className="text-xs text-text-muted">Para reordenar, selecione “Todos”.</p>
+      )}
 
-      {/* Entries list */}
-      {entries.length === 0 ? (
+      {visibleEntries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
           <ImageIcon size={32} className="mx-auto text-text-muted" />
-          <p className="mt-2 text-sm text-text-secondary">Nenhum resultado no showcase.</p>
+          <p className="mt-2 text-sm text-text-secondary">
+            {currentEntries.length === 0
+              ? 'Nenhum resultado no Showcase ainda.'
+              : 'Nenhum resultado nesta situação.'}
+          </p>
         </div>
       ) : (
         <div className="space-y-2">
-          {entries.map((entry, idx) => (
+          {visibleEntries.map((entry, idx) => (
             <div
               key={entry.id}
-              draggable
+              draggable={filter === 'ALL'}
               onDragStart={() => handleDragStart(idx)}
               onDragOver={e => void handleDragOver(e, idx)}
               onDragEnd={() => void handleDragEnd()}
@@ -284,7 +365,10 @@ export const ShowcasePanel: React.FC = () => {
                 dragIdx === idx ? 'border-accent bg-accent/5' : 'border-border'
               }`}
             >
-              <GripVertical size={16} className="shrink-0 cursor-grab text-text-muted" />
+              <GripVertical
+                size={16}
+                className={`shrink-0 text-text-muted ${filter === 'ALL' ? 'cursor-grab' : 'cursor-not-allowed'}`}
+              />
 
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
                 {entry.mediaType?.startsWith('video') ? (
@@ -324,7 +408,7 @@ export const ShowcasePanel: React.FC = () => {
                       : 'bg-surface-2 text-text-muted'
                 }`}
               >
-                {entry.status}
+                {STATUS_LABELS[entry.status] ?? entry.status}
               </span>
 
               <div className="flex items-center gap-1">

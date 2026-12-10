@@ -3,6 +3,7 @@ export * from './FilterToolbar';
 export * from './ModalShell';
 export * from './PageHeader';
 export * from './RecaptchaNotice';
+export * from './SectionSelect';
 export * from './skeletons';
 export * from './StatCard';
 export * from './states/DataTableState';

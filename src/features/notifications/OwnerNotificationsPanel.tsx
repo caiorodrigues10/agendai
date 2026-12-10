@@ -12,7 +12,7 @@ import {
   notificationsApi,
 } from '../../infra/notificationsApi';
 import { getErrorMessage } from '../../utils/errorMessage';
-import { SectionError } from '../../components/patterns';
+import { SectionError, SectionSelect } from '../../components/patterns';
 import { NotificationDeliveriesPanel } from './NotificationDeliveriesPanel';
 
 type OwnerNotificationTab = 'preferences' | 'deliveries';
@@ -63,8 +63,12 @@ const NotificationPreferences: React.FC<OwnerNotificationsPanelProps> = ({ onNot
 
   const dirty = useMemo(
     () =>
-      JSON.stringify(preferences.map(({ channel, type, enabled }) => ({ channel, type, enabled }))) !==
-      JSON.stringify(initialPreferences.map(({ channel, type, enabled }) => ({ channel, type, enabled }))),
+      JSON.stringify(
+        preferences.map(({ channel, type, enabled }) => ({ channel, type, enabled }))
+      ) !==
+      JSON.stringify(
+        initialPreferences.map(({ channel, type, enabled }) => ({ channel, type, enabled }))
+      ),
     [initialPreferences, preferences]
   );
 
@@ -106,7 +110,10 @@ const NotificationPreferences: React.FC<OwnerNotificationsPanelProps> = ({ onNot
 
   if (loading) {
     return (
-      <div role="status" className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-text-muted">
+      <div
+        role="status"
+        className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-text-muted"
+      >
         Carregando preferências...
       </div>
     );
@@ -123,7 +130,8 @@ const NotificationPreferences: React.FC<OwnerNotificationsPanelProps> = ({ onNot
           Preferências de avisos
         </h3>
         <p className="mt-1 text-sm text-text-secondary">
-          Escolha quais avisos operacionais o salão enviará. Campanhas continuam exigindo consentimento do cliente.
+          Escolha quais avisos operacionais o salão enviará. Campanhas continuam exigindo
+          consentimento do cliente.
         </p>
       </div>
 
@@ -145,7 +153,10 @@ const NotificationPreferences: React.FC<OwnerNotificationsPanelProps> = ({ onNot
               </h4>
               <div className="mt-3 divide-y divide-border">
                 {items.map(preference => (
-                  <div key={`${channel}:${preference.type}`} className="flex min-w-0 items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                  <div
+                    key={`${channel}:${preference.type}`}
+                    className="flex min-w-0 items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
                     <div className="min-w-0">
                       <p className="break-words text-sm font-semibold text-text-primary">
                         {preferenceLabel(preference)}
@@ -212,27 +223,33 @@ export const OwnerNotificationsPanel: React.FC<OwnerNotificationsPanelProps> = (
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-bg p-1" role="tablist" aria-label="Configurações de notificações">
-        {([
-          ['preferences', 'Preferências'],
-          ['deliveries', 'Entregas'],
-        ] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => setTab(value)}
-            className={`min-h-11 rounded-lg px-3 text-sm font-bold transition-colors ${
-              tab === value ? 'bg-surface-2 text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mt-4">
+        <SectionSelect<OwnerNotificationTab>
+          label="Área de notificações"
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              id: 'preferences',
+              label: 'Preferências',
+              description: 'Escolha quais avisos o salão recebe e por qual canal.',
+            },
+            {
+              id: 'deliveries',
+              label: 'Entregas',
+              description: 'Confira tentativas e status de envio das notificações.',
+            },
+          ]}
+        />
       </div>
 
-      <div className="mt-5">
+      <div
+        role="region"
+        aria-label={
+          tab === 'preferences' ? 'Preferências de notificações' : 'Entregas de notificações'
+        }
+        className="mt-5"
+      >
         {tab === 'preferences' ? (
           <NotificationPreferences onNotify={onNotify} />
         ) : (

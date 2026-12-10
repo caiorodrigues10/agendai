@@ -17,14 +17,13 @@ import {
   LuWallet as Wallet,
   LuX as X,
 } from 'react-icons/lu';
-import { SectionError } from '../../../components/patterns';
+import { SectionError, SectionSelect } from '../../../components/patterns';
 import { ModalShell } from '../../../components/patterns/ModalShell';
 import {
   FinanceResumoSkeleton,
   Skeleton,
   SkeletonRegion,
 } from '../../../components/patterns/skeletons';
-import { Tabs } from '../../../components/patterns/Tabs';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { Field, FIELD_CONTROL, FIELD_CONTROL_ERROR, FORM_GRID } from '../../../components/ui/Field';
 import { SmartSelect } from '../../../components/ui/SmartSelect';
@@ -68,10 +67,25 @@ const errorMessage = (err: unknown): string => getErrorMessage(err);
 
 const EMPTY_META: ListMeta = { total: 0, page: 1, limit: 20, totalPages: 1 };
 
-const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: 'resumo', label: 'Resumo', icon: <Wallet size={14} /> },
-  { id: 'despesas', label: 'Despesas', icon: <Receipt size={14} /> },
-  { id: 'fiado', label: 'Fiado', icon: <CreditCard size={14} /> },
+const TABS: { id: Tab; label: string; description: string; icon: React.ReactNode }[] = [
+  {
+    id: 'resumo',
+    label: 'Resumo',
+    description: 'Veja os principais valores e alertas financeiros.',
+    icon: <Wallet size={14} />,
+  },
+  {
+    id: 'despesas',
+    label: 'Despesas',
+    description: 'Cadastre e acompanhe os gastos do salão.',
+    icon: <Receipt size={14} />,
+  },
+  {
+    id: 'fiado',
+    label: 'Fiado',
+    description: 'Acompanhe valores em aberto e pagamentos de clientes.',
+    icon: <CreditCard size={14} />,
+  },
 ];
 
 export const OwnerFinancialPanel: React.FC = () => {
@@ -442,21 +456,15 @@ export const OwnerFinancialPanel: React.FC = () => {
             </button>
           </div>
 
-          <Tabs<Tab>
-            ariaLabel="Áreas do financeiro"
-            idPrefix="finance"
-            items={TABS.map(({ id, label }) => ({ id, label }))}
+          <SectionSelect<Tab>
+            label="Área financeira"
+            options={TABS}
             value={tab}
             onChange={setTab}
           />
         </div>
 
-        <div
-          role="tabpanel"
-          id={`finance-tabpanel-${tab}`}
-          aria-labelledby={`finance-tab-${tab}`}
-          className="space-y-4"
-        >
+        <div role="region" aria-label="Área financeira" className="space-y-4">
           {error && <SectionError message={error} onRetry={handleRefresh} />}
 
           {tab === 'resumo' && (

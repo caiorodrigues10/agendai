@@ -12,7 +12,7 @@ import { useBarbershop } from '../../contexts/BarbershopContext';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { SmartSelect } from '../../components/ui/SmartSelect';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
-import { Tabs } from '../../components/patterns/Tabs';
+import { SectionSelect } from '../../components/patterns';
 import { ModalShell } from '../../components/patterns/ModalShell';
 
 type CatalogTab = 'variations' | 'addons';
@@ -53,13 +53,15 @@ export const CatalogManager: React.FC = () => {
     if (!barbershopId || !selectedServiceId) return;
     if (activeTab === 'variations') {
       setLoadingVars(true);
-      catalogApi.listVariations(barbershopId, { serviceId: selectedServiceId })
+      catalogApi
+        .listVariations(barbershopId, { serviceId: selectedServiceId })
         .then(rows => setVariations(Array.isArray(rows) ? rows : []))
         .catch(() => setVariations([]))
         .finally(() => setLoadingVars(false));
     } else if (activeTab === 'addons') {
       setLoadingAddons(true);
-      catalogApi.listAddons(barbershopId, { serviceId: selectedServiceId })
+      catalogApi
+        .listAddons(barbershopId, { serviceId: selectedServiceId })
         .then(rows => setAddons(Array.isArray(rows) ? rows : []))
         .catch(() => setAddons([]))
         .finally(() => setLoadingAddons(false));
@@ -137,21 +139,29 @@ export const CatalogManager: React.FC = () => {
         searchable
       />
 
-      {/* Tabs */}
-      <Tabs
-        ariaLabel="Seções do catálogo"
-        value={activeTab}
-        onChange={id => setActiveTab(id as CatalogTab)}
-        className="w-full"
-        items={[
-          { id: 'variations', label: 'Variações', icon: <Layers size={14} /> },
-          { id: 'addons', label: 'Addons', icon: <Puzzle size={14} /> },
+      <SectionSelect<CatalogTab>
+        label="O que deseja configurar?"
+        options={[
+          {
+            id: 'variations',
+            label: 'Variações',
+            description: 'Ofereça opções diferentes para o mesmo serviço.',
+            icon: <Layers size={14} />,
+          },
+          {
+            id: 'addons',
+            label: 'Complementos',
+            description: 'Adicione itens opcionais ao serviço.',
+            icon: <Puzzle size={14} />,
+          },
         ]}
+        value={activeTab}
+        onChange={setActiveTab}
       />
 
       {/* Variations */}
       {activeTab === 'variations' && (
-        <div role="tabpanel" id="tabpanel-variations" aria-labelledby="tab-variations" className="space-y-3">
+        <div role="region" aria-label="Variações do serviço" className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-xs text-text-secondary">Variações do serviço selecionado</p>
             <button
@@ -163,15 +173,22 @@ export const CatalogManager: React.FC = () => {
           </div>
 
           {loadingVars ? (
-            <div className="flex justify-center py-6"><Loader2 className="animate-spin text-accent" size={20} /></div>
+            <div className="flex justify-center py-6">
+              <Loader2 className="animate-spin text-accent" size={20} />
+            </div>
           ) : variations.length === 0 ? (
             <p className="py-4 text-center text-xs text-text-muted">Nenhuma variação.</p>
           ) : (
             variations.map(v => (
-              <div key={v.id} className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2.5">
+              <div
+                key={v.id}
+                className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2.5"
+              >
                 <div>
                   <p className="text-sm font-bold text-text-primary">{v.name}</p>
-                  <p className="text-xs text-text-muted">R$ {(v.price / 100).toFixed(2)} · {v.avgTimeMinutes}min</p>
+                  <p className="text-xs text-text-muted">
+                    R$ {(v.price / 100).toFixed(2)} · {v.avgTimeMinutes}min
+                  </p>
                 </div>
                 <div className="flex items-center gap-1">
                   <Tag size={12} className={v.isPublic ? 'text-success' : 'text-text-muted'} />
@@ -184,7 +201,7 @@ export const CatalogManager: React.FC = () => {
 
       {/* Addons */}
       {activeTab === 'addons' && (
-        <div role="tabpanel" id="tabpanel-addons" aria-labelledby="tab-addons" className="space-y-3">
+        <div role="region" aria-label="Complementos do serviço" className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-xs text-text-secondary">Addons do serviço</p>
             <button
@@ -196,15 +213,22 @@ export const CatalogManager: React.FC = () => {
           </div>
 
           {loadingAddons ? (
-            <div className="flex justify-center py-6"><Loader2 className="animate-spin text-accent" size={20} /></div>
+            <div className="flex justify-center py-6">
+              <Loader2 className="animate-spin text-accent" size={20} />
+            </div>
           ) : addons.length === 0 ? (
             <p className="py-4 text-center text-xs text-text-muted">Nenhum addon.</p>
           ) : (
             addons.map(a => (
-              <div key={a.id} className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2.5">
+              <div
+                key={a.id}
+                className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2.5"
+              >
                 <div>
                   <p className="text-sm font-bold text-text-primary">{a.name}</p>
-                  <p className="text-xs text-text-muted">R$ {(a.price / 100).toFixed(2)} · {a.avgTimeMinutes}min</p>
+                  <p className="text-xs text-text-muted">
+                    R$ {(a.price / 100).toFixed(2)} · {a.avgTimeMinutes}min
+                  </p>
                 </div>
               </div>
             ))
@@ -229,9 +253,7 @@ export const CatalogManager: React.FC = () => {
         <p className="mt-1 text-xs text-text-muted">
           Serviço: {services.find(s => s.id === selectedServiceId)?.name || '—'}
         </p>
-
         {error && <p className="mb-3 mt-3 text-xs text-error">{error}</p>}
-
         <div className="mt-3 space-y-3">
           {addModal === 'variations' && (
             <>
@@ -300,17 +322,14 @@ export const CatalogManager: React.FC = () => {
               </div>
             </>
           )}
-
         </div>
-
-        footer={
+        footer=
+        {
           <>
             <button
               type="button"
               onClick={() =>
-                addModal === 'variations'
-                  ? void handleCreateVariation()
-                  : void handleCreateAddon()
+                addModal === 'variations' ? void handleCreateVariation() : void handleCreateAddon()
               }
               disabled={
                 (addModal === 'variations' && (creatingVar || !varName.trim())) ||
@@ -318,7 +337,7 @@ export const CatalogManager: React.FC = () => {
               }
               className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-accent px-3 py-2.5 text-xs font-bold text-accent-fg disabled:opacity-50"
             >
-              {(creatingVar || creatingAddon) ? (
+              {creatingVar || creatingAddon ? (
                 <Loader2 className="animate-spin" size={12} />
               ) : (
                 <Plus size={12} />

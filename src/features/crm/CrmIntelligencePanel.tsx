@@ -7,7 +7,7 @@ import {
 } from 'react-icons/lu';
 import { useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
-import { ModalShell, SectionError, Tabs } from '../../components/patterns';
+import { ModalShell, SectionError, SectionSelect } from '../../components/patterns';
 import {
   ChartContainer,
   ChartTooltip,
@@ -419,18 +419,40 @@ export const CrmIntelligencePanel: React.FC<Props> = ({
           </div>
         </header>
 
-        <Tabs<IntelTab>
-          ariaLabel="Análises de clientes"
-          items={[
-            { id: 'resumo', label: 'Resumo' },
-            { id: 'segmentos', label: 'Segmentos' },
-            { id: 'previsoes', label: 'Previsões' },
-            ...(canCampaigns ? [{ id: 'campanhas' as const, label: 'Campanhas' }] : []),
-          ]}
-          value={tab}
-          onChange={setTab}
-          className="mx-4"
-        >
+        <div className="mx-4">
+          <SectionSelect<IntelTab>
+            label="Área de análise"
+            options={[
+              {
+                id: 'resumo',
+                label: 'Resumo',
+                description: 'Acompanhe os principais indicadores dos clientes.',
+              },
+              {
+                id: 'segmentos',
+                label: 'Segmentos',
+                description: 'Entenda os grupos de clientes do salão.',
+              },
+              {
+                id: 'previsoes',
+                label: 'Previsões',
+                description: 'Veja tendências e oportunidades de receita.',
+              },
+              ...(canCampaigns
+                ? [
+                    {
+                      id: 'campanhas' as const,
+                      label: 'Campanhas',
+                      description: 'Organize ações para se comunicar com clientes.',
+                    },
+                  ]
+                : []),
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </div>
+        <div role="region" aria-label="Análises de clientes">
           {tab === 'resumo' && (
             <div className="space-y-4 p-4">
               {overviewError && <SectionError message={overviewError} />}
@@ -884,7 +906,7 @@ export const CrmIntelligencePanel: React.FC<Props> = ({
               </div>
             </div>
           )}
-        </Tabs>
+        </div>
       </section>
 
       {selectedCampaign && (

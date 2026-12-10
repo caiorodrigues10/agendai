@@ -7,7 +7,7 @@ import {
   LuMegaphone as Megaphone,
   LuTrash2 as Trash2,
 } from 'react-icons/lu';
-import { ModalShell, PageHeader, Tabs } from '../../components/patterns';
+import { ModalShell, PageHeader, SectionSelect, Tabs } from '../../components/patterns';
 import { Skeleton } from '../../components/patterns/skeletons';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Toast } from '../../components/ui/Toast';
@@ -230,17 +230,25 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
       />
 
       {/* Seções: publicações do salão x fotos do perfil público */}
-      <Tabs<Section>
-        ariaLabel="Seções de posts"
+      <SectionSelect<Section>
+        label="Área de conteúdo"
+        options={[
+          {
+            id: 'posts',
+            label: 'Publicações',
+            description: 'Crie e acompanhe as artes publicadas no perfil.',
+          },
+          {
+            id: 'gallery',
+            label: 'Galeria do perfil',
+            description: 'Organize as fotos que aparecem no perfil público.',
+          },
+        ]}
         value={section}
         onChange={setSection}
-        items={[
-          { id: 'posts', label: 'Publicações' },
-          { id: 'gallery', label: 'Galeria do perfil' },
-        ]}
       />
 
-      <div role="tabpanel" id={`tabpanel-${section}`} aria-labelledby={`tab-${section}`}>
+      <div role="region" aria-label={section === 'gallery' ? 'Galeria do perfil' : 'Publicações'}>
         {section === 'gallery' ? (
           <GalleryManager />
         ) : (

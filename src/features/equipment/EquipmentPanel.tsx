@@ -10,7 +10,7 @@ import {
   LuTrash2 as Trash2,
   LuWrench as Wrench,
 } from 'react-icons/lu';
-import { ModalShell, SectionError, Tabs } from '../../components/patterns';
+import { ModalShell, SectionError, SectionSelect } from '../../components/patterns';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Field, FIELD_CONTROL, FORM_FOOTER, FORM_GRID } from '../../components/ui/Field';
@@ -492,17 +492,29 @@ export const EquipmentPanel: React.FC = () => {
 
       {error && <SectionError message={error} onRetry={loadEquipment} />}
 
-      <Tabs<'estoque' | 'movimentacoes' | 'necessidades'>
-        ariaLabel="Áreas de estoque"
+      <SectionSelect<HubTab>
+        label="Área de estoque"
+        options={[
+          {
+            id: 'estoque',
+            label: 'Equipamentos',
+            description: 'Consulte e atualize os equipamentos cadastrados.',
+          },
+          {
+            id: 'movimentacoes',
+            label: 'Movimentações',
+            description: 'Veja entradas, saídas e alterações no estoque.',
+          },
+          {
+            id: 'necessidades',
+            label: 'Necessidades',
+            description: 'Acompanhe pedidos de reposição e manutenção.',
+          },
+        ]}
         value={tab}
         onChange={setTab}
-        items={[
-          { id: 'estoque', label: 'Estoque' },
-          { id: 'movimentacoes', label: 'Movimentações' },
-          { id: 'necessidades', label: 'Necessidades' },
-        ]}
-      >
-        {/* ═══ Tab: Estoque ═══════════════════════════════════ */}
+      />
+      <div role="region" aria-label="Área de estoque">
         {tab === 'estoque' && (
           <div className="space-y-3">
             {/* Search bar */}
@@ -742,7 +754,7 @@ export const EquipmentPanel: React.FC = () => {
             )}
           </div>
         )}
-      </Tabs>
+      </div>
 
       {/* ═══ Modals ═════════════════════════════════════════ */}
 

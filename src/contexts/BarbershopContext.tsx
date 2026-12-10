@@ -1,6 +1,23 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  ReactNode,
+} from 'react';
 import { barbershopApi } from '../infra/barbershopApi';
-import { StaffMember, Service, ShopSettings, FeedPost, OperationMode, OpeningMode, ManualShopStatus, ShopOpenState } from '../types';
+import {
+  StaffMember,
+  Service,
+  ShopSettings,
+  FeedPost,
+  OperationMode,
+  OpeningMode,
+  ManualShopStatus,
+  ShopOpenState,
+} from '../types';
 import { mapScheduleFromApi, mapStaffFromApi } from '../utils/schedulingUtils';
 import { useBarbershopFilters } from './BarbershopFiltersContext';
 import { useAuth } from './AuthContext';
@@ -14,9 +31,12 @@ export interface BarbershopContextValue {
   staff: StaffMember[];
   settings: ShopSettings | null;
   feed: FeedPost[];
+  feedError: string | null;
   setSettings: (settings: ShopSettings) => Promise<void>;
   /** PATCH só das redes sociais (perfil público) + refresh do estado local. */
-  setSocialLinks: (links: import('../utils/socialLinks').SocialLinks | null) => Promise<import('../utils/socialLinks').SocialLinks | null>;
+  setSocialLinks: (
+    links: import('../utils/socialLinks').SocialLinks | null
+  ) => Promise<import('../utils/socialLinks').SocialLinks | null>;
   /**
    * Atualiza a chave do dono das imagens de referência (ligar/desligar) e
    * espelha no estado local — o bloco "Referências" some/volta na hora.
@@ -55,6 +75,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [settings, setSettingsState] = useState<ShopSettings | null>(null);
   const [feed, setFeed] = useState<FeedPost[]>([]);
+  const [feedError, setFeedError] = useState<string | null>(null);
   // Owner/employee always bind to their own tenant — never pick the first public shop.
   useEffect(() => {
     if (authLoading) return;
@@ -87,6 +108,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
         setServices([]);
         setStaff([]);
         setFeed([]);
+        setFeedError(null);
         setSettingsState(null);
         setLoading(false);
         return;
@@ -98,6 +120,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       setServices([]);
       setStaff([]);
       setFeed([]);
+      setFeedError(null);
 
       try {
         const settle = <T,>(promise: Promise<T>, message: string, fallback: T): Promise<T> =>
@@ -106,12 +129,16 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
             return fallback;
           });
 
+        const feedRequest = barbershopApi.listFeed(barbershopId).catch(error => {
+          logger.error('Falha ao carregar feed', error);
+          setFeedError('Não foi possível carregar as publicações do feed.');
+          return [];
+        });
+
         const [servicesData, staffData, feedData, shopData, scheduleData] = await Promise.all([
           settle(barbershopApi.listServices(barbershopId), 'Falha ao carregar serviços', []),
           settle(barbershopApi.listStaff(barbershopId), 'Falha ao carregar equipe', []),
-          // Módulo de Posts desligado: sem requisição de feed (o `listFeed`
-          // já devolve lista vazia sem tocar a rede).
-          settle(barbershopApi.listFeed(barbershopId), 'Falha ao carregar feed', []),
+          feedRequest,
           settle(
             barbershopApi.getBarbershop(barbershopId) as Promise<{
               name?: string;
@@ -156,7 +183,9 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
 
         setServices(Array.isArray(servicesData) ? (servicesData as Service[]) : []);
         setStaff(
-          Array.isArray(staffData) ? (staffData as Record<string, unknown>[]).map(mapStaffFromApi) : []
+          Array.isArray(staffData)
+            ? (staffData as Record<string, unknown>[]).map(mapStaffFromApi)
+            : []
         );
         setFeed(Array.isArray(feedData) ? (feedData as FeedPost[]) : []);
 
@@ -268,7 +297,8 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
     setSettingsState(prev => (prev ? { ...prev, referenceImages: config } : prev));
   };
 
-  const setOperationMode = async (mode: import('../types').OperationMode) => {    if (!barbershopId || !settings) return;
+  const setOperationMode = async (mode: import('../types').OperationMode) => {
+    if (!barbershopId || !settings) return;
     const prev = settings.operationMode;
     setSettingsState({ ...settings, operationMode: mode });
     try {
@@ -373,7 +403,9 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       ),
     ]);
     const staffData = await barbershopApi.listStaff(barbershopId);
-    setStaff(Array.isArray(staffData) ? (staffData as Record<string, unknown>[]).map(mapStaffFromApi) : []);
+    setStaff(
+      Array.isArray(staffData) ? (staffData as Record<string, unknown>[]).map(mapStaffFromApi) : []
+    );
   };
 
   const addPost = async (post: FeedPost) => {
@@ -390,7 +422,9 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   const likePost = async (id: string) => {
     const post = feed.find(p => p.id === id);
     if (!post) return;
-    const updated = await barbershopApi.updatePost(id, { likes: post.likes + 1 } as Parameters<typeof barbershopApi.updatePost>[1]);
+    const updated = await barbershopApi.updatePost(id, { likes: post.likes + 1 } as Parameters<
+      typeof barbershopApi.updatePost
+    >[1]);
     setFeed(prev => prev.map(p => (p.id === id ? updated : p)));
   };
 
@@ -427,6 +461,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       staff,
       settings,
       feed,
+      feedError,
       setSettings,
       setSocialLinks,
       setReferenceImagesConfig,
@@ -434,7 +469,14 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       setOpeningMode,
       setManualStatus,
       setQueueClosed,
-      updateServiceCategory: (id: string, name: string | null) => setServices(items => items.map(service => service.categoryId === id ? { ...service, categoryId: name === null ? null : id, categoryName: name } : service)),
+      updateServiceCategory: (id: string, name: string | null) =>
+        setServices(items =>
+          items.map(service =>
+            service.categoryId === id
+              ? { ...service, categoryId: name === null ? null : id, categoryName: name }
+              : service
+          )
+        ),
       addService,
       editService,
       deleteService,
@@ -446,7 +488,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       isQueueClosed,
       getTodayScheduleDisplay,
     }),
-    [loading, services, staff, settings, feed]
+    [loading, services, staff, settings, feed, feedError]
   );
 
   return <BarbershopContext.Provider value={value}>{children}</BarbershopContext.Provider>;

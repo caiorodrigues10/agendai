@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { PageHeader, Tabs } from '../../components/patterns';
+import { PageHeader, SectionSelect } from '../../components/patterns';
 import { usePermissions } from '../../hooks/usePermissions';
 import { productsApi } from '../../infra/productsApi';
 import { addDaysISO, todayISO } from '../../utils/dateRanges';
@@ -82,18 +82,50 @@ export const ProductsHub: React.FC<{
 
   const reload = () => setRefreshKey(k => k + 1);
 
-  const tabs: { id: HubTab; label: string }[] = [
+  const sections: { id: HubTab; label: string; description: string }[] = [
     ...(canView || canManage
       ? [
-          { id: 'catalog' as const, label: 'Catálogo' },
-          { id: 'reservations' as const, label: 'Reservas' },
+          {
+            id: 'catalog' as const,
+            label: 'Produtos',
+            description: 'Cadastre e organize os produtos do salão.',
+          },
+          {
+            id: 'reservations' as const,
+            label: 'Reservas',
+            description: 'Acompanhe os produtos separados para retirada.',
+          },
         ]
       : []),
-    ...(canInventory ? [{ id: 'stock' as const, label: 'Estoque' }] : []),
-    ...(canSell ? [{ id: 'sales' as const, label: 'Vendas' }] : []),
-    ...(canReports ? [{ id: 'reports' as const, label: 'Relatórios' }] : []),
+    ...(canInventory
+      ? [
+          {
+            id: 'stock' as const,
+            label: 'Estoque',
+            description: 'Consulte quantidades e faça ajustes de estoque.',
+          },
+        ]
+      : []),
+    ...(canSell
+      ? [
+          {
+            id: 'sales' as const,
+            label: 'Vendas',
+            description: 'Registre e consulte vendas de produtos.',
+          },
+        ]
+      : []),
+    ...(canReports
+      ? [
+          {
+            id: 'reports' as const,
+            label: 'Relatórios',
+            description: 'Acompanhe resultados e itens que precisam de atenção.',
+          },
+        ]
+      : []),
   ];
-  const activeTab = tabs.some(item => item.id === tab) ? tab : defaultTab;
+  const activeTab = sections.some(item => item.id === tab) ? tab : defaultTab;
 
   const bannerParts: string[] = [];
   if (lowStockCount > 0) bannerParts.push(`${lowStockCount} abaixo do mínimo`);
@@ -105,57 +137,61 @@ export const ProductsHub: React.FC<{
   return (
     <div className="space-y-4">
       <PageHeader title="Produtos" description="Catálogo, reservas e movimentações do salão." />
-      <Tabs<HubTab> ariaLabel="Áreas de produtos" items={tabs} value={activeTab} onChange={setTab}>
-        <div className="space-y-4">
-          {bannerParts.length > 0 && (
-            <button
-              type="button"
-              disabled={!canReports && !canInventory}
-              onClick={() =>
-                canReports ? setTab('reports') : canInventory ? setTab('stock') : undefined
-              }
-              className="w-full rounded-xl border border-warning/40 bg-warning/10 p-3 text-left text-sm text-text-primary"
-            >
-              {bannerParts.join(' · ')}. A operação continua liberada.
-              {canReports ? ' Ver atenção nos relatórios.' : ''}
-            </button>
-          )}
+      <SectionSelect<HubTab>
+        label="Área de produtos"
+        options={sections}
+        value={activeTab}
+        onChange={setTab}
+      />
+      <div className="space-y-4">
+        {bannerParts.length > 0 && (
+          <button
+            type="button"
+            disabled={!canReports && !canInventory}
+            onClick={() =>
+              canReports ? setTab('reports') : canInventory ? setTab('stock') : undefined
+            }
+            className="w-full rounded-xl border border-warning/40 bg-warning/10 p-3 text-left text-sm text-text-primary"
+          >
+            {bannerParts.join(' · ')}. A operação continua liberada.
+            {canReports ? ' Ver atenção nos relatórios.' : ''}
+          </button>
+        )}
 
-          {activeTab === 'catalog' && (canView || canManage) && (
-            <ProductCatalogPanel
-              canManage={canManage}
-              canView={canView}
-              canSeeCost={canSeeCost}
-              loadError={error}
-              onNotify={onNotify}
-              onReload={reload}
-              onGoReservations={() => setTab('reservations')}
-            />
-          )}
-          {activeTab === 'stock' && canInventory && (
-            <ProductStockPanel loadError={error} onNotify={onNotify} onReload={reload} />
-          )}
-          {activeTab === 'reservations' && (canView || canManage) && (
-            <ProductReservationsPanel loadError={error} onNotify={onNotify} onReload={reload} />
-          )}
-          {activeTab === 'sales' && canSell && (
-            <ProductSalesPanel
-              canManage={canManage}
-              canRefund={canRefund}
-              loadError={error}
-              onNotify={onNotify}
-              onReload={reload}
-            />
-          )}
-          {activeTab === 'reports' && canReports && (
-            <ProductReportsPanel
-              loadError={error}
-              onNotify={onNotify}
-              onGoStock={canInventory ? () => setTab('stock') : undefined}
-            />
-          )}
-        </div>
-      </Tabs>
+        {activeTab === 'catalog' && (canView || canManage) && (
+          <ProductCatalogPanel
+            canManage={canManage}
+            canView={canView}
+            canSeeCost={canSeeCost}
+            loadError={error}
+            onNotify={onNotify}
+            onReload={reload}
+            onGoReservations={() => setTab('reservations')}
+          />
+        )}
+        {activeTab === 'stock' && canInventory && (
+          <ProductStockPanel loadError={error} onNotify={onNotify} onReload={reload} />
+        )}
+        {activeTab === 'reservations' && (canView || canManage) && (
+          <ProductReservationsPanel loadError={error} onNotify={onNotify} onReload={reload} />
+        )}
+        {activeTab === 'sales' && canSell && (
+          <ProductSalesPanel
+            canManage={canManage}
+            canRefund={canRefund}
+            loadError={error}
+            onNotify={onNotify}
+            onReload={reload}
+          />
+        )}
+        {activeTab === 'reports' && canReports && (
+          <ProductReportsPanel
+            loadError={error}
+            onNotify={onNotify}
+            onGoStock={canInventory ? () => setTab('stock') : undefined}
+          />
+        )}
+      </div>
     </div>
   );
 };

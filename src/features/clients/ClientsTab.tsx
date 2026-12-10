@@ -8,7 +8,7 @@ import {
   LuUsers as Users,
 } from 'react-icons/lu';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Tabs } from '../../components/patterns';
+import { SectionSelect } from '../../components/patterns';
 import { useAuth } from '../../contexts/AuthContext';
 import { crmApi } from '../../infra/crmApi';
 import { AppointmentFormData } from '../../schemas';
@@ -29,6 +29,7 @@ const VALID_SECTIONS: ClientsSection[] = ['clientes', 'analises', 'organizar'];
 const SECTION_META: {
   id: ClientsSection;
   label: string;
+  description: string;
   shortLabel?: string;
   icon: React.ReactNode;
   requiresAnalytics: boolean;
@@ -37,6 +38,7 @@ const SECTION_META: {
   {
     id: 'clientes',
     label: 'Clientes',
+    description: 'Consulte cadastros, histórico e informações dos clientes.',
     icon: <Users size={14} />,
     requiresAnalytics: false,
     requiresTools: false,
@@ -44,6 +46,7 @@ const SECTION_META: {
   {
     id: 'analises',
     label: 'Análises',
+    description: 'Acompanhe indicadores e oportunidades de relacionamento.',
     icon: <BarChart3 size={14} />,
     requiresAnalytics: true,
     requiresTools: false,
@@ -51,6 +54,7 @@ const SECTION_META: {
   {
     id: 'organizar',
     label: 'Organizar cadastros',
+    description: 'Revise duplicidades e mantenha a base organizada.',
     shortLabel: 'Organizar',
     icon: <Settings2 size={14} />,
     requiresAnalytics: true,
@@ -180,10 +184,14 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
       )}
 
       {visibleSections.length > 1 && (
-        <Tabs
-          ariaLabel="Áreas do CRM"
-          idPrefix="clients"
-          items={visibleSections.map(({ id, label }) => ({ id, label }))}
+        <SectionSelect<ClientsSection>
+          label="Área de clientes"
+          options={visibleSections.map(({ id, label, description, icon }) => ({
+            id,
+            label,
+            description,
+            icon,
+          }))}
           value={section}
           onChange={setSection}
         />
@@ -195,11 +203,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
         </p>
       )}
 
-      <div
-        role={visibleSections.length > 1 ? 'tabpanel' : undefined}
-        id={`clients-tabpanel-${section}`}
-        aria-labelledby={visibleSections.length > 1 ? `clients-tab-${section}` : undefined}
-      >
+      <div role="region" aria-label="Área de clientes">
         {section === 'clientes' || !canAnalytics ? (
           <ClientsManager
             selectedId={selectedClientId}
