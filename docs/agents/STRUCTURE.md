@@ -132,4 +132,4 @@ agendai/
 - `MediaPickerOverlay.tsx` e `ObjectivePickerDialog.tsx` são componentes vivos do fluxo atual; não há pasta `legacy/` no editor.
 - `renderTextGlyphs.ts` é o espelho local do alfabeto do motor (avisos de glifo enquanto o dono digita); o contrato compartilhado com o backend é `backend/src/modules/posts/templates/_engine/glyphFixtures.json`, testado dos dois lados.
 - `src/features/shop/publicPostText.ts` replica o fallback público de `title`/`ctaText` ← `designContent.headline`/`designContent.cta` (somente leitura), usado na grade do perfil, no detalhe do post e nos stories.
-- `postsApi.ts` é o contrato HTTP exclusivo do editor. O inventário da remoção e das rotas preservadas está em [../../.opencode/snapshots/legacy-removal-map.md](../../.opencode/snapshots/legacy-removal-map.md).
+- `postsApi.ts` é o contrato HTTP exclusivo do editor.
