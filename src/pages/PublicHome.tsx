@@ -301,18 +301,9 @@ export const PublicHome: React.FC = () => {
                 publicProducts={publicProducts}
                 barbershopId={barbershopId}
                 onBook={async d => {
-                  try {
-                    const created = await bookAppointmentPublic(d);
-                    showToast('Agendado com sucesso!');
-                    return created;
-                  } catch (err) {
-                    const { getErrorMessage } = await import('../utils/errorMessage');
-                    showToast(
-                      getErrorMessage(err, 'Não foi possível agendar. Tente outro horário.'),
-                      'bot'
-                    );
-                    throw err;
-                  }
+                  const created = await bookAppointmentPublic(d);
+                  showToast('Agendado com sucesso!');
+                  return created;
                 }}
                 onDateChange={handleDateChange}
               />

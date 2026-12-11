@@ -34,6 +34,7 @@ import { CouponField } from '../offers/CouponField';
 import { usePricingQuote } from '../offers/usePricingQuote';
 import { ReferenceImageUploader } from './ReferenceImageUploader';
 import type { ReferenceImagesSelection } from '../../infra/referenceImagesApi';
+import { getErrorMessage } from '../../utils/errorMessage';
 
 interface AppointmentSchedulerProps {
   services: Service[];
@@ -62,6 +63,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   onDateChange,
 }) => {
   const [bookingComplete, setBookingComplete] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [manageToken, setManageToken] = useState<string | null>(null);
   const [reservedProducts, setReservedProducts] = useState<Record<string, number>>({});
   // Segmento com publicidade restrita não divulga preços, combos nem cupons.
@@ -83,7 +85,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     handleSubmit,
     setValue,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<AppointmentFormData>({
     resolver: zodResolver(AppointmentSchema),
     defaultValues: {
@@ -241,21 +243,26 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   };
 
   const onSubmit = async (data: AppointmentFormData) => {
-    const created = (await onBook({
-      ...data,
-      serviceId: data.comboId ? undefined : data.serviceId,
-      comboId: data.comboId,
-      couponCode: data.couponCode?.trim() ? data.couponCode.trim().toUpperCase() : undefined,
-      reservedProducts: selectedProducts.map(item => ({
-        productId: item.product.id,
-        quantity: item.quantity,
-      })),
-      // Imagens de referência (opcional): só as que subiram com sucesso.
-      referenceImageIds: referenceImages.ids.length > 0 ? referenceImages.ids : undefined,
-      referenceImageUploadSessionId: referenceImages.uploadSessionId,
-    })) as { manageToken?: string } | undefined;
-    setManageToken(created?.manageToken ?? null);
-    setBookingComplete(true);
+    setSubmitError('');
+    try {
+      const created = (await onBook({
+        ...data,
+        serviceId: data.comboId ? undefined : data.serviceId,
+        comboId: data.comboId,
+        couponCode: data.couponCode?.trim() ? data.couponCode.trim().toUpperCase() : undefined,
+        reservedProducts: selectedProducts.map(item => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+        })),
+        // Imagens de referência (opcional): só as que subiram com sucesso.
+        referenceImageIds: referenceImages.ids.length > 0 ? referenceImages.ids : undefined,
+        referenceImageUploadSessionId: referenceImages.uploadSessionId,
+      })) as { manageToken?: string } | undefined;
+      setManageToken(created?.manageToken ?? null);
+      setBookingComplete(true);
+    } catch (error) {
+      setSubmitError(getErrorMessage(error, 'Não foi possível concluir o agendamento. Tente novamente.'));
+    }
   };
 
   const getEventDetails = () => {
@@ -422,7 +429,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   return (
     <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-2xl animate-fade-in">
       <div className="p-6">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        <form onSubmit={handleSubmit(onSubmit, () => setSubmitError('Confira os campos do agendamento e tente novamente.'))} className="space-y-8">
           {/* SEÇÃO 1: SERVIÇOS */}
           <div className="space-y-4 animate-fade-in">
             <h1 className="text-lg font-bold text-text-primary mb-2 flex items-center gap-2">
@@ -848,11 +855,18 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             </div>
           )}
 
+          {submitError && (
+            <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{submitError}</span>
+            </p>
+          )}
           <button
             type="submit"
-            className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl border border-accent-active-border bg-accent-active-bg py-4 font-bold text-accent-active-fg shadow-[0_0_20px_rgba(34,197,94,0.4)] transition-all hover:scale-[1.02] hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transform-none motion-reduce:transition-none"
+            disabled={isSubmitting}
+            className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl border border-accent-active-border bg-accent-active-bg py-4 font-bold text-accent-active-fg shadow-[0_0_20px_rgba(34,197,94,0.4)] transition-all hover:scale-[1.02] hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-70 disabled:hover:scale-100 motion-reduce:transform-none motion-reduce:transition-none"
           >
-            <CheckCircle size={20} /> Confirmar Agendamento
+            <CheckCircle size={20} /> {isSubmitting ? 'Confirmando agendamento…' : 'Confirmar Agendamento'}
           </button>
         </form>
       </div>

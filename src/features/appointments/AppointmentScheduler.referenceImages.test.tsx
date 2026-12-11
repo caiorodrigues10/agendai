@@ -180,3 +180,23 @@ it('agenda sem imagens quando o upload falha (a imagem é opcional)', async () =
   await waitFor(() => expect(onBook).toHaveBeenCalledTimes(1));
   expect(onBook.mock.calls[0][0].referenceImageIds).toBeUndefined();
 });
+
+it('mostra a recusa do servidor junto ao botão e permite nova tentativa', async () => {
+  const user = userEvent.setup();
+  const onBook = vi.fn()
+    .mockRejectedValueOnce(new Error('Estabelecimento temporariamente indisponível'))
+    .mockResolvedValueOnce({ manageToken: 'tok' });
+  renderScheduler(settingsWith(null), onBook);
+  await chooseAvailableDay(user);
+  await user.click(screen.getByText('Corte + Barba'));
+  await user.click(screen.getByRole('button', { name: '10:00' }));
+  await user.type(screen.getByPlaceholderText('Seu nome completo'), 'Maria Souza');
+  await user.type(screen.getByPlaceholderText('WhatsApp (11) 99999-9999'), '11999999999');
+  await user.click(screen.getByRole('button', { name: /Confirmar Agendamento/i }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Estabelecimento temporariamente indisponível');
+  expect(screen.queryByText('Agendamento Confirmado!')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /Confirmar Agendamento/i }));
+  await waitFor(() => expect(onBook).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText('Agendamento Confirmado!')).toBeInTheDocument();
+});
