@@ -23,6 +23,7 @@ import {
   LuTag as Tag,
 } from 'react-icons/lu';
 import { DynamicIcon } from '../../components/ui/DynamicIcon';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { ThemedCalendar, toLocalISO } from '../../components/ui/ThemedCalendar';
 import { Avatar } from '../../components/ui/Avatar';
 import type { PublicSaleProduct } from '../../infra/productsApi';
@@ -410,11 +411,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                                 }
                             `}
                 >
-                  <div
-                    className={`p-2.5 rounded-lg transition-colors ${selectedServiceId === service.id && !selectedComboId ? 'bg-accent/20 text-accent' : 'bg-surface text-text-muted group-hover:text-text-secondary'}`}
-                  >
-                    <DynamicIcon name={service.icon} size={24} />
-                  </div>
+                  <ServiceImage service={service} className="h-12 w-12" />
                   <div className="flex-1">
                     <h4 className="font-bold text-text-primary text-base">{service.name}</h4>
                     <p className="text-xs text-text-muted font-medium">

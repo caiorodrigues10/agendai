@@ -1,6 +1,6 @@
 import React from 'react';
 import { Service } from '../../types';
-import { DynamicIcon } from '../../components/ui/DynamicIcon';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { LuCheck as Check } from 'react-icons/lu';
 
 interface ServiceCardProps {
@@ -23,15 +23,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({ service, selected, onS
         <div className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-accent" />
       )}
 
-      <div
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-all duration-300 ${
-          selected
-            ? 'bg-accent text-accent-fg shadow-lg shadow-accent/20'
-            : 'bg-surface-2 text-text-secondary group-hover:bg-border-strong group-hover:text-text-primary'
-        }`}
-      >
-        <DynamicIcon name={service.icon} size={22} />
-      </div>
+      <ServiceImage service={service} className="h-12 w-12" />
 
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-[15px] font-extrabold tracking-tight text-text-primary transition-colors duration-200">

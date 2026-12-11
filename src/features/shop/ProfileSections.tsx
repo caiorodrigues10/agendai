@@ -5,6 +5,7 @@ import { listSocialLinks } from '../../utils/socialLinks';
 import { formatOabRegistration } from '../../utils/oabRegistration';
 import { isAdvertisingRestricted } from '../../shared/segments';
 import { SocialNetworkIcon } from '../../components/domain/SocialLinks';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import type { ProfilePublicationItem } from './profilePublications';
 import { publicPostTitle } from './publicPostText';
 
@@ -205,9 +206,12 @@ export function ProfileAbout({
               key={service.id}
               className="flex justify-between gap-3 border-b border-border py-3 text-sm"
             >
-              <div>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ServiceImage service={service} />
+                  <div className="min-w-0">
                 <p className="font-semibold">{service.name}</p>
                 <p className="text-xs text-text-muted">{service.avgTimeMinutes} min</p>
+                  </div>
               </div>
               {!hidePrices && (
                 <span className="shrink-0">

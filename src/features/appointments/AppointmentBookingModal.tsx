@@ -29,7 +29,7 @@ import {
   LuTag as Tag,
 } from 'react-icons/lu';
 import { Avatar } from '../../components/ui/Avatar';
-import { DynamicIcon } from '../../components/ui/DynamicIcon';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { ThemedCalendar, toLocalISO } from '../../components/ui/ThemedCalendar';
 import { ModalShell } from '../../components/patterns/ModalShell';
 import { formatCurrencyBRL } from '../../utils/formatters';
@@ -372,13 +372,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                         selected ? selectedCard : idleCard
                       }`}
                     >
-                      <div
-                        className={`p-2 rounded-lg shrink-0 ${
-                          selected ? 'bg-accent/20 text-accent' : 'bg-surface text-text-muted'
-                        }`}
-                      >
-                        <DynamicIcon name={service.icon} size={20} />
-                      </div>
+                      <ServiceImage service={service} />
                       <div className="flex-1 min-w-0">
                         <span className="font-bold text-text-primary text-sm block truncate">
                           {service.name}

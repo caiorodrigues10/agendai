@@ -46,8 +46,9 @@ export interface BarbershopContextValue {
   setOpeningMode: (mode: OpeningMode) => Promise<void>;
   setManualStatus: (status: ManualShopStatus) => Promise<void>;
   setQueueClosed: (closed: boolean) => Promise<void>;
-  addService: (data: Omit<Service, 'id'>) => Promise<void>;
-  editService: (id: string, data: Omit<Service, 'id'>) => Promise<void>;
+  addService: (data: Omit<Service, 'id'>) => Promise<Service>;
+  editService: (id: string, data: Omit<Service, 'id'>) => Promise<Service>;
+  uploadServiceImage: (id: string, file: File) => Promise<void>;
   deleteService: (id: string) => Promise<void>;
   updateTeam: (team: StaffMember[]) => Promise<void>;
   addPost: (post: FeedPost) => Promise<void>;
@@ -358,14 +359,21 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   };
 
   const addService = async (data: Omit<Service, 'id'>) => {
-    if (!barbershopId) return;
+    if (!barbershopId) throw new Error('Selecione um estabelecimento.');
     const newService = await barbershopApi.addService({ ...data, barbershopId });
     setServices(prev => [...prev, newService]);
+    return newService;
   };
 
   const editService = async (id: string, data: Omit<Service, 'id'>) => {
     const updated = await barbershopApi.updateService(id, data);
     setServices(prev => prev.map(s => (s.id === id ? updated : s)));
+    return updated;
+  };
+
+  const uploadServiceImage = async (id: string, file: File) => {
+    const { imageUrl } = await barbershopApi.uploadServiceImage(id, file);
+    setServices(prev => prev.map(service => service.id === id ? { ...service, imageUrl } : service));
   };
 
   const deleteService = async (id: string) => {
@@ -478,6 +486,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
           )
         ),
       addService,
+      uploadServiceImage,
       editService,
       deleteService,
       updateTeam,

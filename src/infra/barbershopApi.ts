@@ -213,6 +213,18 @@ export const barbershopApi = {
       token
     ).then(res => unwrap<Service>(res));
   },
+  uploadServiceImage: async (id: string, file: File): Promise<{ imageUrl: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await fetch(`/api/services/${id}/image/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authStorage.getAccessToken() || ''}` },
+      body: formData,
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.message ?? 'Não foi possível enviar a imagem.');
+    return body.data;
+  },
   deleteService: (id: string) => {
     const token = authStorage.getAccessToken() || '';
     return apiClient<void>(`/api/services/${id}`, 'DELETE', undefined, token);

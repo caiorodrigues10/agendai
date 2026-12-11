@@ -6,6 +6,7 @@ export interface Service {
   price: number;
   avgTimeMinutes: number;
   icon: string;
+  imageUrl?: string | null;
   barbershopId?: string;
   commissionPercent?: number;
   /** Agendável pelo cliente na agenda pública (padrão true). */

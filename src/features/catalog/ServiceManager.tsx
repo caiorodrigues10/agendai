@@ -3,7 +3,7 @@ import { LuTrash2 as RiDeleteBin6Line, LuPencil as RiPencilLine } from 'react-ic
 import { PageHeader } from '../../components/patterns';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { DynamicIcon } from '../../components/ui/DynamicIcon';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { useBarbershop } from '../../contexts/BarbershopContext';
 import { useCategories } from '../../hooks/useCategories';
 import { Service } from '../../types';
@@ -14,8 +14,8 @@ import { ServiceForm } from './ServiceForm';
 
 interface ServiceManagerProps {
   services: Service[];
-  onAdd: (service: Omit<Service, 'id'>) => void | Promise<void>;
-  onEdit: (id: string, service: Omit<Service, 'id'>) => void | Promise<void>;
+  onAdd: (service: Omit<Service, 'id'>) => Promise<Service>;
+  onEdit: (id: string, service: Omit<Service, 'id'>) => Promise<Service>;
   onDelete: (id: string) => void | Promise<void>;
   canManagePackages?: boolean;
 }
@@ -28,7 +28,7 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
   canManagePackages = true,
 }) => {
   const categoryState = useCategories('service');
-  const { updateServiceCategory } = useBarbershop();
+  const { updateServiceCategory, uploadServiceImage } = useBarbershop();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -57,9 +57,7 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
             className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 transition-all hover:border-border-strong sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-text-secondary">
-                <DynamicIcon name={service.icon} size={20} />
-              </div>
+              <ServiceImage service={service} />
               <div className="min-w-0">
                 <h4 className="font-medium text-text-primary">{service.name}</h4>
                 <p className="break-words text-xs text-text-secondary">
@@ -114,10 +112,8 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
           categories={categoryState.categories}
           categoriesLoading={categoryState.loading}
           categoriesError={categoryState.error}
-          onSave={async data => {
-            await onAdd(data);
-            setIsAdding(false);
-          }}
+          onSave={onAdd}
+          onUploadImage={uploadServiceImage}
           onCancel={() => setIsAdding(false)}
         />
       )}
@@ -128,10 +124,8 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
           categoriesLoading={categoryState.loading}
           categoriesError={categoryState.error}
           initialService={services.find(s => s.id === editingId)}
-          onSave={async data => {
-            await onEdit(editingId, data);
-            setEditingId(null);
-          }}
+          onSave={data => onEdit(editingId, data)}
+          onUploadImage={uploadServiceImage}
           onCancel={() => setEditingId(null)}
         />
       )}

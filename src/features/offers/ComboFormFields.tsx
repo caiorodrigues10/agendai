@@ -7,6 +7,7 @@ import {
   type UseFormSetValue,
 } from 'react-hook-form';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { ComboFormData } from '../../schemas.offers';
 import { Service } from '../../types';
 import { formatCurrencyBRL, formatDecimalPtBr, parseDecimalPtBr } from '../../utils/formatters';
@@ -256,6 +257,7 @@ const ComboServicesPicker: React.FC<{
                     onChange={() => onToggleService(service.id)}
                     className="h-4 w-4 shrink-0 accent-[var(--color-accent)]"
                   />
+                  <ServiceImage service={service} className="h-8 w-8" />
                   <span className="truncate">{service.name}</span>
                 </span>
                 <span className="shrink-0 text-xs text-text-muted">

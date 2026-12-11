@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ModalShell, SectionError } from '../../components/patterns';
 import { DynamicIcon, ICON_OPTIONS } from '../../components/ui/DynamicIcon';
@@ -11,6 +11,7 @@ import {
   FORM_GRID,
 } from '../../components/ui/Field';
 import { SmartSelect } from '../../components/ui/SmartSelect';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { Category } from '../../infra/categoriesApi';
 import { ServiceFormData, ServiceSchema } from '../../schemas';
 import { Service } from '../../types';
@@ -21,13 +22,15 @@ interface ServiceFormProps {
   categories?: Category[];
   categoriesLoading?: boolean;
   categoriesError?: string | null;
-  onSave: (service: Omit<Service, 'id'>) => void | Promise<void>;
+  onSave: (service: Omit<Service, 'id'>) => void | Promise<Service | void>;
+  onUploadImage?: (id: string, file: File) => Promise<void>;
   onCancel: () => void;
 }
 
 export const ServiceForm: React.FC<ServiceFormProps> = ({
   initialService,
   onSave,
+  onUploadImage,
   onCancel,
   categories = [],
   categoriesLoading = false,
@@ -36,6 +39,12 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [selectedIcon, setSelectedIcon] = useState(initialService?.icon || 'Scissors');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [savedService, setSavedService] = useState<Service | null>(null);
+  useEffect(() => {
+    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
+  }, [previewUrl]);
 
   const {
     register,
@@ -60,7 +69,10 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
     setSaving(true);
     setSaveError('');
     try {
-      await onSave({ ...data, icon: selectedIcon } as Omit<Service, 'id'>);
+      const service = savedService ?? await onSave({ ...data, icon: selectedIcon } as Omit<Service, 'id'>);
+      if (service) setSavedService(service);
+      if (imageFile && service && onUploadImage) await onUploadImage(service.id, imageFile);
+      onCancel();
     } catch (error) {
       setSaveError(
         getErrorMessage(error, 'Não foi possível salvar o serviço. Seus dados foram mantidos.')
@@ -90,6 +102,29 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
               placeholder="Ex: Corte Degrade"
               {...register('name')}
             />
+          </Field>
+
+          <Field label="Imagem do serviço" hint="JPEG, PNG ou WebP, até 5 MB. A foto aparece ao lado do nome nas listas.">
+            <div className="flex items-center gap-4 rounded-xl border border-border bg-bg p-3">
+              <ServiceImage service={{ name: initialService?.name ?? 'Serviço', icon: selectedIcon, imageUrl: previewUrl ?? initialService?.imageUrl }} className="h-16 w-16" />
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Escolher imagem do serviço"
+                className="min-w-0 flex-1 text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-text-primary"
+                onChange={event => {
+                  const file = event.target.files?.[0] ?? null;
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    setSaveError('A imagem deve ter no máximo 5 MB.');
+                    event.target.value = '';
+                    return;
+                  }
+                  setSaveError('');
+                  setImageFile(file);
+                  setPreviewUrl(file ? URL.createObjectURL(file) : null);
+                }}
+              />
+            </div>
           </Field>
 
           <Field label="Categoria" error={categoriesError || errors.categoryId?.message}>
