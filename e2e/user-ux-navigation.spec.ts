@@ -104,7 +104,8 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.goBack();
     await page.getByRole('button', { name: 'Criar post', exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/posts\?novo=1/);
+    await expect(page.getByRole('heading', { name: 'Fotos', exact: true })).toBeVisible();
     await page.goBack();
   });
   // Só as abas que existem para o contexto do fixture: o salão do mock não
@@ -117,8 +118,8 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     await test.step(item.label, async () => {
       let container = nav;
       if (mobile && !MOBILE_PRIMARY_TAB_IDS.includes(item.id as never)) {
-        await nav.getByRole('button', { name: 'Hoje', exact: true }).click();
-        container = page.getByRole('region', { name: 'Recursos do painel' });
+        await nav.getByRole('button', { name: 'Mais', exact: true }).click();
+        container = page.getByRole('dialog', { name: 'Mais opções' });
       }
       await container.getByRole('button', { name: item.label, exact: container === nav }).click();
       await expect(page).toHaveURL(new RegExp(`/app/${item.id}(?:\\?|$)`));
@@ -135,5 +136,5 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
   }
   expect(errors).toEqual([]);
   await page.goBack();
-  await expect(page).toHaveURL(mobile ? /\/app\/overview/ : /\/app\/subscription/);
+  await expect(page).toHaveURL(/\/app\/subscription/);
 });

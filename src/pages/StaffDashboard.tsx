@@ -59,17 +59,9 @@ import { usePermissions } from '../hooks/usePermissions';
 import { ActivationChecklist, OnboardingChecklist } from '../features/onboarding';
 import { useOnboardingStatus } from '../hooks/useOnboardingStatus';
 import { productsApi } from '../infra/productsApi';
-import { GoalsPanel } from '../features/goals';
-import { LoyaltyPanel } from '../features/loyalty';
-import { RecommendationsPanel } from '../features/recommendations';
-import { DepositPolicyPanel } from '../features/deposits';
-import { WaitlistPanel } from '../features/waitlist';
-import { RecurringPackagesPanel } from '../features/recurring';
-import { OrganizationsPanel } from '../features/organizations';
 import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import { getAuxiliaryProfile } from '../shared/segments';
 import { isModuleEnabled } from '../config/segmentGate';
-import { OffersManager } from '../features/offers';
 
 /**
  * Painéis pesados de abas ficam em chunks próprios: importados de forma
@@ -102,6 +94,14 @@ const ProductsHub = lazy(() =>
 const EquipmentPanel = lazy(() =>
   import('../features/equipment/EquipmentPanel').then(m => ({ default: m.EquipmentPanel })),
 );
+const GoalsPanel = lazy(() => import('../features/goals/GoalsPanel').then(m => ({ default: m.GoalsPanel })));
+const LoyaltyPanel = lazy(() => import('../features/loyalty/LoyaltyPanel').then(m => ({ default: m.LoyaltyPanel })));
+const RecommendationsPanel = lazy(() => import('../features/recommendations/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })));
+const DepositPolicyPanel = lazy(() => import('../features/deposits/DepositPolicyPanel').then(m => ({ default: m.DepositPolicyPanel })));
+const WaitlistPanel = lazy(() => import('../features/waitlist/WaitlistPanel').then(m => ({ default: m.WaitlistPanel })));
+const RecurringPackagesPanel = lazy(() => import('../features/recurring/RecurringPackagesPanel').then(m => ({ default: m.RecurringPackagesPanel })));
+const OrganizationsPanel = lazy(() => import('../features/organizations/OrganizationsPanel').then(m => ({ default: m.OrganizationsPanel })));
+const OffersManager = lazy(() => import('../features/offers/OffersManager').then(m => ({ default: m.OffersManager })));
 
 export const StaffDashboard: React.FC = () => {
   const navigate = useNavigate();

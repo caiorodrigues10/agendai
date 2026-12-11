@@ -288,6 +288,8 @@ async function openPublicAgenda(page: Page) {
   if ((await tab.getAttribute('aria-selected')) !== 'true') {
     await tab.click();
   }
+  await expect(page.getByRole('heading', { name: 'Escolha o dia' })).toBeVisible();
+  await page.locator('.ag-calendar .rdp-day_button:not([disabled])').nth(1).click();
   await expect(page.getByRole('heading', { name: 'Selecione o Serviço' })).toBeVisible({
     timeout: 30_000,
   });

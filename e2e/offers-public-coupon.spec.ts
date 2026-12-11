@@ -288,6 +288,8 @@ async function mockApi(page: Page, captured: Captured) {
 async function openPublicAgenda(page: Page) {
   await page.goto(`/queue/${SHOP_ID}`);
   await page.getByRole('tab', { name: 'Agenda' }).click();
+  await expect(page.getByRole('heading', { name: 'Escolha o dia' })).toBeVisible();
+  await page.locator('.ag-calendar .rdp-day_button:not([disabled])').nth(1).click();
   await expect(page.getByRole('heading', { name: 'Selecione o Serviço' })).toBeVisible({
     timeout: 30_000,
   });

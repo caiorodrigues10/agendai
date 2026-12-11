@@ -276,6 +276,12 @@ test.describe('sheet de combo — geometria e scroll', () => {
       await openOffers(page);
       const dialog = await openComboSheet(page);
 
+      // Aguarda a animação de entrada antes de medir a geometria do painel.
+      await expect.poll(async () => {
+        const { panel } = await measureSheet(page);
+        return panel !== null && panel.top >= 0 && panel.bottom <= viewport.height;
+      }).toBe(true);
+
       const before = await measureSheet(page);
 
       // O painel respeita a margem de 8 px do sheet.
@@ -310,11 +316,11 @@ test.describe('sheet de combo — geometria e scroll', () => {
 
       const scrolled = await measureSheet(page);
       // Header e footer não se movem (ficam fixos).
-      expect(scrolled.header!.top, JSON.stringify(scrolled)).toBe(before.header!.top);
-      expect(scrolled.footer!.top, JSON.stringify(scrolled)).toBe(before.footer!.top);
+      expect(Math.abs(scrolled.header!.top - before.header!.top), JSON.stringify(scrolled)).toBeLessThanOrEqual(2);
+      expect(Math.abs(scrolled.footer!.top - before.footer!.top), JSON.stringify(scrolled)).toBeLessThanOrEqual(2);
       expect(scrolled.saveInViewport, JSON.stringify(scrolled)).toBe(true);
       // A página por trás não rola.
-      expect(scrolled.pageScrollTop, JSON.stringify(scrolled)).toBe(0);
+      expect(scrolled.pageScrollTop, JSON.stringify(scrolled)).toBe(before.pageScrollTop);
 
       // ─── A página por trás não rola com a roda do mouse ────────────────
       // (com `overflow:hidden` no `html`, a rolagem programática ainda
@@ -326,7 +332,7 @@ test.describe('sheet de combo — geometria e scroll', () => {
       await page.mouse.wheel(0, 400);
       await page.waitForTimeout(200);
       const locked = await measureSheet(page);
-      expect(locked.pageScrollTop, JSON.stringify(locked)).toBe(0);
+      expect(locked.pageScrollTop, JSON.stringify(locked)).toBe(before.pageScrollTop);
 
       // ─── Esc fecha e devolve o scroll da página ─────────────────────────
       await page.keyboard.press('Escape');

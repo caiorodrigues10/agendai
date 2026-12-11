@@ -13,6 +13,16 @@ export default defineConfig(({ mode }) => {
 	return {
 		// Scan the application entry; generated Storybook builds have their own dependencies.
 		optimizeDeps: { entries: ['index.html'], include: ['react-dom/client'] },
+		build: {
+			rollupOptions: {
+				output: {
+					manualChunks(id) {
+						if (id.replaceAll('\\', '/').includes('/node_modules/react-day-picker/')) return 'calendar-vendor';
+						return undefined;
+					},
+				},
+			},
+		},
 		server: {
 			port: 3003,
 			host: '0.0.0.0',
@@ -146,7 +156,8 @@ export default defineConfig(({ mode }) => {
 						'weather/*.jpg',
 						'assets/index-*.{js,css}',
 						'assets/ScrollTrigger-*.js',
-						`assets/{LandingPage,MarketingLayout,PlansPage,LoginPage,PublicHome,ShopProfile,SmartSelect,Combination,${postsEnabled ? 'PostDetail,' : ''}schemas,passwordPolicy,utils,Toast,ModalShell,ConfirmDialog,StatusBadge,PasswordInput,clientPortalApi,documentUtils,notificationsApi,reputationApi,publicProductsApi,plansApi,recaptcha,reducedMotion,softwareApplicationLd,subscriptionPaywall,trialCampaign,weatherVisuals,formatters,brand,Avatar,Button,Card,chart}-*.js`,
+						'assets/calendar-vendor-*.{js,css}',
+						`assets/{LandingPage,MarketingLayout,PlansPage,LoginPage,PublicHome,ShopProfile,SmartSelect,Combination,${postsEnabled ? 'PostDetail,' : ''}schemas,passwordPolicy,utils,Toast,ModalShell,ConfirmDialog,StatusBadge,PasswordInput,clientPortalApi,documentUtils,notificationsApi,reputationApi,publicProductsApi,plansApi,recaptcha,reducedMotion,motion,softwareApplicationLd,subscriptionPaywall,trialCampaign,weatherVisuals,formatters,brand,Avatar,Button,Card,chart}-*.js`,
 						// Páginas públicas carregadas por lazy(): sem elas no precache a
 						// rota cai no ErrorBoundary offline (evidência do P1).
 						'assets/{FeaturesPage,AiPredictivePage,SchedulingPage,AboutPage,ContactPage,PrivacyPolicyPage,TermsPage,ForgotPasswordPage,NotFoundPage,CommercialIntentPage,PricingPersuasionCharts,BarChart,CartesianChart,ThemeToggle}-*.js',
