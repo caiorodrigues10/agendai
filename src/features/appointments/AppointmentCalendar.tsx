@@ -18,6 +18,7 @@ import { ModalShell } from '../../components/patterns';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { ThemedCalendar } from '../../components/ui/ThemedCalendar';
 import { Appointment, Service, ShopSettings, StaffMember } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import {
@@ -99,6 +100,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   onCloseBookingShortcut,
 }) => {
   const [selectedDate, setSelectedDate] = useState(() => formatDateISO(new Date()));
+  const [hasChosenDate, setHasChosenDate] = useState(false);
   const hasMultipleStaff = staff.length > 1;
   const [view, setView] = useState<AgendaView>(
     currentUserRole === 'EMPLOYEE' ? 'professional' : 'salon'
@@ -272,6 +274,24 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
           <Plus size={16} /> Novo
         </Button>
       </div>
+
+      <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-label="Escolha o dia da agenda">
+          <h4 className="mb-1 text-base font-bold text-text-primary">Calendário</h4>
+          <p className="mb-5 text-sm text-text-secondary">
+            {hasChosenDate ? 'Selecione outro dia para ver os agendamentos.' : 'Escolha um dia para ver os agendamentos.'}
+          </p>
+          <div className="flex justify-center">
+            <ThemedCalendar
+              value={selectedDate}
+              onChange={date => {
+                setSelectedDate(date);
+                setHasChosenDate(true);
+              }}
+            />
+          </div>
+      </section>
+
+      {hasChosenDate && <>
 
       {hasMultipleStaff && (
         <div className="flex bg-surface p-1 rounded-xl border border-border">
@@ -562,6 +582,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
           ) : null}
         </div>
       )}
+      </>}
 
       {selectedAppt && (
         <ModalShell

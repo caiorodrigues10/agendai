@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppointmentCalendar } from './AppointmentCalendar';
 import { services, settings, staff } from './storyFixtures';
@@ -27,6 +27,12 @@ const appointment: Appointment = {
   status: 'confirmed',
 };
 
+function chooseToday() {
+  const day = document.querySelector<HTMLButtonElement>('.ag-calendar .rdp-selected .rdp-day_button');
+  expect(day).not.toBeNull();
+  fireEvent.click(day!);
+}
+
 it('preserves the appointment on failure and blocks duplicate confirmation while pending', async () => {
   const user = userEvent.setup();
   let finish: () => void = () => {};
@@ -52,6 +58,7 @@ it('preserves the appointment on failure and blocks duplicate confirmation while
       onNoShow={vi.fn()}
     />
   );
+  chooseToday();
   await user.click(screen.getAllByRole('button', { name: /Cliente de teste/ })[0]);
   await user.click(screen.getByRole('button', { name: 'Cancelar agendamento' }));
   const cancelDialog = await screen.findByRole('dialog', { name: 'Cancelar agendamento' });
@@ -88,6 +95,7 @@ it('asks for an optional reason and forwards it to the cancellation', async () =
       onNoShow={vi.fn()}
     />
   );
+  chooseToday();
   await user.click(screen.getAllByRole('button', { name: /Cliente de teste/ })[0]);
   await user.click(screen.getByRole('button', { name: 'Cancelar agendamento' }));
   const cancelDialog = await screen.findByRole('dialog', { name: 'Cancelar agendamento' });

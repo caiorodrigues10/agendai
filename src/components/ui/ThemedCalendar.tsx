@@ -38,6 +38,7 @@ export const ThemedCalendar: React.FC<ThemedCalendarProps> = ({
   return (
     <DayPicker
       mode="single"
+      required
       locale={ptBR}
       navLayout="around"
       selected={selected}

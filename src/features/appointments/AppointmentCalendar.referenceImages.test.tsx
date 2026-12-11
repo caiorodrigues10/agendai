@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppointmentCalendar } from './AppointmentCalendar';
 import { referenceImagesApi } from '../../infra/referenceImagesApi';
@@ -56,7 +56,8 @@ function appointment(overrides: Partial<Appointment> = {}): Appointment {
 function renderCalendar(
   appointments: Appointment[],
   referenceImages: ReferenceImagesConfig | null,
-  currentUserRole: 'OWNER' | 'EMPLOYEE' = 'OWNER'
+  currentUserRole: 'OWNER' | 'EMPLOYEE' = 'OWNER',
+  chooseDate = true
 ) {
   const shopSettings: ShopSettings = {
     ...settings,
@@ -79,7 +80,23 @@ function renderCalendar(
       onNoShow={vi.fn()}
     />
   );
+  if (chooseDate) {
+    const day = document.querySelector<HTMLButtonElement>('.ag-calendar .rdp-selected .rdp-day_button');
+    expect(day).not.toBeNull();
+    fireEvent.click(day!);
+  }
 }
+
+it('mostra o calendário antes dos agendamentos e revela o dia escolhido', () => {
+  renderCalendar([appointment()], CONFIG, 'OWNER', false);
+  expect(screen.getByRole('region', { name: 'Escolha o dia da agenda' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Cliente de teste/ })).not.toBeInTheDocument();
+
+  const day = document.querySelector<HTMLButtonElement>('.ag-calendar .rdp-selected .rdp-day_button');
+  expect(day).not.toBeNull();
+  fireEvent.click(day!);
+  expect(screen.getByRole('button', { name: /Cliente de teste/ })).toBeVisible();
+});
 
 beforeEach(() => {
   listMock.mockReset().mockResolvedValue([]);
