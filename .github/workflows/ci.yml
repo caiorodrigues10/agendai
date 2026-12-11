@@ -36,6 +36,8 @@ jobs:
           cache: 'npm'
           cache-dependency-path: agendai/package-lock.json
       - run: npm ci
+      - name: Install sibling backend dependencies for shared schema tests
+        run: npm ci --prefix ../backend --ignore-scripts
       - run: npm run docs:check
       - run: npm run test:contract
       - name: API contract against sibling backend
