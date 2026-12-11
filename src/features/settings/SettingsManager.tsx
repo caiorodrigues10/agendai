@@ -57,7 +57,8 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
   const [searchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => {
     const requested = searchParams.get('section');
-    return requested === 'import' ? 'import' : 'account';
+    if (requested === 'import' || requested === 'shop') return requested;
+    return 'account';
   });
   const [shopName, setShopName] = useState(settings.shopName);
   const [whatsapp, setWhatsapp] = useState(() => maskPhone(settings.whatsapp || ''));

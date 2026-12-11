@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FocusLock from 'react-focus-lock';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LuCamera as Camera,
   LuShare2 as Share2,
@@ -23,6 +23,7 @@ import { listSocialLinks } from '../../utils/socialLinks';
 import { isPostsEnabled } from '../../config/features';
 import { SOCIAL_NETWORK_ICONS } from '../../components/domain/SocialLinks';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { PageHeader } from '../../components/patterns/PageHeader';
 import { Toast } from '../../components/ui/Toast';
 import { PostDetail, shareUrl, buildProfileShareUrl } from './PostDetail';
 import { StoryModal } from './StoryModal';
@@ -340,9 +341,20 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   };
 
   return (
-    <div className="pb-16 space-y-4" data-testid="salon-social-profile">
+    <div className={isPublic ? 'pb-16 space-y-4' : 'space-y-6 pb-8 sm:space-y-8'} data-testid="salon-social-profile">
+      {!isPublic && (
+        <PageHeader
+          as="h1"
+          title="Perfil da loja"
+          actions={(currentUser?.role === 'OWNER' || currentUser?.role === 'MASTER_ADMIN') && (
+            <Link to="/app/settings?section=shop" className={actionClass}>
+              Editar dados da loja
+            </Link>
+          )}
+        />
+      )}
       <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="p-4 @min-[640px]:p-6">
+        <div className={isPublic ? 'p-4 @min-[640px]:p-6' : 'p-5 sm:p-7'}>
           <div className="flex items-center gap-4 @min-[640px]:gap-7">
             <div
               className={`relative shrink-0 rounded-full p-1 ${stories.length ? 'bg-gradient-to-tr from-accent to-support' : 'bg-border'}`}
@@ -380,9 +392,9 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="break-words text-lg font-bold tracking-tight @min-[640px]:text-2xl">
-                {settings.shopName}
-              </h1>
+              {React.createElement(isPublic ? 'h1' : 'h2', {
+                className: 'break-words text-lg font-bold tracking-tight @min-[640px]:text-2xl',
+              }, settings.shopName)}
               <p className="mt-0.5 text-sm text-text-muted">
                 {labels.segmentLabel}
                 {audienceLabel ? ` · ${audienceLabel}` : ''}
@@ -394,9 +406,9 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
             </div>
           </div>
           <div className="mt-4 space-y-1">
-            <p className="text-sm font-semibold text-text-secondary">
+            {isPublic && <p className="text-sm font-semibold text-text-secondary">
               Beleza, cuidado e experiências
-            </p>
+            </p>}
             {settings.address && (
               <p className="text-sm text-text-secondary">
                 {settings.address}
@@ -531,7 +543,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
         ) : null)}
         {/* Faixa de abas: rolagem horizontal com snap + fade na borda direita
             indicando overflow (nunca corta uma aba sem aviso). */}
-        <div className="relative border-t border-border">
+        {(isPublic || tabs.length > 1) && <div className="relative border-t border-border">
           <div
             ref={tablistRef}
             role="tablist"
@@ -558,14 +570,17 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
             className={`pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent ${tabsOverflow ? '' : 'hidden'}`}
             aria-hidden="true"
           />
-        </div>
+        </div>}
       </section>
       <section
         id="salon-profile-content"
-        role="tabpanel"
-        aria-labelledby={`salon-tab-${activeTab}`}
-        className="rounded-2xl border border-border bg-surface p-2 @min-[640px]:p-4"
+        role={isPublic || tabs.length > 1 ? 'tabpanel' : undefined}
+        aria-labelledby={isPublic || tabs.length > 1 ? `salon-tab-${activeTab}` : 'staff-profile-about'}
+        className={isPublic ? 'rounded-2xl border border-border bg-surface p-2 @min-[640px]:p-4' : 'rounded-2xl border border-border bg-surface p-5 sm:p-7'}
       >
+        {!isPublic && tabs.length === 1 && (
+          <h2 id="staff-profile-about" className="mb-4 text-lg font-bold text-text-primary">Sobre a loja</h2>
+        )}
         {activeTab === 'Publicações' &&
           postsEnabled && (
           social.gallery.loading ? (
