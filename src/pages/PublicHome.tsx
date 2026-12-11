@@ -83,6 +83,8 @@ export const PublicHome: React.FC = () => {
   });
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'bot' } | null>(null);
   const [publicSlots, setPublicSlots] = useState<string[] | undefined>();
+  const [publicSlotsLoading, setPublicSlotsLoading] = useState(false);
+  const slotsRequestRef = React.useRef(0);
   const [publicProducts, setPublicProducts] = useState<PublicSaleProduct[]>([]);
 
   // Atribui a visita (exatamente 1 `kind:'visit'` por carregamento) e cada
@@ -92,15 +94,19 @@ export const PublicHome: React.FC = () => {
 
   const handleDateChange = useCallback(
     (date: string, staffId?: string, serviceId?: string) => {
+      const requestId = ++slotsRequestRef.current;
       loadAvailability(date, staffId);
+      setPublicSlots(undefined);
       if (!serviceId || !barbershopId) {
-        setPublicSlots(undefined);
+        setPublicSlotsLoading(false);
         return;
       }
+      setPublicSlotsLoading(true);
       schedulingApi
         .getAppointmentSlots(barbershopId, serviceId, date, staffId)
-        .then(slots => setPublicSlots(slots.map(slot => slot.time)))
-        .catch(() => setPublicSlots([]));
+        .then(slots => { if (requestId === slotsRequestRef.current) setPublicSlots(slots.map(slot => slot.time)); })
+        .catch(() => { if (requestId === slotsRequestRef.current) setPublicSlots([]); })
+        .finally(() => { if (requestId === slotsRequestRef.current) setPublicSlotsLoading(false); });
     },
     [barbershopId, loadAvailability]
   );
@@ -291,6 +297,7 @@ export const PublicHome: React.FC = () => {
                 settings={settings}
                 occupancy={availability}
                 availableSlots={publicSlots}
+                availableSlotsLoading={publicSlotsLoading}
                 publicProducts={publicProducts}
                 barbershopId={barbershopId}
                 onBook={async d => {

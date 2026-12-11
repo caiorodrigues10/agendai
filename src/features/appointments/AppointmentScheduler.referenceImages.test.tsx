@@ -68,6 +68,14 @@ function renderScheduler(shopSettings: ShopSettings, onBook = vi.fn()) {
   return onBook;
 }
 
+async function chooseAvailableDay(user: ReturnType<typeof userEvent.setup>) {
+  const day = screen.getAllByRole('button').find(button =>
+    button.classList.contains('rdp-day_button') && !button.hasAttribute('disabled')
+  );
+  expect(day).toBeDefined();
+  await user.click(day!);
+}
+
 beforeEach(() => {
   uploadMock.mockReset();
   listMock.mockReset();
@@ -100,11 +108,17 @@ it('não renderiza o bloco quando o salão não devolve config (fail-safe = desl
   expect(listMock).not.toHaveBeenCalled();
 });
 
-it('renderiza o bloco com o rótulo do segmento quando o recurso está ligado', () => {
+it('só mostra o formulário e o bloco de referências após escolher o dia', async () => {
+  const user = userEvent.setup();
   renderScheduler(settingsWith(BASE_CONFIG));
 
+  expect(screen.getByRole('heading', { name: 'Escolha o dia' })).toBeInTheDocument();
+  expect(screen.queryByTestId('reference-images-uploader')).not.toBeInTheDocument();
+  await chooseAvailableDay(user);
   expect(screen.getByTestId('reference-images-uploader')).toBeInTheDocument();
   expect(screen.getByText('Referências de unha')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Alterar dia' }));
+  expect(screen.getByRole('heading', { name: 'Escolha o dia' })).toBeInTheDocument();
 });
 
 it('envia as imagens anexadas no payload do agendamento', async () => {
@@ -122,6 +136,7 @@ it('envia as imagens anexadas no payload do agendamento', async () => {
   });
   const onBook = vi.fn().mockResolvedValue({ manageToken: 'tok' });
   renderScheduler(settingsWith(BASE_CONFIG), onBook);
+  await chooseAvailableDay(user);
 
   await user.upload(
     screen.getByTestId('reference-images-file-input'),
@@ -148,6 +163,7 @@ it('agenda sem imagens quando o upload falha (a imagem é opcional)', async () =
   uploadMock.mockRejectedValue(new Error('Não foi possível enviar a imagem agora.'));
   const onBook = vi.fn().mockResolvedValue({ manageToken: 'tok' });
   renderScheduler(settingsWith(BASE_CONFIG), onBook);
+  await chooseAvailableDay(user);
 
   await user.upload(
     screen.getByTestId('reference-images-file-input'),

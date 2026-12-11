@@ -41,20 +41,12 @@ interface AppointmentSchedulerProps {
   settings: ShopSettings;
   occupancy?: AvailabilitySlot[];
   availableSlots?: string[];
+  availableSlotsLoading?: boolean;
   publicProducts?: PublicSaleProduct[];
   /** Id do salão — habilita a cotação de preço (combos/promoções). */
   barbershopId?: string | null;
   onBook: (data: any) => Promise<unknown>;
   onDateChange?: (date: string, staffId?: string, serviceId?: string) => void;
-}
-
-function firstOpenDate(settings: ShopSettings): string {
-  const start = new Date();
-  for (let i = 0; i < 14; i++) {
-    const day = addDays(start, i);
-    if (!isShopDayClosed(day, settings)) return toLocalISO(day);
-  }
-  return toLocalISO(start);
 }
 
 export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
@@ -63,6 +55,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   settings,
   occupancy = [],
   availableSlots,
+  availableSlotsLoading = false,
   publicProducts = [],
   barbershopId,
   onBook,
@@ -98,7 +91,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
       serviceId: '',
       comboId: undefined,
       couponCode: '',
-      date: firstOpenDate(settings),
+      date: '',
       time: '',
       customerName: '',
       whatsapp: '',
@@ -147,11 +140,12 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     time,
     staffId: selectedStaffId,
     couponCode,
-    enabled: !hidePrices && pricingItems.length > 0,
+    enabled: !!date && !hidePrices && pricingItems.length > 0,
     channel: 'PUBLIC',
   });
 
   const selectCombo = (combo: PublicOfferCombo) => {
+    setValue('time', '', { shouldValidate: false });
     if (selectedComboId === combo.id) {
       setSelectedComboId('');
       setValue('comboId', undefined, { shouldDirty: true });
@@ -166,6 +160,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     setSelectedComboId('');
     setValue('comboId', undefined, { shouldDirty: true });
     setValue('serviceId', serviceId, { shouldValidate: true });
+    setValue('time', '', { shouldValidate: false });
   };
 
   const onDateChangeRef = useRef(onDateChange);
@@ -188,7 +183,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   const selectedService = services.find(s => s.id === selectedServiceId);
 
   const timeSlots = useMemo(() => {
-    if (!date || isDateClosed) return [];
+    if (!date || isDateClosed || availableSlotsLoading || (!selectedServiceId && !selectedComboId)) return [];
 
     const daySchedule = getDaySchedule(new Date(date + 'T12:00:00'), settings.schedule);
     if (!daySchedule?.isOpen) return [];
@@ -204,6 +199,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     occupancy,
     staff.length,
     availableSlots,
+    availableSlotsLoading,
+    selectedServiceId,
+    selectedComboId,
   ]);
 
   const dateLabel = date
@@ -373,6 +371,8 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             onClick={() => {
               setBookingComplete(false);
               setValue('serviceId', '');
+              setValue('date', '');
+              setValue('time', '');
               setValue('comboId', undefined);
               setValue('couponCode', '');
               setSelectedComboId('');
@@ -386,6 +386,36 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (!date) {
+    return (
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-xl animate-fade-in sm:p-7" aria-labelledby="booking-date-title">
+        <div className="mb-5 flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <Calendar size={22} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-accent">Agendamento · Etapa 1</p>
+            <h1 id="booking-date-title" className="mt-1 text-xl font-bold text-text-primary">Escolha o dia</h1>
+            <p className="mt-1 text-sm text-text-secondary">Depois de escolher a data, veja os serviços e horários disponíveis.</p>
+          </div>
+        </div>
+        <div className="mx-auto max-w-md rounded-xl border border-border bg-bg p-2 sm:p-4">
+          <ThemedCalendar
+            value=""
+            min={today}
+            max={maxDate}
+            isDayDisabled={day => isShopDayClosed(day, settings)}
+            onChange={iso => {
+              setValue('date', iso, { shouldValidate: true });
+              setValue('time', '', { shouldValidate: false });
+            }}
+          />
+        </div>
+        <p className="mt-4 text-center text-xs text-text-muted">Dias fechados ficam indisponíveis no calendário.</p>
+      </section>
     );
   }
 
@@ -505,7 +535,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             </h3>
             <div className="grid grid-cols-2 gap-3">
               <div
-                onClick={() => setValue('staffId', 'any', { shouldValidate: true })}
+                onClick={() => {
+                  setValue('staffId', 'any', { shouldValidate: true });
+                  setValue('time', '', { shouldValidate: false });
+                }}
                 className={`cursor-pointer p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all text-center
                             ${selectedStaffId === 'any' ? 'bg-accent/15 border-accent' : 'bg-bg border-border hover:border-border-strong'}
                         `}
@@ -516,7 +549,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               {staff.map(member => (
                 <div
                   key={member.id}
-                  onClick={() => setValue('staffId', member.id, { shouldValidate: true })}
+                  onClick={() => {
+                    setValue('staffId', member.id, { shouldValidate: true });
+                    setValue('time', '', { shouldValidate: false });
+                  }}
                   className={`cursor-pointer p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all text-center
                                 ${selectedStaffId === member.id ? 'bg-accent/15 border-accent' : 'bg-bg border-border hover:border-border-strong'}
                             `}
@@ -536,25 +572,24 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               <Calendar size={18} className="text-accent" /> Data e Horário
             </h3>
             <div className="grid grid-cols-1 gap-4">
-              <div className="space-y-2">
-                <label className="text-xs text-text-secondary font-bold uppercase tracking-wider">
-                  Data
-                </label>
-                {dateLabel && (
-                  <p className="text-sm text-text-primary font-medium capitalize">{dateLabel}</p>
-                )}
-                <div className="rounded-xl border border-border bg-bg px-2 py-2">
-                  <ThemedCalendar
-                    value={date}
-                    min={today}
-                    max={maxDate}
-                    isDayDisabled={day => isShopDayClosed(day, settings)}
-                    onChange={iso => {
-                      setValue('date', iso, { shouldValidate: true });
-                      setValue('time', '', { shouldValidate: false });
-                    }}
-                  />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg p-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Dia escolhido</p>
+                  <p className="mt-1 text-sm font-semibold capitalize text-text-primary">{dateLabel}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setValue('date', '', { shouldValidate: false });
+                    setValue('time', '', { shouldValidate: false });
+                    setValue('serviceId', '', { shouldValidate: false });
+                    setValue('comboId', undefined, { shouldValidate: false });
+                    setSelectedComboId('');
+                  }}
+                  className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-accent transition-colors hover:bg-selection focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  Alterar dia
+                </button>
                 <input type="hidden" {...register('date')} />
                 {errors.date && (
                   <p className="text-danger text-xs mt-1 flex items-center gap-1">
@@ -574,7 +609,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                                     ${isDateClosed ? 'border-danger/50 text-danger bg-danger/5' : 'border-border text-text-muted'}
                                 `}
                     >
-                      {isDateClosed ? (
+                      {availableSlotsLoading ? (
+                        'Buscando horários disponíveis…'
+                      ) : !selectedServiceId && !selectedComboId ? (
+                        'Escolha um serviço ou combo para ver os horários.'
+                      ) : isDateClosed ? (
                         <span className="flex items-center justify-center gap-2">
                           <AlertCircle size={14} /> Fechado neste dia. Escolha outra data.
                         </span>
