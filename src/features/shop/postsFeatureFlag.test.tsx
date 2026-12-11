@@ -152,7 +152,7 @@ describe('posts desligado — perfil público', () => {
   it('não mostra o CTA "Criar publicação" para o dono', async () => {
     mountProfile({ audience: 'staff' });
 
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Sobre' })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sobre a loja' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Criar publicação' })).not.toBeInTheDocument();
   });
 
