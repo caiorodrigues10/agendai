@@ -134,6 +134,7 @@ export default defineConfig(({ mode }) => {
 					],
 				},
 				workbox: {
+					importScripts: ['push-sw.js'],
 					cleanupOutdatedCaches: true,
 					clientsClaim: true,
 					skipWaiting: false,
@@ -147,6 +148,7 @@ export default defineConfig(({ mode }) => {
 					// com `npm run build && node scripts/precache-report.mjs --limit=3185427`
 					// e com o e2e `e2e/pwa-offline.spec.ts`.
 					globPatterns: [
+						'push-sw.js',
 						'index.html',
 						'favicon.png',
 						'brand/*.webp',

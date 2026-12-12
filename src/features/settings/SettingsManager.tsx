@@ -6,7 +6,7 @@ import { maskPhone, normalizePhoneBR } from '../../utils/documentUtils';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { AccountPrivacyPanel } from './AccountPrivacyPanel';
 import { SupportPanel } from '../support/SupportPanel';
-import { OwnerNotificationsPanel } from '../notifications';
+import { OwnerNotificationsPanel, PushNotificationsPanel } from '../notifications';
 import { QueueAlertSettings } from './QueueAlertSettings';
 import { ShopCityField } from './ShopCityField';
 import { WeatherForecastCard } from './WeatherForecastCard';
@@ -269,6 +269,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
               )}
               {barbershopId && <OwnerBotSection barbershopId={barbershopId} onNotify={onNotify} />}
               {showNotifications && barbershopId && <OwnerNotificationsPanel onNotify={onNotify} />}
+              {showNotifications && barbershopId && <PushNotificationsPanel onNotify={onNotify} />}
               {showNotifications && barbershopId && (
                 <QueueAlertSettings barbershopId={barbershopId} onNotify={onNotify} />
               )}

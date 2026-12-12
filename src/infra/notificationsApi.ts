@@ -21,7 +21,7 @@ function query(params: Record<string, string | number | undefined>): string {
   return value ? `?${value}` : '';
 }
 
-export type NotificationChannel = 'EMAIL' | 'WHATSAPP';
+export type NotificationChannel = 'EMAIL' | 'WHATSAPP' | 'PUSH';
 
 export type NotificationDeliveryStatus =
   | 'PENDING'
@@ -144,6 +144,30 @@ function normalizePreferences(response: unknown): NotificationPreference[] {
 }
 
 export const notificationsApi = {
+  getPushPublicKey: async (): Promise<string | null> => {
+    const response = await apiClient<{ success: boolean; data: { publicKey: string | null } }>(
+      '/api/notifications/push/public-key', 'GET', undefined, token()
+    );
+    return response.data?.publicKey ?? null;
+  },
+
+  savePushSubscription: async (subscription: PushSubscription): Promise<void> => {
+    const json = subscription.toJSON();
+    await apiClient('/api/notifications/push/subscriptions', 'POST', {
+      endpoint: json.endpoint,
+      keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth },
+      userAgent: navigator.userAgent,
+    }, token());
+  },
+
+  removePushSubscription: async (endpoint: string): Promise<void> => {
+    await apiClient('/api/notifications/push/subscriptions', 'DELETE', { endpoint }, token());
+  },
+
+  sendPushTest: async (): Promise<void> => {
+    await apiClient('/api/notifications/push/test', 'POST', undefined, token());
+  },
+
   sendWhatsApp: async (
     payload: SendWhatsAppPayload,
     idempotencyKey = crypto.randomUUID()
