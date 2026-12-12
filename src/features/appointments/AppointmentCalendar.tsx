@@ -25,8 +25,7 @@ import {
   addDays,
   AvailabilitySlot,
   formatDateISO,
-  generateTimeSlots,
-  getDaySchedule,
+  getDayTimeSlots,
   getServiceDuration,
   getServiceName,
   getStaffName,
@@ -189,13 +188,12 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   }, []);
 
   const dateObj = useMemo(() => new Date(selectedDate + 'T12:00:00'), [selectedDate]);
-  const daySchedule = getDaySchedule(dateObj, settings.schedule);
-  const isClosed = !daySchedule?.isOpen;
-
-  const timeSlots = useMemo(() => {
-    if (!daySchedule?.isOpen) return [];
-    return generateTimeSlots(daySchedule.openTime, daySchedule.closeTime);
-  }, [daySchedule]);
+  // Madrugada herdada de ontem (expediente que passa da meia-noite) + expediente de hoje.
+  const timeSlots = useMemo(
+    () => getDayTimeSlots(dateObj, settings.schedule),
+    [dateObj, settings.schedule]
+  );
+  const isClosed = timeSlots.length === 0;
 
   const dayAppointments = useMemo(() => {
     return appointments

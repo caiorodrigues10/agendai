@@ -97,9 +97,11 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
 
   const handleSave = async () => {
     for (const day of schedule) {
-      if (day.isOpen && day.openTime >= day.closeTime) {
+      // Fechamento menor que a abertura (ex.: 09:00–01:00) = expediente que
+      // termina na madrugada do dia seguinte. Só horários iguais são inválidos.
+      if (day.isOpen && day.openTime === day.closeTime) {
         onNotify(
-          `${day.dayName}: horário de abertura deve ser anterior ao de fechamento.`,
+          `${day.dayName}: horário de abertura e de fechamento não podem ser iguais.`,
           'error'
         );
         return;

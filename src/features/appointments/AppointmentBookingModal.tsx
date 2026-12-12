@@ -5,8 +5,7 @@ import { Service, StaffMember, ShopSettings, SalonClient, ClientPackage } from '
 import { AppointmentSchema, AppointmentFormData } from '../../schemas';
 import {
   AvailabilitySlot,
-  generateTimeSlots,
-  getDaySchedule,
+  getDayTimeSlots,
   isShopDayClosed,
   isSlotAvailable,
   addDays,
@@ -213,18 +212,14 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     setValue('serviceId', serviceId, { shouldValidate: true });
   };
 
-  const daySchedule = useMemo(() => {
-    if (!date) return null;
-    return getDaySchedule(new Date(date + 'T12:00:00'), settings.schedule);
-  }, [date, settings.schedule]);
-
   const isDateClosed = !date || isShopDayClosed(new Date(date + 'T12:00:00'), settings);
 
   const timeSlots = useMemo(() => {
-    if (!date || isDateClosed || !daySchedule) return [];
-    const slots = generateTimeSlots(daySchedule.openTime, daySchedule.closeTime);
+    if (!date || isDateClosed) return [];
+    // Madrugada herdada de ontem (expediente que passa da meia-noite) + expediente de hoje.
+    const slots = getDayTimeSlots(new Date(date + 'T12:00:00'), settings.schedule);
     return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, staff.length));
-  }, [date, isDateClosed, daySchedule, selectedStaffId, occupancy, staff.length]);
+  }, [date, isDateClosed, settings.schedule, selectedStaffId, occupancy, staff.length]);
 
   useEffect(() => {
     if (time && !timeSlots.includes(time)) {

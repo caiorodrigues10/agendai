@@ -653,9 +653,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       return;
     }
     for (const [dayStr, day] of Object.entries(scheduleDays)) {
-      if (day.isOpen && day.openTime >= day.closeTime) {
+      // Fechamento menor que a abertura (ex.: 09:00–01:00) = termina na madrugada
+      // do dia seguinte. Só horários iguais são inválidos.
+      if (day.isOpen && day.openTime === day.closeTime) {
         const dayNames = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-        showErrorToast(`${dayNames[Number(dayStr)]}: horário de abertura deve ser anterior ao de fechamento.`);
+        showErrorToast(`${dayNames[Number(dayStr)]}: horário de abertura e de fechamento não podem ser iguais.`);
         return;
       }
     }

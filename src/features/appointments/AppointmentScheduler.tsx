@@ -5,8 +5,7 @@ import { Service, StaffMember, ShopSettings } from '../../types';
 import { AppointmentSchema, AppointmentFormData } from '../../schemas';
 import {
   AvailabilitySlot,
-  generateTimeSlots,
-  getDaySchedule,
+  getDayTimeSlots,
   isShopDayClosed,
   isSlotAvailable,
   addDays,
@@ -187,11 +186,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   const timeSlots = useMemo(() => {
     if (!date || isDateClosed || availableSlotsLoading || (!selectedServiceId && !selectedComboId)) return [];
 
-    const daySchedule = getDaySchedule(new Date(date + 'T12:00:00'), settings.schedule);
-    if (!daySchedule?.isOpen) return [];
+    // Madrugada herdada de ontem (expediente que passa da meia-noite) + expediente de hoje.
+    const slots = getDayTimeSlots(new Date(date + 'T12:00:00'), settings.schedule);
+    if (!slots.length) return [];
 
     if (availableSlots) return availableSlots;
-    const slots = generateTimeSlots(daySchedule.openTime, daySchedule.closeTime);
     return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, staff.length));
   }, [
     date,
