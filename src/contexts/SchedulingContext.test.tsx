@@ -24,8 +24,9 @@ vi.mock('@/infra/schedulingApi', () => ({
     checkInAppointment: vi.fn(),
   },
 }));
+const filters = vi.hoisted(() => ({ barbershopId: 'shop-1' }));
 vi.mock('./BarbershopFiltersContext', () => ({
-  useBarbershopFilters: () => ({ barbershopId: 'shop-1' }),
+  useBarbershopFilters: () => filters,
 }));
 vi.mock('./AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u-owner' } }),
@@ -83,6 +84,7 @@ async function renderSettled() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  filters.barbershopId = 'shop-1';
   localStorage.clear();
   sessionStorage.clear();
   authStorage.setTokens('token-1', undefined, false);
@@ -95,6 +97,44 @@ beforeEach(() => {
 });
 
 describe('SchedulingContext.refreshAppointments', () => {
+  it('mantém o dia escolhido durante a carga inicial e nas tentativas seguintes', async () => {
+    let finish!: (result: { completedCount: number }) => void;
+    api.getQueueMetrics.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    renderProvider();
+    await waitFor(() => expect(api.getQueueMetrics).toHaveBeenCalled());
+    const date = '2030-03-17';
+    await act(async () => {
+      await ctx.refreshAppointments(date);
+      await ctx.loadAvailability(date);
+      finish({ completedCount: 1 });
+    });
+    await waitFor(() => expect(ctx.loading).toBe(false));
+    expect(api.getAvailability.mock.calls.at(-1)?.[1]).toBe(date);
+    expect(api.listAppointments.mock.calls.at(-1)?.[0]).toMatchObject({ date });
+    await act(async () => { await ctx.refreshAppointments(); });
+    expect(api.listAppointments.mock.calls.at(-1)?.[0]).toMatchObject({ date });
+  });
+
+  it('descarta métricas e consultas pendentes do salão anterior', async () => {
+    let finish!: (result: { completedCount: number }) => void;
+    api.getQueueMetrics.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const view = renderProvider();
+    await waitFor(() => expect(api.getQueueMetrics).toHaveBeenCalled());
+    filters.barbershopId = 'shop-2';
+    view.rerender(
+      <MemoryRouter initialEntries={['/app']}>
+        <SchedulingProvider>
+          <Capture />
+        </SchedulingProvider>
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(ctx.loading).toBe(false));
+    await act(async () => { finish({ completedCount: 100 }); });
+    expect(ctx.completedCount).toBe(0);
+    expect(api.listAppointments.mock.calls.map(([query]) => query.barbershopId)).toEqual(['shop-2']);
+    expect(api.getAvailability.mock.calls.map(([id]) => id)).toEqual(['shop-2']);
+  });
+
   it('itera 2 páginas quando meta.totalPages = 2', async () => {
     await renderSettled();
     api.listAppointments.mockReset();

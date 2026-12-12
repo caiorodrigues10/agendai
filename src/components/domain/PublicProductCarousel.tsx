@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LuPackage as Package, LuChevronRight as ChevronRight } from 'react-icons/lu';
 import { publicProductsApi, type PublicProduct } from '../../infra/publicProductsApi';
-import { productMoney } from '../../features/products/productMoney';
+import { formatCurrencyBRL } from '../../utils/formatters';
 import { StatusBadge } from '../ui/StatusBadge';
 
 interface Props {
@@ -53,7 +53,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ barbershopId, product }) => {
 
       <div className="mt-2 flex items-center justify-between gap-1">
         <span className="text-sm font-bold text-text-primary">
-          {productMoney.format(product.price)}
+          {formatCurrencyBRL(product.price)}
         </span>
         <ChevronRight size={14} className="text-text-muted" aria-hidden />
       </div>

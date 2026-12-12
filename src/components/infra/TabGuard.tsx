@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useBarbershop } from '../../contexts/BarbershopContext';
 import { canAccessTab, DASHBOARD_GATED_TAB_IDS, FEATURE_FLAG_GATED_TAB_IDS, getDefaultTab, isTabFeatureFlagEnabled } from '../../config/tabRegistry';
-import { AccessDeniedPage } from '../../pages/AccessDeniedPage';
+import { AccessDenied } from './AccessDenied';
 
 /**
  * Guarda de rota por papel/permissão para as abas do painel.
@@ -24,7 +24,7 @@ import { AccessDeniedPage } from '../../pages/AccessDeniedPage';
  *    `VITE_POSTS_ENABLED` desligado) → redireciona para a aba padrão.
  *    Não é "acesso negado": o módulo simplesmente não existe para este
  *    build, então o usuário é levado ao início (nada de tela de erro).
- * 3. Papel/permissão (`canAccessTab`) → AccessDeniedPage.
+ * 3. Papel/permissão (`canAccessTab`) → AccessDenied.
  * 4. Paywall (aba de `DASHBOARD_GATED_TAB_IDS` sem plano Pro) → redireciona
  *    para o mesmo destino de upgrade do StaffDashboard, sem a mensagem de
  *    "fale com o dono do salão".
@@ -66,7 +66,7 @@ export const TabGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
     hasDashboard: true,
     permissions: user.permissions,
   });
-  if (!canAccess) return <AccessDeniedPage attemptedTab={routeTab} />;
+  if (!canAccess) return <AccessDenied attemptedTab={routeTab} />;
   if (routeTab && DASHBOARD_GATED_TAB_IDS.includes(routeTab) && !hasDashboard) {
     const operationMode = settings?.operationMode ?? 'HYBRID';
     return <Navigate to={`/app/${getDefaultTab(user.role, operationMode, { segment })}`} replace />;

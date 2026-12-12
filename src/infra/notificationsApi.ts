@@ -133,6 +133,17 @@ export interface QueuedNotification {
   queued: boolean;
 }
 
+interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  userAgent: string;
+}
+
+interface PushTestResult {
+  sent: number;
+  skipped: boolean;
+}
+
 function normalizePreferences(response: unknown): NotificationPreference[] {
   const value = unwrap<unknown>(response);
   if (Array.isArray(value)) return value as NotificationPreference[];
@@ -151,21 +162,51 @@ export const notificationsApi = {
     return response.data?.publicKey ?? null;
   },
 
-  savePushSubscription: async (subscription: PushSubscription): Promise<void> => {
-    const json = subscription.toJSON();
-    await apiClient('/api/notifications/push/subscriptions', 'POST', {
-      endpoint: json.endpoint,
-      keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth },
-      userAgent: navigator.userAgent,
-    }, token());
+  isPushSubscriptionEnabled: async (endpoint: string): Promise<boolean> => {
+    const result = await apiClient<{ success: boolean; data: { enabled: boolean } }>(
+      '/api/notifications/push/subscriptions/status',
+      'POST',
+      { endpoint },
+      token()
+    );
+    if (!result.success || typeof result.data?.enabled !== 'boolean') {
+      throw new Error('Não foi possível verificar as notificações deste dispositivo.');
+    }
+    return result.data.enabled;
   },
 
-  removePushSubscription: async (endpoint: string): Promise<void> => {
-    await apiClient('/api/notifications/push/subscriptions', 'DELETE', { endpoint }, token());
+  savePushSubscription: async (subscription: PushSubscriptionPayload): Promise<void> => {
+    const response = await apiClient<{ success: boolean; data: { enabled: boolean } }>(
+      '/api/notifications/push/subscriptions',
+      'POST',
+      subscription,
+      token()
+    );
+    if (!response?.success || !response.data?.enabled) {
+      throw new Error('O servidor não confirmou a ativação das notificações.');
+    }
   },
 
-  sendPushTest: async (): Promise<void> => {
-    await apiClient('/api/notifications/push/test', 'POST', undefined, token());
+  removePushSubscription: async (endpoint: string, logoutToken?: string): Promise<void> => {
+    // Uma resposta 401 tardia não deve renovar a sessão encerrada no logout.
+    await apiClient(
+      '/api/notifications/push/subscriptions',
+      'DELETE',
+      { endpoint },
+      logoutToken ?? token(),
+      logoutToken ? { retried: true } : undefined
+    );
+  },
+
+  sendPushTest: async (endpoint: string): Promise<PushTestResult> => {
+    const response = await apiClient<{ success: boolean; data: PushTestResult }>(
+      '/api/notifications/push/test',
+      'POST',
+      { endpoint },
+      token()
+    );
+    if (!response.success) throw new Error('Falha no envio da notificação de teste.');
+    return response.data;
   },
 
   sendWhatsApp: async (

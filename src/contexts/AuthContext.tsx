@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { authApi, RegisterPayload, RegisterWithGooglePayload } from '../infra/authApi';
 import { authStorage, SwitchOrigin } from '../infra/authStorage';
+import { disconnectPushOnLogout, verifyDeviceAccount } from '../infra/pushDevice';
 import { impersonationStorage, ImpersonationStartPayload } from '../infra/impersonationStorage';
 import { ApiError, refreshAccessToken } from '../infra/apiClient';
 import { organizationsApi } from '../infra/organizationsApi';
@@ -165,6 +166,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // Escuta evento disparado pelo apiClient quando refresh falha
     const onSessionExpired = () => {
+      void disconnectPushOnLogout(null).catch(() => undefined);
       authStorage.clearTokens();
       authStorage.clearUser();
       setUser(null);
@@ -176,6 +178,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       clearInterval(periodicRefresh);
     };
   }, []);
+
+  useEffect(() => {
+    if (loading || !user?.id || impersonationShop) return;
+    const controller = new AbortController();
+    const isOwner = user.role === 'OWNER' && Boolean(user.barbershopId);
+    void verifyDeviceAccount(isOwner, controller.signal).catch(() => undefined);
+    return () => controller.abort();
+  }, [loading, user?.id, user?.role, user?.barbershopId, impersonationShop]);
 
   const persistSession = (resp: { user: any; accessToken: string; refreshToken?: string }, rememberMe?: boolean) => {
     const effectiveRememberMe = rememberMe ?? authStorage.getRememberMe();
@@ -300,6 +310,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return;
     }
     const token = authStorage.getAccessToken();
+    void disconnectPushOnLogout(token).catch(() => undefined);
     if (token) {
       // A limpeza local não depende da rede, mas o backend deve receber a
       // tentativa para invalidar refresh tokens e encerrar a sessão de fato.

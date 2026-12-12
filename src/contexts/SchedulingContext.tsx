@@ -13,7 +13,12 @@ import { Appointment, QueueItem, AIInsight } from '../types';
 import { schedulingApi, QueueUpdatePayload } from '../infra/schedulingApi';
 import { ApiError } from '../infra/apiClient';
 import { authStorage } from '../infra/authStorage';
-import { realtimeWsUrl } from '../infra/realtimeWs';
+import { useSchedulingRealtime } from './scheduling/useSchedulingRealtime';
+import {
+  defaultAppointmentRange,
+  loadAppointmentPages,
+  type AppointmentRange,
+} from './scheduling/appointmentPages';
 import { useBarbershopFilters } from './BarbershopFiltersContext';
 import { useAuth } from './AuthContext';
 import { getQueueInsight } from '../services/geminiService';
@@ -82,13 +87,6 @@ interface SchedulingContextValue {
 
 const SchedulingContext = createContext<SchedulingContextValue | undefined>(undefined);
 
-/** Fallback de polling quando o WebSocket está desconectado (ms). */
-const POLLING_INTERVAL_MS = 60_000;
-const WS_RECONNECT_MAX_MS = 30_000;
-/** Paginação da agenda: 100 por página, cap de 10 páginas (1000 registros). */
-const APPOINTMENTS_PAGE_SIZE = 100;
-const APPOINTMENTS_MAX_PAGES = 10;
-
 function isAbortError(error: unknown): boolean {
   return (
     (error instanceof DOMException && error.name === 'AbortError') ||
@@ -108,7 +106,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   const { pathname } = useLocation();
   const { barbershopId } = useBarbershopFilters();
   const { user } = useAuth();
-  const { services, settings } = useBarbershop();
+  const { services } = useBarbershop();
   const [loading, setLoading] = useState(true);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [queueState, setQueueState] = useState<ResourceStatus>('idle');
@@ -122,11 +120,10 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   const [availabilityState, setAvailabilityState] = useState<ResourceStatus>('idle');
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [aiInsight, setAiInsight] = useState<AIInsight | null>(null);
-  const [clientId, setClientId] = useState(readClientId);
+  const [clientId] = useState(readClientId);
   const [completedCount, setCompletedCount] = useState(0);
   const shouldPoll = pathname.startsWith('/app') || pathname.startsWith('/queue');
-  const lastAppointmentQueryRef = useRef<{ date?: string; from?: string; to?: string } | null>(null);
-  const wsConnectedRef = useRef(false);
+  const lastAppointmentQueryRef = useRef<AppointmentRange | null>(null);
 
   // Corrida/cancelamento: cada ciclo incrementa o requestId e aborta o fetch anterior.
   // Respostas antigas são descartadas (não setam estado) e aborts são ignorados.
@@ -140,16 +137,12 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   // Has-data refs p/ calcular stale sem depender dos arrays nas callbacks.
   const queueHasDataRef = useRef(false);
   const appointmentsHasDataRef = useRef(false);
-  const availabilityHasDataRef = useRef(false);
   useEffect(() => {
     queueHasDataRef.current = queue.length > 0;
   }, [queue]);
   useEffect(() => {
     appointmentsHasDataRef.current = appointments.length > 0;
   }, [appointments]);
-  useEffect(() => {
-    availabilityHasDataRef.current = availability.length > 0;
-  }, [availability]);
 
   // Troca de salão: aborta fetches em voo, descarta a última consulta da agenda
   // e reseta os recursos (o efeito principal recarrega tudo em seguida).
@@ -161,6 +154,8 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     queueRequestIdRef.current += 1;
     appointmentsRequestIdRef.current += 1;
     availabilityRequestIdRef.current += 1;
+    setCompletedCount(0);
+    setAiInsight(null);
     setQueue([]);
     setQueueState('idle');
     setQueueError(null);
@@ -245,7 +240,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   );
 
   const refreshAppointments = useCallback(
-    async (date?: string, options?: { silent?: boolean; reuseLast?: boolean }) => {
+    async (date?: string, options?: { silent?: boolean }) => {
       if (!barbershopId) return;
       if (!authStorage.getAccessToken()) return;
       const requestId = ++appointmentsRequestIdRef.current;
@@ -258,52 +253,12 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         setAppointmentsRetryAfter(null);
       }
       try {
-        let params: {
-          barbershopId: string;
-          date?: string;
-          from?: string;
-          to?: string;
-        } = {
-          barbershopId,
-        };
-        if (options?.reuseLast && lastAppointmentQueryRef.current) {
-          params = { barbershopId, ...lastAppointmentQueryRef.current };
-        } else if (date) {
-          params.date = date;
-          lastAppointmentQueryRef.current = { date };
-        } else {
-          const today = new Date();
-          const from = formatDateISO(today);
-          const toDate = new Date(today);
-          toDate.setDate(toDate.getDate() + 30);
-          const to = formatDateISO(toDate);
-          params.from = from;
-          params.to = to;
-          lastAppointmentQueryRef.current = { from, to };
-        }
-        // Busca TODAS as páginas do intervalo (cap de segurança para intervalos gigantes).
-        const items: unknown[] = [];
-        let totalPages = 1;
-        for (let page = 1; page <= APPOINTMENTS_MAX_PAGES; page += 1) {
-          const result = await schedulingApi.listAppointments(
-            { ...params, page, limit: APPOINTMENTS_PAGE_SIZE },
-            controller.signal
-          );
-          if (requestId !== appointmentsRequestIdRef.current) return;
-          items.push(...result.items);
-          totalPages = result.meta.totalPages || 1;
-          if (page >= totalPages) break;
-        }
-        if (totalPages > APPOINTMENTS_MAX_PAGES) {
-          console.warn(
-            `Agenda truncada: ${totalPages} páginas excedem o limite de ${APPOINTMENTS_MAX_PAGES * APPOINTMENTS_PAGE_SIZE} registros.`
-          );
-          setAppointmentsTruncated(true);
-        } else {
-          setAppointmentsTruncated(false);
-        }
-        const mapped = items.map(mapAppointmentFromApi);
-        setAppointments(prev => (sameSnapshot(prev, mapped) ? prev : mapped));
+        const range = date ? { date } : lastAppointmentQueryRef.current ?? defaultAppointmentRange();
+        lastAppointmentQueryRef.current = range;
+        const result = await loadAppointmentPages(barbershopId, range, controller.signal);
+        if (!result || requestId !== appointmentsRequestIdRef.current) return;
+        setAppointmentsTruncated(result.truncated);
+        setAppointments(prev => (sameSnapshot(prev, result.appointments) ? prev : result.appointments));
         setAppointmentsState('ready');
         setAppointmentsError(null);
       } catch (error) {
@@ -332,168 +287,61 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   );
 
   useEffect(() => {
-    if (!shouldPoll) {
+    if (!shouldPoll) return;
+    if (!barbershopId) {
+      setLoading(false);
       return;
     }
 
+    let disposed = false;
+    const initialQuery = lastAppointmentQueryRef.current;
+    const initialAvailability = availabilityRequestIdRef.current;
     const load = async () => {
-      if (!barbershopId) {
-        setLoading(false);
-        return;
-      }
       setLoading(true);
-
       await refreshQueue();
+      if (disposed) return;
 
       if (authStorage.getAccessToken()) {
         try {
           const metrics = await schedulingApi.getQueueMetrics(barbershopId);
-          setCompletedCount(metrics.completedCount);
+          if (!disposed) setCompletedCount(metrics.completedCount);
         } catch (error) {
-          logger.error('Falha ao carregar métricas', error);
+          if (!disposed) logger.error('Falha ao carregar métricas', error);
         }
-        await refreshAppointments();
+        if (disposed) return;
+        // Um evento de sincronização pode ter iniciado a consulta padrão nesse intervalo.
+        // Somente uma escolha explícita de dia substitui a carga inicial.
+        const currentQuery = lastAppointmentQueryRef.current;
+        if (!currentQuery || initialQuery === currentQuery || !('date' in currentQuery)) {
+          await refreshAppointments();
+        }
       }
 
-      const today = formatDateISO(new Date());
-      await loadAvailability(today);
-
-      setLoading(false);
+      if (disposed) return;
+      if (initialAvailability === availabilityRequestIdRef.current) {
+        await loadAvailability(formatDateISO(new Date()));
+      }
+      if (!disposed) setLoading(false);
     };
-    load();
+    void load();
+    return () => { disposed = true; };
   }, [barbershopId, refreshQueue, refreshAppointments, loadAvailability, shouldPoll]);
 
-  // Refetch sob demanda (WS e fallback de polling).
-  const isPollingFetchInFlight = useRef(false);
-  const pollRef = useRef<() => Promise<void>>(() => Promise.resolve());
-  useEffect(() => {
-    pollRef.current = async () => {
-      if (isPollingFetchInFlight.current) return;
-      isPollingFetchInFlight.current = true;
-      try {
-        await Promise.all([
-          refreshQueue({ silent: true }),
-          refreshAppointments(undefined, { silent: true, reuseLast: true }),
-        ]);
-      } finally {
-        isPollingFetchInFlight.current = false;
-      }
-    };
-  });
-
-  const queueDebounceRef = useRef<number | null>(null);
-  const apptDebounceRef = useRef<number | null>(null);
-  const scheduleQueueRefresh = useCallback(() => {
-    if (queueDebounceRef.current) return;
-    queueDebounceRef.current = window.setTimeout(() => {
-      queueDebounceRef.current = null;
-      void refreshQueue({ silent: true });
-    }, 150);
-  }, [refreshQueue]);
-  const scheduleAppointmentsRefresh = useCallback(() => {
-    if (apptDebounceRef.current) return;
-    apptDebounceRef.current = window.setTimeout(() => {
-      apptDebounceRef.current = null;
-      void refreshAppointments(undefined, { silent: true, reuseLast: true });
-    }, 150);
-  }, [refreshAppointments]);
-
-  useEffect(() => {
-    if (!barbershopId || !shouldPoll) return;
-
-    let stopped = false;
-    let socket: WebSocket | null = null;
-    let reconnectTimer: number | null = null;
-    let attempt = 0;
-
-    const disconnect = () => {
-      if (reconnectTimer) {
-        window.clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
-      if (socket) {
-        socket.onopen = null;
-        socket.onmessage = null;
-        socket.onclose = null;
-        socket.onerror = null;
-        socket.close();
-        socket = null;
-      }
-      wsConnectedRef.current = false;
-    };
-
-    const connect = () => {
-      if (stopped || document.visibilityState !== 'visible') return;
-      disconnect();
-      const next = new WebSocket(realtimeWsUrl(barbershopId));
-      socket = next;
-      next.onopen = () => {
-        attempt = 0;
-        wsConnectedRef.current = true;
-        void pollRef.current();
-      };
-      next.onmessage = event => {
-        if (typeof event.data !== 'string') return;
-        if (event.data === 'pong') return;
-        try {
-          const msg = JSON.parse(event.data) as { type?: string };
-          if (msg.type === 'queue:changed') scheduleQueueRefresh();
-          if (msg.type === 'appointments:changed') scheduleAppointmentsRefresh();
-        } catch {
-          /* ignore */
-        }
-      };
-      next.onclose = () => {
-        wsConnectedRef.current = false;
-        if (stopped || document.visibilityState !== 'visible') return;
-        const delay = Math.min(1000 * 2 ** attempt, WS_RECONNECT_MAX_MS);
-        attempt += 1;
-        reconnectTimer = window.setTimeout(connect, delay);
-      };
-      next.onerror = () => {
-        next.close();
-      };
-    };
-
-    connect();
-
-    const interval = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      if (wsConnectedRef.current) return;
-      void pollRef.current();
-    }, POLLING_INTERVAL_MS);
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        stopped = false;
-        if (!wsConnectedRef.current) connect();
-        void pollRef.current();
-      } else {
-        stopped = true;
-        disconnect();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      stopped = true;
-      window.clearInterval(interval);
-      if (queueDebounceRef.current) window.clearTimeout(queueDebounceRef.current);
-      if (apptDebounceRef.current) window.clearTimeout(apptDebounceRef.current);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      disconnect();
-    };
-  }, [barbershopId, shouldPoll, scheduleQueueRefresh, scheduleAppointmentsRefresh]);
+  useSchedulingRealtime({ barbershopId, shouldPoll, refreshQueue, refreshAppointments });
 
   useEffect(() => {
     if (!services.length || !shouldPoll) return;
+    let disposed = false;
     const fetchInsight = async () => {
       const insight = await getQueueInsight(queue, services);
-      setAiInsight(insight);
+      if (!disposed) setAiInsight(insight);
     };
-    fetchInsight();
+    void fetchInsight();
     const interval = setInterval(fetchInsight, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      disposed = true;
+      clearInterval(interval);
+    };
   }, [queue, services, shouldPoll]);
 
   const joinQueue = async (

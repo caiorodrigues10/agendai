@@ -44,6 +44,7 @@ describe('PublicProductCarousel', () => {
     expect(screen.getByRole('heading', { name: 'Produtos' })).toBeInTheDocument();
     expect(screen.getByText('Produto 1')).toBeInTheDocument();
     expect(screen.getByText('Produto 2')).toBeInTheDocument();
+    expect(screen.getAllByText(/R\$\s*30,00/)).toHaveLength(2);
     expect(screen.getByText('Descrição curta 1')).toBeInTheDocument();
     expect(container.querySelector('.grid-cols-2')).not.toBeNull();
     expect(container.querySelector('.sm\\:grid-cols-3')).not.toBeNull();

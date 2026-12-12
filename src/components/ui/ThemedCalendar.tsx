@@ -17,6 +17,8 @@ function parseLocalISO(iso: string): Date {
 
 interface ThemedCalendarProps {
   value: string;
+  month?: Date;
+  onMonthChange?: (month: Date) => void;
   min?: string;
   max?: string;
   /** Retorna true para desabilitar o dia (ex.: salão fechado). */
@@ -26,6 +28,8 @@ interface ThemedCalendarProps {
 
 export const ThemedCalendar: React.FC<ThemedCalendarProps> = ({
   value,
+  month,
+  onMonthChange,
   min,
   max,
   isDayDisabled,
@@ -42,7 +46,9 @@ export const ThemedCalendar: React.FC<ThemedCalendarProps> = ({
       locale={ptBR}
       navLayout="around"
       selected={selected}
-      defaultMonth={selected}
+      defaultMonth={month ? undefined : selected}
+      month={month}
+      onMonthChange={onMonthChange}
       startMonth={startMonth}
       endMonth={endMonth}
       onSelect={day => {

@@ -32,7 +32,7 @@ import { plansApi, Plan } from '../../infra/plansApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { SmartSelect } from '../../components/ui/SmartSelect';
 import { SectionError } from '../../components/patterns';
-import { SubscriptionCheckout } from '../../pages/CheckoutPage';
+import { SubscriptionCheckout } from './SubscriptionCheckout';
 
 const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 

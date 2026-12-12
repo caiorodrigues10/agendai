@@ -24,7 +24,7 @@ vi.mock('../../infra/subscriptionsApi', () => ({
   subscriptionsApi: { me: vi.fn(), cancel: vi.fn(), getCancellationContext: vi.fn() },
 }));
 vi.mock('../../contexts/SubscriptionContext', () => ({ useSubscription: vi.fn() }));
-vi.mock('../../pages/CheckoutPage', () => ({
+vi.mock('../../features/subscription/SubscriptionCheckout', () => ({
   SubscriptionCheckout: () => <p>Checkout embutido</p>,
 }));
 

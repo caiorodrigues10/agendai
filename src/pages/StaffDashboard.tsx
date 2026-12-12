@@ -27,7 +27,7 @@ import { OwnerReferralsPanel } from '../features/referrals';
 import { ShowcasePanel, PublicLinkPanel } from '../features/showcase';
 import { SalonTrafficSection, SalonVisitsCard } from '../features/traffic';
 import { PageAppearancePanel } from '../features/appearance';
-import { AppointmentCalendar } from '../features/appointments';
+import { StaffAppointmentsPanel } from '../features/appointments/StaffAppointmentsPanel';
 import { Toast } from '../components/ui/Toast';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
@@ -52,7 +52,7 @@ import { ListSkeleton } from '../components/patterns/skeletons';
 import { SectionError } from '../components/patterns/states/SectionError';
 import { EmptyState } from '../components/ui/EmptyState';
 import { QueueItem } from '../types';
-import { LuRefreshCw as RefreshCw } from 'react-icons/lu';
+import { StaleBanner } from '../components/patterns/states/StaleBanner';
 import { supportsQueue, supportsAppointments } from '../utils/operationMode';
 import { todayISO } from '../utils/dateRanges';
 import { usePermissions } from '../hooks/usePermissions';
@@ -135,10 +135,6 @@ export const StaffDashboard: React.FC = () => {
     queueError,
     queueStale,
     appointments,
-    appointmentsState,
-    appointmentsError,
-    appointmentsRetryAfter,
-    appointmentsStale,
     availability,
     aiInsight,
     completedCount,
@@ -146,14 +142,9 @@ export const StaffDashboard: React.FC = () => {
     leaveQueue,
     updateQueueStatus,
     bookAppointment,
-    cancelAppointment,
-    markAppointmentNoShow,
-    checkInAppointment,
     deleteHistoryItem,
     clientId,
     refreshQueue,
-    refreshAppointments,
-    loadAvailability,
   } = useScheduling();
   const [showJoinForm, setShowJoinForm] = useState(false);
   const [showClosedSalonModal, setShowClosedSalonModal] = useState(false);
@@ -388,22 +379,6 @@ export const StaffDashboard: React.FC = () => {
     }
   };
 
-  const handleDateChange = useCallback(
-    (date: string) => {
-      refreshAppointments(date);
-      loadAvailability(date);
-    },
-    [refreshAppointments, loadAvailability]
-  );
-
-  const [appointmentsSeen, setAppointmentsSeen] = useState(false);
-  const nextAppointmentsSeen =
-    appointmentsState === 'ready' ? true : appointmentsState === 'idle' ? false : appointmentsSeen;
-  if (nextAppointmentsSeen !== appointmentsSeen) {
-    setAppointmentsSeen(nextAppointmentsSeen);
-  }
-  const showAppointmentsSkeleton = appointmentsState === 'loading' && !appointmentsSeen;
-
   const activeQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
   const peopleWaiting = activeQueue.filter(q => q.status === 'waiting').length;
   const currentInChair = activeQueue.find(q => q.status === 'in_chair');
@@ -619,59 +594,7 @@ export const StaffDashboard: React.FC = () => {
           </>
         )}
 
-        {activeTab === 'appointments' && settings && (
-          <>
-            {appointmentsStale && <StaleBanner onRefresh={() => void refreshAppointments()} />}
-            {showAppointmentsSkeleton ? (
-              <ListSkeleton rows={5} hasIcon />
-            ) : appointmentsState === 'error' && appointments.length === 0 ? (
-              <SectionError
-                message={appointmentsError ?? 'Não foi possível carregar a agenda.'}
-                onRetry={() => void refreshAppointments()}
-                retryAfterSeconds={appointmentsRetryAfter}
-              />
-            ) : (
-              <AppointmentCalendar
-                appointments={appointments}
-                services={services}
-                staff={staff}
-                settings={settings}
-                currentUserId={user?.id}
-                currentUserRole={user?.role}
-                openBookingFromShortcut={
-                  (isOwnerOrAdmin || hasPermission('APPOINTMENTS_MANAGE')) &&
-                  new URLSearchParams(location.search).get('novo') === '1'
-                }
-                onCloseBookingShortcut={() => navigate('/app/appointments', { replace: true })}
-                occupancy={availability}
-                barbershopId={barbershopId}
-                onBook={async d => {
-                  await bookAppointment(d);
-                  showToast('Agendado com sucesso!');
-                }}
-                onCancel={async (id, reason) => {
-                  await cancelAppointment(id, reason);
-                  showToast('Agendamento cancelado');
-                }}
-                onCheckIn={async appt => {
-                  await checkInAppointment(appt);
-                  showToast('Check-in realizado!');
-                }}
-                onNoShow={async id => {
-                  await markAppointmentNoShow(id);
-                  showToast('Cliente marcado como não compareceu');
-                }}
-                onDateChange={handleDateChange}
-              />
-            )}
-          </>
-        )}
-
-        {activeTab === 'appointments' && !settings && (
-          <div className="text-center py-12 bg-surface rounded-xl border border-border border-dashed">
-            <p className="text-text-muted">Carregando configurações do estabelecimento...</p>
-          </div>
-        )}
+        {activeTab === 'appointments' && <StaffAppointmentsPanel onNotify={showToast} />}
 
         {activeTab === 'products' && hasDashboard && (
           <ProductsHub
@@ -981,19 +904,6 @@ export const StaffDashboard: React.FC = () => {
     </>
   );
 };
-
-const StaleBanner: React.FC<{ onRefresh: () => void }> = ({ onRefresh }) => (
-  <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary">
-    <span>Dados podem estar desatualizados.</span>
-    <button
-      type="button"
-      onClick={onRefresh}
-      className="inline-flex items-center gap-1 text-sm font-medium text-text-primary underline-offset-4 hover:underline"
-    >
-      <RefreshCw size={14} aria-hidden="true" /> Atualizar
-    </button>
-  </div>
-);
 
 const LowStockBanner: React.FC = () => {
   const [count, setCount] = useState(0);

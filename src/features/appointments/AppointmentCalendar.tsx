@@ -34,32 +34,11 @@ import {
 import { AppointmentBookingModal } from './AppointmentBookingModal';
 import { AppointmentCancelDialog } from './AppointmentCancelDialog';
 import { AppointmentReferenceGallery } from './AppointmentReferenceGallery';
+import { buildAppointmentGrid, type AgendaView } from './appointmentGrid';
 import { ImportDataShortcut } from '../dataImport';
 
-type AgendaView = 'salon' | 'professional';
-
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const MONTH_NAMES = [
-  'Janeiro',
-  'Fevereiro',
-  'Março',
-  'Abril',
-  'Maio',
-  'Junho',
-  'Julho',
-  'Agosto',
-  'Setembro',
-  'Outubro',
-  'Novembro',
-  'Dezembro',
-];
-
-function getDaysInMonth(year: number, month: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
-
-function getFirstDayOfMonth(year: number, month: number) {
-  return new Date(year, month, 1).getDay();
+function localDate(iso: string) {
+  return new Date(iso + 'T12:00:00');
 }
 
 interface AppointmentCalendarProps {
@@ -77,6 +56,8 @@ interface AppointmentCalendarProps {
   onCancel: (id: string, reason?: string) => void | Promise<void>;
   onCheckIn: (appointment: Appointment) => void | Promise<void>;
   onNoShow: (id: string) => void | Promise<void>;
+  /** Dia local validado pelo painel ao abrir a agenda por link. */
+  initialDate?: string;
   onDateChange?: (date: string) => void;
   openBookingFromShortcut?: boolean;
   onCloseBookingShortcut?: () => void;
@@ -95,12 +76,29 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   onCancel,
   onCheckIn,
   onNoShow,
+  initialDate,
   onDateChange,
   openBookingFromShortcut,
   onCloseBookingShortcut,
 }) => {
-  const [selectedDate, setSelectedDate] = useState(() => formatDateISO(new Date()));
-  const [hasChosenDate, setHasChosenDate] = useState(false);
+  const [chosenDate, setChosenDate] = useState(initialDate);
+  const selectedDate = chosenDate ?? formatDateISO(new Date());
+  const [calendarMonth, setCalendarMonth] = useState(() => localDate(selectedDate));
+  const calendarRef = useRef<HTMLElement>(null);
+  const initialRequestSent = useRef(false);
+
+  useEffect(() => {
+    if (!initialDate || !onDateChange || initialRequestSent.current) return;
+    initialRequestSent.current = true;
+    onDateChange(initialDate);
+  }, [initialDate, onDateChange]);
+
+  const chooseDate = (date: string) => {
+    setChosenDate(date);
+    setCalendarMonth(localDate(date));
+    onDateChange?.(date);
+  };
+
   const hasMultipleStaff = staff.length > 1;
   const [view, setView] = useState<AgendaView>(
     currentUserRole === 'EMPLOYEE' ? 'professional' : 'salon'
@@ -153,17 +151,6 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   const [showStaffDropdown, setShowStaffDropdown] = useState(false);
   const staffDropdownRef = useRef<HTMLDivElement>(null);
 
-  const [showCalendar, setShowCalendar] = useState(false);
-  const calendarRef = useRef<HTMLDivElement>(null);
-  const today = useMemo(() => new Date(), []);
-  const [calendarMonth, setCalendarMonth] = useState(() => today.getMonth());
-  const [calendarYear, setCalendarYear] = useState(() => today.getFullYear());
-
-  const onDateChangeRef = useRef(onDateChange);
-  onDateChangeRef.current = onDateChange;
-
-  const initialDateRef = useRef(selectedDate);
-
   useEffect(() => {
     if (currentUserRole !== 'EMPLOYEE' && !hasMultipleStaff && view !== 'salon') {
       setView('salon');
@@ -171,24 +158,16 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   }, [hasMultipleStaff, view, currentUserRole]);
 
   useEffect(() => {
-    if (selectedDate === initialDateRef.current) return;
-    onDateChangeRef.current?.(selectedDate);
-  }, [selectedDate]);
-
-  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (staffDropdownRef.current && !staffDropdownRef.current.contains(e.target as Node)) {
         setShowStaffDropdown(false);
-      }
-      if (calendarRef.current && !calendarRef.current.contains(e.target as Node)) {
-        setShowCalendar(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const dateObj = useMemo(() => new Date(selectedDate + 'T12:00:00'), [selectedDate]);
+  const dateObj = useMemo(() => localDate(selectedDate), [selectedDate]);
   const daySchedule = getDaySchedule(dateObj, settings.schedule);
   const isClosed = !daySchedule?.isOpen;
 
@@ -197,38 +176,13 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     return generateTimeSlots(daySchedule.openTime, daySchedule.closeTime);
   }, [daySchedule]);
 
-  const dayAppointments = useMemo(() => {
-    return appointments
-      .filter(a => a.date === selectedDate && a.status !== 'cancelled')
-      .sort((a, b) => a.time.localeCompare(b.time));
-  }, [appointments, selectedDate]);
-
-  const columns = useMemo(() => {
-    if (view === 'professional') {
-      const id = selectedStaffId === 'any' ? null : selectedStaffId;
-      return [{ id, label: 'Horários' }];
-    }
-    const cols = staff.map(s => ({ id: s.id, label: s.name }));
-    cols.push({ id: null as unknown as string, label: 'Sem prof.' });
-    return cols;
-  }, [view, selectedStaffId, staff]);
-
-  const getAppointmentsForColumn = (columnId: string | null) => {
-    const knownStaff = new Set(staff.map(member => member.id));
-    return dayAppointments.filter(a => {
-      const apptStaff = a.staffId === 'any' ? null : a.staffId;
-      const unassigned = !apptStaff || apptStaff === 'any' || !knownStaff.has(apptStaff);
-      if (view === 'professional') {
-        const filterId = selectedStaffId === 'any' ? null : selectedStaffId;
-        return apptStaff === filterId || (filterId === null && unassigned);
-      }
-      if (columnId === null) return unassigned;
-      return apptStaff === columnId;
-    });
-  };
+  const { columns, appointmentCount } = useMemo(
+    () => buildAppointmentGrid({ appointments, selectedDate, staff, view, selectedStaffId }),
+    [appointments, selectedDate, staff, view, selectedStaffId]
+  );
 
   const navigateDate = (delta: number) => {
-    setSelectedDate(formatDateISO(addDays(dateObj, delta)));
+    chooseDate(formatDateISO(addDays(dateObj, delta)));
   };
 
   const dateLabel = dateObj.toLocaleDateString('pt-BR', {
@@ -242,27 +196,6 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     return staff.find(s => s.id === selectedStaffId)?.name ?? 'Profissional';
   }, [selectedStaffId, staff]);
 
-  const calendarDays = useMemo(() => {
-    const daysInMonth = getDaysInMonth(calendarYear, calendarMonth);
-    const firstDay = getFirstDayOfMonth(calendarYear, calendarMonth);
-    const days: (number | null)[] = [];
-    for (let i = 0; i < firstDay; i++) days.push(null);
-    for (let d = 1; d <= daysInMonth; d++) days.push(d);
-    return days;
-  }, [calendarYear, calendarMonth]);
-
-  const navigateCalendarMonth = (delta: number) => {
-    const newDate = new Date(calendarYear, calendarMonth + delta, 1);
-    setCalendarMonth(newDate.getMonth());
-    setCalendarYear(newDate.getFullYear());
-  };
-
-  const selectCalendarDay = (day: number) => {
-    const iso = formatDateISO(new Date(calendarYear, calendarMonth, day));
-    setSelectedDate(iso);
-    setShowCalendar(false);
-  };
-
   return (
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -275,24 +208,25 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         </Button>
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-label="Escolha o dia da agenda">
-          <h4 className="mb-1 text-base font-bold text-text-primary">Calendário</h4>
-          <p className="mb-5 text-sm text-text-secondary">
-            {hasChosenDate ? 'Selecione outro dia para ver os agendamentos.' : 'Escolha um dia para ver os agendamentos.'}
-          </p>
-          <div className="flex justify-center">
-            <ThemedCalendar
-              value={selectedDate}
-              onChange={date => {
-                if (date === selectedDate) onDateChangeRef.current?.(date);
-                setSelectedDate(date);
-                setHasChosenDate(true);
-              }}
-            />
-          </div>
+      <section
+        ref={calendarRef}
+        tabIndex={-1}
+        className="scroll-mt-24 rounded-2xl border border-border bg-surface p-4 sm:p-6"
+        aria-label="Escolha o dia da agenda"
+      >
+        <h4 className="mb-1 text-base font-bold text-text-primary">Calendário</h4>
+        <p className="mb-5 text-sm text-text-secondary">
+          {chosenDate ? 'Selecione outro dia para ver os agendamentos.' : 'Escolha um dia para ver os agendamentos.'}
+        </p>
+        <ThemedCalendar
+          value={selectedDate}
+          month={calendarMonth}
+          onMonthChange={setCalendarMonth}
+          onChange={chooseDate}
+        />
       </section>
 
-      {hasChosenDate && <>
+      {chosenDate && <>
 
       {hasMultipleStaff && (
         <div className="flex bg-surface p-1 rounded-xl border border-border">
@@ -387,102 +321,47 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         </p>
       )}
 
-      <div className="relative" ref={calendarRef}>
-        <div className="flex items-center justify-between bg-surface border border-border rounded-xl p-3">
-          <button
-            type="button"
-            aria-label="Dia anterior"
-            onClick={() => navigateDate(-1)}
-            className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div className="text-center">
+      <div className="flex items-center justify-between rounded-xl border border-border bg-surface p-3">
+        <button
+          type="button"
+          aria-label="Dia anterior"
+          onClick={() => navigateDate(-1)}
+          className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
+        >
+          <ChevronLeft size={20} />
+        </button>
+        <div className="text-center">
+          <p className="text-sm font-bold text-text-primary capitalize">{dateLabel}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3">
             <button
-              onClick={() => setSelectedDate(formatDateISO(new Date()))}
-              className="text-xs text-accent font-bold hover:underline mb-0.5"
+              type="button"
+              onClick={() => chooseDate(formatDateISO(new Date()))}
+              className="min-h-11 text-xs font-bold text-accent hover:underline"
             >
               {selectedDate === formatDateISO(new Date()) ? 'Hoje' : 'Voltar para hoje'}
             </button>
             <button
+              type="button"
               onClick={() => {
-                setCalendarMonth(dateObj.getMonth());
-                setCalendarYear(dateObj.getFullYear());
-                setShowCalendar(!showCalendar);
+                setCalendarMonth(dateObj);
+                calendarRef.current?.focus();
+                calendarRef.current?.scrollIntoView?.({ block: 'start' });
               }}
-              className="text-sm font-bold text-text-primary capitalize flex items-center gap-1 mx-auto hover:text-accent transition-colors"
+              className="flex min-h-11 items-center gap-1 text-xs font-bold text-text-secondary hover:text-accent"
             >
-              <CalendarDays size={14} className="text-text-secondary" />
-              {dateLabel}
+              <CalendarDays size={14} />
+              Voltar ao calendário
             </button>
           </div>
-          <button
-            type="button"
-            aria-label="Próximo dia"
-            onClick={() => navigateDate(1)}
-            className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-          >
-            <ChevronRight size={20} />
-          </button>
         </div>
-
-        {showCalendar && (
-          <div className="absolute z-30 left-1/2 -translate-x-1/2 mt-2 w-72 bg-surface border border-border rounded-xl shadow-2xl p-3 animate-fade-in">
-            <div className="flex items-center justify-between mb-3">
-              <button
-                type="button"
-                aria-label="Mês anterior"
-                onClick={() => navigateCalendarMonth(-1)}
-                className="min-h-11 min-w-11 p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <span className="text-sm font-bold text-text-primary">
-                {MONTH_NAMES[calendarMonth]} {calendarYear}
-              </span>
-              <button
-                type="button"
-                aria-label="Próximo mês"
-                onClick={() => navigateCalendarMonth(1)}
-                className="min-h-11 min-w-11 p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-7 gap-0.5 mb-1">
-              {WEEKDAYS.map(d => (
-                <div key={d} className="text-2xs font-bold text-text-muted text-center py-1">
-                  {d}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-7 gap-0.5">
-              {calendarDays.map((day, i) => {
-                if (day === null) return <div key={`empty-${i}`} />;
-                const iso = formatDateISO(new Date(calendarYear, calendarMonth, day));
-                const isSelected = iso === selectedDate;
-                const isToday = iso === formatDateISO(new Date());
-                return (
-                  <button
-                    key={day}
-                    onClick={() => selectCalendarDay(day)}
-                    className={`aspect-square text-xs font-medium rounded-lg flex items-center justify-center transition-all ${
-                      isSelected
-                        ? 'bg-accent text-accent-fg font-bold'
-                        : isToday
-                          ? 'bg-accent/10 text-accent font-bold'
-                          : 'text-text-primary hover:bg-surface-2'
-                    }`}
-                  >
-                    {day}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          aria-label="Próximo dia"
+          onClick={() => navigateDate(1)}
+          className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
+        >
+          <ChevronRight size={20} />
+        </button>
       </div>
 
       {isClosed ? (
@@ -517,7 +396,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                   {slot}
                 </div>
                 {columns.map(col => {
-                  const colAppts = getAppointmentsForColumn(col.id).filter(a => a.time === slot);
+                  const colAppts = col.byTime.get(slot) ?? [];
                   return (
                     <div
                       key={String(col.id) + slot}
@@ -570,7 +449,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         </div>
       )}
 
-      {dayAppointments.length === 0 && !isClosed && (
+      {appointmentCount === 0 && !isClosed && (
         <div className="py-2 text-center">
           <p className="text-sm text-text-muted">Nenhum agendamento para este dia.</p>
           {appointments.length === 0 ? (

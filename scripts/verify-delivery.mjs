@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 
 const steps = [
   ["docs:check", ["run", "docs:check"]],
+  ["architecture:check", ["run", "architecture:check"]],
   ["typecheck", ["run", "typecheck"]],
   ["test:contract", ["run", "test:contract"]],
   ["contract:check", ["run", "contract:check"]],

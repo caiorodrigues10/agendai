@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { SubscriptionCheckout } from './CheckoutPage';
+import CheckoutPage, { SubscriptionCheckout } from './CheckoutPage';
 import { renderWithProviders } from '../tests/testUtils';
 
 const subscribe = vi.fn();
@@ -60,6 +60,13 @@ vi.mock('../components/infra/ThemeToggle', () => ({
 describe('SubscriptionCheckout PCI', () => {
   beforeEach(() => {
     subscribe.mockReset();
+  });
+
+  it('abre a rota de teste com cartão pré-selecionado quando setup=trial', async () => {
+    renderWithProviders(<CheckoutPage />, { route: '/checkout?setup=trial&billing=MONTHLY' });
+
+    expect(await screen.findByLabelText(/número do cartão/i)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^PIX$/i })).not.toBeInTheDocument();
   });
 
   it('cobra o cartão na mesma página, sem redirecionar', async () => {

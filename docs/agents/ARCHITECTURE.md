@@ -37,3 +37,28 @@ Padrão atual: `react-hook-form` + `zodResolver` + `Field` / `Controller` (para 
 Complementos: nomes claros, tipos nas fronteiras HTTP, tratamento de `ApiError` / `SUBSCRIPTION_REQUIRED` / `CPF_BLOCKED`, comentários só para decisões.
 
 **Não** exigir: limite arbitrário de linhas, 80% de cobertura universal, interface para toda função. Refatorações incrementais e proporcionais à tarefa.
+
+## Limites entre as camadas
+
+As páginas traduzem a URL e compõem funcionalidades. O checkout de assinatura fica em `features/subscription`, compartilhado entre página e painel. Componentes reutilizáveis usam o estado de acesso negado e os formatadores sem importar páginas ou funcionalidades. A infraestrutura não depende de componentes, contextos, hooks, funcionalidades, páginas ou layouts. A interface básica em `components/ui` e `components/patterns` recebe dados por propriedades ou modelos compartilhados.
+
+`npm run architecture:check` é executado pelo CI e por `verify:delivery`. Analisa imports, reexportações e carregamento dinâmico com caminho literal, incluindo o alias `@/`. A verificação exclui testes, declarações de tipos e histórias do Storybook. Ao introduzir uma nova comunicação entre funcionalidades, prefira uma API pública pequena no módulo de origem.
+
+## Agenda e notificações do dispositivo
+
+O painel da agenda interpreta a rota, aplica as permissões e liga o calendário ao contexto. O calendário controla a seleção de dia e a apresentação. A sincronização do salão pertence ao contexto, inclusive quando a agenda está fechada. Isso evita criar uma segunda fonte de dados para links recebidos por push.
+
+1. Cobrir a volta para hoje e a abertura de `/app/appointments?date=AAAA-MM-DD` com testes. Uma data inválida deve abrir a visão padrão.
+2. Separar a navegação, os cálculos do calendário e o ciclo de atualização. Descartar atualizações pendentes ao trocar de salão.
+3. Isolar a assinatura do navegador da interface. O teste de push identifica o dispositivo pelo endpoint. Em navegador compartilhado, desvincular a assinatura ao sair.
+
+Validar com Vitest nos módulos de agenda, contexto e notificações, checagem de tipos e `npm run docs:check`. Verificar em dispositivo real se tocar na mensagem abre a data correta. A reversão pode ser feita por módulo, mantendo o contrato de data e endpoint enquanto houver clientes antigos.
+
+### Ordem de publicação
+
+Publicar primeiro o backend com `POST /api/notifications/push/subscriptions/status`. O navegador consulta seu endpoint para confirmar o vínculo do dispositivo com a conta e a unidade ativas. Uma resposta negativa confirmada revoga o vínculo local da sessão anterior. Em caso de falha de rede, a inscrição é preservada. Publicar o frontend após verificar `npm run contract:check:strict` contra o backend atualizado.
+
+### Próximas etapas
+
+1. Consolidar chamadas HTTP remanescentes de avatar, exportação e endereço em `infra`. Ampliar a verificação de contratos quando houver testes de erro e cancelamento desses fluxos.
+2. Revisar imports entre funcionalidades de ofertas, clientes e CRM. Migrar consumidores para os pontos de entrada de cada módulo e cobrir os fluxos compartilhados com testes de tela.

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppointmentCalendar } from './AppointmentCalendar';
 import { services, settings, staff } from './storyFixtures';
-import { formatDateISO } from '../../utils/schedulingUtils';
+import { addDays, formatDateISO } from '../../utils/schedulingUtils';
 import type { Appointment } from '../../types';
 
 vi.mock('./AppointmentBookingModal', () => ({ AppointmentBookingModal: () => null }));
@@ -32,6 +32,83 @@ function chooseToday() {
   expect(day).not.toBeNull();
   fireEvent.click(day!);
 }
+
+function renderAgenda(
+  initialDate?: string,
+  appointments: Appointment[] = [{ ...appointment, date: initialDate ?? appointment.date }]
+) {
+  const onDateChange = vi.fn();
+  render(
+    <AppointmentCalendar
+      initialDate={initialDate}
+      onDateChange={onDateChange}
+      appointments={appointments}
+      services={services}
+      staff={staff}
+      settings={{ ...settings, schedule: settings.schedule.map(day => ({ ...day, isOpen: true })) }}
+      occupancy={[]}
+      onBook={vi.fn()}
+      onCancel={vi.fn()}
+      onCheckIn={vi.fn()}
+      onNoShow={vi.fn()}
+    />
+  );
+  return onDateChange;
+}
+
+it('consulta hoje novamente ao voltar de amanhã', () => {
+  const onDateChange = renderAgenda();
+  const today = new Date();
+  expect(onDateChange).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: /Cliente de teste/ })).not.toBeInTheDocument();
+  chooseToday();
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar para hoje' }));
+  expect(onDateChange.mock.calls).toEqual([
+    [formatDateISO(today)],
+    [formatDateISO(addDays(today, 1))],
+    [formatDateISO(today)],
+  ]);
+});
+
+it('abre a grade na data inicial e acompanha a virada do ano ao avançar um dia', () => {
+  const onDateChange = renderAgenda('2026-12-31');
+  expect(onDateChange).toHaveBeenCalledWith('2026-12-31');
+  expect(screen.getByRole('button', { name: /Cliente de teste/ })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+  expect(onDateChange).toHaveBeenLastCalledWith('2027-01-01');
+  expect(screen.getByRole('grid', { name: /janeiro 2027/i })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar ao calendário' }));
+  expect(screen.getByRole('region', { name: 'Escolha o dia da agenda' })).toHaveFocus();
+  expect(screen.getAllByRole('grid')).toHaveLength(1);
+  expect(onDateChange).toHaveBeenCalledTimes(2);
+});
+
+it('preserva horários simultâneos e separa os profissionais de agendamentos sem vínculo', () => {
+  renderAgenda(appointment.date, [
+    appointment,
+    { ...appointment, id: 'any', customerName: 'Sem preferência', staffId: 'any' },
+    { ...appointment, id: 'legacy', customerName: 'Profissional removido', staffId: 'old' },
+    { ...appointment, id: 'void', customerName: 'Cancelado', status: 'cancelled' },
+    { ...appointment, id: 'other', customerName: 'Outro dia', date: '2025-01-01' },
+  ]);
+  expect(screen.getByText('Cliente de teste')).toBeVisible();
+  expect(screen.getByText('Sem preferência')).toBeVisible();
+  expect(screen.getByText('Profissional removido')).toBeVisible();
+  expect(screen.queryByText('Cancelado')).not.toBeInTheDocument();
+  expect(screen.queryByText('Outro dia')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Profissional' }));
+  expect(screen.queryByText('Cliente de teste')).not.toBeInTheDocument();
+  expect(screen.getByText('Sem preferência')).toBeVisible();
+  expect(screen.getByText('Profissional removido')).toBeVisible();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Qualquer profissional' }));
+  fireEvent.click(screen.getByRole('button', { name: /Ana Souza/ }));
+  expect(screen.getByText('Cliente de teste')).toBeVisible();
+  expect(screen.queryByText('Sem preferência')).not.toBeInTheDocument();
+  expect(screen.queryByText('Profissional removido')).not.toBeInTheDocument();
+});
 
 it('preserves the appointment on failure and blocks duplicate confirmation while pending', async () => {
   const user = userEvent.setup();

@@ -53,10 +53,11 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
   accountSection,
 }) => {
   const navigate = useNavigate();
-  // O atalho "Importar dados" chega por ?section=import (estado vazio, onboarding).
+  // O link do aviso de teste aponta para o painel de notificações do dono.
   const [searchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => {
     const requested = searchParams.get('section');
+    if (requested === 'notifications' && showNotifications && barbershopId) return 'whatsapp';
     if (requested === 'import' || requested === 'shop') return requested;
     return 'account';
   });

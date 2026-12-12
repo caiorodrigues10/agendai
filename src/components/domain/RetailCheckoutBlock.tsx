@@ -4,7 +4,7 @@ import { clientsApi } from '../../infra/clientsApi';
 import type { SalonClient } from '../../types';
 import { SmartSelect } from '../ui/SmartSelect';
 import { getErrorMessage } from '../../utils/errorMessage';
-import { productMoney } from '../../features/products/productMoney';
+import { formatCurrencyBRL } from '../../utils/formatters';
 
 export interface RetailCartItem {
   product: Product;
@@ -128,7 +128,7 @@ export const RetailCheckoutBlock: React.FC<Props> = ({
             className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm hover:bg-surface"
           >
             <span className="text-text-primary">{product.name}</span>
-            <span className="text-text-muted">{productMoney.format(product.salePrice)}</span>
+            <span className="text-text-muted">{formatCurrencyBRL(product.salePrice)}</span>
           </button>
         ))}
       </div>
@@ -166,7 +166,7 @@ export const RetailCheckoutBlock: React.FC<Props> = ({
       )}
       <div className="flex justify-between text-sm font-bold text-text-primary">
         <span>Produtos</span>
-        <span>{productMoney.format(total)}</span>
+        <span>{formatCurrencyBRL(total)}</span>
       </div>
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>
