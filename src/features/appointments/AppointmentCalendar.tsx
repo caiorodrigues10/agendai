@@ -284,6 +284,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
             <ThemedCalendar
               value={selectedDate}
               onChange={date => {
+                if (date === selectedDate) onDateChangeRef.current?.(date);
                 setSelectedDate(date);
                 setHasChosenDate(true);
               }}

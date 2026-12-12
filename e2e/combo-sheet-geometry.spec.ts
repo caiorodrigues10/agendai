@@ -281,6 +281,12 @@ test.describe('sheet de combo — geometria e scroll', () => {
         const { panel } = await measureSheet(page);
         return panel !== null && panel.top >= 0 && panel.bottom <= viewport.height;
       }).toBe(true);
+      await expect.poll(async () => {
+        const first = (await measureSheet(page)).panel?.top;
+        await page.waitForTimeout(100);
+        const second = (await measureSheet(page)).panel?.top;
+        return first !== undefined && second !== undefined && Math.abs(first - second) <= 1;
+      }).toBe(true);
 
       const before = await measureSheet(page);
 

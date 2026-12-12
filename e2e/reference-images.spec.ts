@@ -243,6 +243,7 @@ async function mockApi(page: Page, captured: Captured, options: { referenceImage
       });
     }
     if (path === '/api/appointments' && method === 'GET') {
+      const requestedDate = url.searchParams.get('date') ?? url.searchParams.get('from') ?? todayISO();
       return json(route, {
         success: true,
         data: [
@@ -254,7 +255,7 @@ async function mockApi(page: Page, captured: Captured, options: { referenceImage
             serviceId: SERVICE_ID,
             serviceName: 'Manicure',
             staffId: STAFF_ID,
-            date: todayISO(),
+            date: requestedDate,
             time: '10:00',
             status: 'CONFIRMED',
             source: 'PUBLIC',
@@ -372,6 +373,7 @@ test('dono vê a galeria no detalhe do agendamento e apaga a imagem', async ({ p
 
   await loginAsOwner(page);
   await page.goto('/app/appointments');
+  await page.locator('.ag-calendar .rdp-selected .rdp-day_button').click();
 
   // Indicador discreto no card.
   await expect(page.getByTestId('appointment-reference-indicator')).toBeVisible({
