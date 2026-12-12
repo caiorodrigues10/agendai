@@ -102,11 +102,10 @@ const inputClass = (hasError: boolean) =>
   `w-full min-h-12 bg-bg/80 border rounded-xl py-3 pl-10 pr-4 text-text-primary text-sm
    outline-none transition-all placeholder:text-text-muted
    focus:bg-bg focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ag-accent)_12%,transparent),0_12px_32px_rgba(0,0,0,0.14)]
-   ${
-     hasError
-       ? 'border-danger/40 text-danger focus:border-danger'
-       : 'border-border focus:border-accent/50 hover:border-border-strong'
-   }`;
+   ${hasError
+    ? 'border-danger/40 text-danger focus:border-danger'
+    : 'border-border focus:border-accent/50 hover:border-border-strong'
+  }`;
 
 interface FieldProps {
   label: string;
@@ -131,16 +130,15 @@ const Field: React.FC<FieldProps> = ({ label, icon: Icon, error, optional, child
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
           <Icon
             size={15}
-            className={`transition-colors ${
-              error ? 'text-danger' : 'text-text-muted group-focus-within:text-accent'
-            }`}
+            className={`transition-colors ${error ? 'text-danger' : 'text-text-muted group-focus-within:text-accent'
+              }`}
           />
         </div>
         {React.isValidElement(children)
           ? React.cloneElement(
-              children as React.ReactElement<React.InputHTMLAttributes<HTMLInputElement>>,
-              { id: childId, 'aria-label': label }
-            )
+            children as React.ReactElement<React.InputHTMLAttributes<HTMLInputElement>>,
+            { id: childId, 'aria-label': label }
+          )
           : children}
       </div>
       {error && (
@@ -674,57 +672,57 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       const result =
         data.authMethod === 'google'
           ? await registerWithGoogle({
-              ownerName: data.ownerName.trim(),
-              idToken: data.googleIdToken ?? '',
-              cpf,
-              barbershopName: data.barbershopName.trim(),
-              whatsapp: normalizePhoneBR(data.whatsapp),
-              businessSegment: data.businessSegment,
-              businessSegmentOther,
-              targetAudience: data.targetAudience,
-              address:
-                [
-                  data.address?.trim(),
-                  data.addressNumber?.trim() ? `nº ${data.addressNumber.trim()}` : null,
-                  data.addressComplement?.trim(),
-                ]
-                  .filter(Boolean)
-                  .join(', ') || undefined,
-              city: data.city.trim(),
-              cnpj: data.cnpj ? normalizeDocument(data.cnpj) : undefined,
-              referralCode,
-              termsVersion: data.termsVersion,
-              termsAccepted: data.termsAccepted,
-              marketingOptIn: data.marketingOptIn,
-              lgpdConsent: data.lgpdConsent,
-              schedule,
-              recaptchaToken: token,
-            })
-          : await registerUser({
-              ownerName: data.ownerName.trim(),
-              email: data.email.trim(),
-              password: data.password ?? '',
-              cpf,
-              barbershopName: data.barbershopName.trim(),
-              whatsapp: normalizePhoneBR(data.whatsapp),
-              businessSegment: data.businessSegment,
-              businessSegmentOther,
-              targetAudience: data.targetAudience,
-              address: [
+            ownerName: data.ownerName.trim(),
+            idToken: data.googleIdToken ?? '',
+            cpf,
+            barbershopName: data.barbershopName.trim(),
+            whatsapp: normalizePhoneBR(data.whatsapp),
+            businessSegment: data.businessSegment,
+            businessSegmentOther,
+            targetAudience: data.targetAudience,
+            address:
+              [
                 data.address?.trim(),
                 data.addressNumber?.trim() ? `nº ${data.addressNumber.trim()}` : null,
                 data.addressComplement?.trim(),
-              ].filter(Boolean).join(', ') || undefined,
-              city: data.city.trim(),
-              cnpj: data.cnpj ? normalizeDocument(data.cnpj) : undefined,
-              referralCode,
-              termsVersion: data.termsVersion,
-              termsAccepted: data.termsAccepted,
-              marketingOptIn: data.marketingOptIn,
-              lgpdConsent: data.lgpdConsent,
-              schedule,
-              recaptchaToken: token,
-            });
+              ]
+                .filter(Boolean)
+                .join(', ') || undefined,
+            city: data.city.trim(),
+            cnpj: data.cnpj ? normalizeDocument(data.cnpj) : undefined,
+            referralCode,
+            termsVersion: data.termsVersion,
+            termsAccepted: data.termsAccepted,
+            marketingOptIn: data.marketingOptIn,
+            lgpdConsent: data.lgpdConsent,
+            schedule,
+            recaptchaToken: token,
+          })
+          : await registerUser({
+            ownerName: data.ownerName.trim(),
+            email: data.email.trim(),
+            password: data.password ?? '',
+            cpf,
+            barbershopName: data.barbershopName.trim(),
+            whatsapp: normalizePhoneBR(data.whatsapp),
+            businessSegment: data.businessSegment,
+            businessSegmentOther,
+            targetAudience: data.targetAudience,
+            address: [
+              data.address?.trim(),
+              data.addressNumber?.trim() ? `nº ${data.addressNumber.trim()}` : null,
+              data.addressComplement?.trim(),
+            ].filter(Boolean).join(', ') || undefined,
+            city: data.city.trim(),
+            cnpj: data.cnpj ? normalizeDocument(data.cnpj) : undefined,
+            referralCode,
+            termsVersion: data.termsVersion,
+            termsAccepted: data.termsAccepted,
+            marketingOptIn: data.marketingOptIn,
+            lgpdConsent: data.lgpdConsent,
+            schedule,
+            recaptchaToken: token,
+          });
       if (result.ok === false) {
         // Erro de conta (e-mail/CPF duplicado) volta para a etapa 1; erro de
         // estabelecimento (nome/WhatsApp/cidade) fica na etapa 3.
@@ -834,14 +832,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   }, [registerStep, tab]);
 
   const primaryBtn =
-    'relative w-full min-h-12 px-5 bg-accent text-accent-fg hover:bg-accent-hover shadow-[0_8px_24px_color-mix(in_srgb,var(--ag-accent)_12%,transparent)] rounded-xl font-black text-xs uppercase tracking-[0.16em] flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-60 overflow-hidden group/btn active:scale-[0.98] cursor-pointer';
+    'relative w-full min-h-12 max-sm:min-h-14 px-5 bg-accent text-accent-fg hover:bg-accent-hover shadow-[0_8px_24px_color-mix(in_srgb,var(--ag-accent)_12%,transparent)] rounded-xl font-black text-xs max-sm:text-sm uppercase tracking-[0.16em] flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-60 overflow-hidden group/btn active:scale-[0.98] cursor-pointer';
+
+  /** Barra de ações das etapas do cadastro: fixa no rodapé no mobile (respeita a área segura). */
+  const stickyActions =
+    'flex gap-2 pt-1 max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-5 max-sm:border-t max-sm:border-border max-sm:bg-bg/95 max-sm:px-5 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:backdrop-blur';
+
+  /**
+   * Teclado virtual: ao focar um campo no mobile/tablet, rola até ele ficar visível
+   * (espera a animação do teclado). Protegido para jsdom (sem matchMedia/scrollIntoView).
+   */
+  const handleFieldFocus = (e: React.FocusEvent<HTMLElement>) => {
+    const target = e.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    if (target instanceof HTMLInputElement && ['checkbox', 'radio'].includes(target.type)) return;
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 1024px)').matches) return;
+    window.setTimeout(() => {
+      if (typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }, 300);
+  };
 
   return (
     <div className="min-h-dvh bg-bg grid lg:grid-cols-2">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <BrandPanel />
 
-      <div className="relative flex items-center justify-center p-4 sm:p-6 lg:p-8">
+      <div onFocusCapture={handleFieldFocus} className="relative flex items-start justify-center px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:items-center sm:p-6 lg:p-8">
         <div
           aria-hidden
           className="absolute inset-0 pointer-events-none"
@@ -855,17 +873,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="relative w-full min-w-0 max-w-lg bg-surface/92 backdrop-blur-2xl border border-border rounded-[2rem] shadow-[0_28px_90px_rgba(0,0,0,0.32)] overflow-hidden"
+          className="relative w-full min-w-0 max-w-lg max-sm:bg-transparent sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-border sm:bg-surface/92 sm:shadow-[0_28px_90px_rgba(0,0,0,0.32)] sm:backdrop-blur-2xl"
         >
           <div
-            className="h-1 w-full"
+            className="hidden h-1 w-full sm:block"
             style={{
               background: 'linear-gradient(to right, transparent, var(--ag-accent), transparent)',
             }}
           />
 
-          <div className="p-5 sm:p-8 flex min-w-0 flex-col items-center">
-            <div className="mb-6 flex w-full flex-col items-center">
+          <div className="flex min-w-0 flex-col items-center py-2 sm:p-8">
+            <div className="mb-5 flex w-full flex-col items-center sm:mb-6">
               <button
                 type="button"
                 onClick={handleLogoClick}
@@ -912,7 +930,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             </div>
 
             {!registerVerificationEmail && (
-              <div className="mb-6 flex w-full items-center justify-center gap-2 text-center text-xs text-text-muted">
+              <div className="order-last mt-6 flex w-full items-center justify-center gap-2 border-t border-border pt-4 text-center text-sm text-text-muted sm:order-none sm:mb-6 sm:mt-0 sm:border-0 sm:pt-0 sm:text-xs">
                 <span>{tab === 'login' ? 'Ainda não tem uma conta?' : 'Já possui uma conta?'}</span>
                 <button
                   type="button"
@@ -1005,6 +1023,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, x: -16 }}
                         transition={{ duration: 0.2 }}
+                        className="group flex items-stretch gap-1 rounded-xl border border-border bg-bg transition-all hover:border-accent/40"
                       >
                         <button
                           type="button"
@@ -1019,26 +1038,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                               setSavedAccounts(authStorage.getSavedAccounts());
                             }
                           }}
-                          className="w-full flex items-center gap-3 p-3 rounded-xl border border-border bg-bg hover:border-accent/40 transition-all group"
+                          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl p-3 text-left"
                         >
                           <Avatar name={account.name} src={account.avatarUrl} size="sm" />
-                          <div className="flex-1 text-left min-w-0">
-                            <p className="text-[12px] font-semibold text-text-primary truncate">{account.name}</p>
-                            <p className="text-2xs text-text-muted truncate">{account.email}</p>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-text-primary">{account.name}</p>
+                            <p className="truncate text-xs text-text-muted">{account.email}</p>
                           </div>
-                          {switchingAccountId === account.id ? (
-                            <Loader2 size={14} className="animate-spin text-text-muted shrink-0" />
-                          ) : (
-                            <X
-                              size={14}
-                              className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-danger shrink-0 transition-opacity"
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                await forgetSavedAccount(account.id);
-                                setSavedAccounts(authStorage.getSavedAccounts());
-                              }}
-                            />
+                          {switchingAccountId === account.id && (
+                            <Loader2 size={16} className="shrink-0 animate-spin text-text-muted" />
                           )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remover conta salva de ${account.name}`}
+                          onClick={async () => {
+                            await forgetSavedAccount(account.id);
+                            setSavedAccounts(authStorage.getSavedAccounts());
+                          }}
+                          className="flex w-11 shrink-0 items-center justify-center rounded-xl text-text-muted transition hover:text-danger focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                        >
+                          <X size={16} />
                         </button>
                       </motion.div>
                     ))}
@@ -1046,7 +1066,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   <button
                     type="button"
                     onClick={() => setShowManualLoginForm(true)}
-                    className="w-full text-2xs text-text-muted hover:text-accent transition-colors py-2"
+                    className="w-full min-h-11 text-xs text-text-muted hover:text-accent transition-colors py-2"
                   >
                     + Usar outra conta
                   </button>
@@ -1072,6 +1092,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       placeholder="seu@email.com"
                       {...loginForm.register('email')}
                       autoComplete="username"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="next"
                     />
                   </Field>
 
@@ -1087,10 +1112,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       placeholder="••••••••"
                       {...loginForm.register('password')}
                       autoComplete="current-password"
+                      enterKeyHint="go"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between -mt-1">
+                  <div className="-mt-1 flex flex-wrap items-center justify-between gap-x-4">
                     <ConsentCheckbox
                       label="Manter conectado"
                       checked={rememberMe}
@@ -1100,7 +1126,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/esqueci-senha')}
-                      className="inline-flex min-h-11 items-center text-2xs text-text-muted hover:text-accent transition-colors shrink-0"
+                      className="inline-flex min-h-11 items-center text-xs sm:text-2xs font-medium text-accent sm:text-text-muted hover:text-accent transition-colors shrink-0"
                     >
                       Esqueci minha senha
                     </button>
@@ -1166,6 +1192,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           className={inputClass(!!registerForm.formState.errors.ownerName)}
                           placeholder="João Silva"
                           autoComplete="name"
+                          autoCapitalize="words"
+                          enterKeyHint="next"
                           {...registerForm.register('ownerName')}
                         />
                       </Field>
@@ -1179,6 +1207,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           type="email"
                           {...emailField}
                           autoComplete="email"
+                          inputMode="email"
+                          autoCapitalize="none"
+                          enterKeyHint="next"
                           autoCorrect="off"
                           spellCheck={false}
                           readOnly={googleEmailLocked || !registerFieldsUnlocked}
@@ -1214,6 +1245,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         <input
                           className={inputClass(!!registerForm.formState.errors.cpf)}
                           placeholder="000.000.000-00"
+                          inputMode="numeric"
+                          enterKeyHint="next"
                           value={registerForm.watch('cpf') ?? ''}
                           onChange={e =>
                             registerForm.setValue('cpf', maskCpf(e.target.value), {
@@ -1285,17 +1318,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         />
                       </div>
 
-                      <button type="submit" className={primaryBtn}>
-                        Continuar
-                        <ArrowRight
-                          size={14}
-                          className="transition-transform group-hover/btn:translate-x-1"
-                        />
-                      </button>
+                      <div className={stickyActions}>
+                        <button type="submit" className={primaryBtn}>
+                          Continuar
+                          <ArrowRight
+                            size={14}
+                            className="transition-transform group-hover/btn:translate-x-1"
+                          />
+                        </button>
+                      </div>
                     </>
                   ) : registerStep === 2 ? (
                     <>
-                                            <SegmentPicker
+                      <SegmentPicker
                         value={registerForm.watch('businessSegment')}
                         audience={registerForm.watch('targetAudience')}
                         otherText={registerForm.watch('businessSegmentOther')}
@@ -1321,11 +1356,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       />
 
 
-                      <div className="flex gap-2 pt-1">
+                      <div className={stickyActions}>
                         <button
                           type="button"
                           onClick={() => setRegisterStep(1)}
-                          className="flex-1 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          className="flex-1 min-h-12 max-sm:min-h-14 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
                           <ArrowLeft size={14} />
                           Voltar
@@ -1345,7 +1380,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         {registerSegmentConfig.pickSummary}
                       </p>
 
-                                            <Field
+                      <Field
                         label="Nome do negócio"
                         icon={Store}
                         error={registerForm.formState.errors.barbershopName?.message}
@@ -1365,6 +1400,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         <input
                           className={inputClass(!!registerForm.formState.errors.whatsapp)}
                           placeholder="(11) 99999-9999"
+                          inputMode="tel"
+                          autoComplete="tel-national"
+                          enterKeyHint="next"
                           value={registerForm.watch('whatsapp') ?? ''}
                           onChange={e =>
                             registerForm.setValue('whatsapp', maskPhone(e.target.value), {
@@ -1384,6 +1422,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           <input
                             className={inputClass(false)}
                             placeholder="00000-000"
+                            inputMode="numeric"
+                            autoComplete="postal-code"
                             value={registerForm.watch('cep') ?? ''}
                             onChange={e =>
                               registerForm.setValue('cep', maskCep(e.target.value), {
@@ -1423,6 +1463,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         <input
                           className={inputClass(false)}
                           placeholder="00.000.000/0000-00"
+                          inputMode="numeric"
                           value={registerForm.watch('cnpj') ?? ''}
                           onChange={e =>
                             registerForm.setValue('cnpj', maskCnpj(e.target.value), {
@@ -1455,7 +1496,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                 return next;
                               });
                             }}
-                            className="text-2xs px-2 py-1 rounded-md border border-border bg-bg text-text-secondary hover:border-accent/40 transition-colors cursor-pointer"
+                            className="min-h-11 text-xs px-3 py-1 rounded-md border border-border bg-bg text-text-secondary hover:border-accent/40 transition-colors cursor-pointer"
                           >
                             Seg a Sex
                           </button>
@@ -1471,7 +1512,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                 return next;
                               });
                             }}
-                            className="text-2xs px-2 py-1 rounded-md border border-border bg-bg text-text-secondary hover:border-accent/40 transition-colors cursor-pointer"
+                            className="min-h-11 text-xs px-3 py-1 rounded-md border border-border bg-bg text-text-secondary hover:border-accent/40 transition-colors cursor-pointer"
                           >
                             Todos os dias
                           </button>
@@ -1484,11 +1525,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                               return (
                                 <div
                                   key={i}
-                                  className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${
-                                    day.isOpen
+                                  className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${day.isOpen
                                       ? 'border-accent/30 bg-accent/5'
                                       : 'border-border bg-bg opacity-50'
-                                  }`}
+                                    }`}
                                 >
                                   <button
                                     type="button"
@@ -1501,21 +1541,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                         [i]: { ...prev[i], isOpen: !prev[i].isOpen },
                                       }))
                                     }
-                                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                                      day.isOpen ? 'bg-accent' : 'bg-border'
-                                    }`}
+                                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors before:absolute before:-inset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${day.isOpen ? 'bg-accent' : 'bg-border'
+                                      }`}
                                   >
                                     <motion.span
                                       layout
-                                      className="inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm"
-                                      animate={{ x: day.isOpen ? 18 : 3 }}
+                                      className="inline-block h-[18px] w-[18px] rounded-full bg-white shadow-sm"
+                                      animate={{ x: day.isOpen ? 23 : 3 }}
                                       transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                                     />
                                   </button>
                                   <span
-                                    className={`text-2xs font-bold w-8 shrink-0 ${
-                                      day.isOpen ? 'text-text-primary' : 'text-text-muted'
-                                    }`}
+                                    className={`text-2xs font-bold w-8 shrink-0 ${day.isOpen ? 'text-text-primary' : 'text-text-muted'
+                                      }`}
                                   >
                                     {label}
                                   </span>
@@ -1538,7 +1576,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                               [i]: { ...prev[i], openTime: e.target.value },
                                             }))
                                           }
-                                          className="flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-1 text-text-primary text-2xs outline-none focus:ring-1 focus:ring-accent"
+                                          className="flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-2 min-h-10 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent"
                                         />
                                         <span className="text-2xs text-text-muted">até</span>
                                         <input
@@ -1550,7 +1588,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                               [i]: { ...prev[i], closeTime: e.target.value },
                                             }))
                                           }
-                                          className="flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-1 text-text-primary text-2xs outline-none focus:ring-1 focus:ring-accent"
+                                          className="flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-2 min-h-10 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent"
                                         />
                                       </motion.div>
                                     ) : (
@@ -1575,11 +1613,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       </div>
 
 
-                      <div className="flex gap-2 pt-1">
+                      <div className={stickyActions}>
                         <button
                           type="button"
                           onClick={() => setRegisterStep(2)}
-                          className="flex-1 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          className="flex-1 min-h-12 max-sm:min-h-14 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
                           <ArrowLeft size={14} />
                           Voltar
@@ -1622,7 +1660,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   onPointerEnter={prefetchGoogle}
                   onFocus={prefetchGoogle}
                   disabled={submitting}
-                  className="w-full py-3 rounded-xl border border-border bg-bg hover:bg-surface hover:border-border-strong text-text-primary text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 cursor-pointer"
+                  className="w-full min-h-12 max-sm:min-h-14 py-3 rounded-xl border border-border bg-bg hover:bg-surface hover:border-border-strong text-text-primary text-xs max-sm:text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 cursor-pointer"
                 >
                   <svg
                     width="18"
@@ -1681,7 +1719,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   onPointerEnter={prefetchGoogle}
                   onFocus={prefetchGoogle}
                   disabled={submitting}
-                  className="w-full py-3 rounded-xl border border-border bg-bg hover:bg-surface hover:border-border-strong text-text-primary text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 cursor-pointer"
+                  className="w-full min-h-12 max-sm:min-h-14 py-3 rounded-xl border border-border bg-bg hover:bg-surface hover:border-border-strong text-text-primary text-xs max-sm:text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 cursor-pointer"
                 >
                   <svg
                     width="18"
@@ -1714,7 +1752,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
               </div>
             )}
 
-            <div className="mt-6 flex items-center gap-2 rounded-full border border-border/80 bg-bg/50 px-3 py-1.5 text-2xs text-text-muted">
+            <div className="order-last mt-4 flex items-center gap-2 rounded-full border border-border/80 bg-bg/50 px-3 py-1.5 text-2xs text-text-muted sm:order-none sm:mt-6">
               <ShieldCheck size={12} className="text-accent" />
               Ambiente seguro e dados protegidos
             </div>
