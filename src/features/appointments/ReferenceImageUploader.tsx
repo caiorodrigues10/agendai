@@ -217,11 +217,10 @@ export const ReferenceImageUploader: React.FC<ReferenceImageUploaderProps> = ({
           setDragging(false);
           addFiles(event.dataTransfer.files);
         }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
-          hasRoom
+        className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${hasRoom
             ? `cursor-pointer ${dragging ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50'}`
             : 'border-border bg-surface/50'
-        }`}
+          }`}
         data-testid="reference-images-dropzone"
       >
         {hasRoom ? (
