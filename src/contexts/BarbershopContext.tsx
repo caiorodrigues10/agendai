@@ -168,13 +168,13 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
             barbershopApi.getSchedule(barbershopId) as Promise<
               | { dayOfWeek: number; isOpen: boolean; openTime: string; closeTime: string }[]
               | {
-                  schedule?: {
-                    dayOfWeek: number;
-                    isOpen: boolean;
-                    openTime: string;
-                    closeTime: string;
-                  }[];
-                }
+                schedule?: {
+                  dayOfWeek: number;
+                  isOpen: boolean;
+                  openTime: string;
+                  closeTime: string;
+                }[];
+              }
               | null
             >,
             'Falha ao carregar horários',
@@ -314,11 +314,11 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
     setSettingsState(prev =>
       prev
         ? {
-            ...prev,
-            openingMode: payload.openingMode,
-            manualStatus: payload.manualStatus,
-            openState: payload.openState,
-          }
+          ...prev,
+          openingMode: payload.openingMode,
+          manualStatus: payload.manualStatus,
+          openState: payload.openState,
+        }
         : prev
     );
   };
@@ -333,11 +333,11 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       setSettingsState(current =>
         current
           ? {
-              ...current,
-              openingMode: shop.openingMode ?? mode,
-              manualStatus: shop.manualStatus ?? current.manualStatus,
-              openState: shop.openState ?? current.openState,
-            }
+            ...current,
+            openingMode: shop.openingMode ?? mode,
+            manualStatus: shop.manualStatus ?? current.manualStatus,
+            openState: shop.openState ?? current.openState,
+          }
           : current
       );
     } catch {
