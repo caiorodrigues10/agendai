@@ -57,8 +57,7 @@ interface AppointmentBookingModalProps {
 }
 
 const fieldClass = (hasError: boolean) =>
-  `w-full bg-bg border rounded-xl px-4 py-3 text-text-primary text-sm outline-none transition-all placeholder:text-text-muted focus:ring-2 focus:ring-accent/40 ${
-    hasError ? 'border-danger' : 'border-border focus:border-accent/50'
+  `w-full bg-bg border rounded-xl px-4 py-3 text-text-primary text-sm outline-none transition-all placeholder:text-text-muted focus:ring-2 focus:ring-accent/40 ${hasError ? 'border-danger' : 'border-border focus:border-accent/50'
   }`;
 
 const selectedCard =
@@ -84,16 +83,16 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
   const [selectedClient, setSelectedClient] = React.useState<SalonClient | null>(
     defaultClient
       ? {
-          id: defaultClient.id,
-          barbershopId: '',
-          name: defaultClient.name,
-          whatsapp: defaultClient.whatsapp,
-          notes: null,
-          remainingSessions: 0,
-          activePackageCount: 0,
-          createdAt: '',
-          updatedAt: '',
-        }
+        id: defaultClient.id,
+        barbershopId: '',
+        name: defaultClient.name,
+        whatsapp: defaultClient.whatsapp,
+        notes: null,
+        remainingSessions: 0,
+        activePackageCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      }
       : null
   );
   const [clientPackages, setClientPackages] = React.useState<ClientPackage[]>([]);
@@ -296,10 +295,10 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
 
   const dateLabel = date
     ? new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-      })
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    })
     : '';
 
   const onSubmit = async (data: AppointmentFormData) => {
@@ -352,9 +351,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 Serviço
               </p>
               <div
-                className={`grid grid-cols-1 gap-2 pr-1 ${
-                  services.length > 4 ? 'max-h-56 overflow-y-auto ag-scroll' : ''
-                }`}
+                className={`grid grid-cols-1 gap-2 pr-1 ${services.length > 4 ? 'max-h-56 overflow-y-auto ag-scroll' : ''
+                  }`}
               >
                 {services.map(service => {
                   const selected = selectedServiceId === service.id && !selectedComboId;
@@ -363,9 +361,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                       key={service.id}
                       type="button"
                       onClick={() => selectService(service.id)}
-                      className={`p-3.5 rounded-xl border text-left flex items-center gap-3 transition-all min-h-[56px] ${
-                        selected ? selectedCard : idleCard
-                      }`}
+                      className={`p-3.5 rounded-xl border text-left flex items-center gap-3 transition-all min-h-[56px] ${selected ? selectedCard : idleCard
+                        }`}
                     >
                       <ServiceImage service={service} />
                       <div className="flex-1 min-w-0">
@@ -400,9 +397,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                         type="button"
                         onClick={() => selectCombo(combo)}
                         aria-pressed={selected}
-                        className={`p-3.5 rounded-xl border text-left transition-all ${
-                          selected ? selectedCard : idleCard
-                        }`}
+                        className={`p-3.5 rounded-xl border text-left transition-all ${selected ? selectedCard : idleCard
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-bold text-text-primary text-sm block truncate">
@@ -446,9 +442,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 <button
                   type="button"
                   onClick={() => setValue('staffId', 'any', { shouldValidate: true })}
-                  className={`px-3.5 py-2.5 rounded-xl border text-sm font-semibold min-h-[44px] transition-all ${
-                    selectedStaffId === 'any' ? selectedCard : idleCard
-                  }`}
+                  className={`px-3.5 py-2.5 rounded-xl border text-sm font-semibold min-h-[44px] transition-all ${selectedStaffId === 'any' ? selectedCard : idleCard
+                    }`}
                 >
                   Qualquer
                 </button>
@@ -457,9 +452,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                     key={member.id}
                     type="button"
                     onClick={() => setValue('staffId', member.id, { shouldValidate: true })}
-                    className={`px-3.5 py-2.5 rounded-xl border text-sm font-semibold min-h-[44px] transition-all flex items-center gap-2 ${
-                      selectedStaffId === member.id ? selectedCard : idleCard
-                    }`}
+                    className={`px-3.5 py-2.5 rounded-xl border text-sm font-semibold min-h-[44px] transition-all flex items-center gap-2 ${selectedStaffId === member.id ? selectedCard : idleCard
+                      }`}
                   >
                     <Avatar src={member.avatarUrl} name={member.name} size="xxs" />
                     {member.name}
@@ -503,20 +497,18 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 </p>
               ) : (
                 <div
-                  className={`grid grid-cols-4 gap-2 pr-1 ${
-                    timeSlots.length > 12 ? 'max-h-40 overflow-y-auto ag-scroll' : ''
-                  }`}
+                  className={`grid grid-cols-4 gap-2 pr-1 ${timeSlots.length > 12 ? 'max-h-40 overflow-y-auto ag-scroll' : ''
+                    }`}
                 >
                   {timeSlots.map(slot => (
                     <button
                       key={slot}
                       type="button"
                       onClick={() => setValue('time', slot, { shouldValidate: true })}
-                      className={`py-2.5 rounded-lg text-xs font-bold border min-h-[40px] transition-all ${
-                        time === slot
+                      className={`py-2.5 rounded-lg text-xs font-bold border min-h-[40px] transition-all ${time === slot
                           ? 'bg-accent text-accent-fg border-accent'
                           : 'bg-bg text-text-secondary border-border hover:border-border-strong'
-                      }`}
+                        }`}
                     >
                       {slot}
                     </button>
@@ -597,9 +589,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                         key={pet.id}
                         type="button"
                         onClick={() => setSelectedPetId(prev => (prev === pet.id ? '' : pet.id))}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                          selectedPetId === pet.id ? selectedCard : idleCard
-                        }`}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${selectedPetId === pet.id ? selectedCard : idleCard
+                          }`}
                       >
                         {pet.name}
                       </button>
@@ -620,9 +611,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                         onClick={() =>
                           setSelectedCaseId(prev => (prev === clientCase.id ? '' : clientCase.id))
                         }
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                          selectedCaseId === clientCase.id ? selectedCard : idleCard
-                        }`}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${selectedCaseId === clientCase.id ? selectedCard : idleCard
+                          }`}
                       >
                         {clientCase.nickname}
                       </button>
@@ -648,9 +638,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                                 shouldValidate: false,
                               });
                             }}
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                              watch('practiceArea') === area ? selectedCard : idleCard
-                            }`}
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${watch('practiceArea') === area ? selectedCard : idleCard
+                              }`}
                           >
                             {area}
                           </button>
@@ -674,9 +663,8 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                           key={value}
                           type="button"
                           onClick={() => setModality(value)}
-                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                            modality === value ? selectedCard : idleCard
-                          }`}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${modality === value ? selectedCard : idleCard
+                            }`}
                         >
                           <Icon size={12} /> {label}
                         </button>

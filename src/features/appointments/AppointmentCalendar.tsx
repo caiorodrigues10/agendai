@@ -274,313 +274,308 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
       </div>
 
       <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6" aria-label="Escolha o dia da agenda">
-          <h4 className="mb-1 text-base font-bold text-text-primary">Calendário</h4>
-          <p className="mb-5 text-sm text-text-secondary">
-            {hasChosenDate ? 'Selecione outro dia para ver os agendamentos.' : 'Escolha um dia para ver os agendamentos.'}
-          </p>
-          <div className="flex justify-center">
-            <ThemedCalendar
-              value={selectedDate}
-              onChange={date => {
-                if (date === selectedDate) onDateChangeRef.current?.(date);
-                setSelectedDate(date);
-                setHasChosenDate(true);
-              }}
-            />
-          </div>
+        <h4 className="mb-1 text-base font-bold text-text-primary">Calendário</h4>
+        <p className="mb-5 text-sm text-text-secondary">
+          {hasChosenDate ? 'Selecione outro dia para ver os agendamentos.' : 'Escolha um dia para ver os agendamentos.'}
+        </p>
+        <div className="flex justify-center">
+          <ThemedCalendar
+            value={selectedDate}
+            onChange={date => {
+              if (date === selectedDate) onDateChangeRef.current?.(date);
+              setSelectedDate(date);
+              setHasChosenDate(true);
+            }}
+          />
+        </div>
       </section>
 
       {hasChosenDate && <>
 
-      {hasMultipleStaff && (
-        <div className="flex bg-surface p-1 rounded-xl border border-border">
-          <button
-            onClick={() => setView('salon')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-              view === 'salon' ? 'bg-surface-2 text-text-primary' : 'text-text-muted'
-            }`}
-          >
-            <Users size={14} /> Salão
-          </button>
-          <button
-            onClick={() => setView('professional')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-              view === 'professional' ? 'bg-surface-2 text-text-primary' : 'text-text-muted'
-            }`}
-          >
-            <User size={14} /> Profissional
-          </button>
-        </div>
-      )}
-
-      {view === 'professional' && (
-        <div ref={staffDropdownRef} className="relative">
-          <button
-            onClick={() => setShowStaffDropdown(!showStaffDropdown)}
-            className="w-full bg-surface border border-border rounded-xl px-4 py-2.5 text-text-primary text-sm flex items-center justify-between hover:border-accent/50 transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <User size={14} className="text-text-muted" />
-              {selectedStaffName}
-            </span>
-            <ChevronDown
-              size={16}
-              className={`text-text-muted transition-transform ${showStaffDropdown ? 'rotate-180' : ''}`}
-            />
-          </button>
-
-          {showStaffDropdown && (
-            <div className="absolute z-30 w-full mt-1 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden animate-fade-in">
-              {currentUserRole !== 'EMPLOYEE' && (
-                <button
-                  onClick={() => {
-                    setSelectedStaffId('any');
-                    setShowStaffDropdown(false);
-                  }}
-                  className={`w-full px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${
-                    selectedStaffId === 'any'
-                      ? 'bg-accent/10 text-accent'
-                      : 'text-text-primary hover:bg-surface-2'
-                  }`}
-                >
-                  <Users
-                    size={14}
-                    className={selectedStaffId === 'any' ? 'text-accent' : 'text-text-muted'}
-                  />
-                  Qualquer profissional
-                  {selectedStaffId === 'any' && (
-                    <CheckCircle size={14} className="ml-auto text-accent" />
-                  )}
-                </button>
-              )}
-              {currentUserRole !== 'EMPLOYEE' && <div className="h-px bg-border" />}
-              {staff.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    setSelectedStaffId(s.id);
-                    setShowStaffDropdown(false);
-                  }}
-                  className={`w-full px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${
-                    selectedStaffId === s.id
-                      ? 'bg-accent/10 text-accent'
-                      : 'text-text-primary hover:bg-surface-2'
-                  }`}
-                >
-                  <Avatar src={s.avatarUrl} name={s.name} size="xxs" />
-                  {s.name}
-                  {selectedStaffId === s.id && (
-                    <CheckCircle size={14} className="ml-auto text-accent" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {view === 'professional' && hasMultipleStaff && (
-        <p className="text-2xs text-text-secondary text-center -mt-2">
-          Visão por profissional
-        </p>
-      )}
-
-      <div className="relative" ref={calendarRef}>
-        <div className="flex items-center justify-between bg-surface border border-border rounded-xl p-3">
-          <button
-            type="button"
-            aria-label="Dia anterior"
-            onClick={() => navigateDate(-1)}
-            className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div className="text-center">
+        {hasMultipleStaff && (
+          <div className="flex bg-surface p-1 rounded-xl border border-border">
             <button
-              onClick={() => setSelectedDate(formatDateISO(new Date()))}
-              className="text-xs text-accent font-bold hover:underline mb-0.5"
+              onClick={() => setView('salon')}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${view === 'salon' ? 'bg-surface-2 text-text-primary' : 'text-text-muted'
+                }`}
             >
-              {selectedDate === formatDateISO(new Date()) ? 'Hoje' : 'Voltar para hoje'}
+              <Users size={14} /> Salão
             </button>
             <button
-              onClick={() => {
-                setCalendarMonth(dateObj.getMonth());
-                setCalendarYear(dateObj.getFullYear());
-                setShowCalendar(!showCalendar);
-              }}
-              className="text-sm font-bold text-text-primary capitalize flex items-center gap-1 mx-auto hover:text-accent transition-colors"
+              onClick={() => setView('professional')}
+              className={`flex-1 py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${view === 'professional' ? 'bg-surface-2 text-text-primary' : 'text-text-muted'
+                }`}
             >
-              <CalendarDays size={14} className="text-text-secondary" />
-              {dateLabel}
+              <User size={14} /> Profissional
             </button>
-          </div>
-          <button
-            type="button"
-            aria-label="Próximo dia"
-            onClick={() => navigateDate(1)}
-            className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-          >
-            <ChevronRight size={20} />
-          </button>
-        </div>
-
-        {showCalendar && (
-          <div className="absolute z-30 left-1/2 -translate-x-1/2 mt-2 w-72 bg-surface border border-border rounded-xl shadow-2xl p-3 animate-fade-in">
-            <div className="flex items-center justify-between mb-3">
-              <button
-                type="button"
-                aria-label="Mês anterior"
-                onClick={() => navigateCalendarMonth(-1)}
-                className="min-h-11 min-w-11 p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <span className="text-sm font-bold text-text-primary">
-                {MONTH_NAMES[calendarMonth]} {calendarYear}
-              </span>
-              <button
-                type="button"
-                aria-label="Próximo mês"
-                onClick={() => navigateCalendarMonth(1)}
-                className="min-h-11 min-w-11 p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-7 gap-0.5 mb-1">
-              {WEEKDAYS.map(d => (
-                <div key={d} className="text-2xs font-bold text-text-muted text-center py-1">
-                  {d}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-7 gap-0.5">
-              {calendarDays.map((day, i) => {
-                if (day === null) return <div key={`empty-${i}`} />;
-                const iso = formatDateISO(new Date(calendarYear, calendarMonth, day));
-                const isSelected = iso === selectedDate;
-                const isToday = iso === formatDateISO(new Date());
-                return (
-                  <button
-                    key={day}
-                    onClick={() => selectCalendarDay(day)}
-                    className={`aspect-square text-xs font-medium rounded-lg flex items-center justify-center transition-all ${
-                      isSelected
-                        ? 'bg-accent text-accent-fg font-bold'
-                        : isToday
-                          ? 'bg-accent/10 text-accent font-bold'
-                          : 'text-text-primary hover:bg-surface-2'
-                    }`}
-                  >
-                    {day}
-                  </button>
-                );
-              })}
-            </div>
           </div>
         )}
-      </div>
 
-      {isClosed ? (
-        <div className="text-center py-12 bg-surface rounded-xl border border-border border-dashed">
-          <p className="text-text-muted">Salão fechado neste dia.</p>
-        </div>
-      ) : (
-        <div className="bg-surface border border-border rounded-xl overflow-hidden">
-          <div
-            className="grid border-b border-border"
-            style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, 1fr)` }}
-          >
-            <div className="p-2 text-2xs text-text-muted font-bold border-r border-border" />
-            {columns.map(col => (
-              <div
-                key={String(col.id)}
-                className="p-2 text-2xs text-text-secondary font-bold text-center border-r border-border last:border-r-0 truncate"
-              >
-                {col.label}
+        {view === 'professional' && (
+          <div ref={staffDropdownRef} className="relative">
+            <button
+              onClick={() => setShowStaffDropdown(!showStaffDropdown)}
+              className="w-full bg-surface border border-border rounded-xl px-4 py-2.5 text-text-primary text-sm flex items-center justify-between hover:border-accent/50 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <User size={14} className="text-text-muted" />
+                {selectedStaffName}
+              </span>
+              <ChevronDown
+                size={16}
+                className={`text-text-muted transition-transform ${showStaffDropdown ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {showStaffDropdown && (
+              <div className="absolute z-30 w-full mt-1 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden animate-fade-in">
+                {currentUserRole !== 'EMPLOYEE' && (
+                  <button
+                    onClick={() => {
+                      setSelectedStaffId('any');
+                      setShowStaffDropdown(false);
+                    }}
+                    className={`w-full px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${selectedStaffId === 'any'
+                        ? 'bg-accent/10 text-accent'
+                        : 'text-text-primary hover:bg-surface-2'
+                      }`}
+                  >
+                    <Users
+                      size={14}
+                      className={selectedStaffId === 'any' ? 'text-accent' : 'text-text-muted'}
+                    />
+                    Qualquer profissional
+                    {selectedStaffId === 'any' && (
+                      <CheckCircle size={14} className="ml-auto text-accent" />
+                    )}
+                  </button>
+                )}
+                {currentUserRole !== 'EMPLOYEE' && <div className="h-px bg-border" />}
+                {staff.map(s => (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      setSelectedStaffId(s.id);
+                      setShowStaffDropdown(false);
+                    }}
+                    className={`w-full px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${selectedStaffId === s.id
+                        ? 'bg-accent/10 text-accent'
+                        : 'text-text-primary hover:bg-surface-2'
+                      }`}
+                  >
+                    <Avatar src={s.avatarUrl} name={s.name} size="xxs" />
+                    {s.name}
+                    {selectedStaffId === s.id && (
+                      <CheckCircle size={14} className="ml-auto text-accent" />
+                    )}
+                  </button>
+                ))}
               </div>
-            ))}
+            )}
+          </div>
+        )}
+
+        {view === 'professional' && hasMultipleStaff && (
+          <p className="text-2xs text-text-secondary text-center -mt-2">
+            Visão por profissional
+          </p>
+        )}
+
+        <div className="relative" ref={calendarRef}>
+          <div className="flex items-center justify-between bg-surface border border-border rounded-xl p-3">
+            <button
+              type="button"
+              aria-label="Dia anterior"
+              onClick={() => navigateDate(-1)}
+              className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div className="text-center">
+              <button
+                onClick={() => setSelectedDate(formatDateISO(new Date()))}
+                className="text-xs text-accent font-bold hover:underline mb-0.5"
+              >
+                {selectedDate === formatDateISO(new Date()) ? 'Hoje' : 'Voltar para hoje'}
+              </button>
+              <button
+                onClick={() => {
+                  setCalendarMonth(dateObj.getMonth());
+                  setCalendarYear(dateObj.getFullYear());
+                  setShowCalendar(!showCalendar);
+                }}
+                className="text-sm font-bold text-text-primary capitalize flex items-center gap-1 mx-auto hover:text-accent transition-colors"
+              >
+                <CalendarDays size={14} className="text-text-secondary" />
+                {dateLabel}
+              </button>
+            </div>
+            <button
+              type="button"
+              aria-label="Próximo dia"
+              onClick={() => navigateDate(1)}
+              className="min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto">
-            {timeSlots.map(slot => (
-              <div
-                key={slot}
-                className="grid border-b border-border/50 min-h-[2.75rem]"
-                style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, 1fr)` }}
-              >
-                <div className="p-1.5 text-2xs text-text-muted font-mono border-r border-border flex items-start pt-2">
-                  {slot}
-                </div>
-                {columns.map(col => {
-                  const colAppts = getAppointmentsForColumn(col.id).filter(a => a.time === slot);
+          {showCalendar && (
+            <div className="absolute z-30 left-1/2 -translate-x-1/2 mt-2 w-72 bg-surface border border-border rounded-xl shadow-2xl p-3 animate-fade-in">
+              <div className="flex items-center justify-between mb-3">
+                <button
+                  type="button"
+                  aria-label="Mês anterior"
+                  onClick={() => navigateCalendarMonth(-1)}
+                  className="min-h-11 min-w-11 p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span className="text-sm font-bold text-text-primary">
+                  {MONTH_NAMES[calendarMonth]} {calendarYear}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Próximo mês"
+                  onClick={() => navigateCalendarMonth(1)}
+                  className="min-h-11 min-w-11 p-1.5 text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-lg transition-colors"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-7 gap-0.5 mb-1">
+                {WEEKDAYS.map(d => (
+                  <div key={d} className="text-2xs font-bold text-text-muted text-center py-1">
+                    {d}
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-0.5">
+                {calendarDays.map((day, i) => {
+                  if (day === null) return <div key={`empty-${i}`} />;
+                  const iso = formatDateISO(new Date(calendarYear, calendarMonth, day));
+                  const isSelected = iso === selectedDate;
+                  const isToday = iso === formatDateISO(new Date());
                   return (
-                    <div
-                      key={String(col.id) + slot}
-                      className="p-0.5 border-r border-border/50 last:border-r-0 relative min-h-[2.75rem]"
+                    <button
+                      key={day}
+                      onClick={() => selectCalendarDay(day)}
+                      className={`aspect-square text-xs font-medium rounded-lg flex items-center justify-center transition-all ${isSelected
+                          ? 'bg-accent text-accent-fg font-bold'
+                          : isToday
+                            ? 'bg-accent/10 text-accent font-bold'
+                            : 'text-text-primary hover:bg-surface-2'
+                        }`}
                     >
-                      {colAppts.map(appt => {
-                        const duration =
-                          appt.serviceDurationMinutes ??
-                          getServiceDuration(appt.serviceId, services);
-                        const rows = Math.max(1, Math.ceil(duration / 30));
-                        return (
-                          <button
-                            key={appt.id}
-                            onClick={() => setSelectedAppt(appt)}
-                            className="absolute inset-x-0.5 top-0.5 bg-selection border border-accent/30 rounded-lg p-1.5 text-left hover:bg-accent/10 transition-colors z-10 overflow-hidden"
-                            style={{ minHeight: `${rows * 2.5}rem` }}
-                          >
-                            <p className="text-2xs font-bold text-text-primary truncate">
-                              {appt.customerName}
-                            </p>
-                            <p className="text-2xs text-text-secondary truncate">
-                              {appt.serviceName ?? getServiceName(appt.serviceId, services)}
-                            </p>
-                            {appt.source === 'WHATSAPP_OWNER_BOT' && (
-                              <span
-                                className="mt-0.5 inline-flex items-center gap-0.5 rounded-full bg-accent/15 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-accent"
-                                title="Criado pelo assistente no WhatsApp"
-                              >
-                                <Bot size={8} /> via WhatsApp
-                              </span>
-                            )}
-                            {(appt.referenceImagesCount ?? 0) > 0 && (
-                              <span
-                                className="mt-0.5 inline-flex items-center gap-0.5 rounded-full border border-border-strong bg-surface/80 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-text-secondary"
-                                title={`${appt.referenceImagesCount} imagem(ns) de referência`}
-                                data-testid="appointment-reference-indicator"
-                              >
-                                <ImageIcon size={8} /> {appt.referenceImagesCount}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                      {day}
+                    </button>
                   );
                 })}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {dayAppointments.length === 0 && !isClosed && (
-        <div className="py-2 text-center">
-          <p className="text-sm text-text-muted">Nenhum agendamento para este dia.</p>
-          {appointments.length === 0 ? (
-            <div className="mt-3 flex flex-col items-center gap-2">
-              <p className="text-xs text-text-muted">
-                Se você já tem uma agenda cadastrada, traga tudo de uma vez.
-              </p>
-              <ImportDataShortcut label="Importar agenda de uma planilha" />
             </div>
-          ) : null}
+          )}
         </div>
-      )}
+
+        {isClosed ? (
+          <div className="text-center py-12 bg-surface rounded-xl border border-border border-dashed">
+            <p className="text-text-muted">Salão fechado neste dia.</p>
+          </div>
+        ) : (
+          <div className="bg-surface border border-border rounded-xl overflow-hidden">
+            <div
+              className="grid border-b border-border"
+              style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, 1fr)` }}
+            >
+              <div className="p-2 text-2xs text-text-muted font-bold border-r border-border" />
+              {columns.map(col => (
+                <div
+                  key={String(col.id)}
+                  className="p-2 text-2xs text-text-secondary font-bold text-center border-r border-border last:border-r-0 truncate"
+                >
+                  {col.label}
+                </div>
+              ))}
+            </div>
+
+            <div className="max-h-[420px] overflow-y-auto">
+              {timeSlots.map(slot => (
+                <div
+                  key={slot}
+                  className="grid border-b border-border/50 min-h-[2.75rem]"
+                  style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, 1fr)` }}
+                >
+                  <div className="p-1.5 text-2xs text-text-muted font-mono border-r border-border flex items-start pt-2">
+                    {slot}
+                  </div>
+                  {columns.map(col => {
+                    const colAppts = getAppointmentsForColumn(col.id).filter(a => a.time === slot);
+                    return (
+                      <div
+                        key={String(col.id) + slot}
+                        className="p-0.5 border-r border-border/50 last:border-r-0 relative min-h-[2.75rem]"
+                      >
+                        {colAppts.map(appt => {
+                          const duration =
+                            appt.serviceDurationMinutes ??
+                            getServiceDuration(appt.serviceId, services);
+                          const rows = Math.max(1, Math.ceil(duration / 30));
+                          return (
+                            <button
+                              key={appt.id}
+                              onClick={() => setSelectedAppt(appt)}
+                              className="absolute inset-x-0.5 top-0.5 bg-selection border border-accent/30 rounded-lg p-1.5 text-left hover:bg-accent/10 transition-colors z-10 overflow-hidden"
+                              style={{ minHeight: `${rows * 2.5}rem` }}
+                            >
+                              <p className="text-2xs font-bold text-text-primary truncate">
+                                {appt.customerName}
+                              </p>
+                              <p className="text-2xs text-text-secondary truncate">
+                                {appt.serviceName ?? getServiceName(appt.serviceId, services)}
+                              </p>
+                              {appt.source === 'WHATSAPP_OWNER_BOT' && (
+                                <span
+                                  className="mt-0.5 inline-flex items-center gap-0.5 rounded-full bg-accent/15 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-accent"
+                                  title="Criado pelo assistente no WhatsApp"
+                                >
+                                  <Bot size={8} /> via WhatsApp
+                                </span>
+                              )}
+                              {(appt.referenceImagesCount ?? 0) > 0 && (
+                                <span
+                                  className="mt-0.5 inline-flex items-center gap-0.5 rounded-full border border-border-strong bg-surface/80 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-text-secondary"
+                                  title={`${appt.referenceImagesCount} imagem(ns) de referência`}
+                                  data-testid="appointment-reference-indicator"
+                                >
+                                  <ImageIcon size={8} /> {appt.referenceImagesCount}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {dayAppointments.length === 0 && !isClosed && (
+          <div className="py-2 text-center">
+            <p className="text-sm text-text-muted">Nenhum agendamento para este dia.</p>
+            {appointments.length === 0 ? (
+              <div className="mt-3 flex flex-col items-center gap-2">
+                <p className="text-xs text-text-muted">
+                  Se você já tem uma agenda cadastrada, traga tudo de uma vez.
+                </p>
+                <ImportDataShortcut label="Importar agenda de uma planilha" />
+              </div>
+            ) : null}
+          </div>
+        )}
       </>}
 
       {selectedAppt && (
@@ -630,12 +625,12 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                   (nenhuma chamada de rede). */}
               {(settings.referenceImages?.enabled ||
                 (selectedAppt.referenceImagesCount ?? 0) > 0) && (
-                <AppointmentReferenceGallery
-                  appointmentId={selectedAppt.id}
-                  canDelete={currentUserRole === 'OWNER' || currentUserRole === 'MASTER_ADMIN'}
-                  label={settings.referenceImages?.label ?? 'Imagens de referência'}
-                />
-              )}
+                  <AppointmentReferenceGallery
+                    appointmentId={selectedAppt.id}
+                    canDelete={currentUserRole === 'OWNER' || currentUserRole === 'MASTER_ADMIN'}
+                    label={settings.referenceImages?.label ?? 'Imagens de referência'}
+                  />
+                )}
               <div className="flex gap-2">
                 <button
                   onClick={() => {
