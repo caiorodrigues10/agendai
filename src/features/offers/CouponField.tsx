@@ -64,9 +64,8 @@ export const CouponField: React.FC<CouponFieldProps> = ({
     }
   };
 
-  const inputClass = `w-full bg-bg border rounded-xl px-4 py-3 pr-24 text-text-primary text-sm outline-none transition-all placeholder:text-text-muted focus:ring-2 focus:ring-accent/40 ${
-    feedback?.ok ? 'border-success' : feedback ? 'border-danger' : 'border-border'
-  }`;
+  const inputClass = `w-full bg-bg border rounded-xl px-4 py-3 pr-24 text-text-primary text-sm outline-none transition-all placeholder:text-text-muted focus:ring-2 focus:ring-accent/40 ${feedback?.ok ? 'border-success' : feedback ? 'border-danger' : 'border-border'
+    }`;
 
   return (
     <div className={className}>
@@ -108,9 +107,8 @@ export const CouponField: React.FC<CouponFieldProps> = ({
       {feedback && (
         <p
           role="status"
-          className={`mt-1 flex items-center gap-1 text-xs ${
-            feedback.ok ? 'text-success' : 'text-danger'
-          }`}
+          className={`mt-1 flex items-center gap-1 text-xs ${feedback.ok ? 'text-success' : 'text-danger'
+            }`}
         >
           {feedback.ok ? <BadgeCheck size={12} /> : <AlertCircle size={12} />}
           {feedback.message}

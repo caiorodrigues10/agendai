@@ -25,8 +25,7 @@ import {
   addDays,
   AvailabilitySlot,
   formatDateISO,
-  generateTimeSlots,
-  getDaySchedule,
+  getDayTimeSlots,
   getServiceDuration,
   getServiceName,
   getStaffName,
@@ -168,13 +167,12 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   }, []);
 
   const dateObj = useMemo(() => localDate(selectedDate), [selectedDate]);
-  const daySchedule = getDaySchedule(dateObj, settings.schedule);
-  const isClosed = !daySchedule?.isOpen;
-
-  const timeSlots = useMemo(() => {
-    if (!daySchedule?.isOpen) return [];
-    return generateTimeSlots(daySchedule.openTime, daySchedule.closeTime);
-  }, [daySchedule]);
+  // A madrugada pode pertencer ao expediente iniciado no dia anterior.
+  const timeSlots = useMemo(
+    () => getDayTimeSlots(dateObj, settings.schedule),
+    [dateObj, settings.schedule]
+  );
+  const isClosed = timeSlots.length === 0;
 
   const { columns, appointmentCount } = useMemo(
     () => buildAppointmentGrid({ appointments, selectedDate, staff, view, selectedStaffId }),

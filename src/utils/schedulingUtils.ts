@@ -81,21 +81,76 @@ export function timeToMinutes(time: string): number {
   return h * 60 + m;
 }
 
+function minutesToTime(totalMinutes: number): string {
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+}
+
+/**
+ * Expediente que passa da meia-noite (ex.: 09:00–01:00): o fechamento é menor
+ * que a abertura e vale para o dia seguinte. Abertura = fechamento não é válido.
+ */
+export function isOvernightSchedule(day: Pick<DaySchedule, 'openTime' | 'closeTime'>): boolean {
+  return timeToMinutes(day.closeTime) < timeToMinutes(day.openTime);
+}
+
+/**
+ * Horários do expediente PRÓPRIO do dia. Se o expediente passa da meia-noite,
+ * gera da abertura até 24:00 (a madrugada é gerada por `getOvernightTailSlots`,
+ * na data civil seguinte).
+ */
 export function generateTimeSlots(openTime?: string, closeTime?: string, interval = 30): string[] {
   if (!openTime || !closeTime) return [];
+  const openMinutes = timeToMinutes(openTime);
+  const closeMinutes = timeToMinutes(closeTime);
+  const endMinutes = closeMinutes < openMinutes ? 24 * 60 : closeMinutes;
   const slots: string[] = [];
-  let [currHour, currMinute] = openTime.split(':').map(Number);
-  const [closeHour, closeMinute] = closeTime.split(':').map(Number);
-
-  while (currHour < closeHour || (currHour === closeHour && currMinute < closeMinute)) {
-    slots.push(`${currHour.toString().padStart(2, '0')}:${currMinute.toString().padStart(2, '0')}`);
-    currMinute += interval;
-    if (currMinute >= 60) {
-      currHour += 1;
-      currMinute -= 60;
-    }
+  for (let minute = openMinutes; minute < endMinutes; minute += interval) {
+    slots.push(minutesToTime(minute));
   }
   return slots;
+}
+
+/** Expediente do dia da semana anterior ao da data informada. */
+export function getPreviousDaySchedule(
+  date: Date,
+  schedule?: ShopSettings['schedule'] | null
+): DaySchedule {
+  const safeSchedule = schedule?.length ? schedule : DEFAULT_SCHEDULE;
+  const previousDay = (date.getDay() + 6) % 7;
+  return safeSchedule[previousDay] ?? DEFAULT_SCHEDULE[previousDay];
+}
+
+/**
+ * Madrugada herdada do expediente de ontem (00:00 até o fechamento de ontem),
+ * quando ontem passou da meia-noite. Esses horários pertencem à data civil de hoje.
+ */
+export function getOvernightTailSlots(
+  date: Date,
+  schedule?: ShopSettings['schedule'] | null,
+  interval = 30
+): string[] {
+  const previous = getPreviousDaySchedule(date, schedule);
+  if (!previous?.isOpen || !isOvernightSchedule(previous)) return [];
+  const closeMinutes = timeToMinutes(previous.closeTime);
+  const slots: string[] = [];
+  for (let minute = 0; minute < closeMinutes; minute += interval) {
+    slots.push(minutesToTime(minute));
+  }
+  return slots;
+}
+
+/** Todos os horários de uma data civil: madrugada herdada de ontem + expediente de hoje. */
+export function getDayTimeSlots(
+  date: Date,
+  schedule?: ShopSettings['schedule'] | null,
+  interval = 30
+): string[] {
+  const day = getDaySchedule(date, schedule);
+  const own = day?.isOpen ? generateTimeSlots(day.openTime, day.closeTime, interval) : [];
+  const tail = getOvernightTailSlots(date, schedule, interval);
+  return Array.from(new Set([...tail, ...own])).sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
 }
 
 export function getDaySchedule(
@@ -108,7 +163,10 @@ export function getDaySchedule(
 }
 
 export function isShopDayClosed(date: Date, settings?: ShopSettings | null): boolean {
-  return !getDaySchedule(date, settings?.schedule).isOpen;
+  const opensOnItsOwn = getDaySchedule(date, settings?.schedule).isOpen;
+  if (opensOnItsOwn) return false;
+  // Dia sem expediente próprio, mas com madrugada herdada do dia anterior, não está fechado.
+  return getOvernightTailSlots(date, settings?.schedule).length === 0;
 }
 
 export function isSlotAvailable(

@@ -35,7 +35,8 @@ function chooseToday() {
 
 function renderAgenda(
   initialDate?: string,
-  appointments: Appointment[] = [{ ...appointment, date: initialDate ?? appointment.date }]
+  appointments: Appointment[] = [{ ...appointment, date: initialDate ?? appointment.date }],
+  schedule = settings.schedule.map(day => ({ ...day, isOpen: true }))
 ) {
   const onDateChange = vi.fn();
   render(
@@ -45,7 +46,7 @@ function renderAgenda(
       appointments={appointments}
       services={services}
       staff={staff}
-      settings={{ ...settings, schedule: settings.schedule.map(day => ({ ...day, isOpen: true })) }}
+      settings={{ ...settings, schedule }}
       occupancy={[]}
       onBook={vi.fn()}
       onCancel={vi.fn()}
@@ -82,6 +83,19 @@ it('abre a grade na data inicial e acompanha a virada do ano ao avançar um dia'
   expect(screen.getByRole('region', { name: 'Escolha o dia da agenda' })).toHaveFocus();
   expect(screen.getAllByRole('grid')).toHaveLength(1);
   expect(onDateChange).toHaveBeenCalledTimes(2);
+});
+
+it('exibe a madrugada herdada de quinta mesmo sem expediente próprio na sexta', () => {
+  const date = '2027-01-01';
+  const schedule = settings.schedule.map((day, index) => ({
+    ...day,
+    isOpen: index === 4,
+    openTime: '20:00',
+    closeTime: '02:00',
+  }));
+  renderAgenda(date, [{ ...appointment, date, time: '00:30' }], schedule);
+  expect(screen.getByRole('button', { name: /Cliente de teste/ })).toBeVisible();
+  expect(screen.queryByText('Salão fechado neste dia.')).not.toBeInTheDocument();
 });
 
 it('preserva horários simultâneos e separa os profissionais de agendamentos sem vínculo', () => {

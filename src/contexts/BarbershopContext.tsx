@@ -168,13 +168,13 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
             barbershopApi.getSchedule(barbershopId) as Promise<
               | { dayOfWeek: number; isOpen: boolean; openTime: string; closeTime: string }[]
               | {
-                  schedule?: {
-                    dayOfWeek: number;
-                    isOpen: boolean;
-                    openTime: string;
-                    closeTime: string;
-                  }[];
-                }
+                schedule?: {
+                  dayOfWeek: number;
+                  isOpen: boolean;
+                  openTime: string;
+                  closeTime: string;
+                }[];
+              }
               | null
             >,
             'Falha ao carregar horários',
@@ -314,11 +314,11 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
     setSettingsState(prev =>
       prev
         ? {
-            ...prev,
-            openingMode: payload.openingMode,
-            manualStatus: payload.manualStatus,
-            openState: payload.openState,
-          }
+          ...prev,
+          openingMode: payload.openingMode,
+          manualStatus: payload.manualStatus,
+          openState: payload.openState,
+        }
         : prev
     );
   };
@@ -333,11 +333,11 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       setSettingsState(current =>
         current
           ? {
-              ...current,
-              openingMode: shop.openingMode ?? mode,
-              manualStatus: shop.manualStatus ?? current.manualStatus,
-              openState: shop.openState ?? current.openState,
-            }
+            ...current,
+            openingMode: shop.openingMode ?? mode,
+            manualStatus: shop.manualStatus ?? current.manualStatus,
+            openState: shop.openState ?? current.openState,
+          }
           : current
       );
     } catch {
@@ -439,16 +439,36 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   const isShopOpen = () => {
     if (settings?.openState) return settings.openState.open;
     if (!settings?.schedule?.length) return false;
-    const day = new Date().getDay();
-    const today = settings.schedule[day];
-    if (!today?.isOpen) return false;
     const now = new Date();
+    const dayIndex = now.getDay();
+    const today = settings.schedule[dayIndex];
+    const yesterday = settings.schedule[(dayIndex + 6) % 7];
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const [openHour, openMinute] = today.openTime.split(':').map(Number);
-    const [closeHour, closeMinute] = today.closeTime.split(':').map(Number);
-    const openMinutes = openHour * 60 + openMinute;
-    const closeMinutes = closeHour * 60 + closeMinute;
+    const toMinutes = (time: string) => {
+      const [hour, minute] = time.split(':').map(Number);
+      return hour * 60 + minute;
+    };
+
+    // Madrugada herdada do expediente de ontem (ex.: ontem 09:00–01:00).
+    if (yesterday?.isOpen) {
+      const yesterdayOpen = toMinutes(yesterday.openTime);
+      const yesterdayClose = toMinutes(yesterday.closeTime);
+      if (
+        Number.isFinite(yesterdayOpen) &&
+        Number.isFinite(yesterdayClose) &&
+        yesterdayClose < yesterdayOpen &&
+        currentMinutes < yesterdayClose
+      ) {
+        return true;
+      }
+    }
+
+    if (!today?.isOpen) return false;
+    const openMinutes = toMinutes(today.openTime);
+    const closeMinutes = toMinutes(today.closeTime);
     if (!Number.isFinite(openMinutes) || !Number.isFinite(closeMinutes)) return true;
+    // Expediente que passa da meia-noite vale até 24:00 hoje (o resto é a madrugada de amanhã).
+    if (closeMinutes < openMinutes) return currentMinutes >= openMinutes;
     return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
   };
 

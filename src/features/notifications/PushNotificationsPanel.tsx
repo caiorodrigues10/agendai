@@ -1,64 +1,15 @@
-import { useEffect, useState } from 'react';
 import { LuBell, LuBellOff, LuSend } from 'react-icons/lu';
 import { Button } from '../../components/ui/Button';
-import {
-  disablePush,
-  enablePush,
-  getPushDeviceStatus,
-  PushDeviceError,
-  testPush,
-  type PushDeviceStatus,
-} from '../../infra/pushDevice';
+import { usePushSubscription } from './usePushSubscription';
 
 interface PushNotificationsPanelProps {
   onNotify: (message: string, type: 'success' | 'error') => void;
 }
 
-const actions = {
-  enable: { run: enablePush, success: 'Notificações push ativadas neste dispositivo.' },
-  disable: { run: disablePush, success: 'Notificações push desativadas neste dispositivo.' },
-  test: { run: testPush, success: 'Notificação de teste enviada.' },
-};
-
-type PushAction = keyof typeof actions;
-
 export function PushNotificationsPanel({ onNotify }: PushNotificationsPanelProps) {
-  const [status, setStatus] = useState<PushDeviceStatus | 'loading'>('loading');
-  const [pending, setPending] = useState<PushAction | null>(null);
+  const { status, pending, perform, retry } = usePushSubscription(onNotify);
   const enabled = status === 'enabled';
   const Bell = enabled ? LuBell : LuBellOff;
-
-  useEffect(() => {
-    if (pending) return;
-    let active = true;
-    const refresh = async () => {
-      const current = await getPushDeviceStatus();
-      if (active) setStatus(current);
-    };
-    void refresh();
-    window.addEventListener('focus', refresh);
-    return () => {
-      active = false;
-      window.removeEventListener('focus', refresh);
-    };
-  }, [pending]);
-
-  const perform = async (action: PushAction) => {
-    setPending(action);
-    try {
-      await actions[action].run();
-      onNotify(actions[action].success, 'success');
-    } catch (error) {
-      onNotify(
-        error instanceof PushDeviceError
-          ? error.message
-          : 'Não foi possível concluir a operação. Verifique sua conexão e tente novamente.',
-        'error'
-      );
-    } finally {
-      setPending(null);
-    }
-  };
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
@@ -72,12 +23,19 @@ export function PushNotificationsPanel({ onNotify }: PushNotificationsPanelProps
           <h3 className="font-bold text-text-primary">Notificações no dispositivo</h3>
           <p className="text-sm text-text-secondary">
             Receba novos agendamentos, remarcações e cancelamentos mesmo com o aplicativo fechado.
+            A ativação vale só para este aparelho.
           </p>
         </div>
       </div>
       {status === 'loading' && (
         <p role="status" className="text-sm text-text-secondary">
           Verificando dispositivo…
+        </p>
+      )}
+      {status === 'ios-needs-install' && (
+        <p className="text-sm text-text-secondary">
+          No iPhone ou iPad com iOS 16.4 ou superior, abra o menu Compartilhar do Safari e toque em
+          “Adicionar à Tela de Início”. Abra o Agenda Já pelo ícone e volte aqui para ativar.
         </p>
       )}
       {status === 'unsupported' && (
@@ -96,7 +54,7 @@ export function PushNotificationsPanel({ onNotify }: PushNotificationsPanelProps
           <p className="text-sm text-text-secondary">
             Não foi possível verificar as notificações neste dispositivo.
           </p>
-          <Button variant="secondary" onClick={async () => setStatus(await getPushDeviceStatus())}>
+          <Button variant="secondary" onClick={() => void retry()}>
             Tentar novamente
           </Button>
         </>

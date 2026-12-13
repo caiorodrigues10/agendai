@@ -57,10 +57,9 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           className={`
             rounded-xl border overflow-hidden transition-colors
             focus-within:shadow-[0_0_15px_color-mix(in_srgb,var(--ag-focus)_16%,transparent)]
-            ${
-              hasError
-                ? 'border-danger/40 focus-within:border-danger'
-                : STRENGTH_BORDER[borderLevel]
+            ${hasError
+              ? 'border-danger/40 focus-within:border-danger'
+              : STRENGTH_BORDER[borderLevel]
             }
           `}
         >
@@ -68,16 +67,15 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Key
                 size={16}
-                className={`transition-colors ${
-                  hasError ? 'text-danger' : 'text-text-muted group-focus-within:text-accent'
-                }`}
+                className={`transition-colors ${hasError ? 'text-danger' : 'text-text-muted group-focus-within:text-accent'
+                  }`}
               />
             </div>
             <input
               ref={ref}
               type={showPassword ? 'text' : 'password'}
               className={`
-                w-full bg-transparent py-3 pl-10 pr-10 text-text-primary text-sm
+                w-full min-h-12 bg-transparent py-3 pl-10 pr-12 text-text-primary text-sm
                 outline-none placeholder:text-text-muted
                 ${hasError ? 'text-danger' : ''}
                 ${className ?? ''}
@@ -106,9 +104,8 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
                   {[1, 2, 3, 4].map(segment => (
                     <div
                       key={segment}
-                      className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                        segment <= strength.score ? STRENGTH_BAR[strength.level] : 'bg-border'
-                      }`}
+                      className={`h-1 flex-1 rounded-full transition-colors duration-300 ${segment <= strength.score ? STRENGTH_BAR[strength.level] : 'bg-border'
+                        }`}
                     />
                   ))}
                 </div>
@@ -131,9 +128,8 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
                   return (
                     <li
                       key={key}
-                      className={`flex items-center gap-1 text-2xs transition-colors ${
-                        met ? 'text-success' : 'text-text-muted'
-                      }`}
+                      className={`flex items-center gap-1 text-2xs transition-colors ${met ? 'text-success' : 'text-text-muted'
+                        }`}
                     >
                       {met ? (
                         <Check size={10} strokeWidth={3} />

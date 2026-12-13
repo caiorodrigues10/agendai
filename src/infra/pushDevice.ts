@@ -1,7 +1,13 @@
 import { authStorage } from './authStorage';
 import { notificationsApi } from './notificationsApi';
 
-export type PushDeviceStatus = 'unsupported' | 'blocked' | 'unavailable' | 'enabled' | 'disabled';
+export type PushDeviceStatus =
+  | 'ios-needs-install'
+  | 'unsupported'
+  | 'blocked'
+  | 'unavailable'
+  | 'enabled'
+  | 'disabled';
 
 export class PushDeviceError extends Error {}
 
@@ -19,13 +25,25 @@ async function getManager() {
   return registration.pushManager;
 }
 
+function isIos() {
+  const ua = navigator.userAgent ?? '';
+  return /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+}
+
+function isStandalone() {
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
 export async function getPushDeviceStatus(): Promise<PushDeviceStatus> {
   if (
     !navigator.serviceWorker ||
     typeof Notification === 'undefined' ||
     typeof PushManager === 'undefined'
   ) {
-    return 'unsupported';
+    return isIos() && !isStandalone() ? 'ios-needs-install' : 'unsupported';
   }
   if (Notification.permission === 'denied') return 'blocked';
   try {

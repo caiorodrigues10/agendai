@@ -5,8 +5,7 @@ import { Service, StaffMember, ShopSettings } from '../../types';
 import { AppointmentSchema, AppointmentFormData } from '../../schemas';
 import {
   AvailabilitySlot,
-  generateTimeSlots,
-  getDaySchedule,
+  getDayTimeSlots,
   isShopDayClosed,
   isSlotAvailable,
   addDays,
@@ -187,11 +186,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   const timeSlots = useMemo(() => {
     if (!date || isDateClosed || availableSlotsLoading || (!selectedServiceId && !selectedComboId)) return [];
 
-    const daySchedule = getDaySchedule(new Date(date + 'T12:00:00'), settings.schedule);
-    if (!daySchedule?.isOpen) return [];
+    // Madrugada herdada de ontem (expediente que passa da meia-noite) + expediente de hoje.
+    const slots = getDayTimeSlots(new Date(date + 'T12:00:00'), settings.schedule);
+    if (!slots.length) return [];
 
     if (availableSlots) return availableSlots;
-    const slots = generateTimeSlots(daySchedule.openTime, daySchedule.closeTime);
     return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, staff.length));
   }, [
     date,
@@ -208,10 +207,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 
   const dateLabel = date
     ? new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      })
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    })
     : '';
 
   const selectedProducts = useMemo(
@@ -441,11 +440,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                   key={service.id}
                   onClick={() => selectService(service.id)}
                   className={`cursor-pointer p-4 rounded-xl border transition-all relative overflow-hidden group flex items-center gap-4
-                                ${
-                                  selectedServiceId === service.id && !selectedComboId
-                                    ? 'bg-selection border-accent/50 shadow-sm shadow-black/5'
-                                    : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
-                                }
+                                ${selectedServiceId === service.id && !selectedComboId
+                      ? 'bg-selection border-accent/50 shadow-sm shadow-black/5'
+                      : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
+                    }
                             `}
                 >
                   <ServiceImage service={service} className="h-12 w-12" />
@@ -491,11 +489,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                         type="button"
                         onClick={() => selectCombo(combo)}
                         aria-pressed={selected}
-                        className={`cursor-pointer p-4 rounded-xl border transition-all text-left relative overflow-hidden ${
-                          selected
+                        className={`cursor-pointer p-4 rounded-xl border transition-all text-left relative overflow-hidden ${selected
                             ? 'bg-selection border-accent/50'
                             : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -636,11 +633,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                         key={slot}
                         type="button"
                         onClick={() => setValue('time', slot, { shouldValidate: true })}
-                        className={`relative py-2 rounded-lg text-xs font-bold transition-all border after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] ${
-                          time === slot
+                        className={`relative py-2 rounded-lg text-xs font-bold transition-all border after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] ${time === slot
                             ? 'bg-accent text-accent-fg border-accent'
                             : 'bg-bg text-text-secondary border-border hover:border-border-strong hover:bg-surface'
-                        }`}
+                          }`}
                       >
                         {slot}
                       </button>
@@ -680,11 +676,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     return (
                       <article
                         key={product.id}
-                        className={`snap-start min-w-[180px] max-w-[180px] rounded-xl border bg-bg p-3 transition-all ${
-                          quantity > 0
+                        className={`snap-start min-w-[180px] max-w-[180px] rounded-xl border bg-bg p-3 transition-all ${quantity > 0
                             ? 'border-accent/60 shadow-sm shadow-accent/10'
                             : 'border-border hover:border-border-strong'
-                        }`}
+                          }`}
                       >
                         <div className="aspect-square overflow-hidden rounded-lg bg-surface border border-border mb-3">
                           {product.imageUrl ? (

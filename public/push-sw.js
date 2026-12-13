@@ -1,9 +1,10 @@
+// Importado pelo Workbox. O iOS exige uma notificação visível para cada push recebido.
 self.addEventListener('push', event => {
   let data;
   try {
     data = event.data?.json() ?? {};
   } catch {
-    data = {};
+    data = { body: event.data?.text?.() || '' };
   }
   event.waitUntil(
     self.registration.showNotification(data.title || 'Agenda Já', {
@@ -11,6 +12,8 @@ self.addEventListener('push', event => {
       icon: '/icons/pwa-192x192.png',
       badge: '/icons/pwa-192x192.png',
       tag: data.tag || 'agendai-notification',
+      renotify: true,
+      vibrate: [120, 60, 120],
       data: { url: data.url || '/app/appointments', date: data.date },
     })
   );

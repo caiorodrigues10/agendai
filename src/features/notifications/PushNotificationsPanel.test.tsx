@@ -47,6 +47,15 @@ afterEach(() => {
 });
 
 describe('PushNotificationsPanel', () => {
+  it('orienta a instalar na tela de início do iPhone sem pedir permissão no Safari', async () => {
+    const { requestPermission } = mockDevice('default', false, 'iPhone');
+    vi.stubGlobal('PushManager', undefined);
+    render(<PushNotificationsPanel onNotify={onNotify} />);
+    expect(await screen.findByText(/Adicionar à Tela de Início/)).toBeInTheDocument();
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it('não consulta inscrições sem suporte a push', async () => {
     const { pushManager } = mockDevice();
     vi.stubGlobal('PushManager', undefined);
