@@ -45,8 +45,6 @@ import {
 import { isPostsEnabled } from '../config/features';
 
 import { getErrorMessage } from '../utils/errorMessage';
-import { notificationsApi } from '../infra/notificationsApi';
-
 import { ApiError } from '../infra/apiClient';
 import { ListSkeleton } from '../components/patterns/skeletons';
 import { SectionError } from '../components/patterns/states/SectionError';
@@ -351,9 +349,7 @@ export const StaffDashboard: React.FC = () => {
   };
 
   const handleAddDependent = async (name: string, whatsapp: string, serviceId: string) => {
-    if (!dependentResponsible?.customerId) {
-      throw new Error('Este cliente não tem cadastro para vincular um dependente.');
-    }
+    if (!dependentResponsible?.customerId) return;
     await joinQueue(name, whatsapp, serviceId, {
       additionalPerson: true,
       responsibleSessionId: dependentResponsible.customerId,
@@ -379,7 +375,6 @@ export const StaffDashboard: React.FC = () => {
   const activeQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
   const peopleWaiting = activeQueue.filter(q => q.status === 'waiting').length;
 
-  // Não bloqueia o arraste: a ordem já foi salva quando os avisos saem.
   const canManageQueue = isOwnerOrAdmin || hasPermission('QUEUE_MANAGE');
   const queueList = (
     <>
@@ -399,6 +394,7 @@ export const StaffDashboard: React.FC = () => {
           <SortableQueue
             items={activeQueue}
             canReorder={canManageQueue}
+            inlineHandle
             onMove={async (id, insertAt) => {
               await updateQueueStatus(id, 'waiting', { insertAt });
               await refreshQueue();
@@ -407,9 +403,10 @@ export const StaffDashboard: React.FC = () => {
               showToast(getErrorMessage(err, 'Não foi possível mudar a ordem.'), 'error');
               void refreshQueue();
             }}
-            renderItem={(item, position) => (
+            renderItem={(item, position, dragHandle) => (
               <QueueItemCard
                 item={item}
+                dragHandle={dragHandle}
                 service={services.find(s => s.id === item.serviceId)}
                 position={position}
                 isAdmin={canManageQueue}

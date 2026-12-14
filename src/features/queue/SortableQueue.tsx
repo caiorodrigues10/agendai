@@ -6,14 +6,24 @@ import type { QueueItem } from '../../types';
 interface SortableQueueProps {
   items: QueueItem[];
   canReorder: boolean;
-  renderItem: (item: QueueItem, position: number) => ReactNode;
+  /** `dragHandle` só vem quando `inlineHandle` está ligado: o card o desenha por dentro. */
+  renderItem: (item: QueueItem, position: number, dragHandle?: ReactNode) => ReactNode;
+  /** Coloca a alça de arraste dentro do card (melhor no celular) em vez de ao lado. */
+  inlineHandle?: boolean;
   /** `insertAt` é a posição entre quem está esperando (0 = próximo). */
   onMove: (id: string, insertAt: number) => Promise<void>;
   onError: (error: unknown) => void;
 }
 
 /** Fila com quem está em atendimento fixo no topo e a espera arrastável. */
-export function SortableQueue({ items, canReorder, renderItem, onMove, onError }: SortableQueueProps) {
+export function SortableQueue({
+  items,
+  canReorder,
+  renderItem,
+  inlineHandle = false,
+  onMove,
+  onError,
+}: SortableQueueProps) {
   const waiting = items.filter(item => item.status === 'waiting');
   const others = items.filter(item => item.status !== 'waiting');
   const serverIds = waiting.map(item => item.id);
@@ -66,7 +76,7 @@ export function SortableQueue({ items, canReorder, renderItem, onMove, onError }
         <div key={item.id}>{renderItem(item, 1)}</div>
       ))}
       {canReorder && ids.length > 1 && (
-        <p className="mb-2 text-sm text-text-secondary">
+        <p className="mb-2 text-xs text-text-secondary sm:text-sm">
           Segure em <LuGripVertical aria-label="alça" className="inline" /> e arraste para mudar a vez.
         </p>
       )}
@@ -81,10 +91,11 @@ export function SortableQueue({ items, canReorder, renderItem, onMove, onError }
               name={item.customerName}
               enabled={canReorder && !saving && ids.length > 1}
               showHandle={canReorder && ids.length > 1}
+              inlineHandle={inlineHandle}
               onDrop={() => void commit(id, draftRef.current ?? ids)}
               onStep={delta => step(id, delta)}
             >
-              {renderItem(item, index + 1)}
+              {handle => renderItem(item, index + 1, handle)}
             </Row>
           );
         })}
@@ -98,18 +109,42 @@ interface RowProps {
   name: string;
   enabled: boolean;
   showHandle: boolean;
-  children: ReactNode;
+  inlineHandle: boolean;
+  children: (handle: ReactNode) => ReactNode;
   onDrop: () => void;
   onStep: (delta: number) => void;
 }
 
-function Row({ id, name, enabled, showHandle, children, onDrop, onStep }: RowProps) {
+function Row({ id, name, enabled, showHandle, inlineHandle, children, onDrop, onStep }: RowProps) {
   const controls = useDragControls();
   const start = (event: PointerEvent) => {
     if (!enabled) return;
     event.preventDefault();
     controls.start(event);
   };
+
+  const handle = showHandle ? (
+    <button
+      type="button"
+      aria-label={`Mover ${name}. Use as setas para cima e para baixo.`}
+      className={
+        inlineHandle
+          ? 'flex h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-text-muted hover:bg-surface-2 active:cursor-grabbing'
+          : 'mb-3 flex w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg border border-border bg-surface text-text-muted active:cursor-grabbing'
+      }
+      onPointerDown={event => {
+        event.stopPropagation();
+        start(event);
+      }}
+      onKeyDown={event => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        onStep(event.key === 'ArrowUp' ? -1 : 1);
+      }}
+    >
+      <LuGripVertical size={20} aria-hidden="true" />
+    </button>
+  ) : null;
 
   return (
     <Reorder.Item
@@ -125,25 +160,14 @@ function Row({ id, name, enabled, showHandle, children, onDrop, onStep }: RowPro
         if (event.pointerType === 'mouse' && event.button === 0 && !onControl) start(event);
       }}
     >
-      {showHandle && (
-        <button
-          type="button"
-          aria-label={`Mover ${name}. Use as setas para cima e para baixo.`}
-          className="mb-2 flex w-9 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-text-muted hover:bg-surface hover:text-text-primary active:cursor-grabbing"
-          onPointerDown={event => {
-            event.stopPropagation();
-            start(event);
-          }}
-          onKeyDown={event => {
-            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-            event.preventDefault();
-            onStep(event.key === 'ArrowUp' ? -1 : 1);
-          }}
-        >
-          <LuGripVertical size={20} aria-hidden="true" />
-        </button>
+      {inlineHandle ? (
+        <div className="min-w-0 flex-1">{children(handle)}</div>
+      ) : (
+        <>
+          {handle}
+          <div className="min-w-0 flex-1">{children(undefined)}</div>
+        </>
       )}
-      <div className="min-w-0 flex-1">{children}</div>
     </Reorder.Item>
   );
 }

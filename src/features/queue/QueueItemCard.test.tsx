@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueueItemCard } from './QueueItemCard';
 import type { QueueItem, Service } from '../../types';
 
@@ -37,5 +37,26 @@ describe('QueueItemCard', () => {
 
     expect(screen.getByText('Cliente da fila')).toBeInTheDocument();
     expect(screen.queryByText(/produtos \(pagamento separado\)/i)).not.toBeInTheDocument();
+  });
+
+  it('na equipe, "Mais opções" abre e fecha as ações secundárias', () => {
+    render(
+      <QueueItemCard
+        item={item}
+        service={service}
+        position={1}
+        isAdmin
+        isCurrentUser={false}
+        onStatusChange={vi.fn()}
+        onLeaveQueue={vi.fn()}
+      />
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Mais opções' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /Chamar/ })).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Ocultar opções' })).toHaveAttribute('aria-expanded', 'true');
   });
 });

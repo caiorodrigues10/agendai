@@ -86,19 +86,76 @@ export const Header: React.FC<HeaderProps> = ({ currentUser, onOpenLogin, onLogo
       ref={headerRef}
       className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border shadow-lg shadow-black/5"
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap sm:px-6 sm:py-3 lg:px-8">
         <span className="shrink-0">
-          {/* Logo do salão maior: 44px no celular, 52px a partir de `sm` (cabe na altura atual do header). */}
+          {/* Logo do salão: 44px no celular, 52px a partir de `sm`. */}
           <Logo
             size="md"
             customImageUrl={logoUrl}
             className={logoUrl ? 'sm:h-[3.25rem] sm:w-[3.25rem]' : undefined}
           />
         </span>
+        {/* Direita: no celular só o essencial (trial, tema, plano, avatar, sair), sempre em uma linha. */}
+        <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:order-last sm:gap-2">
+          <ThemeToggle />
+          {currentUser && isTrialActive && (
+            <span
+              aria-label={`Seu acesso de teste termina em ${trialDays} ${trialDays === 1 ? 'dia' : 'dias'}.`}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-bold sm:px-2.5 ${trialTone}`}
+            >
+              <Clock3 size={13} aria-hidden="true" />
+              <span className="sm:hidden">{trialDays}d</span>
+              <span className="hidden sm:inline">{trialLabel}</span>
+            </span>
+          )}
+          {currentUser ? (
+            <div className="flex shrink-0 flex-nowrap items-center gap-1 rounded-lg border border-border bg-surface p-1 pr-1 sm:gap-2 sm:pr-3">
+              {currentUser.role === 'OWNER' && (
+                <Link
+                  to="/app/subscription"
+                  aria-label="Plano"
+                  title="Plano"
+                  className="flex h-9 w-9 items-center justify-center gap-1 rounded-md bg-accent text-xs font-bold text-accent-fg hover:bg-accent-hover sm:h-auto sm:w-auto sm:px-2 sm:py-1.5"
+                >
+                  <Wallet size={14} aria-hidden="true" />
+                  <span className="hidden sm:inline">Plano</span>
+                </Link>
+              )}
+              <Avatar src={currentUser.avatarUrl} name={currentUser.name} size="xs" />
+              <div className="hidden rounded bg-accent/15 px-2 py-1 text-xs font-bold uppercase text-accent sm:block">
+                {currentUser.role === 'MASTER_ADMIN'
+                  ? 'Admin'
+                  : currentUser.role === 'OWNER'
+                    ? 'Dono'
+                    : 'Funcionário'}
+              </div>
+              <span className="hidden text-xs font-medium text-text-primary sm:block">
+                {currentUser.name}
+              </span>
+              <button
+                onClick={onLogout}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-danger/10 hover:text-danger sm:ml-2 sm:h-11 sm:w-11"
+                type="button"
+                aria-label="Sair da conta"
+                title="Sair"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={onOpenLogin}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-surface text-text-secondary border border-border hover:text-accent hover:border-accent/40"
+            >
+              <Lock size={14} />
+              Área da Equipe
+            </button>
+          )}
+        </div>
         {currentUser && isSwitched && (
           <div
             data-testid="active-shop-notice"
-            className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5"
+            className="order-last flex w-full min-w-0 flex-wrap items-center justify-center gap-1.5 sm:order-none sm:w-auto sm:flex-1"
           >
             <span className="inline-flex min-w-0 items-center gap-1.5 text-2xs text-text-secondary">
               <Store size={13} aria-hidden="true" className="shrink-0" />
@@ -122,59 +179,6 @@ export const Header: React.FC<HeaderProps> = ({ currentUser, onOpenLogin, onLogo
             )}
           </div>
         )}
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <ThemeToggle />
-          {currentUser && isTrialActive && (
-            <span
-              aria-label={`Seu acesso de teste termina em ${trialDays} ${trialDays === 1 ? 'dia' : 'dias'}.`}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-bold sm:px-2.5 ${trialTone}`}
-            >
-              <Clock3 size={13} aria-hidden="true" />
-              <span className="sm:hidden">{trialDays}d</span>
-              <span className="hidden sm:inline">{trialLabel}</span>
-            </span>
-          )}
-          {currentUser ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-1 pr-3">
-              {currentUser.role === 'OWNER' && (
-                <Link
-                  to="/app/subscription"
-                  className="flex items-center gap-1 rounded-md bg-accent px-2 py-1.5 text-xs font-bold text-accent-fg hover:bg-accent-hover"
-                >
-                  <Wallet size={12} /> Plano
-                </Link>
-              )}
-              <Avatar src={currentUser.avatarUrl} name={currentUser.name} size="xs" />
-              <div className="px-2 py-1 bg-accent/15 rounded text-xs font-bold text-accent uppercase">
-                {currentUser.role === 'MASTER_ADMIN'
-                  ? 'Admin'
-                  : currentUser.role === 'OWNER'
-                    ? 'Dono'
-                    : 'Funcionário'}
-              </div>
-              <span className="text-xs font-medium text-text-primary hidden sm:block">
-                {currentUser.name}
-              </span>
-              <button
-                onClick={onLogout}
-                className="ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-danger/10 hover:text-danger transition-colors"
-                type="button"
-                aria-label="Sair da conta"
-                title="Sair"
-              >
-                <LogOut size={16} />
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={onOpenLogin}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-surface text-text-secondary border border-border hover:text-accent hover:border-accent/40"
-            >
-              <Lock size={14} />
-              Área da Equipe
-            </button>
-          )}
-        </div>
       </div>
     </header>
   );
