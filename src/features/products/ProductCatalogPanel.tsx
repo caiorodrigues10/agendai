@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FilterToolbar } from '../../components/patterns';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
@@ -74,8 +74,10 @@ export const ProductCatalogPanel: React.FC<Props> = ({
   const [confirmToggle, setConfirmToggle] = useState<Product | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
   const [openReservations, setOpenReservations] = useState<string | null>(null);
-  /** Padrão é mostrar: quem inativa um produto quer continuá-lo visível no catálogo. */
-  const [showInactive, setShowInactive] = useState(true);
+  /** Padrão é ocultar: o catálogo abre só com os produtos ativos e o dono marca a opção para ver os inativos. */
+  const [showInactive, setShowInactive] = useState(false);
+  /** Só a resposta da última busca vale: evita que uma resposta lenta e antiga sobrescreva a lista atual. */
+  const requestId = useRef(0);
   const limit = 30;
   const purposeMeta = PURPOSE_META[catalogPurpose];
 
@@ -86,33 +88,45 @@ export const ProductCatalogPanel: React.FC<Props> = ({
 
   const load = useCallback(async () => {
     if (!canView && !canManage) return;
+    const myRequest = ++requestId.current;
     setLoading(true);
     try {
       const [list, cats] = await Promise.all([
         productsApi.listProducts({
           search: searchDebounced || undefined,
           purpose: catalogPurpose,
+          // O filtro é feito no servidor: assim a paginação e o total contam só o que aparece.
+          // Sem `active`, a API devolve ativos e depois inativos.
+          active: showInactive ? undefined : 'true',
           page,
           limit,
         }),
         productsApi.listCategories(),
       ]);
+      if (myRequest !== requestId.current) return;
       setProducts(prev => (page === 1 ? list.data : [...prev, ...list.data]));
       setTotal(list.meta.total);
       setCategories(cats);
     } catch (err) {
+      if (myRequest !== requestId.current) return;
       onNotify?.(getErrorMessage(err, 'Não foi possível carregar produtos.'), 'error');
     } finally {
-      setLoading(false);
+      if (myRequest === requestId.current) setLoading(false);
     }
-  }, [canView, canManage, searchDebounced, page, catalogPurpose, onNotify]);
+  }, [canView, canManage, searchDebounced, page, catalogPurpose, showInactive, onNotify]);
+
+  /** Depois de inativar/ativar/apagar, volta para a página 1 (recarregar só a página atual duplicaria itens). */
+  const reloadFromStart = async () => {
+    if (page === 1) await load();
+    else setPage(1);
+  };
 
   useEffect(() => {
     void load();
   }, [load]);
   useEffect(() => {
     setPage(1);
-  }, [searchDebounced, catalogPurpose]);
+  }, [searchDebounced, catalogPurpose, showInactive]);
 
   if (!canView && !canManage) {
     return <p className="text-sm text-text-muted">Você não tem permissão para ver o catálogo.</p>;
@@ -139,7 +153,7 @@ export const ProductCatalogPanel: React.FC<Props> = ({
       await productsApi.updateProduct(confirmToggle.id, { active: !confirmToggle.active });
       onNotify?.(confirmToggle.active ? 'Produto inativado' : 'Produto ativado', 'success');
       setConfirmToggle(null);
-      await load();
+      await reloadFromStart();
       onReload();
     } catch (err) {
       onNotify?.(getErrorMessage(err, 'Não foi possível atualizar o produto.'), 'error');
@@ -152,7 +166,7 @@ export const ProductCatalogPanel: React.FC<Props> = ({
       await productsApi.deleteProduct(confirmDelete.id);
       setConfirmDelete(null);
       onNotify?.('Produto apagado.', 'success');
-      await load();
+      await reloadFromStart();
       onReload();
     } catch (err) {
       setConfirmDelete(null);
@@ -160,11 +174,8 @@ export const ProductCatalogPanel: React.FC<Props> = ({
     }
   };
 
-  /** Inativos sempre depois dos ativos; `sort` é estável e preserva a ordem do backend. */
-  const inactiveCount = products.filter(product => !product.active).length;
-  const orderedProducts = products
-    .filter(product => showInactive || product.active)
-    .sort((a, b) => Number(b.active) - Number(a.active));
+  /** A API já devolve a lista filtrada e ordenada (ativos antes dos inativos, depois por nome). */
+  const orderedProducts = products;
 
   const purposeBtn = (id: CatalogPurpose) => (
     <button
@@ -205,7 +216,7 @@ export const ProductCatalogPanel: React.FC<Props> = ({
               onChange={e => setShowInactive(e.target.checked)}
               className="h-5 w-5 shrink-0 cursor-pointer accent-accent"
             />
-            <span className="whitespace-nowrap">Mostrar inativos ({inactiveCount})</span>
+            <span className="whitespace-nowrap">Mostrar inativos</span>
           </label>
         }
       >
@@ -219,7 +230,7 @@ export const ProductCatalogPanel: React.FC<Props> = ({
         </Field>
       </FilterToolbar>
 
-      {loading ? (
+      {loading && page === 1 ? (
         <p className="text-sm text-text-muted">Carregando…</p>
       ) : (
         <div className="space-y-2">
@@ -227,8 +238,8 @@ export const ProductCatalogPanel: React.FC<Props> = ({
             <div
               key={product.id}
               className={`rounded-xl border p-4 transition-colors duration-200 ${product.active
-                  ? 'border-border bg-surface hover:border-border-strong hover:shadow-sm'
-                  : 'border-dashed border-border bg-bg/40'
+                ? 'border-border bg-surface hover:border-border-strong hover:shadow-sm'
+                : 'border-dashed border-border bg-bg/40'
                 }`}
             >
               <InactiveStrip product={product} />
@@ -267,21 +278,24 @@ export const ProductCatalogPanel: React.FC<Props> = ({
           ))}
           {!orderedProducts.length && (
             <p className="text-sm text-text-muted">
-              {products.length
-                ? 'Nenhum produto ativo — marque a opção Mostrar inativos para ver os demais.'
-                : 'Nenhum produto neste cadastro.'}
+              {searchDebounced
+                ? 'Nenhum produto encontrado para essa busca.'
+                : showInactive
+                  ? 'Nenhum produto neste cadastro.'
+                  : 'Nenhum produto ativo. Marque "Mostrar inativos" para ver os desativados.'}
             </p>
           )}
         </div>
       )}
 
-      {total > page * limit && (
+      {products.length < total && (
         <button
           type="button"
+          disabled={loading}
           onClick={() => setPage(p => p + 1)}
-          className="w-full rounded-xl border border-border py-2 text-sm font-bold text-text-secondary"
+          className="w-full rounded-xl border border-border py-2 text-sm font-bold text-text-secondary disabled:opacity-60"
         >
-          Carregar mais ({products.length} de {total})
+          {loading ? 'Carregando…' : `Carregar mais (${products.length} de ${total})`}
         </button>
       )}
 

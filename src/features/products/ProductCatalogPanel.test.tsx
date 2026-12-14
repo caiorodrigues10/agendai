@@ -324,17 +324,61 @@ describe('ProductCatalogPanel — card inativo', () => {
     await waitFor(() => expect(mocks.api.listProducts).toHaveBeenCalledTimes(2));
   });
 
-  it('lista inativos depois dos ativos e esconde quando "Mostrar inativos" é desmarcado', async () => {
-    renderWith([INACTIVE_PRODUCT, ACTIVE_TRACKED]);
+  it('abre pedindo só os ativos e, ao marcar "Mostrar inativos", pede todos (ativos primeiro) a partir da página 1', async () => {
+    renderWith([ACTIVE_TRACKED]);
+
+    await screen.findByText('Gel reposto');
+    const toggle = screen.getByRole('checkbox', { name: /Mostrar inativos/ });
+    expect(toggle).not.toBeChecked();
+    expect(mocks.api.listProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ active: 'true', page: 1 })
+    );
+
+    mocks.api.listProducts.mockResolvedValue({ data: [ACTIVE_TRACKED, INACTIVE_PRODUCT], meta: { total: 2 } });
+    fireEvent.click(toggle);
 
     const strip = await screen.findByTestId('inactive-strip');
-    expect(screen.getByRole('checkbox', { name: /Mostrar inativos \(1\)/ })).toBeChecked();
+    expect(mocks.api.listProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ active: undefined, page: 1 })
+    );
     expect(screen.getByText('Gel reposto').compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /Mostrar inativos/ }));
+    mocks.api.listProducts.mockResolvedValue({ data: [ACTIVE_TRACKED], meta: { total: 1 } });
+    fireEvent.click(toggle);
 
-    expect(screen.queryByTestId('inactive-strip')).not.toBeInTheDocument();
-    expect(screen.queryByText('Shampoo hidratante')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('inactive-strip')).not.toBeInTheDocument());
+    expect(mocks.api.listProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ active: 'true', page: 1 })
+    );
+  });
+
+  it('"Carregar mais" busca a próxima página, soma à lista e some quando tudo foi carregado', async () => {
+    const second = { ...(ACTIVE_TRACKED as object), id: 'prod-second', name: 'Pomada modeladora' } as never;
+    mocks.api.listProducts
+      .mockResolvedValueOnce({ data: [ACTIVE_TRACKED], meta: { total: 2 } })
+      .mockResolvedValueOnce({ data: [second], meta: { total: 2 } });
+    render(
+      <ProductCatalogPanel
+        canManage
+        canView
+        canSeeCost={false}
+        loadError={null}
+        onNotify={mocks.notify}
+        onReload={mocks.reload}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Carregar mais (1 de 2)' }));
+
+    expect(await screen.findByText('Pomada modeladora')).toBeInTheDocument();
     expect(screen.getByText('Gel reposto')).toBeInTheDocument();
+    expect(mocks.api.listProducts).toHaveBeenLastCalledWith(expect.objectContaining({ active: 'true', page: 2 }));
+    expect(screen.queryByRole('button', { name: /Carregar mais/ })).not.toBeInTheDocument();
+  });
+
+  it('sem produtos ativos explica como ver os inativos', async () => {
+    renderWith([]);
+
+    expect(await screen.findByText(/Nenhum produto ativo/)).toHaveTextContent('Mostrar inativos');
   });
 });
