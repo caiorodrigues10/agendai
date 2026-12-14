@@ -6,6 +6,7 @@ import { useCategories } from '../../hooks/useCategories';
 import { CategorySchema, CategoryFormData } from '../../schemas';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
+import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SectionError } from '../../components/patterns';
 import {
@@ -23,8 +24,8 @@ interface Props {
   onChanged: (id: string, category: Category | null) => void;
 }
 
-const button =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-bg px-3 text-sm font-medium text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50';
+const iconButton =
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50';
 
 export function CategoryManager({ title, linkedLabel, state, onChanged }: Props) {
   const [expanded, setExpanded] = useState(false);
@@ -36,7 +37,6 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
     register,
     reset,
     setFocus,
-    setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<CategoryFormData>({ resolver: zodResolver(CategorySchema) });
@@ -59,13 +59,16 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
     setBusy(true);
     setError(null);
     try {
-      const payload = { name: data.name, color: data.color || null };
+      const payload = {
+        name: data.name,
+        color: editing === 'new' ? null : (editing.color ?? null),
+      };
       const category =
         editing === 'new'
           ? await state.api.create({
-              ...payload,
-              ...(state.barbershopId ? { barbershopId: state.barbershopId } : {}),
-            })
+            ...payload,
+            ...(state.barbershopId ? { barbershopId: state.barbershopId } : {}),
+          })
           : await state.api.update(editing.id, payload);
       state.changed(category.id, category);
       onChanged(category.id, category);
@@ -92,6 +95,10 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
       setBusy(false);
     }
   };
+
+  const previewCategories = state.categories.slice(0, 3);
+  const hiddenCount = state.categories.length - previewCategories.length;
+
   return (
     <section className="mb-5 overflow-hidden rounded-2xl border border-border bg-surface">
       <button
@@ -107,11 +114,26 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-text-primary">{title}</span>
           <span className="block text-xs text-text-muted">
-            Organize seus registros por categoria
+            {expanded
+              ? 'Toque em uma categoria para editar ou crie uma nova'
+              : 'Organize seus registros por categoria'}
           </span>
         </span>
+        {!expanded && !state.loading && !state.error && previewCategories.length > 0 && (
+          <span className="hidden items-center gap-1.5 md:flex" aria-hidden="true">
+            {previewCategories.map(category => (
+              <span
+                key={category.id}
+                className="inline-flex max-w-32 items-center gap-1.5 truncate rounded-full border border-border bg-bg px-2.5 py-1 text-xs text-text-secondary"
+              >
+                <span className="truncate">{category.name}</span>
+              </span>
+            ))}
+            {hiddenCount > 0 && <span className="text-xs text-text-muted">+{hiddenCount}</span>}
+          </span>
+        )}
         {!state.loading && !state.error && (
-          <span className="rounded-full border border-border bg-bg px-2.5 py-1 text-xs text-text-secondary">
+          <span className="rounded-full bg-bg px-2.5 py-1 text-xs font-semibold text-text-secondary ring-1 ring-border">
             {state.categories.length}
           </span>
         )}
@@ -122,7 +144,7 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
         />
       </button>
       {expanded && (
-        <div className="space-y-4 border-t border-border px-4 py-4 sm:px-5">
+        <div className="space-y-4 border-t border-border bg-bg/40 px-4 py-5 sm:px-5">
           {state.loading ? (
             <p role="status" className="text-sm text-text-muted">
               Carregando categorias…
@@ -132,102 +154,107 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
           ) : (
             <>
               {!state.categories.length && (
-                <div className="rounded-xl border border-dashed border-border bg-bg px-4 py-7 text-center">
-                  <p className="text-sm font-medium text-text-primary">
+                <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-bg px-4 py-8 text-center">
+                  <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-selection text-accent">
+                    <RiFolder3Line size={24} aria-hidden="true" />
+                  </span>
+                  <p className="text-sm font-semibold text-text-primary">
                     Nenhuma categoria cadastrada.
                   </p>
-                  <p className="mt-1 text-xs text-text-muted">
+                  <p className="mt-1 max-w-xs text-xs text-text-muted">
                     Crie uma categoria para organizar seus registros.
                   </p>
                 </div>
               )}
-              <ul className="space-y-2">
-                {state.categories.map(category => (
-                  <li
-                    key={category.id}
-                    className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg px-3 py-2.5 sm:px-4"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-3 break-words text-sm font-medium text-text-primary">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2">
-                        <span
-                          aria-hidden="true"
-                          className="h-3 w-3 rounded-full bg-text-muted"
-                          style={category.color ? { backgroundColor: category.color } : undefined}
-                        />
+              <ul className="flex flex-wrap gap-2">
+                {state.categories.map(category => {
+                  const isEditing = typeof editing === 'object' && editing?.id === category.id;
+                  return (
+                    <li
+                      key={category.id}
+                      className={`group flex min-w-0 max-w-full items-center gap-1 rounded-full border py-1 pl-3.5 transition-all ${state.canEdit(category) ? 'pr-1' : 'pr-3.5'
+                        } ${isEditing
+                          ? 'border-accent ring-2 ring-accent/30'
+                          : 'border-border hover:border-border-strong'
+                        } bg-surface`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2 break-words text-sm font-medium text-text-primary">
+                        {category.name}
                       </span>
-                      {category.name}
-                    </span>
-                    {state.canEdit(category) && (
-                      <div className="flex shrink-0 gap-1.5">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className={button}
-                          aria-label={`Editar ${category.name}`}
-                          onClick={() => start(category)}
-                        >
-                          <RiPencilLine size={16} aria-hidden="true" />{' '}
-                          <span className="hidden sm:inline">Editar</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          className={`${button} hover:border-danger/30 hover:bg-danger/10 hover:text-danger`}
-                          aria-label={`Excluir ${category.name}`}
-                          onClick={() => {
-                            setError(null);
-                            setDeleting(category);
-                          }}
-                        >
-                          <RiDeleteBin6Line size={16} aria-hidden="true" />
-                          <span className="hidden sm:inline">Excluir</span>
-                        </button>
-                      </div>
-                    )}
+                      {state.canEdit(category) && (
+                        <span className="ml-1 flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className={`${iconButton} hover:bg-surface-2 hover:text-text-primary`}
+                            aria-label={`Editar ${category.name}`}
+                            title="Editar"
+                            onClick={() => start(category)}
+                          >
+                            <RiPencilLine size={15} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className={`${iconButton} hover:bg-danger/10 hover:text-danger`}
+                            aria-label={`Excluir ${category.name}`}
+                            title="Excluir"
+                            onClick={() => {
+                              setError(null);
+                              setDeleting(category);
+                            }}
+                          >
+                            <RiDeleteBin6Line size={15} aria-hidden="true" />
+                          </button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+                {state.canCreate && !editing && (
+                  <li>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-dashed border-accent/50 px-4 text-sm font-semibold text-accent transition-colors hover:border-accent hover:bg-selection focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      onClick={() => start('new')}
+                    >
+                      <RiAddLine size={16} aria-hidden="true" /> Nova categoria
+                    </button>
                   </li>
-                ))}
+                )}
               </ul>
-              {state.canCreate && !editing && (
-                <button type="button" className={button} onClick={() => start('new')}>
-                  <RiAddLine size={18} aria-hidden="true" /> Nova categoria
-                </button>
-              )}
             </>
           )}
           {error && <SectionError message={error} />}
           {editing && (
-            <form onSubmit={handleSubmit(save)} className="space-y-3 border-t border-border pt-3">
-              <fieldset disabled={busy} className="flex flex-wrap items-start gap-3">
-                <Field
-                  label="Nome da categoria"
-                  error={errors.name?.message}
-                  className="min-w-0 flex-1"
-                >
-                  <input className={FIELD_CONTROL} {...register('name')} />
-                </Field>
-                <Field label="Cor" error={errors.color?.message}>
+            <form
+              onSubmit={handleSubmit(save)}
+              className="space-y-4 rounded-2xl border border-accent/30 bg-surface p-4 shadow-sm sm:p-5"
+            >
+              <h4 className="text-sm font-bold text-text-primary">
+                {editing === 'new' ? 'Nova categoria' : 'Editar categoria'}
+              </h4>
+              <fieldset disabled={busy} className="space-y-4">
+                <Field label="Nome da categoria" error={errors.name?.message}>
                   <input
-                    type="color"
-                    className="h-11 w-16 rounded border border-border bg-bg"
-                    {...register('color')}
+                    className={FIELD_CONTROL}
+                    placeholder="Ex.: Cortes, Barba, Química"
+                    {...register('name')}
                   />
                 </Field>
-                <button type="button" className={button} onClick={() => setValue('color', '')}>
-                  Sem cor
-                </button>
               </fieldset>
-              <div className="flex gap-2">
-                <button disabled={busy} className={button} type="submit">
-                  {busy ? 'Salvando…' : 'Salvar categoria'}
-                </button>
-                <button
+              <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                <Button
                   disabled={busy}
                   type="button"
-                  className={button}
+                  variant="secondary"
                   onClick={() => setEditing(null)}
                 >
                   Cancelar
-                </button>
+                </Button>
+                <Button disabled={busy} type="submit">
+                  {busy ? 'Salvando…' : 'Salvar categoria'}
+                </Button>
               </div>
             </form>
           )}

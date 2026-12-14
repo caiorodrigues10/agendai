@@ -21,7 +21,7 @@ const MODULE_LABEL: Record<string, string> = {
   equipment: 'Equipamento',
   commissions: 'Comissões',
   tip: 'Gorjeta',
-  offers: 'Combos e Promoções',
+  offers: 'Promoções',
 };
 
 const FEATURE_LABEL: Record<string, string> = {

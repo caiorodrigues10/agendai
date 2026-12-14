@@ -9,7 +9,7 @@ import { useCategories } from '../../hooks/useCategories';
 import { Service } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { CategoryManager } from './CategoryManager';
-import { PackageCatalog } from './PackageCatalog';
+// import { PackageCatalog } from './PackageCatalog'; // desativado: seção Pacotes
 import { ServiceForm } from './ServiceForm';
 
 interface ServiceManagerProps {
@@ -25,7 +25,7 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
   onAdd,
   onEdit,
   onDelete,
-  canManagePackages = true,
+  // canManagePackages = true, // desativado junto com a seção Pacotes
 }) => {
   const categoryState = useCategories('service');
   const { updateServiceCategory, uploadServiceImage } = useBarbershop();
@@ -130,7 +130,9 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
         />
       )}
 
+      {/* Seção Pacotes desativada
       <PackageCatalog services={services} canManage={canManagePackages} />
+      */}
 
       <ConfirmDialog
         open={serviceToDelete !== null}

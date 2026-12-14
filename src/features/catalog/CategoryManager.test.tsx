@@ -40,17 +40,16 @@ describe('Gestão de categorias', () => {
     expect(mocks.api.create).toHaveBeenCalledWith({ name: 'Unhas', color: null, barbershopId: 'shop-1' });
     expect(mocks.api.list).toHaveBeenCalledTimes(1);
   });
-  it('propaga nome e cor na edição', async () => {
-    const updated = { ...category, name: 'Cortes', color: '#abcdef' };
+  it('propaga o nome na edição', async () => {
+    const updated = { ...category, name: 'Cortes' };
     mocks.api.update.mockResolvedValue(updated);
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Editar Cabelo' }));
     fireEvent.change(screen.getByLabelText('Nome da categoria'), { target: { value: 'Cortes' } });
-    fireEvent.change(screen.getByLabelText('Cor'), { target: { value: '#abcdef' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar categoria' }));
     await screen.findByRole('option', { name: 'Cortes' });
     expect(mocks.changed).toHaveBeenCalledWith('cat-1', updated);
-    await waitFor(() => expect(screen.getByText('Cortes', { selector: 'span' }).querySelector('[style]')).toHaveStyle({ backgroundColor: '#abcdef' }));
+    expect(mocks.api.update).toHaveBeenCalledWith('cat-1', { name: 'Cortes', color: '#123456' });
   });
   it('confirma exclusão e informa desvinculação ao consumidor', async () => {
     mocks.api.delete.mockResolvedValue(undefined);

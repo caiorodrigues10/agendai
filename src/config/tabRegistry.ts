@@ -127,7 +127,7 @@ export const TAB_GROUPS: TabGroup[] = [
       { id: 'services', label: 'Serviços', icon: 'LuScissors', roles: ['OWNER', 'MASTER_ADMIN'] },
       {
         id: 'offers',
-        label: 'Combos e Promoções',
+        label: 'Promoções',
         icon: 'LuBadgePercent',
         roles: ['OWNER', 'MASTER_ADMIN'],
       },

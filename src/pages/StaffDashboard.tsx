@@ -11,7 +11,8 @@ import {
 } from '../features/queue';
 import { AddCustomerForm, ClientsTab } from '../features/clients';
 import { ShopProfile } from '../features/shop';
-import { CatalogManager, ServiceManager } from '../features/catalog';
+// import { CatalogManager, ServiceManager } from '../features/catalog'; // CatalogManager desativado
+import { ServiceManager } from '../features/catalog';
 import {
   SettingsManager,
   AccountPrivacyPanel,
@@ -394,7 +395,6 @@ export const StaffDashboard: React.FC = () => {
           <SortableQueue
             items={activeQueue}
             canReorder={canManageQueue}
-            inlineHandle
             onMove={async (id, insertAt) => {
               await updateQueueStatus(id, 'waiting', { insertAt });
               await refreshQueue();
@@ -403,10 +403,9 @@ export const StaffDashboard: React.FC = () => {
               showToast(getErrorMessage(err, 'Não foi possível mudar a ordem.'), 'error');
               void refreshQueue();
             }}
-            renderItem={(item, position, dragHandle) => (
+            renderItem={(item, position) => (
               <QueueItemCard
                 item={item}
-                dragHandle={dragHandle}
                 service={services.find(s => s.id === item.serviceId)}
                 position={position}
                 isAdmin={canManageQueue}
@@ -549,7 +548,9 @@ export const StaffDashboard: React.FC = () => {
                 onEdit={editService}
                 onDelete={deleteService}
               />
+              {/* Catálogo Avançado desativado
               <CatalogManager />
+              */}
             </div>
           )}
 
