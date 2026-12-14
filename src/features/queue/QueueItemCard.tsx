@@ -16,6 +16,7 @@ import {
   LuFlaskConical as FlaskConical,
   LuPhone as Phone,
 } from 'react-icons/lu';
+import { FaWhatsapp as WhatsAppIcon } from 'react-icons/fa6';
 import { notificationsApi } from '../../infra/notificationsApi';
 import { clientsApi, ProcedureRecord } from '../../infra/clientsApi';
 import { getErrorMessage } from '../../utils/errorMessage';
@@ -48,6 +49,21 @@ interface QueueItemCardProps {
   onAddDependent?: (item: QueueItem) => void;
   onNotify?: (message: string, type: 'success' | 'error' | 'bot') => void;
 }
+
+/** A partir de quantos minutos de espera o tempo ganha destaque âmbar. */
+const LONG_WAIT_MINUTES = 30;
+
+/** Minutos inteiros desde a chegada (nunca negativo). */
+const minutesSince = (timestamp: number, now: number) =>
+  Math.max(0, Math.floor((now - timestamp) / 60000));
+
+/** 5 → "5 min" · 65 → "1h05". */
+const formatWait = (minutes: number) => {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = String(minutes % 60).padStart(2, '0');
+  return `${hours}h${rest}`;
+};
 
 export const QueueItemCard: React.FC<QueueItemCardProps> = ({
   item,
@@ -89,6 +105,22 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
   const [procedureDetails, setProcedureDetails] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  // Relógio do card: atualiza a cada minuto só para quem está aguardando.
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (item.status !== 'waiting') return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, [item.status]);
+
+  const arrivalTime = new Date(item.joinedAt).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const waitMinutes = minutesSince(item.joinedAt, now);
+  const isLongWait = item.status === 'waiting' && waitMinutes >= LONG_WAIT_MINUTES;
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'in_chair':
@@ -228,7 +260,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
           </div>
           <div className="min-w-0">
             <span
-              className={`mb-1 inline-block rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wide sm:hidden
+              className={`mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide sm:hidden
               ${item.status === 'in_chair' ? 'text-success bg-success/10' : 'text-text-secondary bg-surface-2'}
             `}
             >
@@ -238,28 +270,32 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
               {item.customerName}{' '}
               {isCurrentUser && <span className="text-xs text-accent ml-2">(Você)</span>}
             </h4>
-            <div className="flex items-center gap-2 text-sm text-text-secondary">
+            <div className="flex items-center gap-2 text-sm text-text-primary/80">
               {service && <DynamicIcon name={service.icon} size={14} />}
               <span>{service?.name}</span>
             </div>
             {item.responsibleName && (
-              <div className="text-xs text-text-muted mt-1">
+              <div className="text-xs text-text-secondary mt-1">
                 Dependente de {item.responsibleName}
               </div>
             )}
-            <div className="flex items-center gap-1 text-xs text-text-muted mt-1">
-              <Clock size={10} />
-              <span>
-                Chegou às{' '}
-                {new Date(item.joinedAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </span>
-            </div>
+            {item.status === 'waiting' ? (
+              <div
+                className={`mt-1 flex flex-wrap items-center gap-x-1.5 text-xs ${isLongWait ? 'font-semibold text-warning' : 'text-text-secondary'}`}
+              >
+                <Clock size={12} className="shrink-0" aria-hidden="true" />
+                <span>Esperando há {formatWait(waitMinutes)}</span>
+                <span className="font-normal text-text-secondary">· chegou {arrivalTime}</span>
+              </div>
+            ) : (
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-text-secondary">
+                <Clock size={12} className="shrink-0" aria-hidden="true" />
+                <span>Chegou às {arrivalTime}</span>
+              </div>
+            )}
             {isAdmin && hasValidPhone && (
-              <div className="flex items-center gap-1 text-xs text-text-secondary mt-1">
-                <Phone size={10} className="shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-1">
+                <Phone size={12} className="shrink-0" aria-hidden="true" />
                 <span>{maskPhone(item.whatsapp)}</span>
               </div>
             )}
@@ -308,8 +344,8 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
       {isAdmin && item.status !== 'completed' && (
         <div
           className={`mt-4 pt-3 border-t border-border gap-2 ${item.status === 'waiting'
-              ? 'grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end'
-              : 'flex flex-wrap justify-end'
+            ? 'grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end'
+            : 'flex flex-wrap justify-end'
             }`}
         >
           {item.status === 'waiting' && (
@@ -319,29 +355,30 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-11 px-3 py-1.5 text-sm sm:min-h-0 sm:text-xs text-accent bg-accent/10 border border-accent/30 hover:bg-accent/20 rounded flex items-center justify-center gap-1 transition-colors"
-                  aria-label={`Falar com ${item.customerName} no WhatsApp`}
+                  className="order-2 col-span-2 min-h-11 px-3 py-1.5 text-sm font-semibold text-text-primary bg-surface-2 border border-border hover:border-border-strong hover:bg-surface rounded flex items-center justify-center gap-1.5 transition-colors sm:order-2 sm:col-span-1 sm:min-h-0 sm:text-xs"
+                  aria-label={`Abrir conversa com ${item.customerName} no WhatsApp`}
                 >
-                  <Phone size={14} /> Falar
+                  <WhatsAppIcon size={16} className="text-[#25D366]" aria-hidden="true" /> WhatsApp
                 </a>
               )}
               <button
                 type="button"
                 onClick={() => setConfirmCancel(true)}
-                className={`min-h-11 px-3 py-1.5 text-sm sm:min-h-0 sm:text-xs text-danger border border-danger/30 sm:border-transparent hover:bg-danger/10 rounded flex items-center justify-center gap-1 transition-colors cursor-pointer ${hasValidPhone && whatsappUrl ? '' : 'col-span-2 sm:col-span-1'
-                  }`}
+                className="order-3 col-span-2 min-h-11 px-3 py-1.5 text-sm font-semibold text-danger hover:bg-danger/10 rounded flex items-center justify-center gap-1.5 transition-colors cursor-pointer sm:order-1 sm:col-span-1 sm:mr-3 sm:min-h-0 sm:text-xs"
+                aria-label={`Cancelar atendimento de ${item.customerName}`}
               >
-                <Trash2 size={14} /> Cancelar
+                <Trash2 size={14} aria-hidden="true" /> Cancelar
               </button>
               <button
+                type="button"
                 onClick={() => void handleCall()}
                 disabled={sending !== null}
-                className="order-first col-span-2 min-h-12 px-4 py-2 text-base sm:order-none sm:col-span-1 sm:min-h-0 sm:py-1.5 sm:text-xs font-bold text-accent-fg bg-accent hover:bg-accent-hover rounded shadow-lg shadow-accent/20 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                className="order-1 col-span-2 min-h-12 px-4 py-2 text-base sm:order-3 sm:col-span-1 sm:min-h-0 sm:py-1.5 sm:text-xs font-bold text-accent-fg bg-accent hover:bg-accent-hover rounded shadow-lg shadow-accent/20 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {sending === 'called' ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={16} className="animate-spin" />
                 ) : (
-                  <Bell size={14} />
+                  <Bell size={16} />
                 )}
                 {sending === 'called' ? 'Avisando…' : 'Chamar'}
               </button>

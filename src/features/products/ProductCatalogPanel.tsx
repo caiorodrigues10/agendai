@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FilterToolbar } from '../../components/patterns';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
-import { useAuth } from '../../contexts/AuthContext';
-import { useBarbershop } from '../../contexts/BarbershopContext';
 import {
   productsApi,
   type Product,
@@ -11,10 +9,7 @@ import {
   type ProductListPurpose,
   type ProductType,
 } from '../../infra/productsApi';
-import type { BusinessSegment } from '../../types';
-import { getSegmentConfig } from '../../shared/segments';
 import { getErrorMessage } from '../../utils/errorMessage';
-import { CatalogTemplateModal } from './CatalogTemplateModal';
 import {
   CardActions,
   CardHead,
@@ -26,10 +21,6 @@ import {
   Thumb,
 } from './ProductCatalogCard';
 import { ProductFormModal } from './ProductFormModal';
-
-// Rótulo do segmento vem do config central: o mapa à mão já ficou para trás
-// (sem PETSHOP) e quebrava o Record assim que o enum cresceu.
-const segmentLabel = (segment: BusinessSegment) => getSegmentConfig(segment).labels.segmentLabel;
 
 type CatalogPurpose = ProductListPurpose;
 
@@ -69,9 +60,6 @@ export const ProductCatalogPanel: React.FC<Props> = ({
   onReload,
   onGoReservations,
 }) => {
-  const { user } = useAuth();
-  const { settings } = useBarbershop();
-  const barbershopId = user?.barbershopId;
   const [catalogPurpose, setCatalogPurpose] = useState<CatalogPurpose>('sale');
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
@@ -83,7 +71,6 @@ export const ProductCatalogPanel: React.FC<Props> = ({
   const [modalProduct, setModalProduct] = useState<Product | null | 'new'>(null);
   const [defaultType, setDefaultType] = useState<ProductType>('RETAIL');
   const [readOnly, setReadOnly] = useState(false);
-  const [templateOpen, setTemplateOpen] = useState(false);
   const [confirmToggle, setConfirmToggle] = useState<Product | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
   const [openReservations, setOpenReservations] = useState<string | null>(null);
@@ -191,24 +178,6 @@ export const ProductCatalogPanel: React.FC<Props> = ({
 
   return (
     <div className="space-y-4">
-      {canManage && barbershopId && (
-        <div className="rounded-xl border border-border bg-surface p-4">
-          <p className="text-sm font-bold text-text-primary">
-            Modelo sugerido para {segmentLabel(settings?.businessSegment ?? 'OTHER')}
-          </p>
-          <p className="mt-1 text-xs text-text-secondary">
-            A instalação nunca sobrescreve cadastros existentes.
-          </p>
-          <button
-            type="button"
-            onClick={() => setTemplateOpen(true)}
-            className="mt-3 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-fg"
-          >
-            Ver sugestões
-          </button>
-        </div>
-      )}
-
       <div className="flex flex-wrap gap-2">
         {purposeBtn('sale')}
         {purposeBtn('own')}
@@ -225,7 +194,21 @@ export const ProductCatalogPanel: React.FC<Props> = ({
         </button>
       )}
 
-      <FilterToolbar label="Filtros do catálogo">
+      <FilterToolbar
+        label="Filtros do catálogo"
+        actions={
+          // Mesma altura do campo de busca (46px) para o checkbox ficar centralizado na linha dele.
+          <label className="flex h-[2.875rem] cursor-pointer items-center gap-2 rounded-lg px-1 text-sm font-semibold text-text-secondary">
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={e => setShowInactive(e.target.checked)}
+              className="h-5 w-5 shrink-0 cursor-pointer accent-accent"
+            />
+            <span className="whitespace-nowrap">Mostrar inativos ({inactiveCount})</span>
+          </label>
+        }
+      >
         <Field label="Buscar produto">
           <input
             value={search}
@@ -234,16 +217,6 @@ export const ProductCatalogPanel: React.FC<Props> = ({
             className={FIELD_CONTROL}
           />
         </Field>
-
-        <label className="flex w-fit items-center gap-2 text-xs font-bold text-text-secondary">
-          <input
-            type="checkbox"
-            checked={showInactive}
-            onChange={e => setShowInactive(e.target.checked)}
-            className="h-4 w-4 accent-accent"
-          />
-          Mostrar inativos{inactiveCount > 0 ? ` (${inactiveCount})` : ''}
-        </label>
       </FilterToolbar>
 
       {loading ? (
@@ -253,11 +226,10 @@ export const ProductCatalogPanel: React.FC<Props> = ({
           {orderedProducts.map(product => (
             <div
               key={product.id}
-              className={`rounded-xl border p-4 transition-colors duration-200 ${
-                product.active
+              className={`rounded-xl border p-4 transition-colors duration-200 ${product.active
                   ? 'border-border bg-surface hover:border-border-strong hover:shadow-sm'
                   : 'border-dashed border-border bg-bg/40'
-              }`}
+                }`}
             >
               <InactiveStrip product={product} />
               <button
@@ -326,18 +298,6 @@ export const ProductCatalogPanel: React.FC<Props> = ({
         }}
         onNotify={onNotify}
         onCategoriesChange={setCategories}
-      />
-
-      <CatalogTemplateModal
-        open={templateOpen}
-        barbershopId={barbershopId ?? ''}
-        segment={settings?.businessSegment}
-        onClose={() => setTemplateOpen(false)}
-        onInstalled={() => {
-          void load();
-          onReload();
-        }}
-        onNotify={onNotify}
       />
 
       <ConfirmDialog
