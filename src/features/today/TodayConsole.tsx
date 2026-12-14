@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { LuUserPlus } from 'react-icons/lu';
 import { ShopFloorControls } from '../shop';
 import { useBarbershop } from '../../contexts/BarbershopContext';
 import { useScheduling } from '../../contexts/SchedulingContext';
@@ -40,7 +41,6 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
     ...(canBook ? (['book'] as const) : []),
   ];
   const today = todayISO();
-  // No celular o formulário fica recolhido para a fila aparecer primeiro.
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
@@ -48,6 +48,13 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
     void refreshAppointments(today);
     void loadAvailability(today);
   }, [hasAgenda, today, refreshAppointments, loadAvailability]);
+
+  const addButton = modes.length > 0 && (
+    <Button aria-haspopup="dialog" onClick={() => setAdding(true)}>
+      <LuUserPlus aria-hidden="true" />
+      Adicionar cliente
+    </Button>
+  );
 
   const inChair = queue.find(q => q.status === 'in_chair');
   const stats: [string, string | number][] = [
@@ -70,7 +77,7 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
   ];
 
   return (
-    <div className="@container space-y-4">
+    <div className="@container flex flex-col gap-4">
       <header className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -94,59 +101,49 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
             </div>
           ))}
         </dl>
-        <a href="#recursos-do-painel" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-          Ver todas as áreas
-        </a>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <a href="#recursos-do-painel" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+            Ver todas as áreas
+          </a>
+          {/* Só agenda: sem a seção da fila, o botão mora aqui. */}
+          {!hasQueue && addButton}
+        </div>
       </header>
 
-      {modes.length > 0 && (
-        <Button className="w-full @4xl:hidden" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          {adding ? 'Fechar cadastro' : 'Adicionar cliente'}
-        </Button>
+      {isOwnerOrAdmin && (
+        <div className="order-last @4xl:order-none">
+          <ShopFloorControls variant="compact" onNotify={onNotify} />
+        </div>
       )}
 
-      <div className="grid items-start gap-4 @4xl:grid-cols-5">
-        {(modes.length > 0 || isOwnerOrAdmin) && (
-          <div className="min-w-0 space-y-4 @4xl:col-span-2">
-            {modes.length > 0 && (
-              <div className={adding ? '' : 'hidden @4xl:block'}>
-                <QuickEntry
-                  modes={modes}
-                  resetKey={resetKey}
-                  onJoin={onJoin}
-                  onMoreOptions={() => onOpen('appointments?novo=1')}
-                  onNotify={onNotify}
-                />
-              </div>
-            )}
-            {isOwnerOrAdmin && (
-              <div className="hidden @4xl:block">
-                <ShopFloorControls variant="compact" onNotify={onNotify} />
-              </div>
-            )}
-          </div>
-        )}
-        <div className={`min-w-0 space-y-4 ${modes.length > 0 || isOwnerOrAdmin ? '@4xl:col-span-3' : '@4xl:col-span-5'}`}>
-          {hasQueue && (
-            <section aria-labelledby="today-queue-title">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 id="today-queue-title" className="text-lg font-bold text-text-primary">Fila ao vivo</h2>
-                <span className={`flex items-center gap-2 text-sm ${queueStale ? 'text-warning' : 'text-success'}`}>
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" />
-                  {queueStale ? 'Sem atualização' : 'Atualizando sozinha'}
-                </span>
-              </div>
-              {queueList}
-            </section>
-          )}
-          {hasAgenda && <TodayAgenda onOpenAgenda={() => onOpen('appointments')} onNotify={onNotify} />}
-          {isOwnerOrAdmin && (
-            <div className="@4xl:hidden">
-              <ShopFloorControls variant="compact" onNotify={onNotify} />
+      {hasQueue && (
+        <section aria-labelledby="today-queue-title">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="today-queue-title" className="text-lg font-bold text-text-primary">Fila ao vivo</h2>
+              <span className={`flex items-center gap-2 text-sm ${queueStale ? 'text-warning' : 'text-success'}`}>
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current motion-safe:animate-pulse" />
+                {queueStale ? 'Sem atualização' : 'Atualizando sozinha'}
+              </span>
             </div>
-          )}
-        </div>
-      </div>
+            {addButton}
+          </div>
+          {queueList}
+        </section>
+      )}
+      {hasAgenda && <TodayAgenda onOpenAgenda={() => onOpen('appointments')} onNotify={onNotify} />}
+
+      {modes.length > 0 && (
+        <QuickEntry
+          open={adding}
+          onClose={() => setAdding(false)}
+          modes={modes}
+          resetKey={resetKey}
+          onJoin={onJoin}
+          onMoreOptions={() => onOpen('appointments?novo=1')}
+          onNotify={onNotify}
+        />
+      )}
     </div>
   );
 }

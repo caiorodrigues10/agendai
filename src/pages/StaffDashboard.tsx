@@ -45,6 +45,8 @@ import {
 import { isPostsEnabled } from '../config/features';
 
 import { getErrorMessage } from '../utils/errorMessage';
+import { notificationsApi } from '../infra/notificationsApi';
+import { queueReorderNotices, type ReorderNotice } from '../utils/queueReorderNotices';
 import { ApiError } from '../infra/apiClient';
 import { ListSkeleton } from '../components/patterns/skeletons';
 import { SectionError } from '../components/patterns/states/SectionError';
@@ -349,7 +351,9 @@ export const StaffDashboard: React.FC = () => {
   };
 
   const handleAddDependent = async (name: string, whatsapp: string, serviceId: string) => {
-    if (!dependentResponsible?.customerId) return;
+    if (!dependentResponsible?.customerId) {
+      throw new Error('Este cliente não tem cadastro para vincular um dependente.');
+    }
     await joinQueue(name, whatsapp, serviceId, {
       additionalPerson: true,
       responsibleSessionId: dependentResponsible.customerId,
@@ -375,6 +379,27 @@ export const StaffDashboard: React.FC = () => {
   const activeQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
   const peopleWaiting = activeQueue.filter(q => q.status === 'waiting').length;
 
+  // Não bloqueia o arraste: a ordem já foi salva quando os avisos saem.
+  const sendReorderNotices = async (notices: ReorderNotice[]) => {
+    if (notices.length === 0) return;
+    const results = await Promise.allSettled(
+      notices.map(async ({ phone, message, barbershopId: itemShopId }) => {
+        const shopId = barbershopId || itemShopId;
+        if (!shopId) throw new Error('Salão não identificado.');
+        await notificationsApi.sendWhatsApp({ phone, message, barbershopId: shopId });
+      })
+    );
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed > 0) {
+      showToast(
+        `Ordem salva, mas ${failed} de ${notices.length} avisos não saíram. Confira o WhatsApp em Configurações.`,
+        'error'
+      );
+    } else {
+      showToast(`Ordem salva. Avisos enviados: ${notices.length}.`);
+    }
+  };
+
   const canManageQueue = isOwnerOrAdmin || hasPermission('QUEUE_MANAGE');
   const queueList = (
     <>
@@ -395,7 +420,9 @@ export const StaffDashboard: React.FC = () => {
             items={activeQueue}
             canReorder={canManageQueue}
             onMove={async (id, insertAt) => {
+              const notices = queueReorderNotices(activeQueue, id, insertAt, settings?.shopName);
               await updateQueueStatus(id, 'waiting', { insertAt });
+              void sendReorderNotices(notices);
               await refreshQueue();
             }}
             onError={err => {

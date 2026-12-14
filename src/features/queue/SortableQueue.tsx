@@ -129,7 +129,7 @@ function Row({ id, name, enabled, showHandle, children, onDrop, onStep }: RowPro
         <button
           type="button"
           aria-label={`Mover ${name}. Use as setas para cima e para baixo.`}
-          className="mb-3 flex w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg border border-border bg-surface text-text-muted active:cursor-grabbing"
+          className="mb-2 flex w-9 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-text-muted hover:bg-surface hover:text-text-primary active:cursor-grabbing"
           onPointerDown={event => {
             event.stopPropagation();
             start(event);

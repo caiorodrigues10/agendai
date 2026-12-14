@@ -95,10 +95,13 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
   });
   await expect(nav).toBeVisible({ timeout: 45_000 });
   await test.step('cadastra direto na tela Hoje', async () => {
-    const form = page.getByRole('region', { name: 'Cadastro rápido' });
+    await page.getByRole('button', { name: 'Adicionar cliente', exact: true }).click();
+    const form = page.getByRole('dialog', { name: /Adicionar cliente/ });
     await expect(form.getByLabel('Nome do cliente')).toBeVisible();
     await form.getByRole('button', { name: 'Marcar horário', exact: true }).click();
     await expect(form.getByText('Horários livres')).toBeVisible();
+    await form.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(form).toBeHidden();
     await expect(page.getByRole('button', { name: 'Criar post', exact: true })).toHaveCount(0);
   });
   // Só as abas que existem para o contexto do fixture: o salão do mock não

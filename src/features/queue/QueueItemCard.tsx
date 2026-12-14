@@ -92,18 +92,9 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
   const [procedureDetails, setProcedureDetails] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'in_chair':
-        return 'border-l-4 border-l-success bg-success/5';
-      case 'waiting':
-        return isCurrentUser
-          ? 'border-l-4 border-l-accent bg-accent/10 border border-accent/30'
-          : 'border-l-4 border-l-border-strong bg-surface';
-      case 'completed':
-        return 'border-l-4 border-l-border-strong bg-surface';
-      default:
-        return 'bg-surface';
-    }
+    if (status === 'in_chair') return 'border-success/50 bg-success/5';
+    if (status === 'waiting' && (isCurrentUser || position === 1)) return 'border-accent/50 bg-surface';
+    return 'border-border bg-surface';
   };
 
   const getStatusLabel = (status: string) => {
@@ -206,198 +197,170 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
     }
   };
 
+  const isNext = item.status === 'waiting' && position === 1;
+  const chip = 'inline-flex items-center gap-1.5 rounded-lg bg-bg px-2.5 py-1 text-xs font-medium text-text-secondary';
+  const action =
+    'inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 cursor-pointer';
+  const neutral = `${action} border-border bg-bg text-text-primary hover:border-accent hover:text-accent`;
+  const whatsapp = `${action} border-accent/30 bg-accent/10 text-accent hover:bg-accent/20`;
+
   return (
-    <div
-      className={`rounded-lg p-4 mb-3 border border-border shadow-sm transition-all ${getStatusColor(item.status)}`}
-    >
-      <div className="flex justify-between items-start">
-        <div className="flex gap-3">
-          <div className="flex flex-col items-center justify-center min-w-[2.5rem]">
-            {item.status === 'in_chair' ? (
-              <span className="animate-pulse text-success">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-success blur opacity-50 rounded-full animate-ping"></div>
-                  <DynamicIcon name="Scissors" size={24} className="relative z-10" />
-                </div>
-              </span>
-            ) : (
-              <span
-                className={`text-xl font-bold ${isCurrentUser ? 'text-accent' : 'text-text-muted'}`}
-              >
-                #{position}
-              </span>
-            )}
+    <>
+      <div className={`@container mb-2 rounded-2xl border p-4 shadow-sm transition-colors ${getStatusColor(item.status)}`}>
+        <div className="flex items-start gap-3">
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums ${item.status === 'in_chair'
+              ? 'bg-success/15 text-success'
+              : isNext || isCurrentUser
+                ? 'bg-accent text-accent-fg'
+                : 'bg-bg text-text-secondary'
+              }`}
+          >
+            {item.status === 'in_chair' ? <Scissors size={22} aria-label="Em atendimento agora" /> : `#${position}`}
           </div>
-          <div>
-            <h4 className="font-bold text-lg text-text-primary">
-              {item.customerName}{' '}
-              {isCurrentUser && <span className="text-xs text-accent ml-2">(Você)</span>}
-            </h4>
-            <div className="flex items-center gap-2 text-sm text-text-secondary">
-              {service && <DynamicIcon name={service.icon} size={14} />}
-              <span>{service?.name}</span>
-            </div>
-            {item.responsibleName && (
-              <div className="text-xs text-text-muted mt-1">
-                Dependente de {item.responsibleName}
-              </div>
-            )}
-            <div className="flex items-center gap-1 text-xs text-text-muted mt-1">
-              <Clock size={10} />
-              <span>
-                Chegou às{' '}
-                {new Date(item.joinedAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h4 className="min-w-0 break-words text-lg font-bold leading-tight text-text-primary">
+                {item.customerName}
+                {isCurrentUser && <span className="ml-2 text-xs text-accent">(Você)</span>}
+              </h4>
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.status === 'in_chair'
+                  ? 'bg-success/10 text-success'
+                  : isNext
+                    ? 'bg-accent/15 text-accent'
+                    : 'bg-surface-2 text-text-secondary'
+                  }`}
+              >
+                {isNext ? 'Próximo da vez' : getStatusLabel(item.status)}
               </span>
             </div>
-            {isAdmin && hasValidPhone && (
-              <div className="flex items-center gap-1 text-xs text-text-secondary mt-1">
-                <Phone size={10} className="shrink-0" />
-                <span>{maskPhone(item.whatsapp)}</span>
-              </div>
+            {service && (
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-text-primary">
+                <DynamicIcon name={service.icon} size={14} className="shrink-0 text-accent" />
+                <span>{service.name}</span>
+              </p>
             )}
-            {lastProcedure && item.status === 'in_chair' && (
-              <div className="mt-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-xs">
-                <p className="flex items-center gap-1 font-medium text-text-secondary">
-                  <Scissors size={10} /> Último procedimento
-                </p>
-                <p className="text-text-secondary">
-                  {lastProcedure.title} — {lastProcedure.professionalName}
-                </p>
-                {lastProcedure.formula && (
-                  <p className="flex items-center gap-1 text-text-muted">
-                    <FlaskConical size={9} /> {lastProcedure.formula}
-                  </p>
-                )}
-                <p className="text-2xs text-text-muted">
-                  {new Date(lastProcedure.occurredAt).toLocaleDateString('pt-BR')}
-                </p>
-              </div>
+            {item.responsibleName && (
+              <p className="mt-0.5 text-xs text-text-muted">Dependente de {item.responsibleName}</p>
             )}
           </div>
         </div>
 
-        <div className="text-right flex flex-col items-end gap-2">
-          <span
-            className={`inline-block px-2 py-1 rounded-full text-xs font-bold uppercase tracking-wide
-            ${item.status === 'in_chair' ? 'text-success bg-success/10' : 'text-text-secondary bg-surface-2'}
-          `}
-          >
-            {getStatusLabel(item.status)}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <span className={chip}>
+            <Clock size={12} aria-hidden="true" />
+            Chegou às{' '}
+            {new Date(item.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
-
-          {isCurrentUser && item.status === 'waiting' && !isAdmin && (
-            <button
-              onClick={() => setConfirmLeave(true)}
-              className="mt-1 px-3 py-1.5 rounded-lg bg-danger/10 border border-danger/30 hover:bg-danger/20 text-danger text-xs font-bold transition-all flex items-center gap-2 group"
-            >
-              <LogOut size={12} className="group-hover:-translate-x-0.5 transition-transform" />
-              Sair da fila
-            </button>
+          {service && service.avgTimeMinutes > 0 && <span className={chip}>Duração {service.avgTimeMinutes} min</span>}
+          {service && service.price > 0 && (
+            <span className={chip}>
+              {service.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            </span>
+          )}
+          {isAdmin && (
+            <span className={chip}>
+              <Phone size={12} aria-hidden="true" />
+              {hasValidPhone ? maskPhone(item.whatsapp) : 'Sem WhatsApp'}
+            </span>
           )}
         </div>
-      </div>
 
-      {isAdmin && item.status !== 'completed' && (
-        <div className="mt-4 pt-3 border-t border-border flex flex-wrap justify-end gap-2">
-          {item.status === 'waiting' && (
-            <>
+        {lastProcedure && item.status === 'in_chair' && (
+          <div className="mt-3 rounded-xl border border-border bg-bg px-3 py-2 text-xs">
+            <p className="flex items-center gap-1 font-medium text-text-secondary">
+              <Scissors size={10} /> Último procedimento
+            </p>
+            <p className="text-text-secondary">
+              {lastProcedure.title} — {lastProcedure.professionalName}
+            </p>
+            {lastProcedure.formula && (
+              <p className="flex items-center gap-1 text-text-muted">
+                <FlaskConical size={9} /> {lastProcedure.formula}
+              </p>
+            )}
+            <p className="text-2xs text-text-muted">
+              {new Date(lastProcedure.occurredAt).toLocaleDateString('pt-BR')}
+            </p>
+          </div>
+        )}
+
+        {isCurrentUser && item.status === 'waiting' && !isAdmin && (
+          <button type="button" onClick={() => setConfirmLeave(true)} className={`${action} mt-3 border-danger/30 bg-danger/10 text-danger`}>
+            <LogOut size={14} /> Sair da fila
+          </button>
+        )}
+
+        {isAdmin && item.status === 'waiting' && (
+          <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 @2xl:flex-row @2xl:items-center">
+            <div className="grid grid-cols-2 gap-2 @md:grid-cols-3 @2xl:flex @2xl:flex-1 @2xl:flex-wrap">
               {hasValidPhone && whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 text-xs text-accent bg-accent/10 border border-accent/30 hover:bg-accent/20 rounded flex items-center gap-1 transition-colors"
-                  aria-label={`Falar com ${item.customerName} no WhatsApp`}
-                >
-                  <Phone size={14} /> Falar
-                </a>
-              )}
-              {hasValidPhone && (
                 <>
-                  <button
-                    type="button"
-                    disabled={sending !== null}
-                    onClick={() => void sendWhatsApp('reminder')}
-                    className="px-3 py-1.5 text-xs text-accent bg-accent/10 border border-accent/30 hover:bg-accent/20 rounded flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer"
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={whatsapp}
+                    aria-label={`Falar com ${item.customerName} no WhatsApp`}
                   >
-                    {sending === 'reminder' ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <MessageCircle size={14} />
-                    )}
-                    Avisar (15m)
+                    <Phone size={14} /> Falar
+                  </a>
+                  <button type="button" disabled={sending !== null} onClick={() => void sendWhatsApp('reminder')} className={whatsapp}>
+                    {sending === 'reminder' ? <Loader2 size={14} className="animate-spin" /> : <Clock size={14} />}
+                    Avisar 15 min
                   </button>
-                  <button
-                    type="button"
-                    disabled={sending !== null}
-                    onClick={() => void sendWhatsApp('next')}
-                    className="px-3 py-1.5 text-xs text-accent bg-accent/10 border border-accent/30 hover:bg-accent/20 rounded flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    {sending === 'next' ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <MessageCircle size={14} />
-                    )}
-                    É o Próximo
+                  <button type="button" disabled={sending !== null} onClick={() => void sendWhatsApp('next')} className={whatsapp}>
+                    {sending === 'next' ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />}
+                    É o próximo
                   </button>
                 </>
               )}
-              <button
-                type="button"
-                onClick={() => onAddDependent?.(item)}
-                className="px-3 py-1.5 text-xs text-text-secondary bg-surface-2 border border-border hover:border-accent hover:text-accent rounded flex items-center gap-1 transition-colors"
-              >
+              <button type="button" onClick={() => onAddDependent?.(item)} className={neutral}>
                 <UserPlus size={14} /> Dependente
               </button>
               <button
+                type="button"
                 onClick={() => {
                   void Promise.resolve(onStatusChange(item.id, 'cancelled')).catch(err =>
                     onNotify?.(getErrorMessage(err, 'Não foi possível cancelar.'), 'error')
                   );
                 }}
-                className="px-3 py-1.5 text-xs text-danger hover:bg-danger/10 rounded flex items-center gap-1 transition-colors"
+                className={`${action} border-danger/30 text-danger hover:bg-danger/10 ${hasValidPhone ? 'col-span-2 @md:col-span-1' : ''}`}
               >
                 <Trash2 size={14} /> Cancelar
               </button>
-              <button
-                onClick={() => void handleCall()}
-                disabled={sending !== null}
-                className="px-4 py-1.5 text-xs font-bold text-accent-fg bg-accent hover:bg-accent-hover rounded shadow-lg shadow-accent/20 flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer"
-              >
-                {sending === 'called' ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Bell size={14} />
-                )}
-                {sending === 'called' ? 'Avisando…' : 'Chamar'}
-              </button>
-            </>
-          )}
-          {item.status === 'in_chair' && (
-            <div className="flex flex-col sm:flex-row gap-2 w-full">
-              {onReturnToQueue && (
-                <button
-                  type="button"
-                  onClick={() => onReturnToQueue(item)}
-                  className="px-4 py-1.5 text-xs font-bold text-text-primary bg-surface-2 border border-border hover:bg-surface hover:border-border-strong rounded flex items-center justify-center gap-1 transition-colors cursor-pointer sm:flex-1"
-                >
-                  <Undo2 size={14} /> Voltar para a fila
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowPaymentPicker(true)}
-                className="px-4 py-1.5 text-xs font-bold text-text-primary bg-success hover:bg-success/80 rounded shadow-md flex items-center justify-center gap-1 transition-colors cursor-pointer sm:flex-1"
-              >
-                <CheckCircle size={14} /> Finalizar Serviço
-              </button>
             </div>
-          )}
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => void handleCall()}
+              disabled={sending !== null}
+              className={`${action} border-accent bg-accent !px-6 !text-sm !font-bold text-accent-fg hover:bg-accent-hover`}
+            >
+              {sending === 'called' ? <Loader2 size={16} className="animate-spin" /> : <Bell size={16} />}
+              {sending === 'called' ? 'Avisando…' : 'Chamar'}
+            </button>
+          </div>
+        )}
+
+        {isAdmin && item.status === 'in_chair' && (
+          <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3 @md:flex-row @md:justify-end">
+            {onReturnToQueue && (
+              <button type="button" onClick={() => onReturnToQueue(item)} className={neutral}>
+                <Undo2 size={14} /> Voltar para a fila
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowPaymentPicker(true)}
+              className={`${action} border-success bg-success !px-6 !text-sm !font-bold text-text-primary hover:bg-success/80`}
+            >
+              <CheckCircle size={16} /> Finalizar Serviço
+            </button>
+          </div>
+        )}
+      </div>
 
       {showPaymentPicker && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
@@ -516,6 +479,6 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
         }}
         onCancel={() => setConfirmLeave(false)}
       />
-    </div>
+    </>
   );
 };

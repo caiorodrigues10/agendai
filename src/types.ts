@@ -39,6 +39,8 @@ export interface Appointment {
   id: string;
   barbershopId?: string;
   customerName: string;
+  /** Preenchido quando o atendido é um dependente. */
+  responsibleName?: string | null;
   whatsapp: string;
   serviceId: string;
   staffId: string;

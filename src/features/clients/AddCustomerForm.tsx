@@ -51,6 +51,9 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [clientPets, setClientPets] = React.useState<ClientPet[]>([]);
   const [selectedPetId, setSelectedPetId] = React.useState('');
+  // Dependente: criança não tem celular, então pede só nome e serviço.
+  const [kind, setKind] = React.useState<'child' | 'adult'>('child');
+  const isChild = isAdditionalPerson && !isStaffMode && kind === 'child';
 
   // A API de serviços devolve também os inativos (o painel do dono precisa
   // reativá-los), mas escolher um inativo na fila faz o backend recusar com
@@ -121,7 +124,8 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
     setLoading(true);
     setSubmitError(null);
     try {
-      const raw = data.whatsapp.trim();
+      // Criança não tem celular: ignora qualquer telefone que tenha sido digitado antes.
+      const raw = isChild ? '' : data.whatsapp.trim();
       const whatsapp =
         isStaffMode && !raw
           ? STAFF_PLACEHOLDER_WHATSAPP
@@ -146,6 +150,13 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
     setValue('whatsapp', maskPhone(e.target.value), { shouldValidate: true });
   };
 
+  const handleKindChange = (next: 'child' | 'adult') => {
+    setKind(next);
+    if (next === 'child') {
+      setValue('whatsapp', '', { shouldValidate: true });
+    }
+  };
+
   return (
     <ModalShell
       open
@@ -164,12 +175,44 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
       }
       body={
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          {isAdditionalPerson && !isStaffMode && (
+            <div
+              role="group"
+              aria-label="Tipo de dependente"
+              className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-bg p-1"
+            >
+              {(
+                [
+                  { value: 'child', label: 'Criança' },
+                  { value: 'adult', label: 'Adulto' },
+                ] as const
+              ).map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={kind === option.value}
+                  onClick={() => handleKindChange(option.value)}
+                  className={`rounded-xl py-2.5 text-sm font-bold transition-colors ${kind === option.value
+                      ? 'bg-accent text-accent-fg shadow'
+                      : 'text-text-secondary hover:text-text-primary'
+                    }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div>
             <label
               htmlFor="queue-client-name"
               className="mb-2 block text-sm font-semibold text-text-secondary"
             >
-              {isAdditionalPerson ? 'Nome do dependente' : 'Nome do Cliente'}
+              {isChild
+                ? 'Nome da criança'
+                : isAdditionalPerson
+                  ? 'Nome do dependente'
+                  : 'Nome do Cliente'}
             </label>
             <input
               id="queue-client-name"
@@ -177,9 +220,8 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
               type="text"
               aria-invalid={Boolean(errors.name)}
               placeholder="Ex: João Silva"
-                className={`w-full rounded-2xl border bg-bg px-4 py-3.5 text-base text-text-primary outline-none transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 ${
-                errors.name ? 'border-danger' : 'border-border'
-              }`}
+              className={`w-full rounded-2xl border bg-bg px-4 py-3.5 text-base text-text-primary outline-none transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 ${errors.name ? 'border-danger' : 'border-border'
+                }`}
               {...register('name')}
             />
             {errors.name && (
@@ -189,39 +231,46 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="queue-client-phone"
-              className="mb-2 block text-sm font-semibold text-text-secondary"
-            >
-              WhatsApp {isStaffMode || isAdditionalPerson ? '(opcional)' : '(para aviso)'}
-            </label>
-            <input
-              id="queue-client-phone"
-              autoComplete="tel-national"
-              type="tel"
-              aria-invalid={Boolean(errors.whatsapp)}
-              placeholder="(11) 99999-9999"
-              className={`w-full rounded-2xl border bg-bg px-4 py-3.5 text-base text-text-primary outline-none transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 ${
-                errors.whatsapp ? 'border-danger' : 'border-border'
-              }`}
-              value={whatsappValue}
-              onChange={handlePhoneChange}
-            />
-            {errors.whatsapp && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-danger">
-                <AlertCircle size={10} /> {errors.whatsapp.message}
-              </p>
-            )}
+          {!isChild && (
+            <div>
+              <label
+                htmlFor="queue-client-phone"
+                className="mb-2 block text-sm font-semibold text-text-secondary"
+              >
+                WhatsApp {isStaffMode || isAdditionalPerson ? '(opcional)' : '(para aviso)'}
+              </label>
+              <input
+                id="queue-client-phone"
+                autoComplete="tel-national"
+                type="tel"
+                aria-invalid={Boolean(errors.whatsapp)}
+                placeholder="(11) 99999-9999"
+                className={`w-full rounded-2xl border bg-bg px-4 py-3.5 text-base text-text-primary outline-none transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 ${errors.whatsapp ? 'border-danger' : 'border-border'
+                  }`}
+                value={whatsappValue}
+                onChange={handlePhoneChange}
+              />
+              {errors.whatsapp && (
+                <p className="mt-1.5 flex items-center gap-1 text-xs text-danger">
+                  <AlertCircle size={10} /> {errors.whatsapp.message}
+                </p>
+              )}
 
-            {!isStaffMode && (
-              <p className="mt-2 text-xs leading-relaxed text-text-muted">
-                {isAdditionalPerson
-                  ? 'Opcional. Em branco, os avisos e a cobrança usam o telefone do responsável.'
-                  : '*O dono será notificado e te avisaremos quando faltar 15min.'}
-              </p>
-            )}
-          </div>
+              {!isStaffMode && (
+                <p className="mt-2 text-xs leading-relaxed text-text-muted">
+                  {isAdditionalPerson
+                    ? 'Opcional. Em branco, os avisos e a cobrança usam o telefone do responsável.'
+                    : '*O dono será notificado e te avisaremos quando faltar 15min.'}
+                </p>
+              )}
+            </div>
+          )}
+
+          {isChild && (
+            <p className="text-xs leading-relaxed text-text-muted">
+              Os avisos e a cobrança usam o telefone do responsável.
+            </p>
+          )}
 
           <fieldset className="min-w-0">
             <legend className="mb-3 flex w-full items-center justify-between gap-3">
@@ -261,11 +310,10 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
                     key={pet.id}
                     type="button"
                     onClick={() => setSelectedPetId(prev => (prev === pet.id ? '' : pet.id))}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                      selectedPetId === pet.id
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${selectedPetId === pet.id
                         ? 'border-accent bg-accent/15 text-text-primary'
                         : 'border-border bg-bg text-text-secondary hover:border-border-strong'
-                    }`}
+                      }`}
                   >
                     {pet.name}
                   </button>
@@ -283,11 +331,10 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
             <button
               type="submit"
               disabled={loading || services.length === 0}
-              className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-black tracking-wide shadow-lg transition-all ${
-                loading
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-black tracking-wide shadow-lg transition-all ${loading
                   ? 'cursor-not-allowed bg-surface-2 text-text-muted'
                   : 'cursor-pointer bg-accent text-accent-fg hover:bg-accent-hover hover:shadow-accent/25'
-              }`}
+                }`}
             >
               {loading ? (
                 <>

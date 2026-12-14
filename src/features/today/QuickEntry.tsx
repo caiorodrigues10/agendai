@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { LuCalendarCheck, LuUserPlus } from 'react-icons/lu';
+import { ModalShell } from '../../components/patterns/ModalShell';
 import { Button } from '../../components/ui/Button';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
 import { AppointmentSchema, CustomerQueueStaffSchema } from '../../schemas';
@@ -16,6 +17,7 @@ import type { SalonClient } from '../../types';
 import { addDaysISO, todayISO } from '../../utils/dateRanges';
 import { maskPhone } from '../../utils/documentUtils';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { useIsMobileViewport } from '../../utils/motion';
 import { getDayTimeSlots, isShopDayClosed, isSlotAvailable } from '../../utils/schedulingUtils';
 
 export type EntryMode = 'queue' | 'book';
@@ -48,6 +50,8 @@ const chip = (active: boolean) =>
   }`;
 
 interface QuickEntryProps {
+  open: boolean;
+  onClose: () => void;
   modes: EntryMode[];
   /** Muda a cada cliente que entra na fila: limpa o formulário. */
   resetKey: number;
@@ -62,7 +66,11 @@ interface QuickEntryProps {
   onNotify: (message: string) => void;
 }
 
-export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }: QuickEntryProps) {
+/**
+ * Cadastro em modal (folha que sobe no celular). Fica sempre montado para que
+ * fechar sem querer não apague o que já foi digitado.
+ */
+export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptions, onNotify }: QuickEntryProps) {
   const { services, staff, settings } = useBarbershop();
   const { availability, bookAppointment, loadAvailability } = useScheduling();
   const [chosenMode, setMode] = useState<EntryMode>(modes[0]);
@@ -76,6 +84,21 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
   const segment = settings?.businessSegment ?? null;
   const profile = getAuxiliaryProfile(segment);
   const activeServices = services.filter(s => s.active !== false);
+  const formId = useId();
+  const [forWhom, setForWhom] = useState<'self' | 'child' | 'adult'>('self');
+  const [depName, setDepName] = useState('');
+  const [depPhone, setDepPhone] = useState('');
+  const [depError, setDepError] = useState('');
+  const isDependent = forWhom !== 'self';
+
+  const clearDependent = () => {
+    setForWhom('self');
+    setDepName('');
+    setDepPhone('');
+    setDepError('');
+  };
+  const formRef = useRef<HTMLFormElement>(null);
+  const isMobile = useIsMobileViewport();
 
   const empty: Values = {
     customerName: '',
@@ -130,6 +153,8 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
   useEffect(() => {
     if (!resetKey) return;
     reset({ ...empty, serviceId });
+    clearDependent();
+    onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
@@ -151,6 +176,13 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
       window.clearTimeout(timer);
     };
   }, [customerName, clientId]);
+
+  // Um rascunho de ontem não pode abrir com data passada.
+  useEffect(() => {
+    if (!open || date >= todayISO()) return;
+    setValue('date', todayISO());
+    setValue('time', '');
+  }, [open, date, setValue]);
 
   const day = new Date(`${date}T12:00:00`);
   const now = new Date();
@@ -177,11 +209,31 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
 
   const submit = handleSubmit(async data => {
     setError('');
+    setDepError('');
+    const dependent = depName.trim();
+    const ownPhone = forWhom === 'adult' ? depPhone : '';
+    if (isDependent && dependent.length < 3) {
+      setDepError('Informe o nome com pelo menos 3 letras.');
+      return;
+    }
+    if (ownPhone && ownPhone.replace(/\D/g, '').length < 10) {
+      setDepError('Confira o WhatsApp do adulto.');
+      return;
+    }
+    // O vínculo vai no nome; sem telefone próprio, os avisos vão para o responsável.
+    const person = isDependent
+      ? {
+        customerName: `${dependent} (resp. ${data.customerName.trim().split(' ')[0]})`.slice(0, 50),
+        whatsapp: ownPhone || data.whatsapp,
+        // Adulto com número próprio não entra no histórico do responsável.
+        clientId: ownPhone ? undefined : data.clientId,
+      }
+      : { customerName: data.customerName, whatsapp: data.whatsapp, clientId: data.clientId };
     try {
       if (mode === 'queue') {
         await onJoin(
-          data.customerName,
-          data.whatsapp || '00000000000',
+          person.customerName,
+          person.whatsapp || '00000000000',
           data.serviceId,
           true,
           petId
@@ -190,19 +242,43 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
       }
       await bookAppointment({
         ...data,
+        ...person,
         practiceArea: data.practiceArea || undefined,
         meetingLink: data.modality === 'VIDEO' ? data.meetingLink || undefined : undefined,
       });
       await loadAvailability(data.date);
       reset({ ...empty, date: data.date });
-      onNotify(`${data.customerName} agendado às ${data.time}.`);
+      clearDependent();
+      onNotify(`${person.customerName} agendado às ${data.time}.`);
+      onClose();
     } catch (err) {
       setError(getErrorMessage(err, 'Não foi possível salvar. Tente de novo.'));
     }
+  }, () => {
+    // O botão fica no rodapé: leva a tela até o primeiro campo com erro.
+    window.requestAnimationFrame(() =>
+      formRef.current?.querySelector('[role="alert"]')?.scrollIntoView?.({ block: 'center' })
+    );
   });
 
   return (
-    <section aria-label="Cadastro rápido" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <ModalShell
+      variant="sheet"
+      open={open}
+      onClose={onClose}
+      loading={isSubmitting}
+      titleId="quick-entry-title"
+      title={<h2 className="text-lg font-bold text-text-primary">Adicionar {labels.client}</h2>}
+      footer={
+        <div className="w-full space-y-2">
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <Button type="submit" form={formId} loading={isSubmitting} className="w-full">
+            {mode === 'queue' ? <LuUserPlus aria-hidden="true" /> : <LuCalendarCheck aria-hidden="true" />}
+            {mode === 'queue' ? 'Colocar na fila' : 'Confirmar agendamento'}
+          </Button>
+        </div>
+      }
+    >
       {modes.length > 1 && (
         <div className="mb-4 grid grid-cols-2 gap-2">
           {modes.map(item => (
@@ -222,11 +298,25 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
           ))}
         </div>
       )}
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <Field label={`Nome do ${labels.client}`} error={errors.customerName?.message}>
+      <form id={formId} ref={formRef} onSubmit={submit} noValidate className="space-y-4">
+        <Choices
+          title="Para quem é?"
+          options={[['self', `O próprio ${labels.client}`], ['child', 'Criança'], ['adult', 'Outro adulto']]}
+          value={forWhom}
+          onChange={v => {
+            setForWhom((v ?? 'self') as 'self' | 'child' | 'adult');
+            setDepError('');
+          }}
+        />
+        <Field
+          label={isDependent ? 'Nome do responsável' : `Nome do ${labels.client}`}
+          error={errors.customerName?.message}
+        >
           <input
             className={FIELD_CONTROL}
             autoComplete="off"
+            // No computador o cursor já cai no nome; no celular o teclado não salta sozinho.
+            data-autofocus={isMobile ? undefined : true}
             {...register('customerName', { onChange: () => setValue('clientId', undefined) })}
           />
         </Field>
@@ -250,7 +340,7 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
           </div>
         )}
         <Field
-          label={mode === 'queue' ? 'WhatsApp (opcional)' : 'WhatsApp'}
+          label={`${isDependent ? 'WhatsApp do responsável' : 'WhatsApp'}${mode === 'queue' ? ' (opcional)' : ''}`}
           error={errors.whatsapp?.message}
         >
           <input
@@ -261,6 +351,31 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
             onChange={e => setValue('whatsapp', maskPhone(e.target.value))}
           />
         </Field>
+
+        {isDependent && (
+          <div className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-3">
+            <Field label={forWhom === 'child' ? 'Nome da criança' : 'Nome do adulto'}>
+              <input
+                className={FIELD_CONTROL}
+                autoComplete="off"
+                value={depName}
+                onChange={e => setDepName(e.target.value)}
+              />
+            </Field>
+            {forWhom === 'adult' && (
+              <Field label="WhatsApp do adulto (opcional)">
+                <input
+                  type="tel"
+                  className={FIELD_CONTROL}
+                  placeholder="(11) 99999-9999"
+                  value={depPhone}
+                  onChange={e => setDepPhone(maskPhone(e.target.value))}
+                />
+              </Field>
+            )}
+            {depError && <p role="alert" className="text-sm text-danger">{depError}</p>}
+          </div>
+        )}
 
         {pets.length > 0 && (
           <Choices
@@ -398,18 +513,13 @@ export function QuickEntry({ modes, resetKey, onJoin, onMoreOptions, onNotify }:
           </>
         )}
 
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        <Button type="submit" loading={isSubmitting} className="w-full">
-          {mode === 'queue' ? <LuUserPlus aria-hidden="true" /> : <LuCalendarCheck aria-hidden="true" />}
-          {mode === 'queue' ? 'Colocar na fila' : 'Confirmar agendamento'}
-        </Button>
         {mode === 'book' && (
           <Button variant="ghost" className="w-full" onClick={onMoreOptions}>
             {isModuleEnabled(segment, 'offers') ? 'Combo, cupom, pacote e outras opções' : 'Mais opções'}
           </Button>
         )}
       </form>
-    </section>
+    </ModalShell>
   );
 }
 

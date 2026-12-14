@@ -81,6 +81,11 @@ export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
               <span className="w-14 text-lg font-bold tabular-nums text-text-primary">{appt.time}</span>
               <span className="min-w-40 flex-1">
                 <span className="block font-semibold text-text-primary">{appt.customerName}</span>
+                {appt.responsibleName && (
+                  <span className="block text-sm font-semibold text-accent">
+                    Dependente de {appt.responsibleName}
+                  </span>
+                )}
                 <span className="block text-sm text-text-secondary">
                   {appt.serviceName ?? getServiceName(appt.serviceId, services)}
                   {staffName ? ` com ${staffName}` : ''}
