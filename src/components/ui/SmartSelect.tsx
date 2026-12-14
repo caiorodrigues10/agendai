@@ -88,7 +88,7 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
   const id = providedId ?? `smart-select-${generatedId}`;
   const listId = `${id}-listbox`;
   const errorId = `${id}-error`;
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -115,7 +115,8 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
         apply({ rects, availableHeight, placement, elements }) {
           const list = listRef.current;
           const popup = elements.floating;
-          if (!list || !popup) return;
+          // No celular o painel é posicionado por CSS; não limitar a altura aqui.
+          if (!list || !popup || popup.dataset.sheet) return;
           popup.style.setProperty('--smart-select-width', `${rects.reference.width}px`);
           const headerH = 36;
           const searchH = showSearch ? 52 : 0;
@@ -169,8 +170,8 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
       filterOption
         ? filterOption(option, query)
         : [option.label, option.description ?? '', ...(option.keywords ?? [])]
-            .map(normalize)
-            .some(value => value.includes(normalizedQuery))
+          .map(normalize)
+          .some(value => value.includes(normalizedQuery))
     );
   }, [filterOption, options, query]);
 
@@ -250,8 +251,12 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
   const popup = open && (
     <FloatingPortal>
       {mobile ? (
-        <div ref={refs.setFloating} className="fixed inset-x-0 bottom-0 z-[150] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl">
-          <PopupContent />
+        <div ref={refs.setFloating} data-sheet="true" className="fixed inset-0 z-[150] flex flex-col justify-end">
+          <div aria-hidden="true" className="absolute inset-0 bg-black/60 transition-opacity duration-300 starting:opacity-0 motion-reduce:transition-none" onClick={close} />
+          <div className="relative max-h-[80dvh] transition-transform duration-300 ease-out starting:translate-y-full motion-reduce:transition-none overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl">
+            <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
+            {PopupContent()}
+          </div>
         </div>
       ) : (
         <div
@@ -260,7 +265,7 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
           {...getFloatingProps()}
           className="z-[150] w-[var(--smart-select-width)] rounded-xl border border-border bg-surface p-2 shadow-2xl"
         >
-          <PopupContent />
+          {PopupContent()}
         </div>
       )}
     </FloatingPortal>
@@ -270,8 +275,9 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
     return (
       <>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-text-primary">{label ?? 'Selecionar'}</span>
+          <span className="text-sm font-bold text-text-primary">{label ?? ariaLabel ?? 'Selecionar'}</span>
           {multipleProps && multipleProps.value.length > 0 && <button type="button" onClick={() => multipleProps.onChange([])} className="text-xs font-semibold text-accent">Limpar todos</button>}
+          {mobile && <button type="button" aria-label="Fechar" onClick={close} className="ml-auto flex h-11 w-11 items-center justify-center rounded-lg text-text-muted"><X size={18} /></button>}
         </div>
         {showSearch && (
           <div className="relative mb-2">
@@ -298,7 +304,10 @@ export function SmartSelect<T extends string = string>(props: SmartSelectProps<T
     {label && <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-text-secondary">{label}{required && <span className="text-danger"> *</span>}</label>}
     <div className="flex items-stretch gap-1">
       <button
-        ref={mobile ? triggerRef : refs.setReference}
+        ref={node => {
+          triggerRef.current = node;
+          refs.setReference(node);
+        }}
         id={id}
         type="button"
         role="combobox"
