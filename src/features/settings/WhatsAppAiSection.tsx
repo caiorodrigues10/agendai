@@ -173,11 +173,11 @@ export const WhatsAppAiSection: React.FC<{
                           <span className="flex items-center gap-1.5 text-sm font-bold text-text-primary">
                             <Phone size={12} className="text-text-muted" /> {conversation.phone}
                           </span>
-                          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-text-secondary">
+                          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-bold text-text-secondary">
                             {aiConversationStatusLabel(conversation.status)}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-text-muted">
+                        <p className="mt-1 text-xs text-text-muted">
                           {conversation._count?.messages ?? 0} mensagens ·{' '}
                           {new Date(conversation.lastMessageAt).toLocaleString('pt-BR')}
                         </p>
@@ -225,7 +225,7 @@ export const WhatsAppAiSection: React.FC<{
                 <span className="flex items-center gap-1.5 text-sm font-bold text-text-primary">
                   <Phone size={12} className="text-text-muted" /> {detail.phone}
                 </span>
-                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-text-secondary">
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-bold text-text-secondary">
                   {aiConversationStatusLabel(detail.status)}
                 </span>
               </div>
@@ -258,7 +258,7 @@ export const WhatsAppAiSection: React.FC<{
                       }`}
                     >
                       <p className="whitespace-pre-wrap">{message.content}</p>
-                      <div className="mt-1 flex items-center gap-2 text-[10px] opacity-70">
+                      <div className="mt-1 flex items-center gap-2 text-xs opacity-70">
                         <span>
                           {new Date(message.sentAt).toLocaleTimeString('pt-BR', {
                             hour: '2-digit',
@@ -312,13 +312,13 @@ export const WhatsAppAiSection: React.FC<{
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl border border-border bg-bg p-3 text-center">
                       <p className="text-xl font-bold text-text-primary">{stats.total}</p>
-                      <p className="text-[11px] text-text-muted">Mensagens</p>
+                      <p className="text-xs text-text-muted">Mensagens</p>
                     </div>
                     <div className="rounded-xl border border-border bg-bg p-3 text-center">
                       <p className="text-xl font-bold text-text-primary">
                         {Math.round(stats.avgConfidence * 100)}%
                       </p>
-                      <p className="text-[11px] text-text-muted">Confiança média</p>
+                      <p className="text-xs text-text-muted">Confiança média</p>
                     </div>
                   </div>
 
@@ -364,7 +364,7 @@ export const WhatsAppAiSection: React.FC<{
 
           <div className="mt-5 rounded-xl border border-border bg-bg p-3" data-testid="whatsapp-ai-test">
             <p className="text-xs font-bold text-text-primary">Testar uma mensagem</p>
-            <p className="mt-1 text-[11px] text-text-muted">
+            <p className="mt-1 text-xs text-text-muted">
               Simula o que o cliente escreveria. Não envia nada ao WhatsApp.
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -395,7 +395,7 @@ export const WhatsAppAiSection: React.FC<{
                 <Send size={14} /> Processar
               </Button>
               {testResult && (
-                <span className="text-[11px] text-text-muted" data-testid="whatsapp-ai-test-result">
+                <span className="text-xs text-text-muted" data-testid="whatsapp-ai-test-result">
                   {aiIntentLabel(testResult.intent)} · {Math.round(testResult.confidence * 100)}%
                 </span>
               )}

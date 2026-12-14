@@ -123,7 +123,7 @@ export const CaseListSection: React.FC<CaseListSectionProps> = ({
                 <p className="truncate text-xs text-text-muted">
                   {[item.clientName, item.practiceArea, item.caseNumber].filter(Boolean).join(' · ')}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] text-text-secondary">
+                <p className="mt-0.5 truncate text-xs text-text-secondary">
                   {item.pendingDeadlines > 0 && `${item.pendingDeadlines} prazo(s) pendente(s)`}
                   {item.pendingDeadlines > 0 && item.openTasks > 0 && ' · '}
                   {item.openTasks > 0 && `${item.openTasks} tarefa(s) aberta(s)`}
@@ -132,12 +132,12 @@ export const CaseListSection: React.FC<CaseListSectionProps> = ({
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${CASE_STATUS_BADGE[item.status]}`}
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${CASE_STATUS_BADGE[item.status]}`}
                 >
                   {CASE_STATUS_LABELS[item.status]}
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${CASE_PRIORITY_BADGE[item.priority]}`}
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${CASE_PRIORITY_BADGE[item.priority]}`}
                 >
                   {CASE_PRIORITY_LABELS[item.priority]}
                 </span>

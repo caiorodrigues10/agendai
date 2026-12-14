@@ -131,9 +131,9 @@ export function MediaPickerOverlay(props: MediaPickerOverlayProps) {
               )}
             </Button>
             {uploadingPhoto && (
-              <p role="status" className="mt-2 text-center text-[10px] text-text-muted">{uploadProgress ?? 'Enviando foto…'}</p>
+              <p role="status" className="mt-2 text-center text-xs text-text-muted">{uploadProgress ?? 'Enviando foto…'}</p>
             )}
-            <p className="mt-2 text-center text-[10px] text-text-muted">
+            <p className="mt-2 text-center text-xs text-text-muted">
               Para publicar fotos no perfil do salão, use a aba Galeria do perfil.
             </p>
           </div>

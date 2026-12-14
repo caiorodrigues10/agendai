@@ -205,7 +205,7 @@ export const ClientPortalDashboard: React.FC = () => {
           {activeTab === 'home' && (
             <div className="space-y-4">
               <div className="rounded-2xl border border-border bg-surface p-5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-text-muted">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-text-muted">
                   Bem-vindo
                 </p>
                 <h3 className="mt-1 text-lg font-bold text-text-primary">
@@ -216,7 +216,7 @@ export const ClientPortalDashboard: React.FC = () => {
 
               {nextAppointment && (
                 <div className="rounded-2xl border border-accent/30 bg-selection p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-tertiary">
+                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-tertiary">
                     Próximo agendamento
                   </p>
                   <h4 className="mt-1 font-bold text-text-primary">
@@ -311,7 +311,7 @@ export const ClientPortalDashboard: React.FC = () => {
                       <p className="mt-0.5 text-xs text-text-secondary">{appt.barbershopName}</p>
                     </div>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         appt.status === 'CONFIRMED'
                           ? 'bg-success/15 text-success'
                           : appt.status === 'PENDING'
@@ -370,7 +370,7 @@ export const ClientPortalDashboard: React.FC = () => {
           {activeTab === 'account' && (
             <div className="space-y-4">
               <div className="rounded-2xl border border-border bg-surface p-5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-text-muted">
+                <p className="text-xs font-bold uppercase tracking-[0.22em] text-text-muted">
                   Dados da conta
                 </p>
                 <div className="mt-3 space-y-2">
@@ -382,7 +382,7 @@ export const ClientPortalDashboard: React.FC = () => {
                     <Phone size={14} className="text-text-muted" />
                     {identity?.phone}
                     {identity?.phoneVerified && (
-                      <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-[10px] font-bold text-success">
+                      <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-xs font-bold text-success">
                         Verificado
                       </span>
                     )}

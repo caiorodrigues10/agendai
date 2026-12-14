@@ -93,14 +93,14 @@ const ReferenceImageItemView: React.FC<{
         )}
 
         {item.status === 'ready' && (
-          <p className="mt-1 text-[11px] font-medium text-success">Enviada ✓</p>
+          <p className="mt-1 text-xs font-medium text-success">Enviada ✓</p>
         )}
 
         {item.status === 'error' && (
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <p
               role="alert"
-              className="text-[11px] font-medium text-danger"
+              className="text-xs font-medium text-danger"
               data-testid="reference-images-error"
             >
               {item.error}
@@ -108,7 +108,7 @@ const ReferenceImageItemView: React.FC<{
             <button
               type="button"
               onClick={() => onRetry(item.localId)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+              className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
               data-testid="reference-images-retry"
             >
               <RefreshCw size={12} /> Tentar de novo
@@ -117,7 +117,7 @@ const ReferenceImageItemView: React.FC<{
         )}
 
         {item.captionError && (
-          <p role="alert" className="mt-1 text-[11px] font-medium text-danger">
+          <p role="alert" className="mt-1 text-xs font-medium text-danger">
             {item.captionError}
           </p>
         )}
@@ -229,7 +229,7 @@ export const ReferenceImageUploader: React.FC<ReferenceImageUploaderProps> = ({
             <p className="text-sm font-medium text-text-secondary">
               Arraste as imagens aqui ou clique para escolher
             </p>
-            <p className="text-[11px] text-text-muted">
+            <p className="text-xs text-text-muted">
               JPEG, PNG ou WebP · até {Math.round(config.maxBytes / (1024 * 1024))} MB por imagem
             </p>
             <input
@@ -307,7 +307,7 @@ export const ReferenceImageUploader: React.FC<ReferenceImageUploaderProps> = ({
         </>
       )}
 
-      <p className="text-[11px] text-text-muted" data-testid="reference-images-privacy">
+      <p className="text-xs text-text-muted" data-testid="reference-images-privacy">
         {config.privacyNotice}
       </p>
     </section>

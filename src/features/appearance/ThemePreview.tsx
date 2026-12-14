@@ -137,7 +137,7 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
           </button>
           {modeNotice && (
             <p
-              className="flex basis-full items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-[11px] font-bold text-warning"
+              className="flex basis-full items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs font-bold text-warning"
               data-testid="mode-notice"
             >
               <LuTriangleAlert size={13} className="shrink-0" aria-hidden="true" />
@@ -202,7 +202,7 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
       />
       {(otherFailing?.length ?? 0) > 0 && (
         <p
-          className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-[11px] font-bold text-danger"
+          className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-xs font-bold text-danger"
           data-testid="contrast-other-variant"
         >
           Variante {activeVariant === 'dark' ? 'clara' : 'escura'}: contraste insuficiente (WCAG AA)
@@ -211,7 +211,7 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
       )}
       {otherWarnings.length > 0 && (
         <p
-          className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-[11px] font-bold text-warning"
+          className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs font-bold text-warning"
           data-testid="contrast-other-variant-warning"
         >
           Variante {activeVariant === 'dark' ? 'clara' : 'escura'}: a cor de destaque tem pouco

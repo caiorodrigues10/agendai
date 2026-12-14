@@ -54,7 +54,6 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { QueueItem } from '../types';
 import { StaleBanner } from '../components/patterns/states/StaleBanner';
 import { supportsQueue, supportsAppointments } from '../utils/operationMode';
-import { todayISO } from '../utils/dateRanges';
 import { usePermissions } from '../hooks/usePermissions';
 import { ActivationChecklist, OnboardingChecklist } from '../features/onboarding';
 import { useOnboardingStatus } from '../hooks/useOnboardingStatus';
@@ -62,6 +61,7 @@ import { productsApi } from '../infra/productsApi';
 import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import { getAuxiliaryProfile } from '../shared/segments';
 import { isModuleEnabled } from '../config/segmentGate';
+import { TodayAppointmentsCard } from '../features/appointments/TodayAppointmentsCard';
 
 /**
  * Painéis pesados de abas ficam em chunks próprios: importados de forma
@@ -440,55 +440,18 @@ export const StaffDashboard: React.FC = () => {
                   </Button>
                 )}
                 <a href="#recursos-do-painel" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent">
-                  Ver recursos <LuArrowDown aria-hidden="true" />
+                  Ver todas as áreas <LuArrowDown aria-hidden="true" />
                 </a>
               </div>
             </section>
-            {supportsQueue(operationMode) && (
-              <QueueCapacityBanner
-                barbershopId={barbershopId}
-                waiting={peopleWaiting}
-                onNavigate={tab => navigate(`/app/${tab}`)}
-                canConfigure={user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN'}
-              />
-            )}
-            {(user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN') &&
-              settings &&
-              barbershopId && (
-                <ActivationChecklist
-                  barbershopId={barbershopId}
-                  onNavigate={tab => navigate(`/app/${tab}`)}
-                />
-              )}
-              {barbershopId && <SalonVisitsCard barbershopId={barbershopId} />}
-            <DemandAlertBanner />
-            {hasDashboard && isOwnerOrAdmin && <LowStockBanner />}
             {supportsAppointments(operationMode) && (
-              <div className="rounded-xl border border-border bg-surface p-4">
-                <h2 className="mb-3 text-lg font-bold">Agenda de hoje</h2>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-lg bg-surface-2 p-3">
-                    <p className="text-xs text-text-muted">Agendamentos</p>
-                    <p className="text-xl font-bold">
-                      {
-                        appointments.filter(a => {
-                          const today = todayISO();
-                          return (
-                            a.date === today &&
-                            (a.status === 'confirmed' || a.status === 'checked_in')
-                          );
-                        }).length
-                      }
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-surface-2 p-3">
-                    <p className="text-xs text-text-muted">Status do estabelecimento</p>
-                    <p className={`text-sm font-bold ${isOpen ? 'text-success' : 'text-danger'}`}>
-                      {isOpen ? 'Aberto' : 'Fechado'}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <TodayAppointmentsCard
+                appointments={appointments}
+                services={services}
+                staff={staff}
+                isOpen={isOpen}
+                onOpenAgenda={() => openPanelArea('appointments')}
+              />
             )}
             {supportsQueue(operationMode) && (
               <QueueStatusCard
@@ -502,6 +465,26 @@ export const StaffDashboard: React.FC = () => {
                 showStaffStats
               />
             )}
+            {/* Avisos e sugestões ficam depois do que o dia exige (agenda/fila). */}
+            {supportsQueue(operationMode) && (
+              <QueueCapacityBanner
+                barbershopId={barbershopId}
+                waiting={peopleWaiting}
+                onNavigate={tab => navigate(`/app/${tab}`)}
+                canConfigure={user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN'}
+              />
+            )}
+            <DemandAlertBanner />
+            {hasDashboard && isOwnerOrAdmin && <LowStockBanner />}
+            {(user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN') &&
+              settings &&
+              barbershopId && (
+                <ActivationChecklist
+                  barbershopId={barbershopId}
+                  onNavigate={tab => navigate(`/app/${tab}`)}
+                />
+              )}
+            {barbershopId && <SalonVisitsCard barbershopId={barbershopId} />}
           </div>
         )}
 

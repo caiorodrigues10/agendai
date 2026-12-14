@@ -57,7 +57,7 @@ export function VariantToggle({
           onClick={() =>
             option.key === 'auto' ? onAuto?.() : onChange(option.key === 'light' ? 'light' : 'dark')
           }
-          className={`min-h-11 min-w-11 rounded-md px-2.5 py-1 text-[11px] font-bold disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`min-h-11 min-w-11 rounded-md px-2.5 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60 ${
             activeKey === option.key
               ? 'bg-accent text-accent-fg'
               : 'text-text-muted hover:text-text-primary'
@@ -92,7 +92,7 @@ export function DeviceToggle({ mode, onChange, testIdPrefix = 'preview' }: Devic
           aria-pressed={mode === device}
           data-testid={`${testIdPrefix}-device-${device}`}
           onClick={() => onChange(device)}
-          className={`min-h-11 min-w-11 rounded-md px-2.5 py-1 text-[11px] font-bold ${
+          className={`min-h-11 min-w-11 rounded-md px-2.5 py-1 text-xs font-bold ${
             mode === device ? 'bg-accent text-accent-fg' : 'text-text-muted hover:text-text-primary'
           }`}
         >

@@ -445,7 +445,7 @@ const SalonTrafficView: React.FC<SalonTrafficViewProps> = ({
 }) => (
   <section aria-labelledby="salon-traffic-title" className="space-y-4">
     <header className="space-y-1">
-      <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-text-muted">Visitas</p>
+      <p className="text-xs font-bold uppercase tracking-[0.22em] text-text-muted">Visitas</p>
       <h2 id="salon-traffic-title" className="text-xl font-bold text-text-primary">
         Visitas ao seu salão
       </h2>

@@ -100,14 +100,14 @@ export const CaseTransfersPanel: React.FC<CaseTransfersPanelProps> = ({ onNotify
                     <button
                       type="button"
                       onClick={() => void respond(transfer, 'ACCEPTED')}
-                      className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                      className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                     >
                       <ArrowRightLeft size={12} /> Aceitar
                     </button>
                     <button
                       type="button"
                       onClick={() => void respond(transfer, 'REJECTED')}
-                      className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-muted hover:text-text-primary"
+                      className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-muted hover:text-text-primary"
                     >
                       Recusar
                     </button>
@@ -176,7 +176,7 @@ export const TransferCaseDialog: React.FC<{
       ) : (
         <>
           <label className="block space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Unidade de destino
             </span>
             <select
@@ -194,7 +194,7 @@ export const TransferCaseDialog: React.FC<{
             </select>
           </label>
           <label className="block space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Motivo (opcional)
             </span>
             <input

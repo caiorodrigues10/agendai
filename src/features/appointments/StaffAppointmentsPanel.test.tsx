@@ -66,7 +66,7 @@ it('usa uma data local válida e atualiza agenda e disponibilidade juntas', () =
 
 it.each(['2031-02-29', '2026-12-31T10:00', 'invalida', ''])('ignora a data inválida %s', date => {
   openAgenda('date=' + date);
-  expect(screen.getByText('Mês')).toBeInTheDocument();
+  expect(screen.getByText(new Intl.DateTimeFormat('en-CA').format(new Date()))).toBeInTheDocument();
 });
 
 it('remove apenas o atalho ao fechar o agendamento autorizado', () => {

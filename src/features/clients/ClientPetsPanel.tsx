@@ -104,7 +104,7 @@ const PetForm: React.FC<PetFormProps> = ({ clientId, editing, onSaved, onCancel 
       </Field>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <p className="mb-1 text-[11px] font-bold text-text-secondary">Espécie</p>
+          <p className="mb-1 text-xs font-bold text-text-secondary">Espécie</p>
           <SmartSelect
             options={PET_SPECIES_OPTIONS}
             value={species}
@@ -115,7 +115,7 @@ const PetForm: React.FC<PetFormProps> = ({ clientId, editing, onSaved, onCancel 
           />
         </div>
         <div>
-          <p className="mb-1 text-[11px] font-bold text-text-secondary">Porte</p>
+          <p className="mb-1 text-xs font-bold text-text-secondary">Porte</p>
           <SmartSelect
             options={[{ value: '', label: 'Não informar' }, ...PET_SIZE_OPTIONS]}
             value={size}
@@ -215,13 +215,13 @@ export const ClientPetsPanel: React.FC<ClientPetsPanelProps> = ({ clientId, onCh
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-muted">
           <Paw size={12} /> Pets
         </p>
         <button
           type="button"
           onClick={() => startForm()}
-          className="flex items-center gap-1 rounded-lg bg-accent/15 px-2 py-1 text-[11px] font-bold text-accent hover:bg-accent/25"
+          className="flex items-center gap-1 rounded-lg bg-accent/15 px-2 py-1 text-xs font-bold text-accent hover:bg-accent/25"
         >
           <Plus size={12} /> Novo
         </button>
@@ -258,7 +258,7 @@ export const ClientPetsPanel: React.FC<ClientPetsPanelProps> = ({ clientId, onCh
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-text-primary">
                   {pet.name}
-                  {!pet.active && <span className="ml-2 text-[10px] font-bold text-text-muted">(inativo)</span>}
+                  {!pet.active && <span className="ml-2 text-xs font-bold text-text-muted">(inativo)</span>}
                 </p>
                 <p className="truncate text-xs text-text-muted">
                   {[

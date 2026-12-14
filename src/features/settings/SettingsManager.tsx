@@ -306,7 +306,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
                           type="button"
                           aria-pressed={day.isOpen}
                           onClick={() => handleDayChange(index, 'isOpen', !day.isOpen)}
-                          className={`px-2 py-1 text-[10px] rounded-full font-bold ${
+                          className={`px-2 py-1 text-xs rounded-full font-bold ${
                             day.isOpen ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'
                           }`}
                         >

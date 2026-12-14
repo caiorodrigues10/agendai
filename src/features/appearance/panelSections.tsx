@@ -175,7 +175,7 @@ export const ContrastStatusPanel: React.FC<{
         </p>
         <ul className="space-y-2">
           {failing.map(check => (
-            <li key={check.key} className="text-[11px] text-text-secondary">
+            <li key={check.key} className="text-xs text-text-secondary">
               <span className="font-bold">
                 {check.leftLabel} × {check.rightLabel}:{' '}
               </span>
@@ -203,7 +203,7 @@ export const ContrastStatusPanel: React.FC<{
         </p>
         <ul className="space-y-2">
           {warnings.map(check => (
-            <li key={check.key} className="text-[11px] text-text-secondary">
+            <li key={check.key} className="text-xs text-text-secondary">
               <span className="font-bold">
                 {check.leftLabel} × {check.rightLabel}:{' '}
               </span>
@@ -224,14 +224,14 @@ export const ContrastStatusPanel: React.FC<{
       </div>
     )}
     {failing.length === 0 && warnings.length === 0 && (
-      <p className="flex items-center gap-1.5 rounded-xl border border-success/40 bg-success/10 p-3 text-[11px] font-bold text-success">
+      <p className="flex items-center gap-1.5 rounded-xl border border-success/40 bg-success/10 p-3 text-xs font-bold text-success">
         <LuCircleCheck size={14} className="shrink-0" aria-hidden="true" />
         Contraste aprovado (WCAG AA).
       </p>
     )}
     {dirty && (
       <p
-        className="flex items-center gap-1.5 rounded-xl border border-warning/40 bg-warning/10 p-3 text-[11px] font-bold text-warning"
+        className="flex items-center gap-1.5 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs font-bold text-warning"
         data-testid="dirty-warning"
       >
         <LuTriangleAlert size={13} className="shrink-0" aria-hidden="true" />

@@ -124,7 +124,7 @@ export const SocialLinksSection: React.FC<{
                 )}
               </div>
               {preview?.ok && (
-                <p className="mt-1 text-[11px] text-success truncate" data-testid={`social-preview-${id}`}>
+                <p className="mt-1 text-xs text-success truncate" data-testid={`social-preview-${id}`}>
                   {preview.url}
                 </p>
               )}

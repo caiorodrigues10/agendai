@@ -38,6 +38,7 @@ import {
   LuCheck as Check,
   LuX as X,
   LuHash as Hash,
+  LuChevronDown as ChevronDown,
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 import { Avatar } from '../components/ui/Avatar';
@@ -220,6 +221,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const [paywallDismissed, setPaywallDismissed] = useState(false);
   const [paywallPlans, setPaywallPlans] = useState<Plan[]>([]);
   const [cepStatus, setCepStatus] = useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
+  // Endereço completo, número, complemento e CNPJ são opcionais: ficam recolhidos.
+  const [showAddressDetails, setShowAddressDetails] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState(authStorage.getSavedAccounts);
   const [showManualLoginForm, setShowManualLoginForm] = useState(false);
   const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
@@ -382,6 +385,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
 
   const cepValue = registerForm.watch('cep') ?? '';
   const cepDigits = normalizeDocument(cepValue);
+  const addressErrors = registerForm.formState.errors;
+  const addressDetailsOpen =
+    showAddressDetails ||
+    !!(addressErrors.cnpj || addressErrors.address || addressErrors.addressNumber || addressErrors.addressComplement);
 
   useEffect(() => {
     if (cepDigits.length !== 8) {
@@ -406,6 +413,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             data.bairro ? `${data.logradouro}, ${data.bairro}` : data.logradouro,
             { shouldValidate: true },
           );
+          setShowAddressDetails(true);
         }
         setCepStatus('found');
       })
@@ -1294,9 +1302,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       )}
 
                       <div className="space-y-3 pt-2 border-t border-border">
-                        <p className="text-2xs text-text-muted text-center">
-                          Ao criar sua conta, você concorda com nossos termos e políticas.
-                        </p>
                         <ConsentCheckbox
                           label="Li e aceito os Termos de Uso"
                           checked={registerForm.watch('termsAccepted')}
@@ -1308,7 +1313,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           helpLink={{ label: 'Ler Termos de Uso', href: '/termos' }}
                         />
                         <ConsentCheckbox
-                          label="Consinto com o tratamento dos meus dados pessoais conforme a LGPD (Lei nº 13.709/2018)"
+                          label="Concordo que meus dados sejam usados para criar e manter minha conta (LGPD)"
                           checked={registerForm.watch('lgpdConsent')}
                           onChange={v =>
                             registerForm.setValue('lgpdConsent', v, { shouldValidate: true })
@@ -1318,7 +1323,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           helpLink={{ label: 'Política de Privacidade', href: '/privacidade' }}
                         />
                         <ConsentCheckbox
-                          label="Desejo receber comunicações de marketing, novidades e ofertas por e-mail"
+                          label="Quero receber novidades e ofertas por e-mail"
                           checked={registerForm.watch('marketingOptIn')}
                           onChange={v => registerForm.setValue('marketingOptIn', v)}
                           helpText="Você pode cancelar a inscrição a qualquer momento."
@@ -1453,32 +1458,49 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         </Field>
                       </div>
 
-                      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                        <Field label="Endereço" icon={MapPin} optional>
-                          <input className={inputClass(false)} placeholder="Rua, bairro" {...registerForm.register('address')} />
-                        </Field>
-                        <Field label="Número" icon={Hash} optional>
-                          <input className={inputClass(false)} placeholder="123" inputMode="numeric" {...registerForm.register('addressNumber')} />
-                        </Field>
-                      </div>
-
-                      <Field label="Complemento" icon={MapPin} optional>
-                        <input className={inputClass(false)} placeholder="Sala 2, próximo ao mercado, etc. (opcional)" {...registerForm.register('addressComplement')} />
-                      </Field>
-
-                      <Field label="CNPJ" icon={Building2} optional>
-                        <input
-                          className={inputClass(false)}
-                          placeholder="00.000.000/0000-00"
-                          inputMode="numeric"
-                          value={registerForm.watch('cnpj') ?? ''}
-                          onChange={e =>
-                            registerForm.setValue('cnpj', maskCnpj(e.target.value), {
-                              shouldValidate: true,
-                            })
-                          }
+                      <button
+                        type="button"
+                        aria-expanded={addressDetailsOpen}
+                        aria-controls="register-address-details"
+                        onClick={() => setShowAddressDetails(open => !open)}
+                        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-border px-3 text-left text-sm font-semibold text-text-secondary transition-colors hover:text-text-primary"
+                      >
+                        Endereço completo e CNPJ (opcional)
+                        <ChevronDown
+                          size={16}
+                          aria-hidden="true"
+                          className={`transition-transform ${addressDetailsOpen ? 'rotate-180' : ''}`}
                         />
-                      </Field>
+                      </button>
+                      <div id="register-address-details" hidden={!addressDetailsOpen} className="space-y-3">
+                        <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+                          <Field label="Endereço" icon={MapPin} optional>
+                            <input className={inputClass(false)} placeholder="Rua, bairro" {...registerForm.register('address')} />
+                          </Field>
+                          <Field label="Número" icon={Hash} optional>
+                            <input className={inputClass(false)} placeholder="123" inputMode="numeric" {...registerForm.register('addressNumber')} />
+                          </Field>
+                        </div>
+
+                        <Field label="Complemento" icon={MapPin} optional>
+                          <input className={inputClass(false)} placeholder="Sala 2, próximo ao mercado, etc. (opcional)" {...registerForm.register('addressComplement')} />
+                        </Field>
+
+                        <Field label="CNPJ" icon={Building2} optional>
+                          <input
+                            className={inputClass(false)}
+                            placeholder="00.000.000/0000-00"
+                            inputMode="numeric"
+                            value={registerForm.watch('cnpj') ?? ''}
+                            onChange={e =>
+                              registerForm.setValue('cnpj', maskCnpj(e.target.value), {
+                                shouldValidate: true,
+                              })
+                            }
+                          />
+                        </Field>
+
+                      </div>
 
                       <div className="space-y-2 pt-2 border-t border-border">
                         <div className="flex items-center justify-between">

@@ -58,7 +58,7 @@ test('cadastra conta nova no /cadastro e entra no painel', async ({ page }) => {
   await passwordField.fill('SenhaForte#123');
   await page.getByRole('checkbox', { name: /li e aceito os termos de uso/i }).check({ force: true });
   await page
-    .getByRole('checkbox', { name: /consinto com o tratamento dos meus dados/i })
+    .getByRole('checkbox', { name: /concordo que meus dados sejam usados/i })
     .check({ force: true });
   await page.getByRole('button', { name: /^continuar$/i }).click();
   await expect(page.getByRole('heading', { name: 'Qual é o seu negócio?' })).toBeVisible();
@@ -74,6 +74,7 @@ test('cadastra conta nova no /cadastro e entra no painel', async ({ page }) => {
   await page.getByLabel('Nome do negócio').fill(`Barbearia E2E ${stamp}`);
   await page.getByLabel('WhatsApp do negócio').fill('11999999999');
   await page.getByLabel('Cidade').fill('São Paulo');
+  await page.getByRole('button', { name: /endereço completo e cnpj/i }).click();
   await page.getByLabel('Endereço').fill('Av. Paulista');
   await page.getByLabel('Número').fill('1000');
   await expect(page.getByText('Aberto 6 dias por semana')).toBeVisible();

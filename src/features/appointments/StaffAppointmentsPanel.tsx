@@ -37,7 +37,7 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
     refreshAppointments,
     loadAvailability,
   } = useScheduling();
-  const initialDate = parseLocalDay(params.get('date'));
+  const initialDate = parseLocalDay(params.get('date')) ?? formatDateISO(new Date());
   const handleDateChange = useCallback(
     (date: string) => {
       void refreshAppointments(date);
@@ -70,7 +70,7 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
       )}
       <div hidden={failed}>
         <AppointmentCalendar
-          key={`${barbershopId}:${initialDate ?? 'month'}`}
+          key={`${barbershopId}:${initialDate}`}
           initialDate={initialDate}
           appointments={appointments}
           services={services}

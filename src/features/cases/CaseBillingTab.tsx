@@ -130,7 +130,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
         </h3>
         <form onSubmit={createSuccessFee} className="flex flex-wrap items-end gap-2">
           <label className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Percentual (%)
             </span>
             <input
@@ -145,7 +145,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Parcelas
             </span>
             <input
@@ -192,7 +192,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
                   <button
                     type="button"
                     onClick={() => void markFeePaid(fee)}
-                    className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                    className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                   >
                     Marcar recebido
                   </button>
@@ -210,7 +210,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
         </h3>
         <form onSubmit={createInvoice} className="flex flex-wrap items-end gap-2">
           <label className="min-w-[10rem] flex-1 space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Descrição
             </span>
             <input
@@ -222,7 +222,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Valor</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Valor</span>
             <input
               className={FIELD_CONTROL}
               type="number"
@@ -234,7 +234,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               Nº da NFS-e (opcional)
             </span>
             <input
@@ -282,7 +282,7 @@ export const CaseBillingTab: React.FC<CaseBillingTabProps> = ({
                   <button
                     type="button"
                     onClick={() => void issueInvoice(invoice)}
-                    className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                    className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                   >
                     Emitir
                   </button>

@@ -67,10 +67,10 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
   return (
     <section className="space-y-3">
       <form onSubmit={addDeadline} className="space-y-2 rounded-xl border border-border bg-surface p-3">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Novo prazo</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Novo prazo</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex-1 min-w-[12rem] space-y-1">
-            <span className="text-[11px] text-text-muted">Título</span>
+            <span className="text-xs text-text-muted">Título</span>
             <input
               className={FIELD_CONTROL}
               value={title}
@@ -80,7 +80,7 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-text-muted">Tipo</span>
+            <span className="text-xs text-text-muted">Tipo</span>
             <select className={FIELD_CONTROL} value={type} onChange={event => setType(event.target.value)} aria-label="Tipo do prazo">
               {(Object.keys(DEADLINE_TYPE_LABELS) as CaseDeadline['type'][]).map(option => (
                 <option key={option} value={option}>
@@ -90,11 +90,11 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
             </select>
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-text-muted">Data</span>
+            <span className="text-xs text-text-muted">Data</span>
             <input type="date" className={FIELD_CONTROL} value={dueDate} onChange={event => setDueDate(event.target.value)} aria-label="Data do prazo" />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-text-muted">Dias úteis</span>
+            <span className="text-xs text-text-muted">Dias úteis</span>
             <input
               type="number"
               min={1}
@@ -114,7 +114,7 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
             <Plus size={14} /> Criar prazo
           </button>
         </div>
-        <p className="text-[11px] text-text-muted">
+        <p className="text-xs text-text-muted">
           Com "dias úteis", a data é calculada a partir de hoje pulando fins de semana e feriados.
         </p>
       </form>
@@ -131,7 +131,7 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
               <li key={deadline.id} className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-text-primary">{deadline.title}</p>
-                  <p className="truncate text-[11px] text-text-muted">
+                  <p className="truncate text-xs text-text-muted">
                     {[
                       DEADLINE_TYPE_LABELS[deadline.type],
                       formatDate(deadline.dueDate),
@@ -146,7 +146,7 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
                   <button
                     type="button"
                     onClick={() => void setStatus(deadline, 'FULFILLED')}
-                    className="rounded-lg bg-surface-2 px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-success"
+                    className="rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-text-secondary hover:text-success"
                   >
                     Cumprir
                   </button>
@@ -154,7 +154,7 @@ export const CaseDeadlinesTab: React.FC<DeadlinesTabProps> = ({ caseId, deadline
                   <button
                     type="button"
                     onClick={() => void setStatus(deadline, 'PENDING')}
-                    className="rounded-lg bg-surface-2 px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                    className="rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                   >
                     Reabrir
                   </button>

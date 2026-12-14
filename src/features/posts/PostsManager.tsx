@@ -340,11 +340,11 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                             className="!rounded-none !border-0"
                           />
                           <span
-                            className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.className}`}
+                            className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold ${badge.className}`}
                           >
                             {badge.label}
                           </span>
-                          <span className="absolute right-2 bottom-2 rounded-full bg-black/50 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                          <span className="absolute right-2 bottom-2 rounded-full bg-black/50 px-1.5 py-0.5 text-xs font-bold text-white">
                             {post.format === 'portrait'
                               ? '4:5'
                               : post.format === 'story'
@@ -356,7 +356,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                           <p className="truncate text-sm font-semibold text-text-primary">
                             {post.title || 'Sem título'}
                           </p>
-                          <p className="text-[11px] text-text-muted">
+                          <p className="text-xs text-text-muted">
                             {post.status === 'published'
                               ? `Publicado: ${formatDate(post.publishedAt)}`
                               : `Editado: ${formatDate(post.createdAt)}`}

@@ -48,7 +48,7 @@ export const CaseSharingPanel: React.FC<CaseSharingPanelProps> = ({
 
   return (
     <div className="rounded-xl border border-border bg-surface px-3 py-2.5">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
         Portal do cliente
       </p>
       <button
@@ -60,7 +60,7 @@ export const CaseSharingPanel: React.FC<CaseSharingPanelProps> = ({
         {shared ? <Eye size={14} /> : <EyeOff size={14} />}
         {shared ? 'Compartilhado com o cliente' : 'Não compartilhado'}
       </button>
-      <p className="mt-1 text-[11px] text-text-muted">
+      <p className="mt-1 text-xs text-text-muted">
         {shared
           ? 'O cliente acompanha o processo no portal. Só os andamentos marcados como visíveis aparecem para ele.'
           : 'Ligue para o cliente acompanhar o processo na aba "Processos" do portal.'}

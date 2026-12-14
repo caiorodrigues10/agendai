@@ -53,10 +53,10 @@ export const CaseDocumentsTab: React.FC<DocumentsTabProps> = ({ caseId, document
   return (
     <section className="space-y-3">
       <form onSubmit={addDocument} className="space-y-2 rounded-xl border border-border bg-surface p-3">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Novo documento</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Novo documento</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex-1 min-w-[12rem] space-y-1">
-            <span className="text-[11px] text-text-muted">Título</span>
+            <span className="text-xs text-text-muted">Título</span>
             <input
               className={FIELD_CONTROL}
               value={title}
@@ -66,7 +66,7 @@ export const CaseDocumentsTab: React.FC<DocumentsTabProps> = ({ caseId, document
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-text-muted">Tipo</span>
+            <span className="text-xs text-text-muted">Tipo</span>
             <select className={FIELD_CONTROL} value={type} onChange={event => setType(event.target.value)} aria-label="Tipo do documento">
               {(Object.keys(CASE_DOCUMENT_TYPE_LABELS) as CaseDocument['type'][]).map(option => (
                 <option key={option} value={option}>
@@ -84,7 +84,7 @@ export const CaseDocumentsTab: React.FC<DocumentsTabProps> = ({ caseId, document
           </button>
         </div>
         <label className="block space-y-1">
-          <span className="text-[11px] text-text-muted">Link do arquivo (opcional)</span>
+          <span className="text-xs text-text-muted">Link do arquivo (opcional)</span>
           <input
             className={FIELD_CONTROL}
             value={fileUrl}
@@ -113,7 +113,7 @@ export const CaseDocumentsTab: React.FC<DocumentsTabProps> = ({ caseId, document
             <li key={document.id} className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-text-primary">{document.title}</p>
-                <p className="truncate text-[11px] text-text-muted">
+                <p className="truncate text-xs text-text-muted">
                   {[CASE_DOCUMENT_TYPE_LABELS[document.type], document.version ? `v${document.version}` : null, formatDate(document.createdAt)]
                     .filter(Boolean)
                     .join(' · ')}
@@ -124,7 +124,7 @@ export const CaseDocumentsTab: React.FC<DocumentsTabProps> = ({ caseId, document
                   href={document.fileUrl}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="rounded-lg bg-surface-2 px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-accent"
+                  className="rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-text-secondary hover:text-accent"
                 >
                   Abrir
                 </a>

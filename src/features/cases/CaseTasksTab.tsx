@@ -62,7 +62,7 @@ export const CaseTasksTab: React.FC<TasksTabProps> = ({ caseId, tasks, staff, on
     <section className="space-y-3">
       <form onSubmit={addTask} className="flex flex-wrap items-end gap-2">
         <label className="flex-1 min-w-[12rem] space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Nova tarefa</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Nova tarefa</span>
           <input
             className={FIELD_CONTROL}
             value={title}
@@ -73,7 +73,7 @@ export const CaseTasksTab: React.FC<TasksTabProps> = ({ caseId, tasks, staff, on
         </label>
         {staff.length > 0 && (
           <label className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Responsável</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Responsável</span>
             <select className={FIELD_CONTROL} value={assignee} onChange={event => setAssignee(event.target.value)} aria-label="Responsável pela tarefa">
               <option value="">Sem responsável</option>
               {staff.map(member => (
@@ -115,7 +115,7 @@ export const CaseTasksTab: React.FC<TasksTabProps> = ({ caseId, tasks, staff, on
                 <p className={`truncate text-xs font-bold ${task.status === 'DONE' ? 'text-text-muted line-through' : 'text-text-primary'}`}>
                   {task.title}
                 </p>
-                <p className="truncate text-[11px] text-text-muted">
+                <p className="truncate text-xs text-text-muted">
                   {[TASK_STATUS_LABELS[task.status], task.assigneeName, task.dueDate ? `entrega ${formatDate(task.dueDate)}` : null]
                     .filter(Boolean)
                     .join(' · ')}

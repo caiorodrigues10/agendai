@@ -133,7 +133,7 @@ export const ProfessionalProfileSection: React.FC<{
               key={suggestion}
               type="button"
               onClick={() => addArea(suggestion)}
-              className="rounded-full border border-border px-2.5 py-1 text-[11px] font-bold text-text-muted hover:border-accent/50 hover:text-accent"
+              className="rounded-full border border-border px-2.5 py-1 text-xs font-bold text-text-muted hover:border-accent/50 hover:text-accent"
             >
               + {suggestion}
             </button>

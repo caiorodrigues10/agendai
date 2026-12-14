@@ -116,7 +116,7 @@ function QueueCard() {
   return (
     <CardShell>
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-text-secondary flex items-center gap-2">
+        <span className="text-xs font-bold uppercase tracking-widest text-text-secondary flex items-center gap-2">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-60" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
@@ -128,15 +128,15 @@ function QueueCard() {
       <div className="space-y-2.5">
         {QUEUE_MOCK.map((item, i) => (
           <div key={item.name} className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center text-[10px] font-bold text-tertiary">
+            <div className="w-7 h-7 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center text-xs font-bold text-tertiary">
               {item.name.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-neutral-100 truncate">{item.name}</p>
-              <p className="text-[10px] text-neutral-500 truncate">{item.service}</p>
+              <p className="text-xs text-neutral-500 truncate">{item.service}</p>
             </div>
             <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+              className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
                 i === 0 ? 'bg-accent/15 text-accent' : 'bg-white/5 text-text-muted'
               }`}
             >
@@ -153,7 +153,7 @@ function AgendaCard() {
   return (
     <CardShell className="ml-6 xl:ml-10 -mt-2 relative z-10">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-text-secondary">
+        <span className="text-xs font-bold uppercase tracking-widest text-text-secondary">
           Agenda de hoje
         </span>
         <CalendarCheck size={13} className="text-neutral-500" aria-hidden />
@@ -161,7 +161,7 @@ function AgendaCard() {
       <div className="space-y-2">
         {AGENDA_MOCK.map((slot) => (
           <div key={slot.time} className="flex items-center gap-3">
-            <span className="text-[11px] font-black text-accent tabular-nums w-10 shrink-0">
+            <span className="text-xs font-black text-accent tabular-nums w-10 shrink-0">
               {slot.time}
             </span>
             <div className="flex-1 min-w-0">
@@ -188,7 +188,7 @@ function RevenueCard() {
     // o card de faturamento é o primeiro a sair, depois o de agenda.
     <CardShell className="hidden xl:block [@media(max-height:820px)]:hidden ml-3 -mt-2 relative z-20">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-text-secondary">
+        <span className="text-xs font-bold uppercase tracking-widest text-text-secondary">
           Faturamento do dia
         </span>
         <Wallet size={13} className="text-neutral-500" aria-hidden />
@@ -198,7 +198,7 @@ function RevenueCard() {
           <p className="text-2xl font-black text-white tabular-nums leading-none">
             {REVENUE_MOCK.total}
           </p>
-          <p className="text-[10px] text-neutral-400 mt-1.5 flex items-center gap-1">
+          <p className="text-xs text-neutral-400 mt-1.5 flex items-center gap-1">
             <TrendingUp size={11} className="text-accent" aria-hidden /> hoje, até agora
           </p>
         </div>
@@ -244,7 +244,7 @@ function GrowthBadge() {
         </div>
         <div>
           <p className="text-xs font-black text-white leading-none">+32%</p>
-          <p className="text-[9px] text-neutral-400 mt-0.5">agendamentos</p>
+          <p className="text-xs text-neutral-400 mt-0.5">agendamentos</p>
         </div>
       </div>
     </motion.div>
@@ -260,20 +260,20 @@ function SocialProof() {
         {AVATAR_TONES.map((tone, i) => (
           <div
             key={i}
-            className={`w-6 h-6 rounded-full border border-bg text-[9px] font-black flex items-center justify-center ${tone}`}
+            className={`w-6 h-6 rounded-full border border-bg text-xs font-black flex items-center justify-center ${tone}`}
           >
             {String.fromCharCode(65 + i)}
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-text-muted font-medium">{SOCIAL_PROOF.text}</p>
+      <p className="text-xs text-text-muted font-medium">{SOCIAL_PROOF.text}</p>
     </div>
   );
 }
 
 function Highlights() {
   return (
-    <div className="flex items-center gap-x-5 gap-y-2 text-text-muted text-[11px] font-medium">
+    <div className="flex items-center gap-x-5 gap-y-2 text-text-muted text-xs font-medium">
       {HIGHLIGHTS.map(({ icon: Icon, label }) => (
         <span key={label} className="flex items-center gap-1.5 whitespace-nowrap">
           <Icon size={12} className="text-tertiary" aria-hidden />

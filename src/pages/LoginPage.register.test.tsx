@@ -95,7 +95,7 @@ async function fillStep1(overrides: { password?: string } = {}) {
     target: { value: overrides.password ?? 'senha123' },
   });
   fireEvent.click(screen.getByLabelText(/li e aceito os termos de uso/i));
-  fireEvent.click(screen.getByLabelText(/consinto com o tratamento dos meus dados/i));
+  fireEvent.click(screen.getByLabelText(/concordo que meus dados sejam usados/i));
   fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
 }
 
@@ -405,7 +405,7 @@ describe('Cadastro em 3 etapas (wizard)', () => {
       target: { value: 'senha123' },
     });
     fireEvent.click(screen.getByLabelText(/li e aceito os termos de uso/i));
-    fireEvent.click(screen.getByLabelText(/consinto com o tratamento dos meus dados/i));
+    fireEvent.click(screen.getByLabelText(/concordo que meus dados sejam usados/i));
 
     fireEvent.blur(screen.getByPlaceholderText('000.000.000-00'));
     await waitFor(() =>

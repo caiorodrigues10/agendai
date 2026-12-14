@@ -35,7 +35,7 @@ const WarningList: React.FC<{ warnings: CoverImageWarning[]; testId: string }> =
     {warnings.map(warning => (
       <p
         key={warning.text}
-        className={`mt-2 rounded-lg border px-3 py-2 text-[11px] font-medium ${
+        className={`mt-2 rounded-lg border px-3 py-2 text-xs font-medium ${
           warning.tone === 'ok'
             ? 'border-success/30 bg-success/10 text-success'
             : 'border-warning/30 bg-warning/10 text-warning'
@@ -55,7 +55,7 @@ export const CoverGuideCard: React.FC = () => (
       Recomendado: {SPEC.recommended.width}×{SPEC.recommended.height} px ({SPEC.recommended.aspect}) ·
       JPG, PNG ou WebP
     </p>
-    <p className="mt-1 text-[11px] text-text-muted">
+    <p className="mt-1 text-xs text-text-muted">
       Qualquer outra medida é aceita — recortamos para {SPEC.recommended.aspect} automaticamente.
     </p>
     <div className="mt-2 flex items-center gap-3">
@@ -65,7 +65,7 @@ export const CoverGuideCard: React.FC = () => (
           <div className="h-1 w-12 rounded bg-text-muted/50" />
         </div>
       </div>
-      <p className="min-w-0 text-[11px] text-text-muted">
+      <p className="min-w-0 text-xs text-text-muted">
         Use foto horizontal, sem texto nas bordas. A área tracejada (avatar + nome) fica no
         rodapé da capa — mantenha o fundo importante no topo e nas laterais.
       </p>
@@ -141,7 +141,7 @@ const CoverDropzone: React.FC<{ onFile: (file: File) => void; dragging: boolean;
     >
       <LuCloudUpload className="text-text-muted" size={24} />
       <p className="text-sm font-medium text-text-secondary">Arraste a capa aqui ou clique para escolher</p>
-      <p className="text-[11px] text-text-muted">
+      <p className="text-xs text-text-muted">
         {SPEC.recommended.width}×{SPEC.recommended.height} ({SPEC.recommended.aspect}) — ou
         qualquer outra medida
       </p>
@@ -181,7 +181,7 @@ const CoverPendingCard: React.FC<{
         <p className="truncate text-xs font-bold text-text-primary" title={pendingFile.file.name}>
           {pendingFile.file.name}
         </p>
-        <p className="text-[11px] text-text-muted">Pronta para enviar ao Cloudinary.</p>
+        <p className="text-xs text-text-muted">Pronta para enviar ao Cloudinary.</p>
       </div>
       <button
         type="button"
@@ -427,7 +427,7 @@ export const CoverUploader: React.FC<CoverUploaderProps> = ({
           className="w-full accent-[var(--ag-accent)]"
           data-testid="cover-overlay"
         />
-        <p className="text-[11px] text-text-muted">
+        <p className="text-xs text-text-muted">
           Ajusta a legibilidade do avatar, título e botões sobre a foto.
         </p>
       </div>

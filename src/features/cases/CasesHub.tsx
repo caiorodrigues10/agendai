@@ -146,7 +146,7 @@ export const CasesHub: React.FC<CasesHubProps> = ({ staff = [], onNotify }) => {
             />
 
             <aside aria-label="Resumo por área de atuação" className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+              <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
                 Por área de atuação
               </p>
               {report.length === 0 ? (
@@ -158,10 +158,10 @@ export const CasesHub: React.FC<CasesHubProps> = ({ staff = [], onNotify }) => {
                   {report.map(row => (
                     <li key={row.practiceArea} className="rounded-xl border border-border bg-surface px-3 py-2">
                       <p className="text-xs font-bold text-text-primary">{row.practiceArea}</p>
-                      <p className="text-[11px] text-text-muted">
+                      <p className="text-xs text-text-muted">
                         {row.total} processo(s) · {row.active} ativo(s)
                       </p>
-                      <p className="text-[11px] text-text-secondary">
+                      <p className="text-xs text-text-secondary">
                         causa {formatCurrency(row.claimed)} · honorários {formatCurrency(row.revenue)}
                       </p>
                     </li>

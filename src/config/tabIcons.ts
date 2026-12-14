@@ -19,8 +19,10 @@ import {
   LuSettings,
   LuShoppingBag,
   LuStore,
+  LuTrendingUp,
   LuUsers,
   LuWallet,
+  LuWrench,
 } from 'react-icons/lu';
 import type { TabIconKey } from './tabRegistry';
 
@@ -53,6 +55,8 @@ export const TAB_ICONS: Record<TabIconKey, IconType> = {
   LuSettings,
   LuShoppingBag,
   LuStore,
+  LuTrendingUp,
   LuUsers,
   LuWallet,
+  LuWrench,
 };

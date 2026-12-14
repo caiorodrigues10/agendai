@@ -215,7 +215,7 @@ describe('LoginPage (usabilidade)', () => {
     });
     // Aceites são da etapa 1 (junto com a criação da conta).
     fireEvent.click(screen.getByLabelText(/li e aceito os termos de uso/i));
-    fireEvent.click(screen.getByLabelText(/consinto com o tratamento dos meus dados/i));
+    fireEvent.click(screen.getByLabelText(/concordo que meus dados sejam usados/i));
     fireEvent.click(screen.getByRole('button', { name: /continuar/i }));
 
     // Etapa 2 — segmento obrigatório.

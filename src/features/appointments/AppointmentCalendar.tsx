@@ -195,7 +195,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   }, [selectedStaffId, staff]);
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="flex flex-col gap-4 animate-fade-in">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
           <CalendarDays className="text-text-secondary" size={20} />
@@ -209,12 +209,12 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
       <section
         ref={calendarRef}
         tabIndex={-1}
-        className="scroll-mt-24 rounded-2xl border border-border bg-surface p-4 sm:p-6"
+        className={`scroll-mt-24 rounded-2xl border border-border bg-surface p-4 sm:p-6 ${chosenDate ? 'order-last' : ''}`}
         aria-label="Escolha o dia da agenda"
       >
-        <h4 className="mb-1 text-base font-bold text-text-primary">Calendário</h4>
+        <h4 className="mb-1 text-base font-bold text-text-primary">{chosenDate ? 'Ver outro dia' : 'Calendário'}</h4>
         <p className="mb-5 text-sm text-text-secondary">
-          {chosenDate ? 'Selecione outro dia para ver os agendamentos.' : 'Escolha um dia para ver os agendamentos.'}
+          {chosenDate ? 'Toque em uma data para ver os agendamentos daquele dia.' : 'Escolha um dia para ver os agendamentos.'}
         </p>
         <ThemedCalendar
           value={selectedDate}
@@ -227,22 +227,26 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
       {chosenDate && <>
 
       {hasMultipleStaff && (
-        <div className="flex bg-surface p-1 rounded-xl border border-border">
+        <div role="group" aria-label="Como ver a agenda" className="flex bg-surface p-1 rounded-xl border border-border">
           <button
+            type="button"
+            aria-pressed={view === 'salon'}
             onClick={() => setView('salon')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-              view === 'salon' ? 'bg-surface-2 text-text-primary' : 'text-text-muted'
+            className={`flex-1 min-h-11 py-2 text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+              view === 'salon' ? 'bg-surface-2 text-text-primary' : 'text-text-secondary'
             }`}
           >
-            <Users size={14} /> Salão
+            <Users size={16} aria-hidden="true" /> Todos
           </button>
           <button
+            type="button"
+            aria-pressed={view === 'professional'}
             onClick={() => setView('professional')}
-            className={`flex-1 py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
-              view === 'professional' ? 'bg-surface-2 text-text-primary' : 'text-text-muted'
+            className={`flex-1 min-h-11 py-2 text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+              view === 'professional' ? 'bg-surface-2 text-text-primary' : 'text-text-secondary'
             }`}
           >
-            <User size={14} /> Profissional
+            <User size={16} aria-hidden="true" /> Por profissional
           </button>
         </div>
       )}
@@ -251,7 +255,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         <div ref={staffDropdownRef} className="relative">
           <button
             onClick={() => setShowStaffDropdown(!showStaffDropdown)}
-            className="w-full bg-surface border border-border rounded-xl px-4 py-2.5 text-text-primary text-sm flex items-center justify-between hover:border-accent/50 transition-colors"
+            className="w-full min-h-11 bg-surface border border-border rounded-xl px-4 py-2.5 text-text-primary text-sm flex items-center justify-between hover:border-accent/50 transition-colors"
           >
             <span className="flex items-center gap-2">
               <User size={14} className="text-text-muted" />
@@ -271,7 +275,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                     setSelectedStaffId('any');
                     setShowStaffDropdown(false);
                   }}
-                  className={`w-full px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${
+                  className={`w-full min-h-11 px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${
                     selectedStaffId === 'any'
                       ? 'bg-accent/10 text-accent'
                       : 'text-text-primary hover:bg-surface-2'
@@ -295,7 +299,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                     setSelectedStaffId(s.id);
                     setShowStaffDropdown(false);
                   }}
-                  className={`w-full px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${
+                  className={`w-full min-h-11 px-4 py-2.5 text-sm text-left flex items-center gap-2 transition-colors ${
                     selectedStaffId === s.id
                       ? 'bg-accent/10 text-accent'
                       : 'text-text-primary hover:bg-surface-2'
@@ -334,7 +338,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
             <button
               type="button"
               onClick={() => chooseDate(formatDateISO(new Date()))}
-              className="min-h-11 text-xs font-bold text-accent hover:underline"
+              className="min-h-11 text-sm font-bold text-accent hover:underline"
             >
               {selectedDate === formatDateISO(new Date()) ? 'Hoje' : 'Voltar para hoje'}
             </button>
@@ -345,10 +349,10 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                 calendarRef.current?.focus();
                 calendarRef.current?.scrollIntoView?.({ block: 'start' });
               }}
-              className="flex min-h-11 items-center gap-1 text-xs font-bold text-text-secondary hover:text-accent"
+              className="flex min-h-11 items-center gap-1 text-sm font-bold text-text-secondary hover:text-accent"
             >
-              <CalendarDays size={14} />
-              Voltar ao calendário
+              <CalendarDays size={14} aria-hidden="true" />
+              Escolher outro dia
             </button>
           </div>
         </div>
@@ -480,13 +484,13 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                 <Phone size={10} /> {selectedAppt.whatsapp}
               </p>
               {selectedAppt.source === 'WHATSAPP_OWNER_BOT' && (
-                <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-accent">
                   <Bot size={10} /> via WhatsApp
                 </p>
               )}
               {selectedAppt.reservedProducts && selectedAppt.reservedProducts.length > 0 && (
                 <div className="rounded-xl border border-border bg-bg p-3">
-                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">
                     Produtos reservados
                   </p>
                   <div className="space-y-2">

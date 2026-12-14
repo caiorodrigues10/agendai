@@ -105,7 +105,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
 
       <form onSubmit={addEntry} className="flex flex-wrap items-end gap-2">
         <label className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
             Profissional
           </span>
           <select
@@ -123,7 +123,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
           </select>
         </label>
         <label className="min-w-[10rem] flex-1 space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
             Atividade
           </span>
           <input
@@ -135,7 +135,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Minutos</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Minutos</span>
           <input
             className={FIELD_CONTROL}
             type="number"
@@ -146,7 +146,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Valor/hora</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Valor/hora</span>
           <input
             className={FIELD_CONTROL}
             type="number"
@@ -158,7 +158,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
             aria-label="Valor por hora"
           />
         </label>
-        <label className="flex items-center gap-1 pb-2 text-[11px] text-text-secondary">
+        <label className="flex items-center gap-1 pb-2 text-xs text-text-secondary">
           <input
             type="checkbox"
             checked={billable}
@@ -200,7 +200,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => void toggleBilled(entry)}
-                  className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                  className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                 >
                   {entry.billed ? 'Faturado' : 'Marcar faturado'}
                 </button>
@@ -223,7 +223,7 @@ export const CaseTimeEntriesTab: React.FC<CaseTimeEntriesTabProps> = ({
 
 const SummaryCard: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="rounded-xl border border-border bg-surface px-3 py-2.5">
-    <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">{label}</p>
+    <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{label}</p>
     <p className="font-display text-lg font-bold text-text-primary">{value}</p>
   </div>
 );

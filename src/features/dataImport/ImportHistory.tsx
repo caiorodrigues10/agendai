@@ -57,7 +57,7 @@ export const ImportHistory: React.FC<{
               <p className="truncate text-sm font-semibold text-text-primary">
                 {batch.fileName}
                 {batch.source === 'WHATSAPP_OWNER_BOT' && (
-                  <span className="ml-2 rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-bold text-accent">
+                  <span className="ml-2 rounded bg-accent/10 px-1.5 py-0.5 text-xs font-bold text-accent">
                     via WhatsApp
                   </span>
                 )}

@@ -67,7 +67,7 @@ export const CaseFeesReportPanel: React.FC = () => {
         <p className="text-xs text-text-muted">
           Honorários de êxito por situação. Este relatório não entra no caixa nem nas receitas.
         </p>
-        <p className="text-[11px] text-text-muted">
+        <p className="text-xs text-text-muted">
           Honorários com mais de 1 parcela aparecem como “sem parcelas reais”; o valor ainda é
           tratado como parcela única.
         </p>
@@ -107,7 +107,7 @@ export const CaseFeesReportPanel: React.FC = () => {
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[46rem] text-left text-xs">
-            <thead className="bg-surface text-[10px] uppercase tracking-wider text-text-muted">
+            <thead className="bg-surface text-xs uppercase tracking-wider text-text-muted">
               <tr>
                 <th className="px-3 py-2 font-bold">Processo</th>
                 <th className="px-3 py-2 font-bold">Cliente</th>
@@ -124,7 +124,7 @@ export const CaseFeesReportPanel: React.FC = () => {
                 <tr key={fee.id} className="border-t border-border">
                   <td className="px-3 py-2">
                     <p className="font-bold text-text-primary">{fee.caseName ?? 'Processo'}</p>
-                    <p className="text-[11px] text-text-muted">{fee.caseNumber ?? 'Sem número'}</p>
+                    <p className="text-xs text-text-muted">{fee.caseNumber ?? 'Sem número'}</p>
                   </td>
                   <td className="px-3 py-2 text-text-secondary">{fee.clientName ?? '—'}</td>
                   <td className="px-3 py-2 text-right text-text-secondary">{fee.percent}%</td>
@@ -160,10 +160,10 @@ interface SummaryCardProps {
 
 const SummaryCard: React.FC<SummaryCardProps> = ({ icon, label, value, detail }) => (
   <div className="rounded-xl border border-border bg-surface px-3 py-3">
-    <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+    <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-text-muted">
       {icon} {label}
     </p>
     <p className="mt-1 font-display text-lg font-bold text-text-primary">{formatCurrency(value)}</p>
-    <p className="text-[11px] text-text-muted">{detail}</p>
+    <p className="text-xs text-text-muted">{detail}</p>
   </div>
 );

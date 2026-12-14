@@ -172,7 +172,7 @@ export const ShowcasePanel: React.FC = () => {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Showcase / Resultados"
+        title="Resultados do seu trabalho"
         description="Apresente os trabalhos do salão."
         actions={
           <button
@@ -203,8 +203,8 @@ export const ShowcasePanel: React.FC = () => {
             <div className="rounded-xl border border-dashed border-border bg-bg p-4">
               <p className="text-sm font-semibold text-text-primary">
                 {feed.length === 0
-                  ? 'Não há publicações no feed para adicionar ao Showcase.'
-                  : 'Todas as publicações disponíveis já foram adicionadas ao Showcase.'}
+                  ? 'Não há publicações no feed para mostrar nos Resultados.'
+                  : 'Todas as publicações disponíveis já estão nos Resultados.'}
               </p>
               <p className="mt-1 text-xs text-text-secondary">
                 Crie uma publicação para poder adicioná-la aos resultados do salão.
@@ -348,7 +348,7 @@ export const ShowcasePanel: React.FC = () => {
           <ImageIcon size={32} className="mx-auto text-text-muted" />
           <p className="mt-2 text-sm text-text-secondary">
             {currentEntries.length === 0
-              ? 'Nenhum resultado no Showcase ainda.'
+              ? 'Nenhum resultado publicado ainda.'
               : 'Nenhum resultado nesta situação.'}
           </p>
         </div>
@@ -400,7 +400,7 @@ export const ShowcasePanel: React.FC = () => {
               </div>
 
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                   entry.status === 'PUBLISHED'
                     ? 'bg-success/15 text-success'
                     : entry.status === 'DRAFT'

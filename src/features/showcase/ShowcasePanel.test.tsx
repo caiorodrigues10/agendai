@@ -99,7 +99,7 @@ describe('ShowcasePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Criar resultado' }));
 
     expect(
-      screen.getByText('Não há publicações no feed para adicionar ao Showcase.')
+      screen.getByText('Não há publicações no feed para mostrar nos Resultados.')
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Criar publicação' })).toHaveAttribute(
       'href',

@@ -119,7 +119,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
     <section className="space-y-3">
       <form onSubmit={createContract} className="flex flex-wrap items-end gap-2">
         <label className="min-w-[12rem] flex-1 space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
             Novo contrato/procuração
           </span>
           <input
@@ -131,7 +131,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Tipo</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Tipo</span>
           <select
             className={FIELD_CONTROL}
             value={type}
@@ -146,7 +146,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
           </select>
         </label>
         <label className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
             Signatário (opcional)
           </span>
           <input
@@ -158,7 +158,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
             WhatsApp (opcional)
           </span>
           <input
@@ -201,7 +201,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => void addSigner(contract)}
-                    className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                    className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                   >
                     <Plus size={12} /> Signatário
                   </button>
@@ -209,7 +209,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
                     type="button"
                     onClick={() => void sendForSignature(contract)}
                     disabled={contract.status === 'SIGNED'}
-                    className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary disabled:opacity-50"
                   >
                     <Send size={12} /> Enviar
                   </button>
@@ -227,7 +227,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
               {links[contract.id]?.length ? (
                 <ul className="mt-2 space-y-1 rounded-lg bg-surface-2 px-2 py-1.5">
                   {links[contract.id].map(link => (
-                    <li key={link} className="break-all text-[11px] text-text-secondary">
+                    <li key={link} className="break-all text-xs text-text-secondary">
                       {link}
                     </li>
                   ))}
@@ -242,7 +242,7 @@ export const CaseContractsTab: React.FC<CaseContractsTabProps> = ({
 };
 
 const SignatureRow: React.FC<{ signature: ContractSignature }> = ({ signature }) => (
-  <li className="flex items-center justify-between gap-2 text-[11px]">
+  <li className="flex items-center justify-between gap-2 text-xs">
     <span className="text-text-secondary">
       {signature.signerName}
       {signature.signerWhatsapp ? ` · ${signature.signerWhatsapp}` : ''}

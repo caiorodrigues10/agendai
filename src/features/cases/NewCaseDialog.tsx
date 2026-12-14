@@ -118,9 +118,9 @@ export const NewCaseDialog: React.FC<NewCaseDialogProps> = ({
             />
           </Field>
           <div className="max-h-32 space-y-1 overflow-y-auto rounded-xl border border-border p-1">
-            {searching && <p className="px-2 py-1 text-[11px] text-text-muted">Buscando…</p>}
+            {searching && <p className="px-2 py-1 text-xs text-text-muted">Buscando…</p>}
             {!searching && clientOptions.length === 0 && (
-              <p className="px-2 py-1 text-[11px] text-text-muted">Nenhum cliente encontrado.</p>
+              <p className="px-2 py-1 text-xs text-text-muted">Nenhum cliente encontrado.</p>
             )}
             {clientOptions.map(client => (
               <button

@@ -105,7 +105,7 @@ export const DeadlinePanel: React.FC<DeadlinePanelProps> = ({ onNotify, onChange
       />
 
       <aside aria-label="Feriados do escritório" className="space-y-2">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
           Feriados e suspensões
         </p>
         <HolidayForm
@@ -118,7 +118,7 @@ export const DeadlinePanel: React.FC<DeadlinePanelProps> = ({ onNotify, onChange
         />
 
         {holidays.length === 0 ? (
-          <p className="rounded-xl border border-border bg-surface px-3 py-3 text-center text-[11px] text-text-muted">
+          <p className="rounded-xl border border-border bg-surface px-3 py-3 text-center text-xs text-text-muted">
             Nenhum feriado cadastrado. Os feriados nacionais já são considerados.
           </p>
         ) : (
@@ -130,7 +130,7 @@ export const DeadlinePanel: React.FC<DeadlinePanelProps> = ({ onNotify, onChange
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-text-primary">{holiday.name}</p>
-                  <p className="text-[11px] text-text-muted">{formatDate(holiday.date)}</p>
+                  <p className="text-xs text-text-muted">{formatDate(holiday.date)}</p>
                 </div>
                 <button
                   type="button"
@@ -212,8 +212,8 @@ const DeadlineList: React.FC<DeadlineListProps> = ({
 }) => (
   <section aria-label="Prazos do escritório" className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Próximos prazos</p>
-      <label className="flex items-center gap-2 text-[11px] text-text-muted">
+      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Próximos prazos</p>
+      <label className="flex items-center gap-2 text-xs text-text-muted">
         Janela
         <select
           className={`${FIELD_CONTROL} w-auto py-1 text-xs`}
@@ -249,7 +249,7 @@ const DeadlineList: React.FC<DeadlineListProps> = ({
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-text-primary">{deadline.title}</p>
-                <p className="truncate text-[11px] text-text-muted">
+                <p className="truncate text-xs text-text-muted">
                   {[
                     deadline.caseName ? `Processo: ${deadline.caseName}` : null,
                     DEADLINE_TYPE_LABELS[deadline.type],
@@ -261,7 +261,7 @@ const DeadlineList: React.FC<DeadlineListProps> = ({
                 </p>
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                   overdue ? 'bg-danger/15 text-danger' : 'bg-surface-2 text-text-secondary'
                 }`}
               >
@@ -271,7 +271,7 @@ const DeadlineList: React.FC<DeadlineListProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetStatus(deadline, 'FULFILLED')}
-                  className="rounded-lg bg-surface-2 px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-success"
+                  className="rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-text-secondary hover:text-success"
                 >
                   Cumprir
                 </button>
@@ -279,7 +279,7 @@ const DeadlineList: React.FC<DeadlineListProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetStatus(deadline, 'PENDING')}
-                  className="rounded-lg bg-surface-2 px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary"
+                  className="rounded-lg bg-surface-2 px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary"
                 >
                   Reabrir
                 </button>

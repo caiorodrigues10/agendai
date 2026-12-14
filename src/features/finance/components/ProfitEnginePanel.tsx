@@ -298,7 +298,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
             },
           ].map(item => (
             <div key={item.label} className="rounded-2xl border border-border bg-bg p-4">
-              <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-text-secondary">
+              <div className="text-xs font-bold uppercase tracking-[0.18em] text-text-secondary">
                 {item.label}
               </div>
               <div className={`mt-2 text-2xl font-extrabold ${item.tone}`}>{item.value}</div>
@@ -394,7 +394,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
 
           {activeTab === 'service' && (
             <div className={cardClass}>
-              <h3 className="mb-3 font-bold text-text-primary">Rentabilidade por Serviço</h3>
+              <h3 className="mb-3 font-bold text-text-primary">Lucro por serviço</h3>
               {byService.length === 0 ? (
                 <EmptyProfitState>
                   Nenhum dado disponível. Clique em “Computar” para gerar.
@@ -432,7 +432,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
 
           {activeTab === 'staff' && (
             <div className={cardClass}>
-              <h3 className="mb-3 font-bold text-text-primary">Rentabilidade por Profissional</h3>
+              <h3 className="mb-3 font-bold text-text-primary">Lucro por profissional</h3>
               {byStaff.length === 0 ? (
                 <EmptyProfitState>
                   Nenhum dado disponível. Clique em “Computar” para gerar.

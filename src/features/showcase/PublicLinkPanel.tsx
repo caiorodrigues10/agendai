@@ -79,7 +79,7 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
   return (
     <section className="space-y-4">
       <header className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-text-muted">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-text-muted">
           Links públicos
         </p>
         <h3 className="mt-1 text-balance text-xl font-bold text-text-primary sm:text-2xl">

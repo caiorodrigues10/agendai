@@ -119,7 +119,7 @@ export const AppointmentReferenceGallery: React.FC<AppointmentReferenceGalleryPr
 
   return (
     <div className="space-y-2" data-testid="reference-gallery">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted flex items-center gap-1">
+      <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1">
         <ImageIcon size={11} /> {label} ({images.length})
       </p>
 
@@ -144,7 +144,7 @@ export const AppointmentReferenceGallery: React.FC<AppointmentReferenceGalleryPr
       </div>
 
       {error && (
-        <p role="alert" className="text-[11px] font-medium text-danger">
+        <p role="alert" className="text-xs font-medium text-danger">
           {error}
         </p>
       )}

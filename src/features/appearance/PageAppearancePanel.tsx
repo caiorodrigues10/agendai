@@ -285,7 +285,7 @@ const AppearanceSettingsColumn: React.FC<{
     />
 
     <div>
-      <p className="mb-2 text-[11px] text-text-muted" data-testid="editing-variant">
+      <p className="mb-2 text-xs text-text-muted" data-testid="editing-variant">
         Editando variante {variant === 'light' ? 'clara' : 'escura'}
         {variant === 'light' && !draft.lightColors ? ' (gerada a partir do accent)' : ''}
       </p>

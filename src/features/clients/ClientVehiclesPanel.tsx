@@ -190,13 +190,13 @@ export const ClientVehiclesPanel: React.FC<ClientVehiclesPanelProps> = ({ client
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-muted">
           <Car size={12} /> Veículos
         </p>
         <button
           type="button"
           onClick={() => startForm()}
-          className="flex items-center gap-1 rounded-lg bg-accent/15 px-2 py-1 text-[11px] font-bold text-accent hover:bg-accent/25"
+          className="flex items-center gap-1 rounded-lg bg-accent/15 px-2 py-1 text-xs font-bold text-accent hover:bg-accent/25"
         >
           <Plus size={12} /> Novo
         </button>
@@ -233,7 +233,7 @@ export const ClientVehiclesPanel: React.FC<ClientVehiclesPanelProps> = ({ client
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-text-primary">
                   {vehicle.plate}
-                  {!vehicle.active && <span className="ml-2 text-[10px] font-bold text-text-muted">(inativo)</span>}
+                  {!vehicle.active && <span className="ml-2 text-xs font-bold text-text-muted">(inativo)</span>}
                 </p>
                 <p className="truncate text-xs text-text-muted">
                   {[vehicle.vehicleModel, vehicle.color].filter(Boolean).join(' · ')}

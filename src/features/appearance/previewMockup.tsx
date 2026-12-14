@@ -87,7 +87,7 @@ function PreviewProviders({ children }: { children: React.ReactNode }) {
 function PreviewStatusBar() {
   return (
     <div
-      className="flex h-5 shrink-0 items-center justify-between px-5 text-[10px] font-semibold"
+      className="flex h-5 shrink-0 items-center justify-between px-5 text-xs font-semibold"
       aria-hidden="true"
     >
       <span>9:41</span>

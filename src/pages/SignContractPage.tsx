@@ -211,7 +211,7 @@ export const SignContractPage: React.FC = () => {
 
           {mode === 'TYPED' ? (
             <label className="block space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
                 Assine com seu nome
               </span>
               <input
@@ -223,7 +223,7 @@ export const SignContractPage: React.FC = () => {
             </label>
           ) : (
             <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
                 Desenhe sua assinatura
               </span>
               <canvas
@@ -240,7 +240,7 @@ export const SignContractPage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearCanvas}
-                className="text-[11px] font-bold text-text-muted hover:text-text-primary"
+                className="text-xs font-bold text-text-muted hover:text-text-primary"
               >
                 Limpar
               </button>
@@ -272,7 +272,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
       <Logo />
     </header>
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">{children}</main>
-    <footer className="border-t border-border px-4 py-3 text-center text-[11px] text-text-muted">
+    <footer className="border-t border-border px-4 py-3 text-center text-xs text-text-muted">
       Assinatura eletrônica registrada com data e hora.
     </footer>
   </div>

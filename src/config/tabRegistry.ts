@@ -30,8 +30,10 @@ export type TabIconKey =
   | 'LuSettings'
   | 'LuShoppingBag'
   | 'LuStore'
+  | 'LuTrendingUp'
   | 'LuUsers'
-  | 'LuWallet';
+  | 'LuWallet'
+  | 'LuWrench';
 
 export interface TabDef {
   id: string;
@@ -57,6 +59,13 @@ export interface TabDef {
    * backend — a autoridade é sempre a API (requirePermission).
    */
   permissions?: string[];
+  /**
+   * Ferramenta de uso menos frequente. No menu lateral do computador fica
+   * recolhida em "Mais ferramentas" (abre sozinha se for a aba atual) para o
+   * menu não assustar quem está começando. Continua listada em "Recursos do
+   * painel" e na folha "Mais" do celular.
+   */
+  advanced?: boolean;
 }
 
 export interface TabAccessExtras {
@@ -140,12 +149,19 @@ export const TAB_GROUPS: TabGroup[] = [
       },
       {
         id: 'profit',
-        label: 'Rentabilidade',
-        icon: 'LuChartColumn',
+        label: 'Lucro',
+        icon: 'LuTrendingUp',
         roles: ['OWNER', 'MASTER_ADMIN', 'EMPLOYEE'],
         permissions: ['REPORTS_VIEW'],
+        advanced: true,
       },
-      { id: 'equipment', label: 'Equipamentos', icon: 'LuStore', roles: ['OWNER', 'MASTER_ADMIN'] },
+      {
+        id: 'equipment',
+        label: 'Equipamentos',
+        icon: 'LuWrench',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+        advanced: true,
+      },
     ],
   },
   {
@@ -159,14 +175,27 @@ export const TAB_GROUPS: TabGroup[] = [
         roles: ['OWNER', 'MASTER_ADMIN', 'EMPLOYEE'],
         permissions: ['MARKETING_MANAGE'],
       },
-      { id: 'showcase', label: 'Showcase', icon: 'LuImage', roles: ['OWNER', 'MASTER_ADMIN'] },
-      { id: 'link', label: 'Link Público', icon: 'LuLink', roles: ['OWNER', 'MASTER_ADMIN'] },
-      { id: 'referrals', label: 'Indicações', icon: 'LuGift', roles: ['OWNER', 'MASTER_ADMIN'] },
+      {
+        id: 'showcase',
+        label: 'Resultados',
+        icon: 'LuImage',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+        advanced: true,
+      },
+      { id: 'link', label: 'Minha página', icon: 'LuLink', roles: ['OWNER', 'MASTER_ADMIN'] },
+      {
+        id: 'referrals',
+        label: 'Indicações',
+        icon: 'LuGift',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+        advanced: true,
+      },
       {
         id: 'organizations',
-        label: 'Multiunidades',
+        label: 'Minhas unidades',
         icon: 'LuBuilding2',
         roles: ['OWNER', 'MASTER_ADMIN'],
+        advanced: true,
       },
     ],
   },

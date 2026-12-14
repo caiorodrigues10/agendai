@@ -75,7 +75,7 @@ export const CaseIntimationsTab: React.FC<CaseIntimationsTabProps> = ({
     <section className="space-y-3">
       <form onSubmit={importText} className="space-y-2">
         <label className="block space-y-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+          <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
             Colar intimação recebida
           </span>
           <textarea
@@ -123,7 +123,7 @@ export const CaseIntimationsTab: React.FC<CaseIntimationsTabProps> = ({
                     type="button"
                     onClick={() => void triage(intimation, 'LINKED')}
                     disabled={intimation.status === 'LINKED'}
-                    className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary hover:text-text-primary disabled:opacity-50"
+                    className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-secondary hover:text-text-primary disabled:opacity-50"
                   >
                     <Inbox size={12} /> Gerar andamento
                   </button>
@@ -131,7 +131,7 @@ export const CaseIntimationsTab: React.FC<CaseIntimationsTabProps> = ({
                     type="button"
                     onClick={() => void triage(intimation, 'IGNORED')}
                     disabled={intimation.status === 'IGNORED'}
-                    className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-muted hover:text-text-primary disabled:opacity-50"
+                    className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-text-muted hover:text-text-primary disabled:opacity-50"
                   >
                     Ignorar
                   </button>

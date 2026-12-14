@@ -233,7 +233,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
 
         {/* Progress bar */}
         <div className="mt-4">
-          <div className="mb-1.5 flex justify-between text-[11px] font-bold text-text-secondary">
+          <div className="mb-1.5 flex justify-between text-xs font-bold text-text-secondary">
             <span>
               Etapa {Math.min(completedCount + 1, required.length)} de {required.length}
             </span>

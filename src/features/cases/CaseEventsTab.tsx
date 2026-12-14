@@ -44,10 +44,10 @@ export const CaseEventsTab: React.FC<EventsTabProps> = ({ caseId, events, onChan
   return (
     <section className="space-y-3">
       <form onSubmit={addEvent} className="space-y-2 rounded-xl border border-border bg-surface p-3">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Novo andamento</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Novo andamento</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex-1 min-w-[12rem] space-y-1">
-            <span className="text-[11px] text-text-muted">Título</span>
+            <span className="text-xs text-text-muted">Título</span>
             <input
               className={FIELD_CONTROL}
               value={title}
@@ -57,7 +57,7 @@ export const CaseEventsTab: React.FC<EventsTabProps> = ({ caseId, events, onChan
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-text-muted">Tipo</span>
+            <span className="text-xs text-text-muted">Tipo</span>
             <select className={FIELD_CONTROL} value={type} onChange={event => setType(event.target.value)} aria-label="Tipo do andamento">
               {(Object.keys(CASE_EVENT_TYPE_LABELS) as CaseEvent['type'][]).map(option => (
                 <option key={option} value={option}>
@@ -82,7 +82,7 @@ export const CaseEventsTab: React.FC<EventsTabProps> = ({ caseId, events, onChan
           placeholder="Detalhamento do andamento (opcional)"
           aria-label="Detalhamento do andamento"
         />
-        <label className="flex items-center gap-2 text-[11px] text-text-secondary">
+        <label className="flex items-center gap-2 text-xs text-text-secondary">
           <input
             type="checkbox"
             checked={visibleToClient}
@@ -101,16 +101,16 @@ export const CaseEventsTab: React.FC<EventsTabProps> = ({ caseId, events, onChan
           {[...events].reverse().map(item => (
             <li key={item.id} className="rounded-xl border border-border bg-surface px-3 py-2">
               <p className="text-xs font-bold text-text-primary">{item.title}</p>
-              <p className="text-[11px] text-text-muted">
+              <p className="text-xs text-text-muted">
                 {[CASE_EVENT_TYPE_LABELS[item.type], formatDateTime(item.occurredAt), item.authorName]
                   .filter(Boolean)
                   .join(' · ')}
               </p>
               {item.description && (
-                <p className="mt-1 whitespace-pre-line text-[11px] text-text-secondary">{item.description}</p>
+                <p className="mt-1 whitespace-pre-line text-xs text-text-secondary">{item.description}</p>
               )}
               {item.visibleToClient && (
-                <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-success">
+                <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-success">
                   <Eye size={11} /> Visível ao cliente
                 </p>
               )}

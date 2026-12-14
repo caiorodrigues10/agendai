@@ -24,7 +24,7 @@ export const PipelineStrip: React.FC<PipelineStripProps> = ({ counts, selected, 
           }`}
         >
           <p className="font-display text-xl font-bold text-text-primary">{counts[status] ?? 0}</p>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
+          <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             {CASE_STATUS_LABELS[status]}
           </p>
         </button>

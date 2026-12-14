@@ -580,7 +580,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
               )}
               {showPetSelector && selectedClient && clientPets.length > 0 && (
                 <div className="space-y-1">
-                  <p className="flex items-center gap-1 text-[11px] text-text-secondary font-bold uppercase tracking-wider">
+                  <p className="flex items-center gap-1 text-xs text-text-secondary font-bold uppercase tracking-wider">
                     <Paw size={12} /> Pet
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -600,7 +600,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
               )}
               {showCaseFields && selectedClient && clientCases.length > 0 && (
                 <div className="space-y-1">
-                  <p className="flex items-center gap-1 text-[11px] text-text-secondary font-bold uppercase tracking-wider">
+                  <p className="flex items-center gap-1 text-xs text-text-secondary font-bold uppercase tracking-wider">
                     <Scale size={12} /> Caso
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -624,7 +624,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 <>
                   {(settings.practiceAreas ?? []).length > 0 && (
                     <div className="space-y-1">
-                      <p className="flex items-center gap-1 text-[11px] text-text-secondary font-bold uppercase tracking-wider">
+                      <p className="flex items-center gap-1 text-xs text-text-secondary font-bold uppercase tracking-wider">
                         <MapPin size={12} /> Área de atuação
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -648,7 +648,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                     </div>
                   )}
                   <div className="space-y-1">
-                    <p className="flex items-center gap-1 text-[11px] text-text-secondary font-bold uppercase tracking-wider">
+                    <p className="flex items-center gap-1 text-xs text-text-secondary font-bold uppercase tracking-wider">
                       <Video size={12} /> Modalidade
                     </p>
                     <div className="flex flex-wrap gap-2">

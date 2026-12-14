@@ -119,7 +119,7 @@ export const ImportReviewStep: React.FC<{
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={[
-                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
                             celula.pendente
                               ? 'bg-warning/15 text-warning'
                               : 'bg-success/15 text-success',
@@ -147,14 +147,14 @@ export const ImportReviewStep: React.FC<{
                           {celula.campo}
                         </span>
                         {celula.confianca !== null ? (
-                          <span className="text-[11px] text-text-muted">
+                          <span className="text-xs text-text-muted">
                             confiança {celula.confianca}%
                           </span>
                         ) : null}
                       </div>
 
                       {celula.motivo ? (
-                        <p className="mt-1 text-[11px] text-text-muted">{celula.motivo}</p>
+                        <p className="mt-1 text-xs text-text-muted">{celula.motivo}</p>
                       ) : null}
 
                       <div className="mt-1 flex flex-wrap items-center gap-2">

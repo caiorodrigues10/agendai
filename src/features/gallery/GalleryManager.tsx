@@ -412,7 +412,7 @@ export const GalleryManager: React.FC = () => {
       </div>
 
       {uploading && !drafts && (
-        <p role="status" aria-live="polite" className="text-center text-[11px] text-text-muted">
+        <p role="status" aria-live="polite" className="text-center text-xs text-text-muted">
           {progress ?? 'Enviando foto…'}
         </p>
       )}

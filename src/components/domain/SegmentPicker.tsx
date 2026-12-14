@@ -221,10 +221,10 @@ export const SegmentPicker: React.FC<{
         {visibleGroups.map(group => (
           <div key={group.group} className="mt-6">
             <div className="mb-3 flex items-baseline justify-between border-t border-white/5 pt-3">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-text-secondary">
+              <p className="text-xs font-bold uppercase tracking-widest text-text-secondary">
                 {group.label}
               </p>
-              <span aria-hidden className="text-[11px] font-semibold tabular-nums text-text-muted">
+              <span aria-hidden className="text-xs font-semibold tabular-nums text-text-muted">
                 {group.segments.length}
               </span>
             </div>

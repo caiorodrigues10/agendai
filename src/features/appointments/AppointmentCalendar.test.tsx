@@ -79,7 +79,7 @@ it('abre a grade na data inicial e acompanha a virada do ano ao avançar um dia'
   fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
   expect(onDateChange).toHaveBeenLastCalledWith('2027-01-01');
   expect(screen.getByRole('grid', { name: /janeiro 2027/i })).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Voltar ao calendário' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher outro dia' }));
   expect(screen.getByRole('region', { name: 'Escolha o dia da agenda' })).toHaveFocus();
   expect(screen.getAllByRole('grid')).toHaveLength(1);
   expect(onDateChange).toHaveBeenCalledTimes(2);
@@ -112,7 +112,7 @@ it('preserva horários simultâneos e separa os profissionais de agendamentos se
   expect(screen.queryByText('Cancelado')).not.toBeInTheDocument();
   expect(screen.queryByText('Outro dia')).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Profissional' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Por profissional' }));
   expect(screen.queryByText('Cliente de teste')).not.toBeInTheDocument();
   expect(screen.getByText('Sem preferência')).toBeVisible();
   expect(screen.getByText('Profissional removido')).toBeVisible();

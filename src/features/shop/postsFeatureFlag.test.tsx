@@ -117,7 +117,7 @@ describe('posts desligado — menu do painel', () => {
 
     const desktopNav = screen.getByRole('navigation', { name: 'Navegação do painel' });
     expect(within(desktopNav).getByText('Divulgação')).toBeInTheDocument();
-    expect(within(desktopNav).getByRole('button', { name: 'Showcase' })).toBeInTheDocument();
+    expect(within(desktopNav).getByRole('button', { name: 'Minha página' })).toBeInTheDocument();
   });
 
   it('esconde a seção "Divulgação" inteira quando ela fica sem nenhuma aba', () => {

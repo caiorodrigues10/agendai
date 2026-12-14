@@ -175,7 +175,7 @@ export function ProfileAbout({
               {practiceAreas.map(area => (
                 <li
                   key={area}
-                  className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-bold text-text-secondary"
+                  className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-bold text-text-secondary"
                 >
                   {area}
                 </li>
