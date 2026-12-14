@@ -62,6 +62,9 @@ export const TabGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
     return <Navigate to={`/app/${getDefaultTab(user.role, operationMode, { segment })}`} replace />;
   }
 
+  // Links antigos da aba Fila abrem a tela Hoje.
+  if (routeTab === 'queue') return <Navigate to="/app/overview" replace />;
+
   const canAccess = canAccessTab(routeTab ?? 'overview', user.role, {
     hasDashboard: true,
     permissions: user.permissions,

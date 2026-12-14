@@ -94,19 +94,12 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     exact: true,
   });
   await expect(nav).toBeVisible({ timeout: 45_000 });
-  await test.step('abre os formulários diretamente de Hoje', async () => {
-    await page.getByRole('button', { name: 'Adicionar à fila', exact: true }).click();
-    await expect(page.getByLabel('Nome do Cliente', { exact: true })).toBeVisible();
-    await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
-    await nav.getByRole('button', { name: 'Hoje', exact: true }).click();
-    await page.getByRole('button', { name: 'Novo agendamento', exact: true }).click();
-    await expect(page).toHaveURL(/\/app\/appointments\?novo=1/);
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.goBack();
-    await page.getByRole('button', { name: 'Criar post', exact: true }).click();
-    await expect(page).toHaveURL(/\/app\/posts\?novo=1/);
-    await expect(page.getByRole('heading', { name: 'Fotos', exact: true })).toBeVisible();
-    await page.goBack();
+  await test.step('cadastra direto na tela Hoje', async () => {
+    const form = page.getByRole('region', { name: 'Cadastro rápido' });
+    await expect(form.getByLabel('Nome do cliente')).toBeVisible();
+    await form.getByRole('button', { name: 'Marcar horário', exact: true }).click();
+    await expect(form.getByText('Horários livres')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Criar post', exact: true })).toHaveCount(0);
   });
   // Só as abas que existem para o contexto do fixture: o salão do mock não
   // declara segmento (vira OTHER) e o dono não tem a feature `caseManagement`,

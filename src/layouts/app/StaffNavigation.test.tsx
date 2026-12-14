@@ -7,7 +7,6 @@ describe('StaffNavigation', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
     expect(within(nav).getAllByRole('button').map(button => button.textContent)).toEqual([
       'Hoje',
-      'Fila',
       'Agenda',
       'Clientes',
       'Mais',

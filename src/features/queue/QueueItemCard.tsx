@@ -75,7 +75,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
 
   useEffect(() => {
     if (item.clientId && item.status === 'in_chair') {
-      clientsApi.getLatestProcedure(item.clientId).then(setLastProcedure).catch(() => {});
+      clientsApi.getLatestProcedure(item.clientId).then(setLastProcedure).catch(() => { });
     }
   }, [item.clientId, item.status]);
   const [retailSale, setRetailSale] = useState<(RetailSalePayload & { total: number }) | null>(null);
@@ -109,7 +109,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'in_chair':
-        return 'Na Cadeira';
+        return 'Em atendimento';
       case 'waiting':
         return 'Aguardando';
       case 'completed':
@@ -125,7 +125,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
       kind === 'reminder'
         ? `Olá ${item.customerName}! Sua vez no ${shopName} está chegando (aprox. 15 min). Já pode vir!`
         : kind === 'called'
-          ? `Olá ${item.customerName}! 🔔 É a sua vez no ${shopName}! Pode entrar agora — sua cadeira está pronta. Estamos te esperando!`
+          ? `Olá ${item.customerName}! 🔔 É a sua vez no ${shopName}! Pode entrar agora, estamos te esperando!`
           : `Olá ${item.customerName}! Você é o próximo na fila do ${shopName}. Por favor, fique atento!`;
     const shopId = barbershopId || item.barbershopId;
     if (!shopId) {

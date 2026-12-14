@@ -103,7 +103,6 @@ export const TAB_GROUPS: TabGroup[] = [
         icon: 'LuRocket',
         roles: ['OWNER', 'MASTER_ADMIN'],
       },
-      { id: 'queue', label: 'Fila', icon: 'LuListChecks', modes: ['HYBRID', 'QUEUE_ONLY'] },
       {
         id: 'appointments',
         label: 'Agenda',
@@ -212,7 +211,7 @@ export const TAB_GROUPS: TabGroup[] = [
 ];
 
 /** Primary destinations kept visible in the compact bottom navigation. */
-export const MOBILE_PRIMARY_TAB_IDS = ['overview', 'queue', 'appointments', 'clients'] as const;
+export const MOBILE_PRIMARY_TAB_IDS = ['overview', 'appointments', 'clients'] as const;
 
 /** Flat lookup of all tab IDs */
 export const ALL_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id));
@@ -223,6 +222,8 @@ export const ALL_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id));
  */
 export const LEGACY_TAB_REDIRECTS: Record<string, string> = {
   gallery: 'posts',
+  // A fila agora fica dentro de "Hoje".
+  queue: 'overview',
 };
 
 /**
@@ -337,7 +338,6 @@ export function getDefaultTab(
 
 /** Returns the primary tab for the given operation mode */
 export function getPrimaryTabForMode(mode?: OperationMode): string {
-  if (mode === 'QUEUE_ONLY') return 'queue';
   if (mode === 'APPOINTMENTS_ONLY') return 'appointments';
   return 'overview';
 }
