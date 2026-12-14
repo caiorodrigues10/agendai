@@ -97,9 +97,33 @@ beforeEach(() => {
 });
 
 describe('SchedulingContext.refreshAppointments', () => {
+  it('reutiliza a consulta pendente do mesmo dia nas atualizações silenciosas', async () => {
+    await renderSettled();
+    api.listAppointments.mockReset();
+    let finish!: (value: ListAppointmentsResult) => void;
+    api.listAppointments.mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
+    let first!: Promise<void>;
+    await act(async () => {
+      first = ctx.refreshAppointments('2030-01-01');
+      await ctx.refreshAppointments('2030-01-01', { silent: true });
+    });
+    expect(api.listAppointments).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish(page([], { total: 0, page: 1, limit: 100, totalPages: 1 }));
+      await first;
+    });
+  });
   it('mantém o dia escolhido durante a carga inicial e nas tentativas seguintes', async () => {
     let finish!: (result: { completedCount: number }) => void;
-    api.getQueueMetrics.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    api.getQueueMetrics.mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
     renderProvider();
     await waitFor(() => expect(api.getQueueMetrics).toHaveBeenCalled());
     const date = '2030-03-17';
@@ -111,13 +135,19 @@ describe('SchedulingContext.refreshAppointments', () => {
     await waitFor(() => expect(ctx.loading).toBe(false));
     expect(api.getAvailability.mock.calls.at(-1)?.[1]).toBe(date);
     expect(api.listAppointments.mock.calls.at(-1)?.[0]).toMatchObject({ date });
-    await act(async () => { await ctx.refreshAppointments(); });
+    await act(async () => {
+      await ctx.refreshAppointments();
+    });
     expect(api.listAppointments.mock.calls.at(-1)?.[0]).toMatchObject({ date });
   });
 
   it('descarta métricas e consultas pendentes do salão anterior', async () => {
     let finish!: (result: { completedCount: number }) => void;
-    api.getQueueMetrics.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    api.getQueueMetrics.mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
     const view = renderProvider();
     await waitFor(() => expect(api.getQueueMetrics).toHaveBeenCalled());
     filters.barbershopId = 'shop-2';
@@ -129,9 +159,13 @@ describe('SchedulingContext.refreshAppointments', () => {
       </MemoryRouter>
     );
     await waitFor(() => expect(ctx.loading).toBe(false));
-    await act(async () => { finish({ completedCount: 100 }); });
+    await act(async () => {
+      finish({ completedCount: 100 });
+    });
     expect(ctx.completedCount).toBe(0);
-    expect(api.listAppointments.mock.calls.map(([query]) => query.barbershopId)).toEqual(['shop-2']);
+    expect(api.listAppointments.mock.calls.map(([query]) => query.barbershopId)).toEqual([
+      'shop-2',
+    ]);
     expect(api.getAvailability.mock.calls.map(([id]) => id)).toEqual(['shop-2']);
   });
 
@@ -139,8 +173,12 @@ describe('SchedulingContext.refreshAppointments', () => {
     await renderSettled();
     api.listAppointments.mockReset();
     api.listAppointments
-      .mockResolvedValueOnce(page([rawAppt('a1')], { total: 2, page: 1, limit: 100, totalPages: 2 }))
-      .mockResolvedValueOnce(page([rawAppt('a2')], { total: 2, page: 2, limit: 100, totalPages: 2 }));
+      .mockResolvedValueOnce(
+        page([rawAppt('a1')], { total: 2, page: 1, limit: 100, totalPages: 2 })
+      )
+      .mockResolvedValueOnce(
+        page([rawAppt('a2')], { total: 2, page: 2, limit: 100, totalPages: 2 })
+      );
 
     await act(async () => {
       await ctx.refreshAppointments('2026-01-01');
@@ -152,7 +190,10 @@ describe('SchedulingContext.refreshAppointments', () => {
       page: 1,
       limit: 100,
     });
-    expect(vi.mocked(api.listAppointments).mock.calls[1][0]).toMatchObject({ page: 2 });
+    expect(vi.mocked(api.listAppointments).mock.calls[1][0]).toMatchObject({
+      page: 2,
+      includeTotal: 'false',
+    });
     expect(ctx.appointments.map(a => a.id)).toEqual(['a1', 'a2']);
     expect(ctx.appointmentsState).toBe('ready');
     expect(ctx.appointmentsTruncated).toBe(false);
@@ -163,9 +204,7 @@ describe('SchedulingContext.refreshAppointments', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     api.listAppointments.mockReset();
     api.listAppointments.mockImplementation((_params, _signal) =>
-      Promise.resolve(
-        page([rawAppt('a')], { total: 1200, page: 1, limit: 100, totalPages: 12 })
-      )
+      Promise.resolve(page([rawAppt('a')], { total: 1200, page: 1, limit: 100, totalPages: 12 }))
     );
 
     await act(async () => {

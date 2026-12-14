@@ -9,9 +9,7 @@ export type AppointmentRange = { date: string } | { from: string; to: string };
 
 export function defaultAppointmentRange(): AppointmentRange {
   const today = new Date();
-  const end = new Date(today);
-  end.setDate(end.getDate() + 30);
-  return { from: formatDateISO(today), to: formatDateISO(end) };
+  return { date: formatDateISO(today) };
 }
 
 export async function loadAppointmentPages(
@@ -23,12 +21,18 @@ export async function loadAppointmentPages(
   let totalPages = 1;
   for (let page = 1; page <= APPOINTMENTS_MAX_PAGES; page += 1) {
     const result = await schedulingApi.listAppointments(
-      { barbershopId, ...range, page, limit: APPOINTMENTS_PAGE_SIZE },
+      {
+        barbershopId,
+        ...range,
+        page,
+        limit: APPOINTMENTS_PAGE_SIZE,
+        ...(page > 1 ? { includeTotal: 'false' as const } : {}),
+      },
       signal
     );
     if (signal.aborted) return;
     items.push(...result.items);
-    totalPages = result.meta.totalPages || 1;
+    if (page === 1) totalPages = result.meta.totalPages || 1;
     if (page >= totalPages) break;
   }
   const truncated = totalPages > APPOINTMENTS_MAX_PAGES;

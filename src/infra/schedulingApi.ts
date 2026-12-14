@@ -10,6 +10,7 @@ function unwrap<T>(res: unknown): T {
 }
 
 export interface ListAppointmentsParams {
+  includeTotal?: 'false';
   barbershopId?: string;
   date?: string;
   staffId?: string;
@@ -60,10 +61,18 @@ export interface QueueUpdatePayload {
 }
 
 export const schedulingApi = {
-  listQueue: async (barbershopId?: string, sessionId?: string, signal?: AbortSignal) => {
-    // status=all: o FinancialDashboard precisa do histórico (completed);
-    // a exibição da fila filtra activeQueue no cliente.
-    const qs = buildQuery({ barbershopId, sessionId, status: 'all' });
+  listQueue: async (
+    barbershopId?: string,
+    sessionId?: string,
+    signal?: AbortSignal,
+    historyPage?: number
+  ) => {
+    // Histórico paginado é solicitado apenas pela tela de relatórios.
+    const qs = buildQuery({
+      barbershopId,
+      sessionId,
+      ...(historyPage ? { status: 'history', page: String(historyPage) } : {}),
+    });
     // Token opcional: staff autenticado recebe a fila completa (com whatsapp);
     // visitante recebe a visão pública mascarada (customerId só da própria sessão).
     const token = authStorage.getAccessToken() || undefined;
@@ -239,12 +248,7 @@ export const schedulingApi = {
    */
   cancelAppointment: (id: string, reason?: string) => {
     const token = authStorage.getAccessToken() || '';
-    return apiClient<void>(
-      `/api/appointments/${id}/cancel`,
-      'POST',
-      { reason },
-      token
-    );
+    return apiClient<void>(`/api/appointments/${id}/cancel`, 'POST', { reason }, token);
   },
   checkInAppointment: async (appointmentId: string) => {
     const token = authStorage.getAccessToken() || '';

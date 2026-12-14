@@ -82,7 +82,7 @@ interface SchedulingContextValue {
   markAppointmentNoShow: (id: string) => Promise<void>;
   checkInAppointment: (appt: Appointment) => Promise<void>;
   refreshQueue: () => Promise<void>;
-  refreshAppointments: (date?: string) => Promise<void>;
+  refreshAppointments: (date?: string, options?: { silent?: boolean }) => Promise<void>;
   loadAvailability: (date: string, staffId?: string) => Promise<void>;
 }
 
@@ -124,7 +124,9 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   const [clientId] = useState(readClientId);
   const [completedCount, setCompletedCount] = useState(0);
   const shouldPoll = pathname.startsWith('/app') || pathname.startsWith('/queue');
+  const needsQueueHistory = pathname.startsWith('/app/reports');
   const lastAppointmentQueryRef = useRef<AppointmentRange | null>(null);
+  const appointmentsInFlight = useRef<string | null>(null);
 
   // Corrida/cancelamento: cada ciclo incrementa o requestId e aborta o fetch anterior.
   // Respostas antigas são descartadas (não setam estado) e aborts são ignorados.
@@ -182,7 +184,12 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         setAvailabilityError(null);
       }
       try {
-        const slots = await schedulingApi.getAvailability(barbershopId, date, staffId, controller.signal);
+        const slots = await schedulingApi.getAvailability(
+          barbershopId,
+          date,
+          staffId,
+          controller.signal
+        );
         if (requestId !== availabilityRequestIdRef.current) return;
         setAvailability(Array.isArray(slots) ? slots : []);
         setAvailabilityState('ready');
@@ -192,9 +199,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         if (options?.silent) return; // polling: mantém dados anteriores (stale via estado)
         logger.error('Falha ao carregar disponibilidade', error);
         setAvailabilityState('error');
-        setAvailabilityError(
-          getErrorMessage(error, 'Não foi possível carregar os horários.')
-        );
+        setAvailabilityError(getErrorMessage(error, 'Não foi possível carregar os horários.'));
         // Regra de ouro: nunca zera os dados — o stale é derivado de hasData + erro.
       }
     },
@@ -218,6 +223,19 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
           clientId,
           controller.signal
         )) as QueueItem[];
+        if (needsQueueHistory && authStorage.getAccessToken()) {
+          for (let page = 1; page <= 5; page++) {
+            const history = await schedulingApi.listQueue(
+              barbershopId,
+              undefined,
+              controller.signal,
+              page
+            );
+            if (controller.signal.aborted) return;
+            queueData.push(...history);
+            if (history.length < 100) break;
+          }
+        }
         if (requestId !== queueRequestIdRef.current) return;
         setQueue(prev => (sameSnapshot(prev, queueData) ? prev : queueData));
         setQueueState('ready');
@@ -237,13 +255,19 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         setQueueError(getErrorMessage(error, 'Não foi possível carregar a fila.'));
       }
     },
-    [barbershopId, clientId]
+    [barbershopId, clientId, needsQueueHistory]
   );
 
   const refreshAppointments = useCallback(
     async (date?: string, options?: { silent?: boolean }) => {
       if (!barbershopId) return;
       if (!authStorage.getAccessToken()) return;
+      const range = date
+        ? { date }
+        : (lastAppointmentQueryRef.current ?? defaultAppointmentRange());
+      const queryKey = JSON.stringify([barbershopId, range]);
+      if (options?.silent && appointmentsInFlight.current === queryKey) return;
+      appointmentsInFlight.current = queryKey;
       const requestId = ++appointmentsRequestIdRef.current;
       appointmentsAbortRef.current?.abort();
       const controller = new AbortController();
@@ -254,12 +278,13 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         setAppointmentsRetryAfter(null);
       }
       try {
-        const range = date ? { date } : lastAppointmentQueryRef.current ?? defaultAppointmentRange();
         lastAppointmentQueryRef.current = range;
         const result = await loadAppointmentPages(barbershopId, range, controller.signal);
         if (!result || requestId !== appointmentsRequestIdRef.current) return;
         setAppointmentsTruncated(result.truncated);
-        setAppointments(prev => (sameSnapshot(prev, result.appointments) ? prev : result.appointments));
+        setAppointments(prev =>
+          sameSnapshot(prev, result.appointments) ? prev : result.appointments
+        );
         setAppointmentsState('ready');
         setAppointmentsError(null);
       } catch (error) {
@@ -278,10 +303,10 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         }
         logger.error('Falha ao carregar agenda', error);
         setAppointmentsState('error');
-        setAppointmentsError(
-          getErrorMessage(error, 'Não foi possível carregar a agenda.')
-        );
+        setAppointmentsError(getErrorMessage(error, 'Não foi possível carregar a agenda.'));
         setAppointmentsRetryAfter(retryAfter);
+      } finally {
+        if (requestId === appointmentsRequestIdRef.current) appointmentsInFlight.current = null;
       }
     },
     [barbershopId]
@@ -325,7 +350,9 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
       if (!disposed) setLoading(false);
     };
     void load();
-    return () => { disposed = true; };
+    return () => {
+      disposed = true;
+    };
   }, [barbershopId, refreshQueue, refreshAppointments, loadAvailability, shouldPoll]);
 
   useSchedulingRealtime({ barbershopId, shouldPoll, refreshQueue, refreshAppointments });
@@ -479,7 +506,9 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
 
   const markAppointmentNoShow = async (id: string) => {
     await schedulingApi.updateAppointment(id, { status: 'NO_SHOW' });
-    setAppointments(prev => prev.map(item => item.id === id ? { ...item, status: 'no_show' as const } : item));
+    setAppointments(prev =>
+      prev.map(item => (item.id === id ? { ...item, status: 'no_show' as const } : item))
+    );
   };
 
   const checkInAppointment = async (appt: Appointment) => {
