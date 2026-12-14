@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  LuArrowLeft, LuLoader, LuTriangleAlert, LuSend, LuClock, LuUser, LuTag, LuMessageSquare
+  LuArrowLeft, LuLoader, LuTriangleAlert, LuSend, LuClock, LuTag, LuMessageSquare
 } from 'react-icons/lu';
 import { adminInternalApi, Ticket } from '../../infra/adminInternalApi';
 import { SectionError } from '../../components/patterns';
@@ -72,8 +72,8 @@ export const TicketDetailPage: React.FC = () => {
         version: ticket.version!,
       });
       setTicket({ ...ticket, ...updated });
-    } catch (err: any) {
-      setActionError(err?.message ?? 'Erro ao atualizar status.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Erro ao atualizar status.');
     }
   };
 
@@ -87,8 +87,8 @@ export const TicketDetailPage: React.FC = () => {
         version: ticket.version!,
       });
       setTicket({ ...ticket, ...updated });
-    } catch (err: any) {
-      setActionError(err?.message ?? 'Erro ao assumir chamado.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Erro ao assumir chamado.');
     }
   };
 
@@ -103,8 +103,8 @@ export const TicketDetailPage: React.FC = () => {
         comments: [...(ticket.comments ?? []), comment],
       });
       setCommentText('');
-    } catch (err: any) {
-      setActionError(err?.message ?? 'Erro ao adicionar comentário.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Erro ao adicionar comentário.');
     } finally {
       setSubmitting(false);
     }

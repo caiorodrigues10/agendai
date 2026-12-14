@@ -1,10 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  LuCloudRain as CloudRain,
-  LuLoaderCircle as Loader2,
-  LuSun as Sun,
-  LuCloud as Cloud,
-  LuCloudSun as CloudSun,
   LuTriangleAlert as AlertTriangle,
 } from 'react-icons/lu';
 import { financialApi, WeatherDemandPrediction } from '../../../infra/financialApi';
@@ -13,13 +8,6 @@ import { finiteNumber } from '../../../utils/weatherVisuals';
 
 interface DemandAlertBannerProps {
   compact?: boolean;
-}
-
-function getWeatherIcon(code: number): React.ReactNode {
-  if (code <= 1) return <Sun size={24} className="h-4 w-4 text-warning" />;
-  if (code <= 3) return <CloudSun size={24} className="h-4 w-4 text-text-muted" />;
-  if (code >= 51) return <CloudRain size={24} className="h-4 w-4 text-support" />;
-  return <Cloud size={24} className="h-4 w-4 text-text-muted" />;
 }
 
 const RISK_STYLES: Record<string, { bg: string; border: string; text: string; icon: string }> = {
@@ -42,7 +30,7 @@ export const DemandAlertBanner: React.FC<DemandAlertBannerProps> = ({ compact = 
           setTomorrow(data.predictions[0]);
         }
       })
-      .catch(() => {})
+      .catch(() => undefined)
       .finally(() => {
         if (!cancelled) setLoading(false);
       });

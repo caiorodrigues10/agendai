@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   LuMail as Mail,
-  LuClock3 as Clock3,
-  LuCircleCheck as CheckCircle,
   LuTriangleAlert as AlertTriangle,
   LuLoaderCircle as Loader2,
   LuRefreshCw as RefreshCw,
@@ -53,7 +51,7 @@ export const EmailHistoryPanel: React.FC<EmailHistoryPanelProps> = ({ barbershop
       setItems(res.data);
       setTotal(res.meta.total);
       setPage(res.meta.page);
-    } catch (err) {
+    } catch {
       setError('Não foi possível carregar o histórico.');
     } finally {
       setLoading(false);

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { clientsApi } from '../../infra/clientsApi';
@@ -17,11 +17,11 @@ export function CrmMergePanel({ onMerged, onClose }: { onMerged: (targetId: stri
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const lock = useRef(false);
-  const { control, register, watch, handleSubmit, reset, resetField, formState: { errors, isSubmitting, isValid } } = useForm<z.infer<typeof CrmMergeSchema>>({
+  const { control, register, handleSubmit, reset, resetField, formState: { errors, isSubmitting, isValid } } = useForm<z.infer<typeof CrmMergeSchema>>({
     resolver: zodResolver(CrmMergeSchema), mode: 'onChange', defaultValues: { targetId: '', sourceIds: [] },
   });
-  const targetId = watch('targetId');
-  const sourceIds = watch('sourceIds');
+  const targetId = useWatch({ control, name: 'targetId' });
+  const sourceIds = useWatch({ control, name: 'sourceIds' });
   const selectionKey = JSON.stringify([targetId, ...sourceIds]);
   useEffect(() => { resetField('confirmation'); }, [selectionKey, resetField]);
   useEffect(() => {

@@ -141,7 +141,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
           });
         }
       })
-      .catch(() => {});
+      .catch(() => undefined);
   }, [section, canAnalytics, listRefreshSignal]);
 
   // Invalidate section if no permission

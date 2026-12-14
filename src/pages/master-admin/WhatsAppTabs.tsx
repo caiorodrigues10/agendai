@@ -12,14 +12,14 @@ const tabs = [
 ];
 
 export const WhatsAppTabs: React.FC = () => (
-  <nav className="flex gap-2 mb-4 border-b border-border">
+  <nav aria-label="Seções do WhatsApp" className="flex flex-wrap gap-2 mb-4 border-b border-border">
     {tabs.map((t) => (
       <NavLink
         key={t.to}
         to={t.to}
         end={t.to === '/master/whatsapp'}
         className={({ isActive }) =>
-          `px-3 py-2 text-sm ${isActive ? 'border-b-2 border-accent font-bold' : 'text-text-muted'}`
+          `inline-flex min-h-11 items-center px-3 py-2 text-sm ${isActive ? 'border-b-2 border-accent font-bold' : 'text-text-muted'}`
         }
       >
         {t.label}

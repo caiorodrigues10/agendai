@@ -189,7 +189,7 @@ const BillingSummaryPanels: React.FC<{
   const riskRows = data
     ? [
         {
-          label: 'Em atraso (PAST_DUE)',
+          label: 'Em atraso',
           value: `${data.churn.pastDueCount} · ${brl.format(data.churn.pastDue)}`,
           danger: true,
         },

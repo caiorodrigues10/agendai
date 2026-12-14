@@ -1227,7 +1227,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           autoCorrect="off"
                           spellCheck={false}
                           readOnly={googleEmailLocked || !registerFieldsUnlocked}
-                          onFocus={e => {
+                          onFocus={() => {
                             if (googleRegisterMode) return;
                             setRegisterFieldsUnlocked(true);
                           }}

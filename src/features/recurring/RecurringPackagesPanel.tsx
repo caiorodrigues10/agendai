@@ -168,7 +168,7 @@ export const RecurringPackagesPanel: React.FC = () => {
         })),
       };
       if (editingPlan) {
-        await recurringPackagesApi.updatePlan(barbershopId, editingPlan.id, payload as any);
+        await recurringPackagesApi.updatePlan(barbershopId, editingPlan.id, payload);
       } else {
         await recurringPackagesApi.createPlan(barbershopId, payload);
       }
@@ -193,7 +193,7 @@ export const RecurringPackagesPanel: React.FC = () => {
       setSelectedPlanId('');
       setSelectedClientId('');
       await load();
-    } catch (err) {
+    } catch {
       // silent
     } finally {
       setNewMembershipSubmitting(false);
@@ -214,7 +214,7 @@ export const RecurringPackagesPanel: React.FC = () => {
       await apiFn(barbershopId, membership.id);
       setActionTarget(null);
       await load();
-    } catch (err) {
+    } catch {
       setActionTarget(null);
     } finally {
       setActionLoading(false);
@@ -233,7 +233,7 @@ export const RecurringPackagesPanel: React.FC = () => {
       );
       setPaymentTarget(null);
       await load();
-    } catch (err) {
+    } catch {
       setPaymentTarget(null);
     } finally {
       setPaymentLoading(false);

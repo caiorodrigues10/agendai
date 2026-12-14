@@ -34,7 +34,7 @@ const designPreviewBodySchema: PreviewSchema | null =
   Object.values(backendSchemas)[0]?.designPreviewBodySchema ?? null;
 
 if (!designPreviewBodySchema) {
-  // eslint-disable-next-line no-console -- aviso visível de teste pulado
+
   console.warn(
     `[previewPayload] Schema do backend não encontrado em "${schemaFile}" — testes de contrato ` +
       'com designPreviewBodySchema pulados. É esperado o backend irmão em ../backend ' +

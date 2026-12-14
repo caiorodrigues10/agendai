@@ -46,8 +46,8 @@ export const NotificationsSection: React.FC = () => {
       });
       setItems(res.data);
       setMeta(res.meta);
-    } catch (e: any) {
-      setError(e?.message ?? 'Falha ao carregar notificações');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Falha ao carregar notificações');
     } finally {
       setLoading(false);
     }

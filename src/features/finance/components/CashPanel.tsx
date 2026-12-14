@@ -7,19 +7,16 @@ import {
   LuPlus as Plus,
   LuRefreshCcw as RefreshCcw,
   LuSmartphone as Smartphone,
-  LuX as X,
 } from 'react-icons/lu';
 import { cashApi, CashMovement, CashSummary } from '../../../infra/cashApi';
 import { useBarbershopFilters } from '../../../contexts/BarbershopFiltersContext';
-import { useAuth } from '../../../contexts/AuthContext';
 import { getErrorMessage } from '../../../utils/errorMessage';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/formatters';
 import { todayISO } from '../../../utils/dateRanges';
 import { Field, FIELD_CONTROL, FORM_FOOTER } from '../../../components/ui/Field';
-import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { SmartSelect } from '../../../components/ui/SmartSelect';
 import { Button } from '../../../components/ui/Button';
-import { SectionError } from '../../../components/patterns';
+import { ModalShell, SectionError } from '../../../components/patterns';
 import { useSegmentLabels } from '../../../hooks/useSegmentLabels';
 import { isModuleEnabled } from '../../../config/segmentGate';
 import type { BusinessSegment } from '../../../shared/segments';
@@ -100,7 +97,6 @@ const paymentMethodFilterOptions = [
 
 export const CashPanel: React.FC = () => {
   const { barbershopId } = useBarbershopFilters();
-  const { user } = useAuth();
   const { segment } = useSegmentLabels();
 
   const [summary, setSummary] = useState<CashSummary | null>(null);
@@ -108,6 +104,7 @@ export const CashPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const titleId = React.useId();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [form, setForm] = useState<MovementFormData>(INITIAL_FORM);
@@ -296,24 +293,13 @@ export const CashPanel: React.FC = () => {
         )}
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-            onClick={() => setModalOpen(false)}
-          />
-          <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-6 shadow-2xl">
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-text-primary">Nova movimentação</h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-border text-text-secondary transition-colors hover:bg-bg hover:text-text-primary"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
+      <ModalShell
+        open={modalOpen}
+        title="Nova movimentação"
+        titleId={titleId}
+        onClose={() => setModalOpen(false)}
+        body={
+          <>
             <div className="space-y-4">
               <Field label="Tipo">
                 <SmartSelect
@@ -379,9 +365,9 @@ export const CashPanel: React.FC = () => {
                 Registrar
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        }
+      />
     </div>
   );
 };

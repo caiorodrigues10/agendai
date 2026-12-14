@@ -135,7 +135,18 @@ export interface WorkSummary {
   myOverdueTasks: Task[];
   myTodayTasks: Task[];
   unassignedTickets: Ticket[];
-  recentActivity: any[];
+  recentActivity: (Pick<TicketHistory, 'id' | 'field' | 'oldValue' | 'newValue' | 'createdAt'> & {
+    actor: Pick<TicketHistory['actor'], 'name'>;
+    ticket: Pick<Ticket, 'protocol' | 'title'>;
+  })[];
+}
+
+interface WorkListFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  priority?: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -526,7 +537,7 @@ export const adminInternalApi = {
     if (params.limit) q.set('limit', String(params.limit));
     if (params.search) q.set('search', params.search);
     if (params.status) q.set('status', params.status);
-    return apiClient<{ success: boolean; users: TeamMember[]; invitations: Invitation[]; meta: any }>(
+    return apiClient<{ success: boolean; users: TeamMember[]; invitations: Invitation[]; meta: PaginatedResponse<TeamMember>['meta'] }>(
       `/api/admin/team?${q.toString()}`, 'GET', undefined, token()
     );
   },
@@ -562,12 +573,12 @@ export const adminInternalApi = {
   },
 
   // Tickets
-  listTickets(params: Record<string, any> = {}) {
+  listTickets(params: WorkListFilters & { channel?: string; unassigned?: string | boolean } = {}) {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
     });
-    return apiClient<{ success: boolean; data: Ticket[]; meta: any }>(
+    return apiClient<PaginatedResponse<Ticket> & { success: boolean }>(
       `/api/admin/tickets?${q.toString()}`, 'GET', undefined, token()
     );
   },
@@ -597,12 +608,12 @@ export const adminInternalApi = {
   },
 
   // Tasks
-  listTasks(params: Record<string, any> = {}) {
+  listTasks(params: WorkListFilters = {}) {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
     });
-    return apiClient<{ success: boolean; data: Task[]; meta: any }>(
+    return apiClient<PaginatedResponse<Task> & { success: boolean }>(
       `/api/admin/tasks?${q.toString()}`, 'GET', undefined, token()
     );
   },

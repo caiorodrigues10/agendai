@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import {
   LuCircleAlert as AlertCircle,
   LuLoaderCircle as Loader2,
@@ -8,7 +8,6 @@ import {
   LuScissors as Scissors,
 } from 'react-icons/lu';
 import { ModalShell } from '../../components/patterns';
-import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { ClientPet, clientsApi } from '../../infra/clientsApi';
 import {
   CustomerQueueFormData,
@@ -52,7 +51,6 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [clientPets, setClientPets] = React.useState<ClientPet[]>([]);
   const [selectedPetId, setSelectedPetId] = React.useState('');
-  const visualViewport = useVisualViewport();
 
   // A API de serviços devolve também os inativos (o painel do dono precisa
   // reativá-los), mas escolher um inativo na fila faz o backend recusar com
@@ -66,7 +64,7 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<CustomerQueueFormData | CustomerQueueStaffFormData>({
     resolver: zodResolver(
@@ -78,8 +76,8 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
     },
   });
 
-  const selectedServiceId = watch('serviceId');
-  const whatsappValue = watch('whatsapp') ?? '';
+  const selectedServiceId = useWatch({ control, name: 'serviceId' });
+  const whatsappValue = useWatch({ control, name: 'whatsapp' }) ?? '';
 
   useEffect(() => {
     if (availableServices.length > 0 && !selectedServiceId) {
@@ -207,7 +205,7 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
               className={`w-full rounded-2xl border bg-bg px-4 py-3.5 text-base text-text-primary outline-none transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 ${
                 errors.whatsapp ? 'border-danger' : 'border-border'
               }`}
-              value={watch('whatsapp')}
+              value={whatsappValue}
               onChange={handlePhoneChange}
             />
             {errors.whatsapp && (
@@ -225,14 +223,14 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
             )}
           </div>
 
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <label className="block text-sm font-semibold text-text-secondary">Serviço</label>
+          <fieldset className="min-w-0">
+            <legend className="mb-3 flex w-full items-center justify-between gap-3">
+              <span className="block text-sm font-semibold text-text-secondary">Serviço</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2.5 py-1 text-2xs font-bold uppercase tracking-[0.16em] text-text-muted">
                 <Scissors size={11} />
                 Escolha 1
               </span>
-            </div>
+            </legend>
             {availableServices.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-bg p-4 text-center text-text-muted">
                 Nenhum serviço disponível no momento.
@@ -250,7 +248,7 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
               </div>
             )}
             {errors.serviceId && <p className="mt-1 text-xs text-danger">Selecione um serviço</p>}
-          </div>
+          </fieldset>
 
           {clientPets.length > 0 && (
             <div>

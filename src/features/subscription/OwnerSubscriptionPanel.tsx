@@ -656,9 +656,9 @@ export const OwnerSubscriptionPanel: React.FC = () => {
                           placeholder="Chave PIX (ex.: email, CPF, celular)"
                           className="flex-1 px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent"
                         />
-                        <SmartSelect
+                        <SmartSelect<typeof pixKeyType>
                           value={pixKeyType}
-                          onChange={val => setPixKeyType((val ?? 'EMAIL') as any)}
+                          onChange={val => setPixKeyType(val ?? 'EMAIL')}
                           options={[
                             { value: 'EMAIL', label: 'E-mail' },
                             { value: 'CPF', label: 'CPF' },

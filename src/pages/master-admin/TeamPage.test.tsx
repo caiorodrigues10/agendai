@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { TeamPage } from './TeamPage';
-import { adminInternalApi, type Invitation } from '../../infra/adminInternalApi';
+import { adminInternalApi } from '../../infra/adminInternalApi';
 
 vi.mock('../../infra/adminInternalApi', () => ({
   adminInternalApi: {
@@ -20,8 +20,23 @@ const inviteTeamMember = vi.mocked(adminInternalApi.inviteTeamMember);
 describe('TeamPage — convite de funcionário interno', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    listTeam.mockResolvedValue({ success: true, users: [], invitations: [], meta: { total: 0 } });
-    inviteTeamMember.mockResolvedValue({ success: true, data: {} as Invitation });
+    listTeam.mockResolvedValue({
+      success: true,
+      users: [],
+      invitations: [],
+      meta: { total: 0, page: 1, limit: 25, totalPages: 1 },
+    });
+    inviteTeamMember.mockResolvedValue({
+      success: true,
+      data: {
+        id: 'invite-1',
+        email: 'novo@agendai.local',
+        status: 'PENDING',
+        createdAt: '2026-09-01T12:00:00.000Z',
+        expiresAt: '2026-09-08T12:00:00.000Z',
+        invitedBy: { name: 'Admin' },
+      },
+    });
   });
 
   it('dá nome acessível ao botão só-ícone de atualizar a lista', async () => {

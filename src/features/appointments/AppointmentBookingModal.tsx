@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Service, StaffMember, ShopSettings, SalonClient, ClientPackage } from '../../types';
 import { AppointmentSchema, AppointmentFormData } from '../../schemas';
@@ -65,6 +65,13 @@ const selectedCard =
 const idleCard =
   'bg-bg border-border text-text-secondary hover:border-border-strong hover:bg-surface';
 
+const FieldError = ({ message }: { message?: string }) =>
+  message ? (
+    <p className="text-danger text-xs flex items-center gap-1">
+      <AlertCircle size={12} className="shrink-0" /> {message}
+    </p>
+  ) : null;
+
 export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = ({
   services,
   staff,
@@ -124,7 +131,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<AppointmentFormData>({
     resolver: zodResolver(AppointmentSchema),
@@ -142,11 +149,11 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     },
   });
 
-  const selectedServiceId = watch('serviceId');
-  const selectedStaffId = watch('staffId');
-  const date = watch('date');
-  const time = watch('time');
-  const customerName = watch('customerName');
+  const [selectedServiceId, selectedStaffId, date, time, customerName, whatsapp, practiceArea] =
+    useWatch({
+      control,
+      name: ['serviceId', 'staffId', 'date', 'time', 'customerName', 'whatsapp', 'practiceArea'],
+    });
 
   const today = toLocalISO(new Date());
   const maxDate = toLocalISO(addDays(new Date(), 30));
@@ -327,13 +334,6 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
       setSubmitting(false);
     }
   };
-
-  const FieldError = ({ message }: { message?: string }) =>
-    message ? (
-      <p className="text-danger text-xs flex items-center gap-1">
-        <AlertCircle size={12} className="shrink-0" /> {message}
-      </p>
-    ) : null;
 
   return (
     <ModalShell
@@ -551,7 +551,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                   inputMode="tel"
                   placeholder="WhatsApp (11) 99999-9999"
                   className={`${fieldClass(Boolean(errors.whatsapp))} pl-10`}
-                  value={watch('whatsapp') ?? ''}
+                  value={whatsapp ?? ''}
                   onChange={e =>
                     setValue('whatsapp', maskPhone(e.target.value), { shouldValidate: true })
                   }
@@ -633,12 +633,12 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                             key={area}
                             type="button"
                             onClick={() => {
-                              const current = watch('practiceArea');
+                              const current = practiceArea;
                               setValue('practiceArea', current === area ? '' : area, {
                                 shouldValidate: false,
                               });
                             }}
-                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${watch('practiceArea') === area ? selectedCard : idleCard
+                            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${practiceArea === area ? selectedCard : idleCard
                               }`}
                           >
                             {area}
@@ -704,7 +704,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                   barbershopId={barbershopId}
                   config={referenceImagesConfig}
                   channel="OWNER"
-                  phone={watch('whatsapp') ?? undefined}
+                  phone={whatsapp ?? undefined}
                   onSelectionChange={setReferenceImages}
                 />
               </div>

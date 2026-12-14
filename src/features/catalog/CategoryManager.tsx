@@ -35,10 +35,15 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
   const {
     register,
     reset,
+    setFocus,
     setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<CategoryFormData>({ resolver: zodResolver(CategorySchema) });
+  React.useEffect(() => {
+    if (expanded && editing) setFocus('name');
+  }, [editing, expanded, setFocus]);
+
   const start = (category: Category | 'new') => {
     reset(
       category === 'new'
@@ -198,7 +203,7 @@ export function CategoryManager({ title, linkedLabel, state, onChanged }: Props)
                   error={errors.name?.message}
                   className="min-w-0 flex-1"
                 >
-                  <input autoFocus className={FIELD_CONTROL} {...register('name')} />
+                  <input className={FIELD_CONTROL} {...register('name')} />
                 </Field>
                 <Field label="Cor" error={errors.color?.message}>
                   <input

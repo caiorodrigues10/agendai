@@ -7,7 +7,6 @@ import {
   adminInternalApi,
   SegmentCatalogItem,
   SegmentConflict,
-  SegmentImpact,
 } from '../../infra/adminInternalApi';
 import { ApiError } from '../../infra/apiClient';
 import { useAuth } from '../../contexts/AuthContext';

@@ -3,6 +3,9 @@
 > Diretório de execução: raiz do repositório **`agendai/`** (não a pasta externa do monorepo).
 > Atualize este arquivo no mesmo PR que alterar `package.json#scripts`.
 
+> Os comandos `:changed` consideram arquivos de `src/` modificados desde `HEAD`, inclusive os preparados para commit e os novos que o Git não ignora. Trabalham no conteúdo atual em disco, sem alterar o índice do Git. Os comandos de escrita podem reformatar o arquivo inteiro.
+> No VS Code ou Cursor, abra a pasta do projeto e habilite as extensões recomendadas. Ao salvar TypeScript, o Prettier formata os trechos modificados quando disponíveis e o ESLint aplica as correções automáticas no salvamento explícito.
+
 | Script | Comando | Tipo | Pré-requisitos | Efeito |
 |---|---|---|---|---|
 | `dev` | `vite` | leitura/dev | `npm install` | Sobe Vite (proxy `/api` em dev) |
@@ -15,15 +18,18 @@
 | `typecheck` | `tsc --noEmit` | leitura | `npm install` | Checagem TypeScript (incremental em `node_modules/.cache`) |
 | `test:e2e` | `playwright test` | testes | browsers Playwright instalados; specs de `e2e/master/` exigem `E2E_BASE_URL` + `E2E_MASTER_EMAIL`/`E2E_MASTER_PASSWORD`; `e2e/data-import.spec.ts` exige `E2E_BASE_URL` + `IMPORT_E2E=1` + `PANEL_EMAIL`/`PANEL_PASSWORD` (dono de um salão) | E2E (`e2e/`). Sem `E2E_BASE_URL` o `webServer` faz `build` + `preview` em `127.0.0.1:4173`; com a env aponta para o servidor informado. O spec de importação só roda com `IMPORT_E2E=1` (o `preview` não tem proxy de `/api`) |
 | `lint` | `eslint src --ext .ts,.tsx --cache --cache-location node_modules/.cache/eslint` | leitura | `npm install` | Lint com cache |
-| `lint:baseline` | `node scripts/check-lint-warnings.mjs` | leitura | `npm install` + git | Exige 0 erros e exatamente o baseline em `scripts/lint-warnings-baseline.json`; o baseline só pode diminuir em relação à `main` |
+| `lint:baseline` | `node scripts/check-lint-warnings.mjs` | leitura | `npm install` + git | Exige zero erros e no máximo os avisos de `scripts/lint-warnings-baseline.json`. O limite só pode diminuir em relação à `main` |
 | `lint:fix` | `eslint … --cache … --fix` | geração | `npm install` | Corrige lint autofixável |
-| `lint:changed` | `git diff --name-only \| grep .ts/.tsx` + `eslint --cache …` | leitura | git | Lint só nos `.ts`/`.tsx` alterados (não varre o projeto) |
+| `lint:changed` | `node scripts/quality-changed.mjs eslint` | leitura | Git e dependências | Executa o ESLint só no TypeScript alterado |
+| `lint:fix:changed` | `node scripts/quality-changed.mjs eslint --fix` | geração | Git e dependências | Corrige problemas de lint nos arquivos alterados |
 | `audit:frontend-structure` | `node scripts/audit-frontend-structure.mjs` | leitura | Node | Auditoria estrutural |
 | `segments:mirror` | `node scripts/generateSegmentMirror.mjs` + prettier | geração | backend irmão (`segmentParity.json`) | Reescreve `src/shared/segments/segmentCatalogs.ts` (catálogo, preset de horário e modo sugerido) a partir do JSON publicado pelo backend. Rodar `npm run segments:parity` lá e este aqui depois de mexer em segmentos |
 | `theme:mirror` | `node scripts/generate-shop-theme-mirror.mjs` | geração | backend irmão (arquivos TS auto-contidos) | Espelha `imageSpecs`, `pageThemeDefaults` e `pageThemeContrast` do backend em `src/shared/` (formatação prettier local). Rodar depois de mexer na spec de imagem/tema do backend |
 | `theme:check` | `node scripts/generate-shop-theme-mirror.mjs --check` | leitura | backend irmão | Exit 1 se o espelho do tema/spec estiver desatualizado em relação ao backend |
 | `format` | `prettier --write …` | geração | `npm install` | Formata fontes |
 | `format:check` | `prettier --check …` | leitura | `npm install` | Verifica formatação |
+| `format:changed` | `node scripts/quality-changed.mjs prettier --write` | geração | Git e dependências | Formata os arquivos alterados |
+| `format:check:changed` | `node scripts/quality-changed.mjs prettier --check` | leitura | Git e dependências | Verifica a formatação dos arquivos alterados |
 | `docs:check` | `node scripts/check-docs.mjs` | leitura | Node | Valida inventários documentais |
 | `architecture:check` | `node --test scripts/check-architecture.test.mjs && node scripts/check-architecture.mjs` | leitura | Node e TypeScript | Verifica dependências de camadas do frontend |
 | `measure:responsive` | `node scripts/measure-responsive.mjs` | medição | `npm run build` (ou `--no-build`) + Chromium Playwright | Mede as rotas públicas em 320–1440 px: estouro horizontal, alvos <44 px, textos <12 px, `h1`, `<img>` sem dimensões, CLS/LCP/FCP (4G lenta + CPU 4×) e bytes de JS/CSS/imagens por rota. Args: `--label`, `--layout`, `--perf`, `--screens`, `--api=off|real|both`, `--base`, `--routes`, `--widths`. Saída em `scripts/measurements/<label>/` |

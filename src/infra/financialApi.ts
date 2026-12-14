@@ -160,6 +160,7 @@ export interface CreateExpenseBody {
   notes?: string | null;
   recurrence?: string;
   dueDate?: string | null;
+  paidAt?: string | null;
   paymentMethod?: string | null;
   supplierName?: string | null;
 }

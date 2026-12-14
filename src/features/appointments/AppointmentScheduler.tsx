@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Service, StaffMember, ShopSettings } from '../../types';
 import { AppointmentSchema, AppointmentFormData } from '../../schemas';
@@ -45,7 +45,7 @@ interface AppointmentSchedulerProps {
   publicProducts?: PublicSaleProduct[];
   /** Id do salão — habilita a cotação de preço (combos/promoções). */
   barbershopId?: string | null;
-  onBook: (data: any) => Promise<unknown>;
+  onBook: (data: AppointmentFormData) => Promise<unknown>;
   onDateChange?: (date: string, staffId?: string, serviceId?: string) => void;
 }
 
@@ -83,7 +83,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<AppointmentFormData>({
     resolver: zodResolver(AppointmentSchema),
@@ -99,10 +99,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     },
   });
 
-  const selectedServiceId = watch('serviceId');
-  const selectedStaffId = watch('staffId');
-  const date = watch('date');
-  const time = watch('time');
+  const [selectedServiceId, selectedStaffId, date, time, whatsapp] = useWatch({
+    control,
+    name: ['serviceId', 'staffId', 'date', 'time', 'whatsapp'],
+  });
 
   const today = toLocalISO(new Date());
   const maxDate = toLocalISO(addDays(new Date(), 30));
@@ -165,7 +165,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   };
 
   const onDateChangeRef = useRef(onDateChange);
-  onDateChangeRef.current = onDateChange;
+  useEffect(() => {
+    onDateChangeRef.current = onDateChange;
+  }, [onDateChange]);
 
   useEffect(() => {
     if (date)
@@ -436,10 +438,12 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             </h1>
             <div className="grid grid-cols-1 gap-3">
               {services.map(service => (
-                <div
+                <button
                   key={service.id}
+                  type="button"
+                  aria-pressed={selectedServiceId === service.id && !selectedComboId}
                   onClick={() => selectService(service.id)}
-                  className={`cursor-pointer p-4 rounded-xl border transition-all relative overflow-hidden group flex items-center gap-4
+                  className={`cursor-pointer p-4 rounded-xl border transition-all relative overflow-hidden group flex items-center gap-4 text-left
                                 ${selectedServiceId === service.id && !selectedComboId
                       ? 'bg-selection border-accent/50 shadow-sm shadow-black/5'
                       : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
@@ -447,19 +451,19 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                             `}
                 >
                   <ServiceImage service={service} className="h-12 w-12" />
-                  <div className="flex-1">
-                    <h4 className="font-bold text-text-primary text-base">{service.name}</h4>
-                    <p className="text-xs text-text-muted font-medium">
+                  <span className="flex-1">
+                    <span className="block font-bold text-text-primary text-base">{service.name}</span>
+                    <span className="block text-xs text-text-muted font-medium">
                       ~{service.avgTimeMinutes} min •{' '}
                       {hidePrices ? null : (
                         <span className="text-text-secondary">R$ {service.price.toFixed(2)}</span>
                       )}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
                   {selectedServiceId === service.id && !selectedComboId && (
-                    <div className="absolute right-0 top-0 bottom-0 w-1 bg-accent"></div>
+                    <span className="absolute right-0 top-0 bottom-0 w-1 bg-accent" />
                   )}
-                </div>
+                </button>
               ))}
             </div>
             {errors.serviceId && (
@@ -538,7 +542,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               <User size={18} className="text-accent" /> Profissional
             </h3>
             <div className="grid grid-cols-2 gap-3">
-              <div
+              <button
+                type="button"
+                aria-pressed={selectedStaffId === 'any'}
                 onClick={() => {
                   setValue('staffId', 'any', { shouldValidate: true });
                   setValue('time', '', { shouldValidate: false });
@@ -549,10 +555,12 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               >
                 <User size={20} className="text-text-secondary" />
                 <span className="font-bold text-xs text-text-primary">Qualquer</span>
-              </div>
+              </button>
               {staff.map(member => (
-                <div
+                <button
                   key={member.id}
+                  type="button"
+                  aria-pressed={selectedStaffId === member.id}
                   onClick={() => {
                     setValue('staffId', member.id, { shouldValidate: true });
                     setValue('time', '', { shouldValidate: false });
@@ -563,7 +571,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                 >
                   <Avatar src={member.avatarUrl} name={member.name} size="xs" />
                   <span className="font-bold text-xs text-text-primary">{member.name}</span>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -602,10 +610,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                 )}
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs text-text-secondary font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-xs text-text-secondary font-bold uppercase tracking-wider flex items-center gap-1.5">
                   <Clock size={12} className="text-accent" /> Horários disponíveis
-                </label>
+                </legend>
                 <div className="grid grid-cols-4 gap-2">
                   {timeSlots.length === 0 ? (
                     <div
@@ -632,6 +640,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                       <button
                         key={slot}
                         type="button"
+                        aria-pressed={time === slot}
                         onClick={() => setValue('time', slot, { shouldValidate: true })}
                         className={`relative py-2 rounded-lg text-xs font-bold transition-all border after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] ${time === slot
                             ? 'bg-accent text-accent-fg border-accent'
@@ -648,7 +657,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     <AlertCircle size={12} /> {errors.time.message}
                   </p>
                 )}
-              </div>
+              </fieldset>
             </div>
           </div>
 
@@ -780,7 +789,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     type="tel"
                     className={`w-full bg-bg border rounded-xl px-4 py-3 text-text-primary focus:ring-2 focus:ring-accent outline-none transition-all ${errors.whatsapp ? 'border-danger' : 'border-border'}`}
                     placeholder="WhatsApp (11) 99999-9999"
-                    value={watch('whatsapp') ?? ''}
+                    value={whatsapp ?? ''}
                     onChange={e =>
                       setValue('whatsapp', maskPhone(e.target.value), { shouldValidate: true })
                     }
@@ -807,7 +816,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                 barbershopId={barbershopId}
                 config={referenceImagesConfig}
                 channel="PUBLIC"
-                phone={watch('whatsapp') ?? undefined}
+                phone={whatsapp ?? undefined}
                 onSelectionChange={setReferenceImages}
               />
             </>

@@ -2,24 +2,15 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LuTicket, LuListTodo, LuClock, LuTriangleAlert, LuCircleCheck,
-  LuUsers, LuArrowRight, LuLoader, LuRefreshCcw
+  LuArrowRight, LuLoader, LuRefreshCcw
 } from 'react-icons/lu';
 import { adminInternalApi, WorkSummary } from '../../infra/adminInternalApi';
-import { Toast } from '../../components/ui/Toast';
 
 const PRIORITY_COLORS: Record<string, string> = {
   URGENT: 'text-danger bg-danger/10',
   HIGH: 'text-warning bg-warning/10',
   NORMAL: 'text-accent bg-accent/10',
   LOW: 'text-text-muted bg-surface-2',
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  OPEN: 'text-support bg-support/10',
-  IN_PROGRESS: 'text-accent bg-accent/10',
-  WAITING_SHOP: 'text-warning bg-warning/10',
-  RESOLVED: 'text-success bg-success/10',
-  CANCELLED: 'text-text-muted bg-surface-2',
 };
 
 export const WorkSummaryPage: React.FC = () => {
@@ -178,7 +169,7 @@ export const WorkSummaryPage: React.FC = () => {
           count={recentActivity.length}
           emptyText="Nenhuma atividade recente"
         >
-          {recentActivity.map((a: any) => (
+          {recentActivity.map(a => (
             <div key={a.id} className="flex items-start gap-3 p-3 rounded-lg">
               <div className="w-2 h-2 rounded-full bg-accent mt-2 shrink-0" />
               <div className="flex-1 min-w-0">

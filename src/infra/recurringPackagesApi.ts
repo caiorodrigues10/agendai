@@ -33,6 +33,11 @@ export interface RecurringPackageBenefit {
   description: string;
 }
 
+type RecurringPlanInput = Omit<RecurringPackagePlan, 'id' | 'isActive' | 'benefits'> & {
+  isActive?: boolean;
+  benefits: Omit<RecurringPackageBenefit, 'id'>[];
+};
+
 export interface ClientRecurringPackage {
   id: string;
   planId: string;
@@ -66,7 +71,7 @@ export const recurringPackagesApi = {
       token()
     ).then(res => unwrapList<RecurringPackagePlan>(res)),
 
-  createPlan: (barbershopId: string, data: { name: string; description?: string; price: number; billingCycle: string; benefits: any[] }) =>
+  createPlan: (barbershopId: string, data: RecurringPlanInput) =>
     apiClient<{ success: boolean; data: RecurringPackagePlan }>(
       `/api/barbershops/${barbershopId}/recurring-package-plans`,
       'POST',
@@ -74,7 +79,7 @@ export const recurringPackagesApi = {
       token()
     ).then(res => unwrap<RecurringPackagePlan>(res)),
 
-  updatePlan: (barbershopId: string, planId: string, data: Partial<RecurringPackagePlan>) =>
+  updatePlan: (barbershopId: string, planId: string, data: Partial<RecurringPlanInput>) =>
     apiClient<{ success: boolean; data: RecurringPackagePlan }>(
       `/api/barbershops/${barbershopId}/recurring-package-plans/${planId}`,
       'PATCH',
@@ -173,7 +178,7 @@ export const membershipsApi = {
       token()
     ).then(res => unwrapList<RecurringPackagePlan>(res)),
 
-  createPlan: (barbershopId: string, data: { name: string; description?: string; price: number; billingCycle: string; benefits: any[] }) =>
+  createPlan: (barbershopId: string, data: RecurringPlanInput) =>
     apiClient<{ success: boolean; data: RecurringPackagePlan }>(
       `/api/barbershops/${barbershopId}/membership-plans`,
       'POST',
@@ -181,7 +186,7 @@ export const membershipsApi = {
       token()
     ).then(res => unwrap<RecurringPackagePlan>(res)),
 
-  updatePlan: (barbershopId: string, planId: string, data: Partial<RecurringPackagePlan>) =>
+  updatePlan: (barbershopId: string, planId: string, data: Partial<RecurringPlanInput>) =>
     apiClient<{ success: boolean; data: RecurringPackagePlan }>(
       `/api/barbershops/${barbershopId}/membership-plans/${planId}`,
       'PATCH',

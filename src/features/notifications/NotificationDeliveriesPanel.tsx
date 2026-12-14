@@ -244,71 +244,59 @@ export const NotificationDeliveriesPanel: React.FC<NotificationDeliveriesPanelPr
         className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 xl:grid-cols-3"
         aria-label="Filtros de entregas"
       >
-        <label className="text-xs font-semibold text-text-secondary">
-          Canal
-          <SmartSelect
-            value={draftFilters.channel || null}
-            onChange={val =>
-              setDraftFilters(current => ({
-                ...current,
-                channel: (val ?? '') as Filters['channel'],
-              }))
-            }
-            options={[
-              { value: 'WHATSAPP', label: 'WhatsApp' },
-              { value: 'EMAIL', label: 'E-mail' },
-            ]}
-            placeholder="Todos"
-            size="sm"
-            className="mt-1"
-          />
-        </label>
+        <SmartSelect
+          label="Canal"
+          value={draftFilters.channel || null}
+          onChange={val =>
+            setDraftFilters(current => ({
+              ...current,
+              channel: (val ?? '') as Filters['channel'],
+            }))
+          }
+          options={[
+            { value: 'WHATSAPP', label: 'WhatsApp' },
+            { value: 'EMAIL', label: 'E-mail' },
+          ]}
+          placeholder="Todos"
+          size="sm"
+        />
 
-        <label className="text-xs font-semibold text-text-secondary">
-          Status
-          <SmartSelect
-            value={draftFilters.status || null}
-            onChange={val =>
-              setDraftFilters(current => ({
-                ...current,
-                status: (val ?? '') as Filters['status'],
-              }))
-            }
-            options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
-            placeholder="Todos"
-            size="sm"
-            className="mt-1"
-          />
-        </label>
+        <SmartSelect
+          label="Status"
+          value={draftFilters.status || null}
+          onChange={val =>
+            setDraftFilters(current => ({
+              ...current,
+              status: (val ?? '') as Filters['status'],
+            }))
+          }
+          options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+          placeholder="Todos"
+          size="sm"
+        />
 
-        <label className="text-xs font-semibold text-text-secondary">
-          Tipo
-          <SmartSelect
-            value={draftFilters.type || null}
-            onChange={val =>
-              setDraftFilters(current => ({ ...current, type: val ?? '' }))
-            }
-            options={availableTypes.map(value => ({ value, label: typeLabel(value) }))}
-            placeholder="Todos"
-            size="sm"
-            className="mt-1"
-          />
-        </label>
+        <SmartSelect
+          label="Tipo"
+          value={draftFilters.type || null}
+          onChange={val =>
+            setDraftFilters(current => ({ ...current, type: val ?? '' }))
+          }
+          options={availableTypes.map(value => ({ value, label: typeLabel(value) }))}
+          placeholder="Todos"
+          size="sm"
+        />
 
         {masterAdmin && (
-          <label className="text-xs font-semibold text-text-secondary">
-            Salão
-            <SmartSelect
-              value={draftFilters.barbershopId || null}
-              onChange={val =>
-                setDraftFilters(current => ({ ...current, barbershopId: val ?? '' }))
-              }
-              options={barbershops.map(shop => ({ value: shop.id, label: shop.name }))}
-              placeholder="Todos os salões"
-              size="sm"
-              className="mt-1"
-            />
-          </label>
+          <SmartSelect
+            label="Salão"
+            value={draftFilters.barbershopId || null}
+            onChange={val =>
+              setDraftFilters(current => ({ ...current, barbershopId: val ?? '' }))
+            }
+            options={barbershops.map(shop => ({ value: shop.id, label: shop.name }))}
+            placeholder="Todos os salões"
+            size="sm"
+          />
         )}
 
         <label className="text-xs font-semibold text-text-secondary">

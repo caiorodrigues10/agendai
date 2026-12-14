@@ -57,8 +57,12 @@ async function generate() {
 const results = await generate();
 
 if (checkOnly) {
+  // O Git pode converter LF para CRLF no checkout do Windows.
+  const normalize = text => text.replace(/\r\n/g, '\n');
   const stale = results.filter(
-    (r) => !fs.existsSync(r.targetPath) || fs.readFileSync(r.targetPath, 'utf8') !== r.content,
+    r =>
+      !fs.existsSync(r.targetPath) ||
+      normalize(fs.readFileSync(r.targetPath, 'utf8')) !== normalize(r.content),
   );
   if (stale.length > 0) {
     console.error('theme:check FAILED — espelho desatualizado (rode `npm run theme:mirror`):');

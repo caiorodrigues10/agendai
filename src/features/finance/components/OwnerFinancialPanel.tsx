@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import {
   LuCircleAlert as AlertCircle,
   LuCheck as Check,
@@ -146,7 +146,7 @@ export const OwnerFinancialPanel: React.FC = () => {
     reset: resetExpense,
     getValues: getExpenseValues,
     setValue: setExpenseValue,
-    watch: watchExpense,
+    control: expenseControl,
     formState: { errors: expenseErrors },
   } = useForm<ExpenseFormData>({
     resolver: zodResolver(ExpenseSchema),
@@ -163,6 +163,11 @@ export const OwnerFinancialPanel: React.FC = () => {
       paymentMethod: '',
       supplierName: '',
     },
+  });
+
+  const [expenseType, expenseCategoryId, expenseRecurrence, expensePaymentMethod] = useWatch({
+    control: expenseControl,
+    name: ['type', 'categoryId', 'recurrence', 'paymentMethod'],
   });
 
   const {
@@ -226,11 +231,11 @@ export const OwnerFinancialPanel: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [tab, expensesPage, fiadosPage, expenseFilters, barbershopId]);
+  }, [tab, expensesPage, fiadosPage, expenseFilters]);
 
   useEffect(() => {
     loadData();
-  }, [loadData, refreshKey]);
+  }, [loadData, barbershopId, refreshKey]);
 
   useEffect(() => {
     if (tab !== 'resumo' || !barbershopId) return;
@@ -304,7 +309,7 @@ export const OwnerFinancialPanel: React.FC = () => {
     setExpenseSubmitting(true);
     setError(null);
     try {
-      await financialApi.updateExpense(id, { paidAt: new Date().toISOString() } as any);
+      await financialApi.updateExpense(id, { paidAt: new Date().toISOString() });
       handleRefresh();
     } catch (err) {
       setError(errorMessage(err));
@@ -810,10 +815,10 @@ export const OwnerFinancialPanel: React.FC = () => {
                   </Field>
                 </div>
                 <div className={FORM_GRID}>
-                  <SmartSelect
+                  <SmartSelect<ExpenseFormData['type']>
                     label="Tipo"
-                    value={watchExpense('type')}
-                    onChange={val => setExpenseValue('type', val as any)}
+                    value={expenseType}
+                    onChange={val => setExpenseValue('type', val ?? 'VARIABLE')}
                     options={[
                       { value: 'VARIABLE', label: 'Variável' },
                       { value: 'FIXED', label: 'Fixa' },
@@ -825,7 +830,7 @@ export const OwnerFinancialPanel: React.FC = () => {
                   />
                   <SmartSelect
                     label="Categoria"
-                    value={watchExpense('categoryId') || null}
+                    value={expenseCategoryId || null}
                     onChange={val => setExpenseValue('categoryId', val ?? '')}
                     options={[
                       { value: '', label: 'Sem categoria' },
@@ -848,10 +853,10 @@ export const OwnerFinancialPanel: React.FC = () => {
                   </Field>
                 </div>
                 <div className={FORM_GRID}>
-                  <SmartSelect
+                  <SmartSelect<NonNullable<ExpenseFormData['recurrence']>>
                     label="Recorrência"
-                    value={watchExpense('recurrence')}
-                    onChange={val => setExpenseValue('recurrence', val as any)}
+                    value={expenseRecurrence}
+                    onChange={val => setExpenseValue('recurrence', val ?? 'ONCE')}
                     options={[
                       { value: 'ONCE', label: 'Única' },
                       { value: 'DAILY', label: 'Diária' },
@@ -865,7 +870,7 @@ export const OwnerFinancialPanel: React.FC = () => {
                   />
                   <SmartSelect
                     label="Forma de pagamento"
-                    value={watchExpense('paymentMethod') || null}
+                    value={expensePaymentMethod || null}
                     onChange={val => setExpenseValue('paymentMethod', val ?? '')}
                     options={[
                       { value: '', label: 'Selecione' },
@@ -1509,10 +1514,14 @@ export const OwnerFinancialPanel: React.FC = () => {
                                   <td colSpan={7} className="p-3">
                                     <div className="flex flex-wrap items-end gap-3">
                                       <div>
-                                        <label className="text-xs text-text-muted uppercase font-bold block mb-1">
+                                        <label
+                                          htmlFor={`fiado-${item.id}-amount`}
+                                          className="text-[10px] text-text-muted uppercase font-bold block mb-1"
+                                        >
                                           Valor do pagamento
                                         </label>
                                         <input
+                                          id={`fiado-${item.id}-amount`}
                                           type="number"
                                           step="0.01"
                                           min="0.01"
@@ -1523,10 +1532,14 @@ export const OwnerFinancialPanel: React.FC = () => {
                                         />
                                       </div>
                                       <div>
-                                        <label className="text-xs text-text-muted uppercase font-bold block mb-1">
+                                        <label
+                                          htmlFor={`fiado-${item.id}-method`}
+                                          className="text-[10px] text-text-muted uppercase font-bold block mb-1"
+                                        >
                                           Forma de pagamento
                                         </label>
                                         <SmartSelect
+                                          id={`fiado-${item.id}-method`}
                                           mode="single"
                                           options={FIADO_PAYMENT_OPTIONS}
                                           value={paymentMethod}
@@ -1539,10 +1552,14 @@ export const OwnerFinancialPanel: React.FC = () => {
                                         />
                                       </div>
                                       <div className="flex-1 min-w-[160px]">
-                                        <label className="text-xs text-text-muted uppercase font-bold block mb-1">
+                                        <label
+                                          htmlFor={`fiado-${item.id}-notes`}
+                                          className="text-[10px] text-text-muted uppercase font-bold block mb-1"
+                                        >
                                           Observação (opcional)
                                         </label>
                                         <input
+                                          id={`fiado-${item.id}-notes`}
                                           type="text"
                                           value={paymentNotes}
                                           onChange={e => setPaymentNotes(e.target.value)}
@@ -1582,10 +1599,14 @@ export const OwnerFinancialPanel: React.FC = () => {
                                       </p>
                                       <div className="flex flex-wrap items-end gap-3">
                                         <div className="flex-1 min-w-[180px]">
-                                          <label className="text-xs text-text-muted uppercase font-bold block mb-1">
+                                          <label
+                                            htmlFor={`fiado-${item.id}-pix`}
+                                            className="text-[10px] text-text-muted uppercase font-bold block mb-1"
+                                          >
                                             Chave PIX
                                           </label>
                                           <input
+                                            id={`fiado-${item.id}-pix`}
                                             type="text"
                                             value={chargePixKey}
                                             onChange={e => setChargePixKey(e.target.value)}
@@ -1594,10 +1615,14 @@ export const OwnerFinancialPanel: React.FC = () => {
                                           />
                                         </div>
                                         <div className="flex-1 min-w-[220px]">
-                                          <label className="text-xs text-text-muted uppercase font-bold block mb-1">
+                                          <label
+                                            htmlFor={`fiado-${item.id}-card`}
+                                            className="text-[10px] text-text-muted uppercase font-bold block mb-1"
+                                          >
                                             Link para cartão
                                           </label>
                                           <input
+                                            id={`fiado-${item.id}-card`}
                                             type="url"
                                             value={chargeCardLink}
                                             onChange={e => setChargeCardLink(e.target.value)}

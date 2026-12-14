@@ -138,7 +138,7 @@ export const TransferCaseDialog: React.FC<{
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga das unidades irmãs
+
     void casesApi
       .listSiblingShops()
       .then(setShops)

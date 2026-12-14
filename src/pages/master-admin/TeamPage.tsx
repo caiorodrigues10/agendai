@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -46,14 +46,14 @@ export const TeamPage: React.FC = () => {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<InviteFormData>({
     resolver: zodResolver(inviteFormSchema),
     defaultValues: { email: '', profile: 'ADMIN' },
   });
-  const inviteProfile = watch('profile');
+  const inviteProfile = useWatch({ control, name: 'profile' });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -77,8 +77,8 @@ export const TeamPage: React.FC = () => {
       reset({ email: '', profile: 'ADMIN' });
       load();
       setToast({ message: 'Convite enviado.', type: 'success' });
-    } catch (err: any) {
-      setToast({ message: err?.message ?? 'Erro ao enviar convite.', type: 'error' });
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : 'Erro ao enviar convite.', type: 'error' });
     }
   };
 
@@ -88,8 +88,8 @@ export const TeamPage: React.FC = () => {
       await adminInternalApi.deactivateMember(id);
       load();
       setToast({ message: 'Membro desativado.', type: 'success' });
-    } catch (err: any) {
-      setToast({ message: err?.message ?? 'Erro ao desativar.', type: 'error' });
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : 'Erro ao desativar.', type: 'error' });
     } finally {
       setConfirmLoading(false);
       setConfirm(null);
@@ -102,8 +102,8 @@ export const TeamPage: React.FC = () => {
       await adminInternalApi.reactivateMember(id);
       load();
       setToast({ message: 'Membro reativado.', type: 'success' });
-    } catch (err: any) {
-      setToast({ message: err?.message ?? 'Erro ao reativar.', type: 'error' });
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : 'Erro ao reativar.', type: 'error' });
     } finally {
       setConfirmLoading(false);
       setConfirm(null);
@@ -115,8 +115,8 @@ export const TeamPage: React.FC = () => {
       await adminInternalApi.resendInvitation(id);
       load();
       setToast({ message: 'Convite reenviado.', type: 'success' });
-    } catch (err: any) {
-      setToast({ message: err?.message ?? 'Erro ao reenviar.', type: 'error' });
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : 'Erro ao reenviar.', type: 'error' });
     }
   };
 
@@ -126,8 +126,8 @@ export const TeamPage: React.FC = () => {
       await adminInternalApi.revokeInvitation(id);
       load();
       setToast({ message: 'Convite revogado.', type: 'success' });
-    } catch (err: any) {
-      setToast({ message: err?.message ?? 'Erro ao revogar.', type: 'error' });
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : 'Erro ao revogar.', type: 'error' });
     } finally {
       setConfirmLoading(false);
       setConfirm(null);
@@ -156,10 +156,11 @@ export const TeamPage: React.FC = () => {
       </div>
 
       <div className="bg-surface border border-border rounded-xl p-4">
-        <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-text-muted mb-2">
+        <label htmlFor="team-search" className="block text-xs font-semibold uppercase tracking-[0.12em] text-text-muted mb-2">
           Buscar na equipe
         </label>
         <input
+          id="team-search"
           type="search"
           placeholder="Nome ou e-mail"
           value={search}

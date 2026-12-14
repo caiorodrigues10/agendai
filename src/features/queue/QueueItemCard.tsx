@@ -75,7 +75,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
 
   useEffect(() => {
     if (item.clientId && item.status === 'in_chair') {
-      clientsApi.getLatestProcedure(item.clientId).then(setLastProcedure).catch(() => { });
+      clientsApi.getLatestProcedure(item.clientId).then(setLastProcedure).catch(() => undefined);
     }
   }, [item.clientId, item.status]);
   const [retailSale, setRetailSale] = useState<(RetailSalePayload & { total: number }) | null>(null);

@@ -71,6 +71,18 @@ export interface Appointment {
   referenceImagesCount?: number;
 }
 
+export interface AppointmentResponse extends Omit<
+  Appointment,
+  'staffId' | 'staffName' | 'serviceName' | 'createdAt' | 'date' | 'status'
+> {
+  staffId?: string | null;
+  staffName?: string | null;
+  serviceName?: string | null;
+  date: string | Date;
+  createdAt?: string | number;
+  status?: Uppercase<Appointment['status']> | Appointment['status'];
+}
+
 export interface DaySchedule {
   dayName: string;
   isOpen: boolean;
@@ -169,27 +181,30 @@ export interface AIInsight {
 
 export type StaffRole = 'MASTER_ADMIN' | 'OWNER' | 'EMPLOYEE' | 'CUSTOMER';
 
-export type EmployeePermission =
-  | 'QUEUE_MANAGE'
-  | 'APPOINTMENTS_MANAGE'
-  | 'APPOINTMENTS_VIEW_ALL'
-  | 'APPOINTMENTS_CANCEL'
-  | 'CLIENTS_MANAGE'
-  | 'PACKAGES_SELL'
-  | 'FINANCE_VIEW'
-  | 'FINANCE_CREATE'
-  | 'FINANCE_EDIT'
-  | 'FINANCE_MANAGE'
-  | 'REPORTS_VIEW'
-  | 'MARKETING_MANAGE'
-  | 'CRM_ANALYTICS_VIEW'
-  | 'CRM_CAMPAIGNS_MANAGE'
-  | 'PRODUCTS_VIEW'
-  | 'PRODUCTS_MANAGE'
-  | 'INVENTORY_MANAGE'
-  | 'RETAIL_SELL'
-  | 'RETAIL_REFUND'
-  | 'PRODUCT_REPORTS_VIEW';
+export const EMPLOYEE_PERMISSIONS = [
+  'QUEUE_MANAGE',
+  'APPOINTMENTS_MANAGE',
+  'APPOINTMENTS_VIEW_ALL',
+  'APPOINTMENTS_CANCEL',
+  'CLIENTS_MANAGE',
+  'PACKAGES_SELL',
+  'FINANCE_VIEW',
+  'FINANCE_CREATE',
+  'FINANCE_EDIT',
+  'FINANCE_MANAGE',
+  'REPORTS_VIEW',
+  'MARKETING_MANAGE',
+  'CRM_ANALYTICS_VIEW',
+  'CRM_CAMPAIGNS_MANAGE',
+  'PRODUCTS_VIEW',
+  'PRODUCTS_MANAGE',
+  'INVENTORY_MANAGE',
+  'RETAIL_SELL',
+  'RETAIL_REFUND',
+  'PRODUCT_REPORTS_VIEW',
+] as const;
+
+export type EmployeePermission = (typeof EMPLOYEE_PERMISSIONS)[number];
 
 export interface StaffMember {
   id: string;

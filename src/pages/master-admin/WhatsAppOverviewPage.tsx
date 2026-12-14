@@ -7,6 +7,7 @@ import {
   type WhatsAppOverview,
 } from '../../infra/adminWhatsappApi';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { SectionError } from '../../components/patterns/states/SectionError';
 
 const pieceStatus = (state: WhatsAppInstanceState | null) => {
   if (state === 'open') return 'Conectado';
@@ -27,6 +28,7 @@ export const WhatsAppOverviewPage: React.FC = () => {
   const [reason, setReason] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState<Partial<WhatsAppOverview['globalSettings']> | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -54,8 +56,9 @@ export const WhatsAppOverviewPage: React.FC = () => {
   };
 
   const confirmChange = async () => {
-    if (!pending) return;
+    if (!pending || saving) return;
     if (reason.trim().length < 10) { setError('Motivo mínimo 10 caracteres'); return; }
+    setSaving(true);
     try {
       await adminWhatsappApi.platformSettingsPut({ ...pending, reason: reason.trim() });
       setConfirmOpen(false);
@@ -64,11 +67,13 @@ export const WhatsAppOverviewPage: React.FC = () => {
       await load();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setSaving(false);
     }
   };
 
-  if (loading) return <div className="p-6 text-text-muted"><LuLoader className="animate-spin" /></div>;
-  if (error) return <div className="p-6 text-danger">{error}</div>;
+  if (loading && !data) return <div role="status" className="p-6 text-text-muted"><LuLoader aria-hidden="true" className="animate-spin" />Carregando diagnóstico…</div>;
+  if (error && !data) return <SectionError message={error} onRetry={() => void load()} />;
   if (!data) return null;
 
   const s = data.globalSettings;
@@ -77,6 +82,14 @@ export const WhatsAppOverviewPage: React.FC = () => {
     <div className="p-6 space-y-6">
       <WhatsAppTabs />
       <h1 className="text-xl font-bold">WhatsApp — Visão geral</h1>
+      {error && <SectionError message={error} onRetry={() => void load()} />}
+      <p className="text-sm text-text-muted">Última verificação: {new Date(data.generatedAt).toLocaleString('pt-BR')}</p>
+      <button type="button" disabled={loading} onClick={() => void load()} className="min-h-11 rounded-lg border border-border px-4 text-sm disabled:opacity-50">{loading ? 'Atualizando diagnóstico…' : 'Atualizar diagnóstico'}</button>
+      {(data.instances.platform.state === 'unreachable' || data.instances.ai.state === 'unreachable') && (
+        <p role="status" className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">
+          O provedor de conexão do WhatsApp está indisponível. Confira o serviço Evolution e atualize o diagnóstico após restabelecer a conexão.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-surface border border-border rounded-xl p-4">
@@ -120,19 +133,33 @@ export const WhatsAppOverviewPage: React.FC = () => {
           </button>
         </div>
         <div className="flex items-center justify-between">
-          <span>Envios pausados</span>
+          <span>Envios de mensagens</span>
           <button
             className={`px-3 py-1 rounded ${s.outboundPaused ? 'bg-danger text-white' : 'bg-border'}`}
             onClick={() => requestChange({ outboundPaused: !s.outboundPaused })}
           >
-            {s.outboundPaused ? 'Pausado' : 'Ativo'}
+            {s.outboundPaused ? 'Pausados — liberar envios' : 'Liberados — pausar envios'}
           </button>
         </div>
       </div>
 
       <div className="bg-surface border border-border rounded-xl p-4">
         <h2 className="font-bold mb-2">Filas</h2>
-        <pre className="text-xs overflow-auto">{JSON.stringify(data.queues, null, 2)}</pre>
+        <div className="grid gap-3 md:grid-cols-3">
+          {Object.entries(data.queues).map(([name, queue]) => (
+            <div key={name} className="rounded-xl border border-border p-4">
+              <h3 className="font-semibold">{name === 'whatsapp' ? 'Mensagens' : name === 'whatsapp-ai' ? 'Atendente de IA' : name === 'owner-bot' ? 'Assistente do dono' : name}</h3>
+              <dl className="mt-3 space-y-2 text-sm">
+                {Object.entries(queue).map(([key, value]) => (
+                  <div key={key} className="flex justify-between gap-3">
+                    <dt>{({ available: 'Disponibilidade', wait: 'Aguardando', active: 'Em processamento', completed: 'Concluídas', failed: 'Falhas', delayed: 'Agendadas' } as Record<string, string>)[key] ?? key}</dt>
+                    <dd>{typeof value === 'boolean' ? (value ? 'Disponível' : 'Indisponível') : String(value ?? '—')}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="bg-surface border border-border rounded-xl p-4">
@@ -147,12 +174,13 @@ export const WhatsAppOverviewPage: React.FC = () => {
 
       <ConfirmDialog
         open={confirmOpen}
+        loading={saving}
         title="Confirmar alteração global"
         message="Esta ação afeta toda a plataforma."
         confirmLabel="Confirmar"
         cancelLabel="Cancelar"
         onConfirm={confirmChange}
-        onCancel={() => { setConfirmOpen(false); setPending(null); }}
+        onCancel={() => { if (!saving) { setConfirmOpen(false); setPending(null); } }}
       />
     </div>
   );

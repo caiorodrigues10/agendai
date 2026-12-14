@@ -330,7 +330,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
       }
       setPixExpired(false);
       setPixPayment(payment);
-    } catch (err: any) {
+    } catch (err) {
       setError(getErrorMessage(err, 'Erro ao gerar o PIX.'));
     } finally {
       setSubmitting(false);
@@ -397,7 +397,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
         return;
       }
       setError('Pagamento em análise. Permaneça nesta página; a confirmação chega em instantes.');
-    } catch (err: any) {
+    } catch (err) {
       setError(getErrorMessage(err, 'Erro ao processar o cartão.'));
     } finally {
       setSubmitting(false);

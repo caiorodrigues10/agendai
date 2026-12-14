@@ -44,7 +44,7 @@ export const loyaltyApi = {
       token()
     ).then(res => unwrap<LoyaltyProgram>(res)),
 
-  updateProgram: (barbershopId: string, data: { isActive: boolean; config: any }) =>
+  updateProgram: (barbershopId: string, data: Pick<LoyaltyProgram, 'isActive' | 'config'>) =>
     apiClient<{ success: boolean; data: LoyaltyProgram }>(
       `/api/barbershops/${barbershopId}/loyalty/program`,
       'POST',

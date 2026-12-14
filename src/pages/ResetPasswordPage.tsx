@@ -19,15 +19,6 @@ import {
   LuCircleCheck as CheckCircle,
 } from 'react-icons/lu';
 
-const inputClass = (hasError: boolean) =>
-  `w-full min-h-12 bg-bg border rounded-xl py-3 pl-4 pr-4 text-text-primary text-sm
-   outline-none transition-all placeholder:text-text-muted
-   focus:shadow-[0_0_15px_rgba(16,185,129,0.15)]
-   ${hasError
-    ? 'border-danger/40 text-danger focus:border-danger'
-    : 'border-border focus:border-accent/50 hover:border-border-strong'
-  }`;
-
 /** Mobile: conteúdo no topo (o teclado não empurra o layout) e respeitando a área segura. */
 const pageClass =
   'min-h-dvh bg-bg flex items-start sm:items-center justify-center px-5 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-4 relative';

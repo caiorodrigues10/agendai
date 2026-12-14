@@ -1,4 +1,13 @@
-import { Appointment, Service, ShopSettings, StaffMember, DaySchedule } from '../types';
+import { EMPLOYEE_PERMISSIONS } from '../types';
+import type {
+  Appointment,
+  AppointmentResponse,
+  DaySchedule,
+  EmployeePermission,
+  Service,
+  ShopSettings,
+  StaffMember,
+} from '../types';
 
 export interface AvailabilitySlot {
   time: string;
@@ -50,7 +59,11 @@ export function mapStaffFromApi(raw: Record<string, unknown>): StaffMember {
       ? roleRaw
       : 'EMPLOYEE';
 
-  const perms = Array.isArray(raw.permissions) ? raw.permissions.map(String) : [];
+  const permissions = Array.isArray(raw.permissions)
+    ? raw.permissions.filter((value): value is EmployeePermission =>
+        EMPLOYEE_PERMISSIONS.some(permission => permission === value)
+      )
+    : [];
 
   return {
     id: String(raw.id),
@@ -59,7 +72,7 @@ export function mapStaffFromApi(raw: Record<string, unknown>): StaffMember {
     role,
     barbershopId: raw.barbershopId ? String(raw.barbershopId) : undefined,
     avatarUrl: raw.avatarUrl ? String(raw.avatarUrl) : null,
-    permissions: perms as any,
+    permissions,
   };
 }
 
@@ -232,7 +245,9 @@ export function calendarDateKey(value: unknown): string {
   return '';
 }
 
-export function mapAppointmentFromApi(raw: any): Appointment {
+export function mapAppointmentFromApi(raw: AppointmentResponse): Appointment {
+  const createdAt =
+    typeof raw.createdAt === 'string' ? Date.parse(raw.createdAt) : raw.createdAt;
   return {
     id: raw.id,
     barbershopId: raw.barbershopId,
@@ -242,11 +257,11 @@ export function mapAppointmentFromApi(raw: any): Appointment {
     staffId: raw.staffId ?? 'any',
     date: calendarDateKey(raw.date),
     time: typeof raw.time === 'string' ? raw.time.slice(0, 5) : raw.time,
-    createdAt: raw.createdAt ?? Date.now(),
-    status: (raw.status ?? 'confirmed').toLowerCase(),
+    createdAt: createdAt != null && Number.isFinite(createdAt) ? createdAt : Date.now(),
+    status: (raw.status ?? 'confirmed').toLowerCase() as Appointment['status'],
     source: raw.source,
-    serviceName: raw.serviceName,
-    staffName: raw.staffName,
+    serviceName: raw.serviceName ?? undefined,
+    staffName: raw.staffName ?? undefined,
     serviceDurationMinutes: raw.serviceDurationMinutes,
     clientId: raw.clientId ?? null,
     clientPackageId: raw.clientPackageId ?? null,

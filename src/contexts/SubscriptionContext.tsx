@@ -25,7 +25,7 @@ interface SubscriptionContextValue {
    */
   hasDashboard: boolean;
   /** Detalhes do bloqueio quando accessState === 'blocked' (code, plans, reason...). */
-  blockInfo: Record<string, any> | null;
+  blockInfo: Record<string, unknown> | null;
   refresh: () => Promise<void>;
 }
 
@@ -56,7 +56,7 @@ const deriveAccessState = (data: MySubscription | null): AccessState => {
 export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [data, setData] = useState<MySubscription | null>(null);
-  const [blockInfo, setBlockInfo] = useState<Record<string, any> | null>(null);
+  const [blockInfo, setBlockInfo] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
   const lastFocusRefreshAt = useRef(0);
 

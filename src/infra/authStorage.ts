@@ -105,7 +105,7 @@ export const authStorage = {
     const raw = localStorage.getItem(USER_KEY) ?? sessionStorage.getItem(USER_SESSION_KEY);
     try { return raw ? JSON.parse(raw) : null; } catch { return null; }
   },
-  setUser: (user: any, rememberMe = true) => {
+  setUser: (user: object, rememberMe = true) => {
     const serialized = JSON.stringify(user);
     if (rememberMe) {
       localStorage.setItem(REMEMBER_ME_KEY, 'true');

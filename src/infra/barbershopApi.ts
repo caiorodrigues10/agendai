@@ -81,11 +81,6 @@ interface StaffPayload {
 type AddPostPayload = Omit<FeedPost, 'id' | 'createdAt' | 'updatedAt' | 'likes'>;
 type UpdatePostPayload = Partial<AddPostPayload>;
 
-interface PostConfigPayload {
-  barbershopId: string;
-  autoPostEnabled: boolean;
-}
-
 export interface ShopWhatsAppStatus {
   status: 'disconnected' | 'connecting' | 'open';
   connected: boolean;

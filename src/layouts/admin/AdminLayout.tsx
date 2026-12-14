@@ -28,29 +28,27 @@ const NAV_ITEMS: {
   { to: '/master/audit', icon: LuShield, label: 'Auditoria', permission: INTERNAL_PERMISSIONS.AUDIT_READ },
   { to: '/master/billing', icon: LuCreditCard, label: 'Faturamento', permission: INTERNAL_PERMISSIONS.FINANCE_READ },
   { to: '/master/referrals', icon: LuGift, label: 'Indicações', permission: INTERNAL_PERMISSIONS.REFERRALS_READ },
-  { to: '/master/crm', icon: LuRefreshCcw, label: 'CRM', permission: INTERNAL_PERMISSIONS.DASHBOARD_READ },
+  { to: '/master/crm', icon: LuRefreshCcw, label: 'Manutenção do CRM', permission: INTERNAL_PERMISSIONS.DASHBOARD_READ },
   { to: '/master/engagement', icon: LuTarget, label: 'Engajamento', permission: INTERNAL_PERMISSIONS.DASHBOARD_READ },
   { to: '/master/whatsapp', icon: LuMessageCircle, label: 'WhatsApp', permission: INTERNAL_PERMISSIONS.WHATSAPP_READ },
 ];
 
 export const AdminLayout: React.FC = () => {
   const { user, logout } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarPath, setSidebarPath] = useState<string | null>(null);
   const location = useLocation();
+  const sidebarOpen = sidebarPath === location.pathname;
+  const setSidebarOpen = (open: boolean) => setSidebarPath(open ? location.pathname : null);
   const navItems = NAV_ITEMS.filter((item) =>
     hasInternalPermission(user?.internalPermissions, item.permission),
   );
-
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [location.pathname]);
 
   // Menu lateral aberto também fecha pelo teclado (Escape), já que o fundo
   // clicável sozinho não alcança quem navega sem mouse.
   useEffect(() => {
     if (!sidebarOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSidebarOpen(false);
+      if (event.key === 'Escape') setSidebarPath(null);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -162,7 +160,9 @@ export const AdminLayout: React.FC = () => {
         {/* Content */}
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-w-7xl mx-auto">
-            <Outlet />
+            <React.Suspense fallback={<div role="status" className="min-h-48 animate-pulse rounded-xl bg-surface p-6 text-text-muted">Carregando conteúdo…</div>}>
+              <Outlet />
+            </React.Suspense>
           </div>
         </main>
       </div>

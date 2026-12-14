@@ -78,6 +78,9 @@ export const WhatsAppInstancesPage: React.FC = () => {
   const [items, setItems] = useState<WhatsAppInstance[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 20, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [validating, setValidating] = useState(false);
+  const [validation, setValidation] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [action, setAction] = useState<{ item: WhatsAppInstance; kind: InstanceAction } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -101,6 +104,37 @@ export const WhatsAppInstancesPage: React.FC = () => {
   };
 
   useEffect(() => { load(1); }, []);
+
+  const validateAll = async () => {
+    setValidating(true);
+    setValidation(null);
+    setValidationError(null);
+    try {
+      const first = await adminWhatsappApi.instances({ page: 1, limit: 20 });
+      const checked = [...first.data];
+      for (let page = 2; page <= first.meta.totalPages; page += 1) {
+        const next = await adminWhatsappApi.instances({ page, limit: 20 });
+        checked.push(...next.data);
+      }
+      const connected = checked.filter(item => item.state === 'open').length;
+      const ai = checked.find(item => item.kind === 'ai');
+      const platform = checked.find(item => item.kind === 'platform');
+      const warnings = [
+        !ai && 'Configure EVOLUTION_AI_INSTANCE_NAME.',
+        !platform && 'Configure EVOLUTION_INSTANCE_NAME.',
+        ai && platform && ai.name === platform.name && 'IA e plataforma precisam de instâncias distintas.',
+      ].filter(Boolean);
+      setItems(first.data);
+      setMeta(first.meta);
+      setValidation(
+        [`${checked.length} registros verificados. ${connected} conectados e ${checked.length - connected} sem conexão confirmada.`, ...warnings].join(' ')
+      );
+    } catch (e) {
+      setValidationError(`Validação incompleta. ${errorMessage(e)}`);
+    } finally {
+      setValidating(false);
+    }
+  };
 
   const openAction = (item: WhatsAppInstance, kind: InstanceAction) => {
     setActionError(null);
@@ -145,16 +179,20 @@ export const WhatsAppInstancesPage: React.FC = () => {
   return (
     <div className="p-6 space-y-4">
       <WhatsAppTabs />
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">WhatsApp — Instâncias</h1>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface-2"
-          onClick={() => load(meta.page)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-surface-2 disabled:opacity-60"
+          disabled={loading || validating || actionLoading}
+          onClick={() => void validateAll()}
         >
-          <LuRefreshCw size={14} aria-hidden="true" /> Atualizar
+          <LuRefreshCw size={14} aria-hidden="true" className={validating ? 'animate-spin' : undefined} />
+          {validating ? 'Validando instâncias…' : 'Validar todas as instâncias'}
         </button>
       </div>
+      {validation && <p role="status" className="text-sm text-text-secondary">{validation}</p>}
+      {validationError && <SectionError message={validationError} />}
 
       {actionError && !action && (
         <p role="alert" className="text-sm text-danger">{actionError}</p>
@@ -210,7 +248,7 @@ export const WhatsAppInstancesPage: React.FC = () => {
         </table>
       )}
 
-      <PaginationBar page={meta.page} totalPages={meta.totalPages} onPageChange={(page) => load(page)} />
+      {!validating && <PaginationBar page={meta.page} totalPages={meta.totalPages} onPageChange={(page) => load(page)} />}
 
       {qrCode && (
         <section className="rounded-xl border border-border p-4 space-y-2" aria-label="QR code de reconexão">

@@ -6,11 +6,9 @@ import {
   LuLoaderCircle as Loader2,
   LuSun as Sun,
   LuTriangleAlert as AlertTriangle,
-  LuTrendingDown as TrendingDown,
-  LuTrendingUp as TrendingUp,
   LuCalendar as Calendar,
 } from 'react-icons/lu';
-import { financialApi, WeatherDemandPrediction, WeatherInsights } from '../../../infra/financialApi';
+import { financialApi, WeatherInsights } from '../../../infra/financialApi';
 import { getErrorMessage } from '../../../utils/errorMessage';
 import { formatWeatherDayLabel } from '../../../utils/weatherUtils';
 import { ApiError } from '../../../infra/apiClient';

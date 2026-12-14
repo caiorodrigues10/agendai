@@ -259,7 +259,7 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({
 
         {/* Step indicators */}
         <div className="mt-3 flex gap-1.5">
-          {required.map((s, i) => (
+          {required.map(s => (
             <div
               key={s.key}
               className={`h-1 flex-1 rounded-full transition-colors ${

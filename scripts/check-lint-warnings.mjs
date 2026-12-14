@@ -18,9 +18,9 @@ if (errors > 0) {
   process.exit(1);
 }
 
-if (warnings !== currentBaseline.maxWarnings) {
+if (!Number.isInteger(currentBaseline.maxWarnings) || warnings > currentBaseline.maxWarnings) {
   console.error(
-    `lint:baseline FAILED: expected ${currentBaseline.maxWarnings} warnings, found ${warnings}`,
+    `lint:baseline FAILED: expected at most ${currentBaseline.maxWarnings} warnings, found ${warnings}`,
   );
   process.exit(1);
 }

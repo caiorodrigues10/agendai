@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SchedulingProvider, useScheduling } from './SchedulingContext';
-import { schedulingApi } from '@/infra/schedulingApi';
+import { schedulingApi, type ListAppointmentsResult } from '@/infra/schedulingApi';
 import { authStorage } from '@/infra/authStorage';
 import { withoutRandomUuid } from '@/tests/stubs/secureContext';
 import { CLIENT_ID_STORAGE_KEY } from '@/utils/clientIdStorage';
@@ -72,7 +72,7 @@ const rawAppt = (id: string) => ({
   time: '10:00',
 });
 
-const page = (items: unknown[], meta: { total: number; page: number; limit: number; totalPages: number }) => ({
+const page = (items: ListAppointmentsResult['items'], meta: ListAppointmentsResult['meta']) => ({
   items,
   meta,
 });
@@ -182,12 +182,12 @@ describe('SchedulingContext.refreshAppointments', () => {
     await renderSettled();
     api.listAppointments.mockReset();
 
-    let resolvePrimeira!: (v: unknown) => void;
-    const primeira = new Promise(resolve => {
+    let resolvePrimeira!: (v: ListAppointmentsResult) => void;
+    const primeira = new Promise<ListAppointmentsResult>(resolve => {
       resolvePrimeira = resolve;
     });
     api.listAppointments
-      .mockImplementationOnce(() => primeira as Promise<never>)
+      .mockImplementationOnce(() => primeira)
       .mockResolvedValue(page([rawAppt('nova')], { total: 1, page: 1, limit: 100, totalPages: 1 }));
 
     // Inicia a consulta antiga e, sem aguardar, dispara a nova (que resolve primeiro).

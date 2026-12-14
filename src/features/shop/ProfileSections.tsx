@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/media-has-caption -- miniatura silenciosa; o player completo é aberto no detalhe */
+
 import { LuPlay as Play, LuExternalLink as ExternalLink } from 'react-icons/lu';
 import type { FeedPost, ShopSettings, Service } from '../../types';
 import { listSocialLinks } from '../../utils/socialLinks';

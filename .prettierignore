@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+graphify-out/
+tmp/
+.env*
+package-lock.json
+.vite/
+storybook-static/
+public/
+playwright-report/
+test-results/

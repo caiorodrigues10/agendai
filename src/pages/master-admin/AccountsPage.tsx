@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatWhatsapp } from '../../utils/phoneDisplay';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LuSearch,
@@ -202,7 +203,7 @@ export const AccountsPage: React.FC = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold flex items-center gap-2">
-          <LuBuilding2 size={20} /> Contas dos salões
+          <LuBuilding2 size={20} aria-hidden="true" /> Contas dos estabelecimentos
         </h1>
         {meta && (
           <span className="text-sm text-text-muted">
@@ -328,7 +329,7 @@ export const AccountsPage: React.FC = () => {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{account.name}</p>
                 <p className="text-xs text-text-muted truncate">
-                  {account.whatsapp}
+                  {formatWhatsapp(account.whatsapp)}
                   {account.city ? ` · ${account.city}` : ''} · criada em {formatDate(account.createdAt)}
                 </p>
               </div>
@@ -359,7 +360,7 @@ export const AccountsPage: React.FC = () => {
       {meta && (
         <div className="flex items-center justify-between gap-3 text-sm text-text-muted">
           <span>
-            {meta.total} resultado(s) · página {meta.page} de {Math.max(meta.totalPages, 1)}
+            {meta.total} {meta.total === 1 ? 'resultado' : 'resultados'} · página {meta.page} de {Math.max(meta.totalPages, 1)}
           </span>
           <PaginationBar
             page={meta.page}

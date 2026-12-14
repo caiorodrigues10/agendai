@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   LuLoaderCircle as Loader2,
@@ -32,7 +32,7 @@ export const SupportReportForm: React.FC<SupportReportFormProps> = ({ onCreated 
     handleSubmit,
     reset,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<SupportReportFormData>({
     resolver: zodResolver(SupportReportSchema),
@@ -40,7 +40,7 @@ export const SupportReportForm: React.FC<SupportReportFormProps> = ({ onCreated 
   });
 
   const pagePath = typeof window !== 'undefined' ? window.location.pathname : '';
-  const description = watch('description') ?? '';
+  const description = useWatch({ control, name: 'description' }) ?? '';
 
   const onSubmit = async (values: SupportReportFormData) => {
     setSubmitError(null);

@@ -328,9 +328,9 @@ export const EquipmentPanel: React.FC = () => {
         unitCost: equipForm.unitCost ? Number(equipForm.unitCost) : undefined,
       };
       if (editingEquip) {
-        await equipmentApi.update(barbershopId, editingEquip.id, payload as any);
+        await equipmentApi.update(barbershopId, editingEquip.id, payload);
       } else {
-        await equipmentApi.create(barbershopId, payload as any);
+        await equipmentApi.create(barbershopId, payload);
       }
       setEquipModalOpen(false);
       await loadEquipment();

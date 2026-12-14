@@ -55,16 +55,16 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 class ResizeObserverMock {
-  observe() { }
-  unobserve() { }
-  disconnect() { }
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
 }
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 
 class IntersectionObserverMock {
-  observe() { }
-  unobserve() { }
-  disconnect() { }
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
   takeRecords() {
     return [];
   }

@@ -67,7 +67,6 @@ export const BillingTab: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-text-primary tracking-tight">Faturamento</h2>
           <p className="text-text-secondary text-sm mt-1">
             Pagamentos, assinaturas, planos e inadimplência da plataforma
           </p>

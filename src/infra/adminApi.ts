@@ -501,7 +501,7 @@ export const adminApi = {
     id: string,
     body: { active?: boolean; approvalStatus?: string; rejectionReason?: string }
   ) =>
-    apiClient<{ success: boolean; data: any }>(
+    apiClient<{ success: boolean; data: Pick<BarbershopListItem, 'id' | 'active' | 'approvalStatus'> }>(
       `/api/admin/barbershops/${id}/status`,
       'PATCH',
       body,

@@ -353,9 +353,9 @@ export const ShowcasePanel: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <ol aria-label="Resultados do Showcase" className="space-y-2">
           {visibleEntries.map((entry, idx) => (
-            <div
+            <li
               key={entry.id}
               draggable={filter === 'ALL'}
               onDragStart={() => handleDragStart(idx)}
@@ -427,9 +427,9 @@ export const ShowcasePanel: React.FC = () => {
                   <Trash2 size={14} />
                 </button>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
     </div>
   );

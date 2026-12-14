@@ -23,6 +23,7 @@ import { useBarbershopFilters } from './BarbershopFiltersContext';
 import { useAuth } from './AuthContext';
 import { getQueueInsight } from '../services/geminiService';
 import { useBarbershop } from './BarbershopContext';
+import type { AppointmentFormData } from '../schemas';
 import { AvailabilitySlot, mapAppointmentFromApi, formatDateISO } from '../utils/schedulingUtils';
 import { logger } from '../utils/logger';
 import { readClientId } from '../utils/clientIdStorage';
@@ -74,8 +75,8 @@ interface SchedulingContextValue {
     }
   ) => Promise<void>;
   deleteHistoryItem: (id: string) => Promise<void>;
-  bookAppointment: (data: any) => Promise<void>;
-  bookAppointmentPublic: (data: any) => Promise<unknown>;
+  bookAppointment: (data: AppointmentFormData) => Promise<void>;
+  bookAppointmentPublic: (data: AppointmentFormData) => Promise<unknown>;
   /** Cancela pelo painel (motivo opcional) e avisa o cliente por WhatsApp. */
   cancelAppointment: (id: string, reason?: string) => Promise<void>;
   markAppointmentNoShow: (id: string) => Promise<void>;
@@ -442,7 +443,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     }
   };
 
-  const bookAppointment = async (data: any) => {
+  const bookAppointment = async (data: AppointmentFormData) => {
     if (!barbershopId) return;
     const payload = {
       ...data,
@@ -457,7 +458,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
 
   // Public booking (no auth) – used on the public barbershop page.
   const bookAppointmentPublic = useCallback(
-    async (data: any) => {
+    async (data: AppointmentFormData) => {
       if (!barbershopId) throw new Error('Estabelecimento não selecionado');
 
       const created = await schedulingApi.bookAppointmentPublic({

@@ -36,7 +36,7 @@ export const PublicHome: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { barbershopId, setBarbershopId } = useBarbershopFilters();
   const {
     services,
@@ -440,7 +440,7 @@ export const PublicHome: React.FC = () => {
                         isAdmin={false}
                         shopName={settings?.shopName}
                         isCurrentUser={item.customerId === clientId}
-                        onStatusChange={() => { }}
+                        onStatusChange={() => undefined}
                         onLeaveQueue={id => {
                           leaveQueue(id);
                           showToast('Você saiu da fila.', 'bot');

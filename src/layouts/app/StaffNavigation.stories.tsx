@@ -13,7 +13,7 @@ const meta = {
     userRole: 'OWNER',
     hasDashboard: true,
     operationMode: 'HYBRID',
-    onNavigate: () => {},
+    onNavigate: () => undefined,
   },
   render: args => {
     const [tab, setTab] = useState(args.activeTab);

@@ -26,6 +26,7 @@ interface PlanFormModalProps {
 }
 
 const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved }) => {
+  const formId = React.useId();
   const [form, setForm] = useState({
     name: plan?.name ?? '',
     description: plan?.description ?? '',
@@ -109,6 +110,7 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
             {plan ? 'Editar Plano' : 'Novo Plano'}
           </h3>
           <button
+            aria-label="Fechar"
             onClick={onClose}
             className="text-text-muted hover:text-text-primary transition-colors"
           >
@@ -123,10 +125,14 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
             </div>
           )}
           <div>
-            <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+            <label
+              htmlFor={`${formId}-name`}
+              className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+            >
               Nome
             </label>
             <input
+              id={`${formId}-name`}
               type="text"
               required
               minLength={2}
@@ -137,10 +143,14 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
             />
           </div>
           <div>
-            <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+            <label
+              htmlFor={`${formId}-description`}
+              className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+            >
               Descrição
             </label>
             <input
+              id={`${formId}-description`}
               type="text"
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
@@ -150,10 +160,14 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+              <label
+                htmlFor={`${formId}-price`}
+                className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+              >
                 Preço ({form.billingCycle === 'YEARLY' ? 'anual' : 'mensal'}) (R$)
               </label>
               <input
+                id={`${formId}-price`}
                 type="text"
                 required
                 inputMode="decimal"
@@ -164,10 +178,15 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
               />
             </div>
             <div>
-              <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+              <label
+                htmlFor={`${formId}-cycle`}
+                className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+              >
                 Ciclo
               </label>
               <SmartSelect
+                id={`${formId}-cycle`}
+                aria-label="Ciclo"
                 mode="single"
                 options={[{ value: 'MONTHLY', label: 'Mensal' }, { value: 'YEARLY', label: 'Anual' }]}
                 value={form.billingCycle}
@@ -177,10 +196,14 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
             </div>
           </div>
           <div>
-            <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+            <label
+              htmlFor={`${formId}-employees`}
+              className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+            >
               Máx. funcionários (0 = ilimitado)
             </label>
             <input
+              id={`${formId}-employees`}
               type="number"
               required
               min={0}
@@ -191,10 +214,14 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+              <label
+                htmlFor={`${formId}-tier`}
+                className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+              >
                 Tier
               </label>
               <SmartSelect
+                id={`${formId}-tier`}
                 value={form.tierKey}
                 onChange={val => setForm({ ...form, tierKey: val ?? 'pro' })}
                 options={[
@@ -222,10 +249,14 @@ const PlanFormModal: React.FC<PlanFormModalProps> = ({ plan, onClose, onSaved })
             </div>
           </div>
           <div>
-            <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
+            <label
+              htmlFor={`${formId}-features`}
+              className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+            >
               Features (uma por linha)
             </label>
             <textarea
+              id={`${formId}-features`}
               required
               rows={4}
               value={form.features}

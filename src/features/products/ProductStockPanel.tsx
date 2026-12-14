@@ -21,8 +21,6 @@ export const ProductStockPanel: React.FC<Props> = ({ loadError, onNotify, onRelo
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [movements, setMovements] = useState<Awaited<ReturnType<typeof productsApi.listMovements>>['data']>([]);
   const [receipts, setReceipts] = useState<InventoryReceipt[]>([]);
-  const [supplierId, setSupplierId] = useState('');
-  const [adjProductId, setAdjProductId] = useState('');
   const [newSupplier, setNewSupplier] = useState('');
   const [reverseReceipt, setReverseReceipt] = useState<InventoryReceipt | null>(null);
   const [reverseReason, setReverseReason] = useState('');
@@ -33,6 +31,7 @@ export const ProductStockPanel: React.FC<Props> = ({ loadError, onNotify, onRelo
     control: receiptControl,
     formState: { errors: receiptErrors },
     reset: resetReceipt,
+    setValue: setReceiptValue,
   } = useForm<StockReceiptFormData>({
     resolver: zodResolver(StockReceiptSchema),
     defaultValues: { productId: '', quantity: 1, unitCost: 0, supplierId: '' },
@@ -61,9 +60,6 @@ export const ProductStockPanel: React.FC<Props> = ({ loadError, onNotify, onRelo
       setSuppliers(sups);
       setMovements(mov.data);
       setReceipts(rec.data);
-      if (list.data.length) {
-        setAdjProductId(prev => prev || list.data[0].id);
-      }
     } catch (err) {
       onNotify?.(getErrorMessage(err, 'Não foi possível carregar estoque.'), 'error');
     }
@@ -83,7 +79,7 @@ export const ProductStockPanel: React.FC<Props> = ({ loadError, onNotify, onRelo
     try {
       const created = await productsApi.createSupplier({ name: newSupplier.trim() });
       setSuppliers(prev => [...prev, created]);
-      setSupplierId(created.id);
+      setReceiptValue('supplierId', created.id, { shouldDirty: true });
       setNewSupplier('');
       onNotify?.('Fornecedor cadastrado.', 'success');
     } catch (err) {

@@ -63,16 +63,18 @@ const PredictionPhone = () => {
           </div>
         </div>
         {predictions.map((p, i) => (
-          <div
+          <button
+            type="button"
+            aria-expanded={active === i}
             key={p.client}
             onClick={() => setActive(i)}
-            className={`p-3 rounded-xl border transition-all cursor-pointer ${
+            className={`block w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
               active === i ? 'bg-accent/10 border-accent/30' : 'bg-white/5 border-white/5'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-xs font-semibold text-white">{p.client}</div>
-              <div
+            <span className="flex items-center justify-between mb-2">
+              <span className="block text-xs font-semibold text-white">{p.client}</span>
+              <span
                 className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                   p.color === 'red'
                     ? 'bg-red-500/20 text-red-400'
@@ -82,12 +84,12 @@ const PredictionPhone = () => {
                 }`}
               >
                 {p.risk}
-              </div>
-            </div>
-            <div className="text-2xs text-neutral-500">{p.reason}</div>
+              </span>
+            </span>
+            <span className="block text-2xs text-neutral-500">{p.reason}</span>
             {active === i && (
-              <div className="mt-2 pt-2 border-t border-white/5">
-                <div className="flex items-center gap-1.5">
+              <span className="block mt-2 pt-2 border-t border-white/5">
+                <span className="flex items-center gap-1.5">
                   <Lightbulb size={24} className="w-3 h-3 text-amber-400" />
                   <span className="text-2xs text-neutral-300">
                     {p.color === 'red'
@@ -96,10 +98,10 @@ const PredictionPhone = () => {
                         ? 'Confirmar agendamento amanhã'
                         : 'Não precisa de ação'}
                   </span>
-                </div>
-              </div>
+                </span>
+              </span>
             )}
-          </div>
+          </button>
         ))}
         <div className="mt-2 p-3 rounded-xl bg-accent/5 border border-accent/20">
           <div className="flex items-center gap-2 mb-1">

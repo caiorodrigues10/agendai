@@ -66,6 +66,7 @@ npm run dev
 npm run typecheck
 npm test            # suíte do projeto 'app' (sem Storybook), limitada a 2 workers
 npm run lint        # com cache (--cache); lint de alterados: npm run lint:changed
+npm run format:check:changed   # Prettier sem reescrever os arquivos
 npm run docs:check
 npm run build
 ```

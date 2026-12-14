@@ -1,3 +1,4 @@
+import type { AppointmentFormData } from '../../schemas';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuBot as Bot,
@@ -50,7 +51,7 @@ interface AppointmentCalendarProps {
   occupancy: AvailabilitySlot[];
   /** Id do salão — habilita combos, cupom e cotação de preço no modal. */
   barbershopId?: string | null;
-  onBook: (data: any) => Promise<void>;
+  onBook: (data: AppointmentFormData) => Promise<void>;
   /** Cancela o agendamento (motivo opcional — vai no POST /appointments/:id/cancel). */
   onCancel: (id: string, reason?: string) => void | Promise<void>;
   onCheckIn: (appointment: Appointment) => void | Promise<void>;

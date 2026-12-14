@@ -1,49 +1,8 @@
 import { useAuth } from '../contexts/AuthContext';
+import { EMPLOYEE_PERMISSIONS, type EmployeePermission } from '../types';
 
-export type EmployeePermission =
-  | 'QUEUE_MANAGE'
-  | 'APPOINTMENTS_MANAGE'
-  | 'APPOINTMENTS_VIEW_ALL'
-  | 'APPOINTMENTS_CANCEL'
-  | 'CLIENTS_MANAGE'
-  | 'PACKAGES_SELL'
-  | 'FINANCE_VIEW'
-  | 'FINANCE_CREATE'
-  | 'FINANCE_EDIT'
-  | 'FINANCE_MANAGE'
-  | 'REPORTS_VIEW'
-  | 'MARKETING_MANAGE'
-  | 'CRM_ANALYTICS_VIEW'
-  | 'CRM_CAMPAIGNS_MANAGE'
-  | 'PRODUCTS_VIEW'
-  | 'PRODUCTS_MANAGE'
-  | 'INVENTORY_MANAGE'
-  | 'RETAIL_SELL'
-  | 'RETAIL_REFUND'
-  | 'PRODUCT_REPORTS_VIEW';
-
-export const ALL_PERMISSIONS: EmployeePermission[] = [
-  'QUEUE_MANAGE',
-  'APPOINTMENTS_MANAGE',
-  'APPOINTMENTS_VIEW_ALL',
-  'APPOINTMENTS_CANCEL',
-  'CLIENTS_MANAGE',
-  'PACKAGES_SELL',
-  'FINANCE_VIEW',
-  'FINANCE_CREATE',
-  'FINANCE_EDIT',
-  'FINANCE_MANAGE',
-  'REPORTS_VIEW',
-  'MARKETING_MANAGE',
-  'CRM_ANALYTICS_VIEW',
-  'CRM_CAMPAIGNS_MANAGE',
-  'PRODUCTS_VIEW',
-  'PRODUCTS_MANAGE',
-  'INVENTORY_MANAGE',
-  'RETAIL_SELL',
-  'RETAIL_REFUND',
-  'PRODUCT_REPORTS_VIEW',
-];
+export type { EmployeePermission } from '../types';
+export const ALL_PERMISSIONS: EmployeePermission[] = [...EMPLOYEE_PERMISSIONS];
 
 export const PERMISSION_LABELS: Record<EmployeePermission, string> = {
   QUEUE_MANAGE: 'Gerenciar fila',
@@ -78,9 +37,7 @@ export function usePermissions() {
   const isOwnerOrAdmin = user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN';
   // EMPLOYEE sem o campo carregado cai em [] — negação silenciosa é proposital
   // (fail-closed); OWNER/MASTER_ADMIN têm o conjunto completo implícito.
-  const permissions: EmployeePermission[] = isOwnerOrAdmin
-    ? ALL_PERMISSIONS
-    : ((user?.permissions ?? []) as EmployeePermission[]);
+  const permissions = isOwnerOrAdmin ? ALL_PERMISSIONS : (user?.permissions ?? []);
 
   function hasPermission(perm: EmployeePermission): boolean {
     return permissions.includes(perm);

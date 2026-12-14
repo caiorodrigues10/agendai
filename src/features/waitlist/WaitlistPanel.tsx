@@ -138,7 +138,7 @@ export const WaitlistPanel: React.FC = () => {
       await waitlistApi.remove(barbershopId, deleteTarget.id);
       setDeleteTarget(null);
       await load();
-    } catch (err) {
+    } catch {
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -157,7 +157,7 @@ export const WaitlistPanel: React.FC = () => {
       setOfferDate('');
       setOfferTime('');
       await load();
-    } catch (err) {
+    } catch {
       // silent
     } finally {
       setOffering(false);

@@ -76,7 +76,7 @@ export function CrmBackfillPanel({ global = false, onUpdated, onClose }: { globa
 
   const runningGlobal = adminMeta.runningGlobal > 0;
 
-  const submit = handleSubmit(async () => {
+  const submit = (event: React.FormEvent<HTMLFormElement>) => handleSubmit(async () => {
     if (!allowed || lock.current) return;
     lock.current = true; setError(''); setResult(null); setResults(null);
     try {
@@ -86,7 +86,7 @@ export function CrmBackfillPanel({ global = false, onUpdated, onClose }: { globa
       onUpdated?.();
     } catch (err) { setError(getErrorMessage(err)); }
     finally { await loadRuns(); await loadAdminRuns(); lock.current = false; }
-  });
+  })(event);
   if (!allowed) return null;
   return <section className="space-y-4 rounded-xl border border-border bg-surface p-4 text-sm text-text-primary">
     <div className="flex items-center justify-between">

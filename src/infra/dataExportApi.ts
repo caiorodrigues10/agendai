@@ -77,10 +77,6 @@ function token(): string | undefined {
   return authStorage.getAccessToken() || undefined;
 }
 
-function barbershopId(): string | undefined {
-  return undefined;
-}
-
 export const dataExportApi = {
   create: async (barbershopId: string, input: CreateExportInput): Promise<ExportJob> => {
     const response = await apiClient<{ success: boolean; data: ExportJob }>(

@@ -104,17 +104,26 @@ function ChartTooltipContent({
   color,
   nameKey,
   labelKey,
-}: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
+}: Omit<React.ComponentProps<typeof RechartsPrimitive.Tooltip>, 'formatter' | 'labelFormatter'> &
   React.ComponentProps<'div'> & {
     hideLabel?: boolean;
     hideIndicator?: boolean;
     indicator?: 'line' | 'dot' | 'dashed';
     nameKey?: string;
     labelKey?: string;
-    payload?: any[];
-    label?: any;
-    labelFormatter?: (label: any, payload: any[]) => React.ReactNode;
-    formatter?: (...args: any[]) => React.ReactNode;
+    payload?: readonly RechartsPrimitive.TooltipPayloadEntry[];
+    label?: string | number;
+    labelFormatter?: (
+      label: React.ReactNode,
+      payload: readonly RechartsPrimitive.TooltipPayloadEntry[]
+    ) => React.ReactNode;
+    formatter?: (
+      value: RechartsPrimitive.TooltipValueType,
+      name: string | number,
+      item: RechartsPrimitive.TooltipPayloadEntry,
+      index: number,
+      data: unknown
+    ) => React.ReactNode;
     color?: string;
   }) {
   const { config } = useChart();
@@ -157,18 +166,20 @@ function ChartTooltipContent({
           .map((item, index) => {
             const key = `${nameKey ?? item.name ?? item.dataKey ?? 'value'}`;
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
-            const indicatorColor = color ?? item.payload?.fill ?? item.color;
+            const data: unknown = item.payload;
+            const fill = isChartRecord(data) && typeof data.fill === 'string' ? data.fill : undefined;
+            const indicatorColor = color ?? fill ?? item.color;
 
             return (
               <div
-                key={item.dataKey ?? index}
+                key={typeof item.dataKey === 'function' ? index : (item.dataKey ?? index)}
                 className={cn(
                   'flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-text-muted',
                   indicator === 'dot' && 'items-center'
                 )}
               >
                 {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                  formatter(item.value, item.name, item, index, data)
                 ) : (
                   <>
                     {itemConfig?.icon ? (
@@ -223,25 +234,16 @@ function ChartTooltipContent({
   );
 }
 
+function isChartRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
 function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
-  if (typeof payload !== 'object' || payload === null) return undefined;
-
-  const payloadPayload =
-    'payload' in payload &&
-    typeof (payload as any).payload === 'object' &&
-    (payload as any).payload !== null
-      ? (payload as any).payload
-      : undefined;
-
-  let configLabelKey: string = key;
-
-  if (key in payload && typeof (payload as any)[key] === 'string') {
-    configLabelKey = (payload as any)[key];
-  } else if (payloadPayload && key in payloadPayload && typeof payloadPayload[key] === 'string') {
-    configLabelKey = payloadPayload[key];
-  }
-
-  return configLabelKey in config ? config[configLabelKey] : config[key];
+  if (!isChartRecord(payload)) return undefined;
+  const direct = payload[key];
+  const nested = isChartRecord(payload.payload) ? payload.payload[key] : undefined;
+  const labelKey = typeof direct === 'string' ? direct : nested;
+  return typeof labelKey === 'string' && labelKey in config ? config[labelKey] : config[key];
 }
 
 export { ChartContainer, ChartTooltip, ChartTooltipContent, ChartStyle };

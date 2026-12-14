@@ -66,7 +66,7 @@ describe('glyphFixtures.json (contrato compartilhado com o backend)', () => {
   if (!hasFixture) {
     // Sem o backend irmão não há o que comparar: o teste é pulado com aviso
     // (o `contract:check` continua reprovar sem backend).
-    // eslint-disable-next-line no-console -- aviso visível de teste pulado
+
     console.warn(
       `[renderTextGlyphs] Backend irmão ausente em "${backend}" — contrato glyphFixtures.json ` +
         'pulado. Defina API_CONTRACT_BACKEND com o caminho da pasta do backend.'

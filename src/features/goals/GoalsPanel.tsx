@@ -4,7 +4,6 @@ import {
   LuPlus as Plus,
   LuTarget as Target,
   LuTrophy as Trophy,
-  LuX as X,
 } from 'react-icons/lu';
 import { goalsApi, ProfessionalGoal } from '../../infra/goalsApi';
 import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
@@ -14,7 +13,7 @@ import { formatCurrencyBRL, formatDateBR } from '../../utils/formatters';
 import { Field, FIELD_CONTROL, FORM_FOOTER } from '../../components/ui/Field';
 import { formatPercentBR } from '../../utils/formatters';
 import { SmartSelect } from '../../components/ui/SmartSelect';
-import { SectionError } from '../../components/patterns';
+import { ModalShell, SectionError } from '../../components/patterns';
 
 type GoalMetric = 'REVENUE' | 'APPOINTMENTS' | 'PRODUCTS_SOLD';
 
@@ -61,6 +60,7 @@ export const GoalsPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const titleId = React.useId();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [form, setForm] = useState<GoalFormData>(INITIAL_FORM);
@@ -228,25 +228,13 @@ export const GoalsPanel: React.FC = () => {
         </div>
       )}
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-            onClick={() => setModalOpen(false)}
-          />
-          <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-text-primary">Criar meta</h3>
-              <button
-                type="button"
-                aria-label="Fechar"
-                onClick={() => setModalOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-border text-text-secondary transition-colors hover:bg-bg hover:text-text-primary"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
+      <ModalShell
+        open={modalOpen}
+        title="Criar meta"
+        titleId={titleId}
+        onClose={() => setModalOpen(false)}
+        body={
+          <>
             <div className="space-y-4">
               <Field label="Profissional">
                 <SmartSelect
@@ -320,9 +308,9 @@ export const GoalsPanel: React.FC = () => {
                 Criar meta
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        }
+      />
     </div>
   );
 };

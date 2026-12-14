@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  LuSearch, LuPlus, LuLoader, LuTriangleAlert, LuArrowRight, LuCalendar, LuFilter
+  LuSearch, LuPlus, LuLoader, LuTriangleAlert, LuArrowRight, LuCalendar
 } from 'react-icons/lu';
 import { adminInternalApi, Task } from '../../infra/adminInternalApi';
 import { Toast } from '../../components/ui/Toast';

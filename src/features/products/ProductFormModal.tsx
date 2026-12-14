@@ -324,19 +324,20 @@ export const ProductFormModal: React.FC<Props> = ({
                 />
               </Field>
               {!readOnly && (
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-text-secondary">
+                <fieldset>
+                  <legend className="mb-1.5 block text-xs font-bold text-text-secondary">
                     Imagem do produto
-                  </label>
+                  </legend>
                   {imagePreview ? (
                     <div className="relative inline-block">
                       <img
                         src={imagePreview}
-                        alt="Preview"
+                        alt="Prévia da imagem do produto"
                         className="h-24 w-24 rounded-xl object-cover border border-border"
                       />
                       <button
                         type="button"
+                        aria-label="Remover imagem do produto"
                         onClick={handleRemoveImage}
                         className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-danger-fg"
                       >
@@ -346,6 +347,7 @@ export const ProductFormModal: React.FC<Props> = ({
                   ) : (
                     <button
                       type="button"
+                      aria-label="Adicionar imagem do produto"
                       onClick={() => fileInputRef.current?.click()}
                       className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-text-muted hover:border-accent/40 hover:text-accent transition-colors cursor-pointer"
                     >
@@ -360,7 +362,7 @@ export const ProductFormModal: React.FC<Props> = ({
                     className="hidden"
                     onChange={handleImageSelect}
                   />
-                </div>
+                </fieldset>
               )}
               <Controller
                 control={control}

@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import { calendarDateKey, isSlotAvailable, mapAppointmentFromApi } from './schedulingUtils';
+import { calendarDateKey, isSlotAvailable, mapAppointmentFromApi, mapStaffFromApi } from './schedulingUtils';
 
 describe('isSlotAvailable', () => {
   it('qualquer profissional: indisponível se staffCount=0', () => {
@@ -33,16 +33,37 @@ describe('isSlotAvailable', () => {
   });
 });
 
+describe('mapStaffFromApi', () => {
+  it('mantém apenas as permissões de funcionário reconhecidas', () => {
+    const staff = mapStaffFromApi({
+      id: 'staff-1',
+      name: 'Ana',
+      email: 'ana@example.com',
+      permissions: ['QUEUE_MANAGE', 'UNKNOWN', null, 123, 'FINANCE_VIEW'],
+    });
+    expect(staff.permissions).toEqual(['QUEUE_MANAGE', 'FINANCE_VIEW']);
+  });
+});
+
 describe('mapAppointmentFromApi', () => {
   it('normaliza a data da API para o dia da agenda', () => {
     expect(calendarDateKey('2026-09-22T00:00:00.000Z')).toBe('2026-09-22');
     expect(calendarDateKey('2026-09-22')).toBe('2026-09-22');
     const mapped = mapAppointmentFromApi({
       id: 'a1',
+      serviceId: 's1',
+      customerName: 'Cliente',
+      whatsapp: '11999999999',
+      status: 'CHECKED_IN',
+      staffId: null,
+      createdAt: '2026-09-21T12:00:00.000Z',
       date: '2026-09-22T00:00:00.000Z',
       time: '10:00:00',
     });
     expect(mapped.date).toBe('2026-09-22');
     expect(mapped.time).toBe('10:00');
+    expect(mapped.staffId).toBe('any');
+    expect(mapped.status).toBe('checked_in');
+    expect(mapped.createdAt).toBe(Date.parse('2026-09-21T12:00:00.000Z'));
   });
 });

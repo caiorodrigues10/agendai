@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { productsApi, type RetailSale, type RetailSaleLine } from '../../infra/productsApi';
+import { type RetailSale, type RetailSaleLine } from '../../infra/productsApi';
 import { SmartSelect } from '../../components/ui/SmartSelect';
 import { Field, FIELD_CONTROL, FIELD_CONTROL_ERROR, FORM_FOOTER } from '../../components/ui/Field';
 import { productMoney } from './productMoney';

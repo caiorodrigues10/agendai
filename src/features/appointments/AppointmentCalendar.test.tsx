@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, waitFor, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppointmentCalendar } from './AppointmentCalendar';
 import { services, settings, staff } from './storyFixtures';
@@ -126,7 +126,7 @@ it('preserva horários simultâneos e separa os profissionais de agendamentos se
 
 it('preserves the appointment on failure and blocks duplicate confirmation while pending', async () => {
   const user = userEvent.setup();
-  let finish: () => void = () => {};
+  let finish!: () => void;
   const cancel = vi
     .fn()
     .mockRejectedValueOnce(new Error('Falha ao cancelar'))
@@ -201,6 +201,5 @@ it('asks for an optional reason and forwards it to the cancellation', async () =
   );
 
   expect(cancel).toHaveBeenCalledWith('appointment-test', 'Profissional indisponível');
-  await act(async () => {});
-  expect(screen.queryByRole('dialog', { name: 'Cancelar agendamento' })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cancelar agendamento' })).not.toBeInTheDocument());
 });

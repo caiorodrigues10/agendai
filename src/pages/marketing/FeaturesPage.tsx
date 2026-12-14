@@ -109,33 +109,35 @@ const QueueSimulation = () => {
           </div>
         </div>
         {clients.map((client, i) => (
-          <div
+          <button
+            type="button"
+            aria-pressed={active === i}
             key={client.name}
             onClick={() => setActive(i)}
-            className={`p-3 rounded-xl border transition-all cursor-pointer ${
+            className={`block w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
               active === i ? 'bg-accent/10 border-accent/30' : 'bg-white/5 border-white/5'
             }`}
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div
+            <span className="flex items-center justify-between">
+              <span className="flex items-center gap-2.5">
+                <span
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-2xs font-bold ${
                     active === i ? 'bg-accent text-accent-fg' : 'bg-white/10 text-neutral-400'
                   }`}
                 >
                   {client.position}
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-white">{client.name}</div>
-                  <div className="text-2xs text-neutral-500">{client.service}</div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs font-bold text-accent">{client.time}</div>
-                <div className="text-2xs text-neutral-600">estimado</div>
-              </div>
-            </div>
-          </div>
+                </span>
+                <span>
+                  <span className="block text-xs font-semibold text-white">{client.name}</span>
+                  <span className="block text-2xs text-neutral-500">{client.service}</span>
+                </span>
+              </span>
+              <span className="text-right">
+                <span className="block text-xs font-bold text-accent">{client.time}</span>
+                <span className="block text-2xs text-neutral-600">estimado</span>
+              </span>
+            </span>
+          </button>
         ))}
         <div className="mt-4 p-3 rounded-xl bg-accent/5 border border-accent/20">
           <div className="flex items-center gap-2 mb-1">
@@ -155,7 +157,6 @@ const QueueSimulation = () => {
 
 const DashboardMini = () => {
   const chartRef = useRef<HTMLDivElement>(null);
-  const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const bars = [
     { h: 60, label: 'Seg', val: 'R$ 820' },
     { h: 85, label: 'Ter', val: 'R$ 1.140' },
@@ -206,31 +207,24 @@ const DashboardMini = () => {
           <span className="text-xs font-bold">+18%</span>
         </div>
       </div>
-      <div className="flex h-36 items-end gap-3">
-        {bars.map((bar, i) => (
-          <div
-            key={bar.label}
-            className="flex h-full min-w-0 flex-1 flex-col items-center gap-2"
-            onMouseEnter={() => setHoveredBar(i)}
-            onMouseLeave={() => setHoveredBar(null)}
-          >
+      <ul aria-label="Faturamento por dia" className="flex h-36 items-end gap-3">
+        {bars.map(bar => (
+          <li key={bar.label} className="group flex h-full min-w-0 flex-1 flex-col items-center gap-2">
             <div className="relative flex w-full flex-1 items-end">
-              {hoveredBar === i && (
-                <div className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-2xs font-bold text-accent">
-                  {bar.val}
-                </div>
-              )}
+              <span aria-hidden="true" className="absolute -top-5 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-2xs font-bold text-accent group-hover:block">
+                {bar.val}
+              </span>
               <div
-                className={`chart-bar w-full origin-bottom rounded-t-md transition-colors ${
-                  hoveredBar === i ? 'bg-accent' : 'bg-accent/40'
-                }`}
+                className="chart-bar w-full origin-bottom rounded-t-md bg-accent/40 transition-colors group-hover:bg-accent"
                 style={{ height: `${bar.h}%` }}
               />
             </div>
-            <span className="text-2xs text-neutral-600">{bar.label}</span>
-          </div>
+            <span className="text-2xs text-neutral-600">
+              {bar.label}<span className="sr-only"> {bar.val}</span>
+            </span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };
@@ -238,7 +232,6 @@ const DashboardMini = () => {
 export const FeaturesPage: React.FC = () => {
   const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement>(null);
-  const heroRef = useRef<HTMLDivElement>(null);
   const heroTitleRef = useRef<HTMLHeadingElement>(null);
   const heroSubRef = useRef<HTMLParagraphElement>(null);
   const heroCtaRef = useRef<HTMLDivElement>(null);

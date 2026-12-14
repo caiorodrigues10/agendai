@@ -57,8 +57,8 @@ export const TaskDetailPage: React.FC = () => {
         version: task.version,
       });
       setTask({ ...task, ...updated });
-    } catch (err: any) {
-      setActionError(err?.message ?? 'Erro ao atualizar status.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Erro ao atualizar status.');
     }
   };
 
@@ -70,8 +70,8 @@ export const TaskDetailPage: React.FC = () => {
       const comment = await adminInternalApi.addTaskComment(task.id, commentText.trim());
       setTask({ ...task, comments: [...(task.comments ?? []), comment] });
       setCommentText('');
-    } catch (err: any) {
-      setActionError(err?.message ?? 'Erro ao adicionar comentário.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Erro ao adicionar comentário.');
     } finally {
       setSubmitting(false);
     }

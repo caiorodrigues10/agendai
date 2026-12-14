@@ -216,11 +216,6 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
     }
   };
 
-  /** Reutilizar: cria um novo rascunho copiando conteúdo/visual. */
-  const handleReuse = (post: FeedPost) => {
-    setEditingPost(post);
-  };
-
   // ── Render ──────────────────────────────────────────────────
 
   if (!isDesignPostsEnabled()) {
@@ -335,7 +330,7 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                       >
                         <div className="relative bg-bg">
                           <PostPreviewBox
-                            format={(post.format as any) ?? 'square'}
+                            format={post.format ?? 'square'}
                             previewUrl={post.imageUrl ?? null}
                             className="!rounded-none !border-0"
                           />
@@ -365,7 +360,6 @@ export const PostsManager: React.FC<PostsManagerProps> = ({
                             post={post}
                             busy={actionInFlight !== null}
                             onEdit={() => setEditingPost(post)}
-                            onReuse={() => handleReuse(post)}
                             onPublish={() => void handlePublish(post)}
                             onDelete={() => setDeletingPost(post)}
                             onWhatsapp={() => void openWhatsappConfirm(post)}
@@ -472,7 +466,6 @@ interface RowActionsProps {
   post: FeedPost;
   busy: boolean;
   onEdit: () => void;
-  onReuse: () => void;
   onPublish: () => void;
   onDelete: () => void;
   onWhatsapp: () => void;
@@ -483,7 +476,6 @@ const PostRowActions: React.FC<RowActionsProps> = ({
   post,
   busy,
   onEdit,
-  onReuse,
   onPublish,
   onDelete,
   onWhatsapp,

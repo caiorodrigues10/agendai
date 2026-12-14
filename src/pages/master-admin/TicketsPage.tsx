@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  LuSearch, LuPlus, LuFilter, LuLoader, LuTriangleAlert, LuArrowRight, LuX
+  LuSearch, LuPlus, LuFilter, LuLoader, LuTriangleAlert, LuArrowRight
 } from 'react-icons/lu';
-import { adminInternalApi, Ticket, PaginatedResponse } from '../../infra/adminInternalApi';
+import { adminInternalApi, Ticket } from '../../infra/adminInternalApi';
 import { Toast } from '../../components/ui/Toast';
 import { TicketFormDialog } from './TicketFormDialog';
 
@@ -50,8 +50,6 @@ export const TicketsPage: React.FC = () => {
   const isNew = location.pathname === '/master/tickets/new';
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const res = await adminInternalApi.listTickets({
         page, limit: 25, search, status, priority, unassigned: unassigned || undefined,
@@ -59,6 +57,7 @@ export const TicketsPage: React.FC = () => {
       });
       setTickets(res.data);
       setMeta(res.meta);
+      setError(null);
     } catch {
       setError('Não foi possível carregar os chamados.');
     } finally {
@@ -94,6 +93,7 @@ export const TicketsPage: React.FC = () => {
           <LuSearch size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
+            aria-label="Buscar chamados por protocolo ou título"
             placeholder="Buscar por protocolo ou título..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -102,6 +102,8 @@ export const TicketsPage: React.FC = () => {
           />
         </div>
         <button
+          aria-label="Filtros de chamados"
+          aria-expanded={showFilters}
           onClick={() => setShowFilters(!showFilters)}
           className={`p-2 rounded-lg border ${showFilters ? 'border-accent bg-accent/10' : 'border-border bg-surface'}`}
         >
@@ -210,7 +212,7 @@ const TicketRow: React.FC<{ ticket: Ticket; onOpen: () => void }> = ({ ticket: t
     className="w-full text-left flex items-center gap-4 p-4 hover:bg-surface-2 transition-colors"
   >
     <span className={`px-2 py-0.5 rounded text-2xs font-bold shrink-0 ${PRIORITY_COLORS[t.priority] ?? ''}`}>
-      {t.priority}
+      {({ URGENT: 'Urgente', HIGH: 'Alta', NORMAL: 'Normal', LOW: 'Baixa' } as Record<string, string>)[t.priority] ?? t.priority}
     </span>
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-2">
@@ -254,6 +256,7 @@ const FilterChip: React.FC<{
 }> = ({ label, value, options, onChange }) => (
   <div className="relative">
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="appearance-none px-3 py-1 pr-6 rounded-full text-xs border border-border bg-surface text-text-primary focus:outline-none focus:border-accent"

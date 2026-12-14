@@ -31,6 +31,7 @@
 | Pacote | Versão | Categoria | Finalidade | Evidência de uso |
 |---|---|---|---|---|
 | `@chromatic-com/storybook` | `^10.6.0` | Storybook | Painel/manager Chromatic (sem upload; só UI local) | .storybook/main.ts |
+| `@eslint/js` | `^9.39.5` | Lint | Regras recomendadas do ESLint | eslint.config.js |
 | `@playwright/test` | `^1.62.1` | Testes | Runner E2E | npm run test:e2e / e2e/ |
 | `@storybook/test-runner` | `^0.24.5` | Testes | Regressão visual das stories (Playwright + jest-image-snapshot) | npm run test:visual / .storybook/test-runner.ts |
 | `@storybook/addon-a11y` | `^10.6.0` | Storybook | Checks a11y nas stories | .storybook/main.ts |

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion } from 'framer-motion';
@@ -64,15 +64,15 @@ export const ContactPage: React.FC = () => {
     handleSubmit,
     reset,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<ContactFormData>({
     resolver: zodResolver(ContactSchema),
     defaultValues: { topic: 'planos', phone: '' },
   });
 
-  const topic = watch('topic');
-  const phoneValue = watch('phone') ?? '';
+  const topic = useWatch({ control, name: 'topic' });
+  const phoneValue = useWatch({ control, name: 'phone' }) ?? '';
 
   const onSubmit = async (data: ContactFormData) => {
     setSubmitting(true);

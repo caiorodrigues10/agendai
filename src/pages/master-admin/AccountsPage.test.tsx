@@ -122,7 +122,7 @@ describe('AccountsPage', () => {
       sort: 'recent',
     });
 
-    expect(screen.getByText(/42 resultado\(s\)/)).toBeInTheDocument();
+    expect(screen.getByText(/42 resultados/)).toBeInTheDocument();
     expect(screen.getByText(/42 conta\(s\) · 30 ativa\(s\) · 12 inativa\(s\) · 5 pendente\(s\)/)).toBeInTheDocument();
     expect(screen.getByText('Pro')).toBeInTheDocument();
     expect(screen.getByText('Sem plano')).toBeInTheDocument();

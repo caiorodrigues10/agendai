@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
-import { authApi, RegisterPayload, RegisterWithGooglePayload } from '../infra/authApi';
+import { authApi, type AuthResponse, RegisterPayload, RegisterWithGooglePayload } from '../infra/authApi';
 import { authStorage, SwitchOrigin } from '../infra/authStorage';
 import { disconnectPushOnLogout, verifyDeviceAccount } from '../infra/pushDevice';
 import { impersonationStorage, ImpersonationStartPayload } from '../infra/impersonationStorage';
@@ -187,7 +187,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => controller.abort();
   }, [loading, user?.id, user?.role, user?.barbershopId, impersonationShop]);
 
-  const persistSession = (resp: { user: any; accessToken: string; refreshToken?: string }, rememberMe?: boolean) => {
+  const persistSession = (resp: AuthResponse, rememberMe?: boolean) => {
     const effectiveRememberMe = rememberMe ?? authStorage.getRememberMe();
     authStorage.setTokens(resp.accessToken, resp.refreshToken, effectiveRememberMe);
     authStorage.setUser(resp.user, effectiveRememberMe);
@@ -197,7 +197,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       id: resp.user.id,
       name: resp.user.name,
       email: resp.user.email,
-      avatarUrl: resp.user.avatarUrl,
+      avatarUrl: 'avatarUrl' in resp.user && typeof resp.user.avatarUrl === 'string'
+        ? resp.user.avatarUrl
+        : undefined,
     });
     sessionStorage.removeItem(BLOCK_INFO_STORAGE_KEY);
     // Login = nova sessão no salão do próprio usuário: zera a origem de troca.
@@ -333,7 +335,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(prev => {
       if (!prev) return prev;
       const updated = { ...prev, avatarUrl };
-      authStorage.setUser(updated as any, authStorage.isPersistent());
+      authStorage.setUser(updated, authStorage.isPersistent());
       return updated;
     });
   }, []);
@@ -343,7 +345,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(prev => {
       if (!prev) return prev;
       const next = { ...prev, ...updated } as StaffMember;
-      authStorage.setUser(next as any, authStorage.isPersistent());
+      authStorage.setUser(next, authStorage.isPersistent());
       return next;
     });
   }, []);

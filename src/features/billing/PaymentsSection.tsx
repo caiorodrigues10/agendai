@@ -13,12 +13,11 @@ import {
   PAYMENT_METHOD_LABELS,
   paymentRefLabel,
 } from './billingShared';
-import { DataTableState } from '../../components/patterns';
+import { DataTableState, ModalShell } from '../../components/patterns';
 import {
   LuCircleCheck as CheckCircle2,
   LuRotateCcw as RotateCcw,
   LuRefreshCcw as RefreshCcw,
-  LuX as X,
   LuCircleAlert as AlertCircle,
 } from 'react-icons/lu';
 
@@ -32,84 +31,79 @@ interface RefundModalProps {
 
 const RefundModal: React.FC<RefundModalProps> = ({ payment, onClose, onSubmit, busy, error }) => {
   const [reason, setReason] = useState('');
+  const titleId = React.useId();
+  const reasonId = React.useId();
   const valid = reason.trim().length >= 3;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-surface border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[90dvh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-lg font-bold text-text-primary">Reembolsar pagamento</h3>
-            <p className="text-xs text-text-muted mt-1">
-              {formatDateTime(payment.createdAt)} ·{' '}
-              {PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod}
+    <ModalShell
+      open
+      title="Reembolsar pagamento"
+      titleId={titleId}
+      onClose={onClose}
+      body={
+        <>
+          <div className="bg-bg/50 border border-border rounded-xl px-4 py-3 flex items-center justify-between mb-4">
+            <span className="text-xs text-text-secondary font-medium">Valor do pagamento</span>
+            <span className="text-lg font-black text-text-primary">
+              {brl.format(payment.transactionAmount)}
+            </span>
+          </div>
+
+          {error && (
+            <div className="bg-danger/5 border border-danger/20 text-danger text-xs rounded-xl px-4 py-2.5 mb-4">
+              {error}
+            </div>
+          )}
+
+          <label
+            htmlFor={reasonId}
+            className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1"
+          >
+            Motivo do reembolso
+          </label>
+          <textarea
+            id={reasonId}
+            rows={3}
+            maxLength={500}
+            value={reason}
+            onChange={e => setReason(e.target.value)}
+            placeholder="Ex: cobrança indevida, solicitação do cliente..."
+            className="w-full bg-bg border border-border text-text-primary rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-focus transition-all resize-none"
+          />
+          <p className="text-2xs text-text-muted text-right mt-1">{reason.length}/500</p>
+
+          <div className="rounded-xl bg-warning/10 border border-warning/20 px-4 py-3 flex gap-2 mt-3">
+            <AlertCircle size={15} className="text-warning shrink-0 mt-0.5" />
+            <p className="text-xs text-warning">
+              Reembolso TOTAL — a assinatura do salão será cancelada.
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="text-text-muted hover:text-text-primary transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
 
-        <div className="bg-bg/50 border border-border rounded-xl px-4 py-3 flex items-center justify-between mb-4">
-          <span className="text-xs text-text-secondary font-medium">Valor do pagamento</span>
-          <span className="text-lg font-black text-text-primary">
-            {brl.format(payment.transactionAmount)}
-          </span>
-        </div>
-
-        {error && (
-          <div className="bg-danger/5 border border-danger/20 text-danger text-xs rounded-xl px-4 py-2.5 mb-4">
-            {error}
+          <div className="flex gap-3 mt-5">
+            <button
+              onClick={onClose}
+              className="flex-1 px-4 py-2.5 border border-border text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-xl text-sm font-bold transition-all"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => onSubmit(reason.trim())}
+              disabled={!valid || busy}
+              className="flex-1 px-4 py-2.5 bg-danger text-danger-fg rounded-xl text-sm font-bold hover:bg-danger transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+            >
+              {busy ? <RefreshCcw size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+              Confirmar reembolso
+            </button>
           </div>
-        )}
-
-        <label className="block text-2xs font-bold text-text-muted uppercase tracking-widest mb-1.5 ml-1">
-          Motivo do reembolso
-        </label>
-        <textarea
-          rows={3}
-          maxLength={500}
-          value={reason}
-          onChange={e => setReason(e.target.value)}
-          placeholder="Ex: cobrança indevida, solicitação do cliente..."
-          className="w-full bg-bg border border-border text-text-primary rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-focus transition-all resize-none"
-        />
-        <p className="text-2xs text-text-muted text-right mt-1">{reason.length}/500</p>
-
-        <div className="rounded-xl bg-warning/10 border border-warning/20 px-4 py-3 flex gap-2 mt-3">
-          <AlertCircle size={15} className="text-warning shrink-0 mt-0.5" />
-          <p className="text-xs text-warning">
-            Reembolso TOTAL — a assinatura do salão será cancelada.
-          </p>
-        </div>
-
-        <div className="flex gap-3 mt-5">
-          <button
-            onClick={onClose}
-            className="flex-1 px-4 py-2.5 border border-border text-text-secondary hover:text-text-primary hover:bg-surface-2 rounded-xl text-sm font-bold transition-all"
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={() => onSubmit(reason.trim())}
-            disabled={!valid || busy}
-            className="flex-1 px-4 py-2.5 bg-danger text-danger-fg rounded-xl text-sm font-bold hover:bg-danger transition-all disabled:opacity-40 flex items-center justify-center gap-2"
-          >
-            {busy ? <RefreshCcw size={14} className="animate-spin" /> : <RotateCcw size={14} />}
-            Confirmar reembolso
-          </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="text-xs text-text-muted mt-1">
+        {formatDateTime(payment.createdAt)} ·{' '}
+        {PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod}
+      </p>
+    </ModalShell>
   );
 };
 

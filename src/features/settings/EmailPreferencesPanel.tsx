@@ -7,7 +7,6 @@ import {
   LuCalendarDays as CalendarDays,
 } from 'react-icons/lu';
 import { emailApi } from '../../infra/emailApi';
-import { Toast } from '../../components/ui/Toast';
 
 interface EmailPreferencesPanelProps {
   barbershopId: string;
@@ -66,7 +65,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
     try {
       const data = await emailApi.getPreferences(barbershopId);
       setPrefs(Object.fromEntries(data.map((d: { category: string; enabled: boolean }) => [d.category, d.enabled])));
-    } catch (err) {
+    } catch {
       setError('Não foi possível carregar as preferências de e-mail.');
     } finally {
       setLoading(false);
@@ -83,7 +82,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
       await emailApi.updatePreference(barbershopId, category as 'OPERATION' | 'MARKETING', enabled);
       setPrefs(prev => ({ ...prev, [category]: enabled }));
       onNotify(enabled ? 'Ativado.' : 'Desativado.', 'success');
-    } catch (err) {
+    } catch {
       onNotify('Não foi possível salvar.', 'error');
     } finally {
       setSaving(null);

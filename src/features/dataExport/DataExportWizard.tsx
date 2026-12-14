@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '../../components/ui/Button';
-import { LuDownload as Download, LuTrash2 as Trash2, LuFileSpreadsheet as FileSpreadsheet, LuCheck as Check } from 'react-icons/lu';
+import { LuDownload as Download, LuTrash2 as Trash2, LuFileSpreadsheet as FileSpreadsheet } from 'react-icons/lu';
 import { dataExportApi, type ExportJob, type ExportPeriodPreset, type ExportModuleKey, type ExportFormat } from '../../infra/dataExportApi';
 import { authStorage } from '../../infra/authStorage';
 import { hasSegmentFeature } from '../../shared/segments';
@@ -103,7 +103,7 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
     try {
       const jobs = await dataExportApi.list(barbershopId);
       setHistory(jobs);
-    } catch (error) {
+    } catch {
       onNotify('Não foi possível carregar o histórico de exportações.', 'error');
     }
   }, [barbershopId, onNotify]);
@@ -205,7 +205,7 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
       setCurrentJob(job);
       onNotify('Exportação enfileirada. Acompanhe o progresso abaixo.', 'success');
       void loadHistory();
-    } catch (error) {
+    } catch {
       onNotify('Não foi possível gerar a exportação.', 'error');
     } finally {
       setBusy(false);

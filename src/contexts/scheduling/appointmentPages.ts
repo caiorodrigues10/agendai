@@ -1,4 +1,4 @@
-import { schedulingApi } from '../../infra/schedulingApi';
+import { schedulingApi, type ListAppointmentsResult } from '../../infra/schedulingApi';
 import { formatDateISO, mapAppointmentFromApi } from '../../utils/schedulingUtils';
 
 /** Paginação da agenda: 100 por página, cap de 10 páginas (1000 registros). */
@@ -19,7 +19,7 @@ export async function loadAppointmentPages(
   range: AppointmentRange,
   signal: AbortSignal
 ) {
-  const items: unknown[] = [];
+  const items: ListAppointmentsResult['items'] = [];
   let totalPages = 1;
   for (let page = 1; page <= APPOINTMENTS_MAX_PAGES; page += 1) {
     const result = await schedulingApi.listAppointments(

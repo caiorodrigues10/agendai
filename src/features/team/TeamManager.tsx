@@ -252,31 +252,15 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
               className="overflow-hidden rounded-lg border border-border bg-surface"
             >
               <div
-                className={`flex items-center justify-between gap-3 p-3 ${
+                className={`relative flex items-center justify-between gap-3 p-3 ${
                   !isEmployee ? 'cursor-pointer hover:bg-bg/50' : ''
                 }`}
-                role={!isEmployee ? 'group' : undefined}
-                tabIndex={!isEmployee ? 0 : undefined}
-                onClick={!isEmployee ? toggleOwnerRow : undefined}
-                onKeyDown={
-                  !isEmployee
-                    ? e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleOwnerRow();
-                        }
-                      }
-                    : undefined
-                }
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <button
                     type="button"
-                    onClick={e => {
-                      e.stopPropagation();
-                      handleAvatarClick(member.id);
-                    }}
-                    className="group relative cursor-pointer"
+                    onClick={() => handleAvatarClick(member.id)}
+                    className="group relative z-10 cursor-pointer"
                     title="Alterar foto"
                   >
                     <Avatar src={member.avatarUrl} name={member.name} size="sm" />
@@ -305,7 +289,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-1">
                   {isEmployee && member.id !== currentAdminId && (
                     <>
                       <button
@@ -349,12 +333,20 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                     <span className="px-2 text-2xs text-text-muted">Você</span>
                   )}
                   {!isEmployee && (
-                    <ChevronDown
-                      size={14}
-                      className={`text-text-muted transition-transform ${
-                        isOwnerRowExpanded ? 'rotate-180' : ''
-                      }`}
-                    />
+                    <button
+                      type="button"
+                      aria-label={`Detalhes de ${member.name}`}
+                      aria-expanded={isOwnerRowExpanded}
+                      onClick={toggleOwnerRow}
+                      className="cursor-pointer before:absolute before:inset-0 before:rounded-lg focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-focus"
+                    >
+                      <ChevronDown
+                        size={14}
+                        className={`text-text-muted transition-transform ${
+                          isOwnerRowExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
                   )}
                 </div>
               </div>

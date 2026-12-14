@@ -195,8 +195,8 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
             </span>
           </label>
 
-          <div>
-            <label className="block text-sm font-medium text-text-secondary mb-2">Ícone</label>
+          <fieldset className="min-w-0">
+            <legend className="block text-sm font-medium text-text-secondary mb-2">Ícone</legend>
             <div className="bg-bg p-3 rounded-xl border border-border max-h-48 overflow-y-auto ag-scroll">
               <div className="grid grid-cols-5 gap-2">
                 {ICON_OPTIONS.map(i => (
@@ -217,7 +217,7 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
                 ))}
               </div>
             </div>
-          </div>
+          </fieldset>
 
           <div className={FORM_FOOTER}>
             <button

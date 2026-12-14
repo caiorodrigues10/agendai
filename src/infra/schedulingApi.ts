@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { authStorage } from './authStorage';
-import { QueueItem } from '../types';
+import type { AppointmentResponse, QueueItem } from '../types';
 import { AvailabilitySlot } from '../utils/schedulingUtils';
 import { buildQuery } from '../utils/query';
 
@@ -27,7 +27,7 @@ export interface ListAppointmentsMeta {
 }
 
 export interface ListAppointmentsResult {
-  items: unknown[];
+  items: AppointmentResponse[];
   meta: ListAppointmentsMeta;
 }
 
@@ -114,14 +114,17 @@ export const schedulingApi = {
     );
     return unwrap<{ completedCount: number }>(res);
   },
-  listAppointments: (params: ListAppointmentsParams = {}, signal?: AbortSignal) => {
+  listAppointments: (
+    params: ListAppointmentsParams = {},
+    signal?: AbortSignal
+  ): Promise<ListAppointmentsResult> => {
     const token = authStorage.getAccessToken() || '';
     const limit = params.limit ?? 100;
     const emptyMeta: ListAppointmentsMeta = { total: 0, page: 1, limit, totalPages: 1 };
     if (!token) return Promise.resolve({ items: [], meta: emptyMeta });
     return apiClient<{
       success: boolean;
-      data: unknown[];
+      data: AppointmentResponse[];
       meta?: Partial<ListAppointmentsMeta>;
     }>(
       `/api/appointments${buildQuery(params as Record<string, string | undefined>)}`,
@@ -130,7 +133,7 @@ export const schedulingApi = {
       token,
       { signal }
     ).then(res => {
-      const items = unwrap<unknown[]>(res);
+      const items = unwrap<AppointmentResponse[]>(res);
       const list = Array.isArray(items) ? items : [];
       const meta = res && typeof res === 'object' ? res.meta : undefined;
       return {
@@ -171,13 +174,13 @@ export const schedulingApi = {
   bookAppointment: async (payload: unknown) => {
     // Backend exige staff autenticado para criar agendamento
     const token = authStorage.getAccessToken() || undefined;
-    const res = await apiClient<{ success: boolean; data: unknown }>(
+    const res = await apiClient<{ success: boolean; data: AppointmentResponse }>(
       '/api/appointments',
       'POST',
       payload,
       token
     );
-    return unwrap<unknown>(res);
+    return unwrap<AppointmentResponse>(res);
   },
   bookAppointmentPublic: async (payload: unknown) => {
     const res = await apiClient<{ success: boolean; data: unknown }>(

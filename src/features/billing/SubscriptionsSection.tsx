@@ -79,7 +79,7 @@ export const SubscriptionsSection: React.FC = () => {
     return () => clearTimeout(timer);
   }, [fetchSubs]);
 
-  const handleCancel = async (barbershopId: string, shopName?: string) => {
+  const handleCancel = async (barbershopId: string) => {
     setCancellingId(barbershopId);
     try {
       await adminApi.cancelSubscription(barbershopId);
@@ -274,7 +274,7 @@ export const SubscriptionsSection: React.FC = () => {
         confirmLabel="Cancelar assinatura"
         variant="danger"
         loading={cancellingId !== null}
-        onConfirm={() => confirmCancel && void handleCancel(confirmCancel.id, confirmCancel.name)}
+        onConfirm={() => confirmCancel && void handleCancel(confirmCancel.id)}
         onCancel={() => setConfirmCancel(null)}
       />
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
