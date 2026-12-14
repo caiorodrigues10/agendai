@@ -167,7 +167,12 @@ export const StaffDashboard: React.FC = () => {
   const rawTab = location.pathname.split('/')[2] || 'overview';
   const supportView = rawTab === 'support' ? location.pathname.split('/')[3] : undefined;
   const requestedFinanceView = new URLSearchParams(location.search).get('view') ?? 'summary';
-  const financeView = !isOwnerOrAdmin && requestedFinanceView !== 'summary' ? 'summary' : requestedFinanceView;
+  // Áreas do Financeiro ativas. Para reativar outra, inclua a chave aqui.
+  const enabledFinanceViews = ['summary', 'cash', 'goals'];
+  const financeView =
+    enabledFinanceViews.includes(requestedFinanceView) && (isOwnerOrAdmin || requestedFinanceView === 'summary')
+      ? requestedFinanceView
+      : 'summary';
   const operationMode = settings?.operationMode ?? 'HYBRID';
   const businessSegment = settings?.businessSegment ?? null;
   // Abas antigas (ex.: /app/gallery) caem na aba equivalente atual.
@@ -599,7 +604,7 @@ export const StaffDashboard: React.FC = () => {
           {activeTab === 'finance' &&
             canAccessTab('finance', user?.role, { hasDashboard, permissions: user?.permissions }) && (
               <div className="space-y-6">
-                <nav aria-label="Tarefas financeiras" className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
+                <nav aria-label="Tarefas financeiras" className="grid grid-flow-col auto-cols-fr gap-2 sm:w-fit sm:min-w-80 rounded-2xl border border-border bg-surface p-3">
                   {[
                     ['summary', 'Resumo'],
                     ['cash', 'Caixa'],
@@ -608,7 +613,7 @@ export const StaffDashboard: React.FC = () => {
                     ['packages', 'Pacotes'],
                     ['loyalty', 'Fidelidade'],
                     ['goals', 'Metas'],
-                  ].filter(([view]) => view === 'summary' || isOwnerOrAdmin).map(([view, label]) => (
+                  ].filter(([view]) => enabledFinanceViews.includes(view) && (view === 'summary' || isOwnerOrAdmin)).map(([view, label]) => (
                     <button
                       key={view}
                       type="button"
