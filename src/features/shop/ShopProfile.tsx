@@ -6,6 +6,7 @@ import {
   LuCamera as Camera,
   LuShare2 as Share2,
   LuPlus as Plus,
+  LuPlay as Play,
   LuTrash2 as Trash2,
   LuX as X,
 } from 'react-icons/lu';
@@ -78,6 +79,9 @@ const actionClass =
 /** Ação principal: usa o destaque somente quando ele é utilizável no tema. */
 const activeActionClass =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-active-border px-4 text-sm font-semibold bg-accent-active-bg text-accent-active-fg hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
+/** Item do menu suspenso da logo (toque ≥ 44px). */
+const menuItemClass =
+  'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
 /** Ícone-only das redes sociais no cabeçalho (toque ≥ 44px, alvo de 44×44). */
 const socialActionClass =
   'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border px-0 text-text-secondary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
@@ -186,6 +190,8 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl);
   const [logoBusy, setLogoBusy] = useState(false);
   const [removeLogo, setRemoveLogo] = useState(false);
+  const [logoMenuOpen, setLogoMenuOpen] = useState(false);
+  const logoMenuRef = useRef<HTMLDivElement>(null);
   const [deletePost, setDeletePost] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [storyIndex, setStoryIndex] = useState<number | null>(null);
@@ -219,6 +225,24 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     // optional call: jsdom não implementa Element.scrollTo (testes).
     list.scrollTo?.({ left: Math.max(0, left) });
   }, [activeTab]);
+  // Menu da logo: fecha ao clicar fora ou ao apertar Esc.
+  useEffect(() => {
+    if (!logoMenuOpen) return;
+    const onPointerDown = (event: MouseEvent | TouchEvent) => {
+      if (!logoMenuRef.current?.contains(event.target as Node)) setLogoMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLogoMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [logoMenuOpen]);
   const notify = (message: string, type: 'success' | 'error' = 'success') => {
     if (onNotify) onNotify(message, type);
     else setToast({ message, type });
@@ -366,15 +390,25 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
         <div className={isPublic ? 'p-4 @min-[640px]:p-6' : 'p-5 sm:p-7'}>
           <div className="flex items-center gap-4 @min-[640px]:gap-7">
             <div
+              ref={logoMenuRef}
               className={`relative shrink-0 rounded-full p-1 ${stories.length ? 'bg-gradient-to-tr from-accent to-support' : 'bg-border'}`}
             >
               <button
                 type="button"
                 onClick={() => {
-                  if (stories.length) setStoryIndex(0);
+                  if (canModerate) setLogoMenuOpen(open => !open);
+                  else if (stories.length) setStoryIndex(0);
                 }}
-                disabled={!stories.length}
-                aria-label={stories.length ? 'Ver stories do salão' : 'Logo do salão'}
+                disabled={canModerate ? logoBusy : !stories.length}
+                aria-label={
+                  canModerate
+                    ? 'Opções da logo'
+                    : stories.length
+                      ? 'Ver stories do salão'
+                      : 'Logo do salão'
+                }
+                aria-haspopup={canModerate ? 'menu' : undefined}
+                aria-expanded={canModerate ? logoMenuOpen : undefined}
                 className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-surface bg-bg text-xl font-bold text-text-primary disabled:opacity-100 @min-[640px]:h-28 @min-[640px]:w-28 @min-[640px]:text-3xl"
               >
                 {logoUrl ? (
@@ -389,15 +423,67 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
                 )}
               </button>
               {canModerate && (
-                <button
-                  type="button"
-                  aria-label="Alterar logo"
-                  disabled={logoBusy}
-                  onClick={() => fileRef.current?.click()}
-                  className="absolute -bottom-1 -right-1 flex min-h-10 min-w-10 items-center justify-center rounded-full border border-border bg-surface text-text-primary"
-                >
-                  <Camera size={17} />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    aria-label="Editar logo"
+                    aria-haspopup="menu"
+                    aria-expanded={logoMenuOpen}
+                    disabled={logoBusy}
+                    onClick={() => setLogoMenuOpen(open => !open)}
+                    className="absolute -bottom-1 -right-1 flex min-h-10 min-w-10 items-center justify-center rounded-full border border-border bg-surface text-text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                  >
+                    <Camera size={17} />
+                  </button>
+                  {logoMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Opções da logo"
+                      className="absolute left-0 top-full z-30 mt-3 w-56 rounded-xl border border-border bg-surface p-1 text-left shadow-2xl"
+                    >
+                      {stories.length > 0 && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setLogoMenuOpen(false);
+                            setStoryIndex(0);
+                          }}
+                          className={menuItemClass}
+                        >
+                          <Play size={16} aria-hidden />
+                          Ver stories
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setLogoMenuOpen(false);
+                          fileRef.current?.click();
+                        }}
+                        className={menuItemClass}
+                      >
+                        <Camera size={16} aria-hidden />
+                        {logoUrl ? 'Alterar logo' : 'Adicionar logo'}
+                      </button>
+                      {logoUrl && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setLogoMenuOpen(false);
+                            setRemoveLogo(true);
+                          }}
+                          className={`${menuItemClass} !text-danger hover:!bg-danger/10`}
+                        >
+                          <Trash2 size={16} aria-hidden />
+                          Remover logo
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <div className="min-w-0 flex-1">
@@ -496,16 +582,6 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
                 <p role="status" className="text-xs text-text-muted">
                   Atualizando logo…
                 </p>
-              )}
-              {logoUrl && (
-                <button
-                  type="button"
-                  disabled={logoBusy}
-                  onClick={() => setRemoveLogo(true)}
-                  className="min-h-11 text-xs text-text-muted hover:text-danger"
-                >
-                  Remover logo
-                </button>
               )}
             </div>
           )}

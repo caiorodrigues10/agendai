@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '../../utils/reducedMotion';
+import { SectionSelect, type SectionOption } from '../../components/patterns/SectionSelect';
 import {
   SETTINGS_SECTIONS,
   SETTINGS_SECTION_GROUPS,
@@ -16,6 +17,20 @@ import {
  * largura que os painéis têm hoje. Abaixo de `xl` vale a faixa rolável única.
  */
 const SIDEBAR_MEDIA = '(min-width: 1280px)';
+
+/** Descrição curta de cada seção, exibida no seletor do celular. */
+const SECTION_DESCRIPTIONS: Record<SettingsSection, string> = {
+  account: 'Foto, nome, e-mail, senha e dispositivos.',
+  shop: 'Dados, endereço e identidade do estabelecimento.',
+  operation: 'Horários, fila, agenda e regras de funcionamento.',
+  social: 'Instagram, Facebook e outros links públicos.',
+  whatsapp: 'Conexão e automações pelo WhatsApp.',
+  email: 'E-mails enviados e preferências de aviso.',
+  import: 'Traga clientes e dados de outro sistema.',
+  export: 'Baixe uma cópia dos seus dados.',
+  privacy: 'Consentimentos e proteção de dados.',
+  help: 'Fale com o suporte e veja seus chamados.',
+};
 
 const subscribeToSidebar = (onStoreChange: () => void) => {
   const media = window.matchMedia(SIDEBAR_MEDIA);
@@ -48,6 +63,18 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const previousSection = useRef<SettingsSection>(value);
   const [edges, setEdges] = useState({ start: false, end: true });
+
+  // Celular/tablet: um único seletor no lugar da faixa rolável (que cortava os
+  // nomes das abas). A faixa de abas continua existindo a partir de `xl`.
+  const mobileOptions: SectionOption<SettingsSection>[] = SETTINGS_SECTIONS.map(section => {
+    const Icon = section.icon;
+    return {
+      id: section.id,
+      label: section.label,
+      description: SECTION_DESCRIPTIONS[section.id],
+      icon: <Icon size={16} aria-hidden="true" />,
+    };
+  });
 
   const tabId = (id: SettingsSection) => `${instanceId}-tab-${id}`;
   const panelId = (id: SettingsSection) => `${instanceId}-tabpanel-${id}`;
@@ -121,7 +148,15 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
   return (
     <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
       <div className="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:w-60 xl:shrink-0 xl:self-start xl:overflow-y-auto">
-        <div className="relative rounded-xl border border-border bg-surface">
+        <div className="xl:hidden">
+          <SectionSelect<SettingsSection>
+            label="Seção"
+            options={mobileOptions}
+            value={value}
+            onChange={onChange}
+          />
+        </div>
+        <div className="relative rounded-xl border border-border bg-surface max-xl:hidden">
           <div
             ref={listRef}
             role="tablist"
@@ -160,11 +195,10 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
                       tabIndex={active ? 0 : -1}
                       onClick={() => onChange(section.id)}
                       onKeyDown={handleKeyDown}
-                      className={`group relative flex min-h-11 min-w-0 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
-                        active
+                      className={`group relative flex min-h-11 min-w-0 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${active
                           ? 'border-accent/30 bg-selection text-accent'
                           : 'border-transparent text-text-secondary hover:bg-surface-2 hover:text-text-primary'
-                      }`}
+                        }`}
                     >
                       {active && (
                         <span
@@ -174,9 +208,8 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
                       )}
                       <span
                         aria-hidden="true"
-                        className={`shrink-0 transition-colors ${
-                          active ? 'text-accent' : 'text-text-muted group-hover:text-accent'
-                        }`}
+                        className={`shrink-0 transition-colors ${active ? 'text-accent' : 'text-text-muted group-hover:text-accent'
+                          }`}
                       >
                         <Icon size={16} />
                       </span>

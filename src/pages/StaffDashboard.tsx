@@ -91,11 +91,7 @@ const EquipmentPanel = lazy(() =>
   import('../features/equipment/EquipmentPanel').then(m => ({ default: m.EquipmentPanel })),
 );
 const GoalsPanel = lazy(() => import('../features/goals/GoalsPanel').then(m => ({ default: m.GoalsPanel })));
-const LoyaltyPanel = lazy(() => import('../features/loyalty/LoyaltyPanel').then(m => ({ default: m.LoyaltyPanel })));
 const RecommendationsPanel = lazy(() => import('../features/recommendations/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })));
-const DepositPolicyPanel = lazy(() => import('../features/deposits/DepositPolicyPanel').then(m => ({ default: m.DepositPolicyPanel })));
-const WaitlistPanel = lazy(() => import('../features/waitlist/WaitlistPanel').then(m => ({ default: m.WaitlistPanel })));
-const RecurringPackagesPanel = lazy(() => import('../features/recurring/RecurringPackagesPanel').then(m => ({ default: m.RecurringPackagesPanel })));
 const OrganizationsPanel = lazy(() => import('../features/organizations/OrganizationsPanel').then(m => ({ default: m.OrganizationsPanel })));
 const OffersManager = lazy(() => import('../features/offers/OffersManager').then(m => ({ default: m.OffersManager })));
 
@@ -165,7 +161,11 @@ export const StaffDashboard: React.FC = () => {
   const rawTab = location.pathname.split('/')[2] || 'overview';
   const supportView = rawTab === 'support' ? location.pathname.split('/')[3] : undefined;
   const requestedFinanceView = new URLSearchParams(location.search).get('view') ?? 'summary';
-  const financeView = !isOwnerOrAdmin && requestedFinanceView !== 'summary' ? 'summary' : requestedFinanceView;
+  // Abas do Financeiro: só Resumo, Caixa e Metas. Links antigos (sinal, lista de
+  // espera, pacotes, fidelidade) caem em Resumo.
+  const FINANCE_VIEWS = ['summary', 'cash', 'goals'];
+  const safeFinanceView = FINANCE_VIEWS.includes(requestedFinanceView) ? requestedFinanceView : 'summary';
+  const financeView = !isOwnerOrAdmin && safeFinanceView !== 'summary' ? 'summary' : safeFinanceView;
   const operationMode = settings?.operationMode ?? 'HYBRID';
   const businessSegment = settings?.businessSegment ?? null;
   // Abas antigas (ex.: /app/gallery) caem na aba equivalente atual.
@@ -599,10 +599,6 @@ export const StaffDashboard: React.FC = () => {
                   {[
                     ['summary', 'Resumo'],
                     ['cash', 'Caixa'],
-                    ['deposits', 'Política de sinal'],
-                    ['waitlist', 'Lista de espera'],
-                    ['packages', 'Pacotes'],
-                    ['loyalty', 'Fidelidade'],
                     ['goals', 'Metas'],
                   ].filter(([view]) => view === 'summary' || isOwnerOrAdmin).map(([view, label]) => (
                     <button
@@ -622,10 +618,6 @@ export const StaffDashboard: React.FC = () => {
                 {isOwnerOrAdmin && (
                   <>
                     {financeView === 'cash' && <ErrorBoundary variant="section"><CashPanel /></ErrorBoundary>}
-                    {financeView === 'deposits' && <ErrorBoundary variant="section"><DepositPolicyPanel /></ErrorBoundary>}
-                    {financeView === 'waitlist' && <ErrorBoundary variant="section"><WaitlistPanel /></ErrorBoundary>}
-                    {financeView === 'packages' && <ErrorBoundary variant="section"><RecurringPackagesPanel /></ErrorBoundary>}
-                    {financeView === 'loyalty' && <ErrorBoundary variant="section"><LoyaltyPanel /></ErrorBoundary>}
                     {financeView === 'goals' && <ErrorBoundary variant="section"><GoalsPanel /></ErrorBoundary>}
                   </>
                 )}

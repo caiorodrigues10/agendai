@@ -81,7 +81,7 @@ export const DevicesPanel: React.FC = () => {
   const otherActive = list.filter((s) => s.status === 'active' && !s.current).length;
 
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-surface p-4">
+    <section className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold text-text-primary">Meus dispositivos</h3>
@@ -118,22 +118,31 @@ export const DevicesPanel: React.FC = () => {
       ) : list.length === 0 ? (
         <p className="text-xs text-text-muted">Nenhuma sessão registrada.</p>
       ) : (
-        <ul className="space-y-1.5" data-testid="my-sessions-list">
+        <ul className="space-y-2" data-testid="my-sessions-list">
           {list.map((session) => (
-            <li key={session.id} className="flex items-center gap-2 text-xs min-w-0">
-              <span className="font-medium text-text-primary truncate">
-                {session.deviceLabel ?? 'Dispositivo desconhecido'}
-              </span>
-              <span className="font-mono text-text-muted shrink-0">{session.ipAddress ?? '—'}</span>
-              <span className="text-text-muted shrink-0">{time(session.lastSeenAt)}</span>
-              <span className={`font-bold shrink-0 ${statusTone[session.status]}`}>
-                {statusLabel[session.status]}
-              </span>
-              {session.current && (
-                <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-bold text-accent">
-                  Este dispositivo
-                </span>
-              )}
+            <li
+              key={session.id}
+              className="flex items-start gap-3 rounded-lg border border-border bg-bg/40 p-3 text-xs"
+            >
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
+                    {session.deviceLabel ?? 'Dispositivo desconhecido'}
+                  </span>
+                  {session.current && (
+                    <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-bold text-accent">
+                      Este dispositivo
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-text-muted">
+                  <span className="font-mono">{session.ipAddress ?? '—'}</span>
+                  <span>{time(session.lastSeenAt)}</span>
+                  <span className={`font-bold ${statusTone[session.status]}`}>
+                    {statusLabel[session.status]}
+                  </span>
+                </div>
+              </div>
               {session.status === 'active' && (
                 <button
                   type="button"
@@ -141,7 +150,7 @@ export const DevicesPanel: React.FC = () => {
                     setActionError(null);
                     setTarget(session);
                   }}
-                  className="ml-auto shrink-0 rounded-lg border border-border px-2 py-1 font-bold text-danger hover:bg-danger/10"
+                  className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-border px-3 font-bold text-danger hover:bg-danger/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
                 >
                   Encerrar
                 </button>
@@ -158,7 +167,7 @@ export const DevicesPanel: React.FC = () => {
             setActionError(null);
             setConfirmOthers(true);
           }}
-          className="w-full rounded-lg border border-border px-3 py-2 text-xs font-bold text-danger hover:bg-danger/10"
+          className="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-xs font-bold text-danger hover:bg-danger/10"
         >
           Encerrar todos os outros dispositivos ({otherActive})
         </button>
@@ -169,11 +178,10 @@ export const DevicesPanel: React.FC = () => {
         title="Encerrar sessão"
         message={
           target
-            ? `Encerrar a sessão em ${target.deviceLabel ?? 'dispositivo desconhecido'}? ${
-                target.current
-                  ? 'Esta é a sessão atual: você ficará desconectado deste navegador.'
-                  : 'O acesso deste dispositivo será bloqueado na hora.'
-              }`
+            ? `Encerrar a sessão em ${target.deviceLabel ?? 'dispositivo desconhecido'}? ${target.current
+              ? 'Esta é a sessão atual: você ficará desconectado deste navegador.'
+              : 'O acesso deste dispositivo será bloqueado na hora.'
+            }`
             : ''
         }
         confirmLabel="Encerrar"
