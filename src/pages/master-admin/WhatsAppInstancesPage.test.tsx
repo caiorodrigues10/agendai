@@ -43,19 +43,29 @@ function renderPage() {
   return render(
     <MemoryRouter>
       <WhatsAppInstancesPage />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 
 function grantManage() {
   mocks.useAuth.mockReturnValue({
-    user: { id: 'admin-1', name: 'Admin', role: 'MASTER_ADMIN', internalPermissions: ['internal:whatsapp:manage'] },
+    user: {
+      id: 'admin-1',
+      name: 'Admin',
+      role: 'MASTER_ADMIN',
+      internalPermissions: ['internal:whatsapp:manage'],
+    },
   });
 }
 
 function grantReadOnly() {
   mocks.useAuth.mockReturnValue({
-    user: { id: 'admin-1', name: 'Admin', role: 'MASTER_ADMIN', internalPermissions: ['internal:whatsapp:read'] },
+    user: {
+      id: 'admin-1',
+      name: 'Admin',
+      role: 'MASTER_ADMIN',
+      internalPermissions: ['internal:whatsapp:read'],
+    },
   });
 }
 
@@ -74,7 +84,11 @@ describe('WhatsAppInstancesPage', () => {
       meta: { total: 2, page: 1, limit: 20, totalPages: 1 },
     });
     mocks.reconnect.mockResolvedValue({
-      data: { instanceName: 'shop-1', state: 'connecting', qrcodeBase64: 'data:image/png;base64,QR' },
+      data: {
+        instanceName: 'shop-1',
+        state: 'connecting',
+        qrcodeBase64: 'data:image/png;base64,QR',
+      },
     });
     mocks.logout.mockResolvedValue({ data: { instanceName: 'shop-1', state: 'close' } });
   });
@@ -139,7 +153,7 @@ describe('WhatsAppInstancesPage', () => {
     expect(screen.queryByText('Fechada')).toBeInTheDocument();
   });
 
-  it('pagina as instâncias e recarrega ao pedir atualização', async () => {
+  it('pagina as instâncias e revalida todas ao pedir atualização', async () => {
     mocks.instances.mockResolvedValue({
       data: [shopInstance],
       meta: { total: 40, page: 1, limit: 20, totalPages: 2 },
@@ -152,10 +166,16 @@ describe('WhatsAppInstancesPage', () => {
       expect(mocks.instances).toHaveBeenCalledWith({ page: 2, limit: 20 });
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Atualizar/ }));
+    // O antigo botão "Atualizar" passou a ser "Validar todas as instâncias":
+    // ele varre a página 1 e, como totalPages é 2, também a página 2.
+    const validate = await screen.findByRole('button', { name: 'Validar todas as instâncias' });
+    await waitFor(() => expect(validate).toBeEnabled());
+    fireEvent.click(validate);
+
     await waitFor(() => {
-      expect(mocks.instances).toHaveBeenCalledTimes(3);
+      expect(mocks.instances).toHaveBeenCalledTimes(4);
     });
+    expect(await screen.findByRole('status')).toHaveTextContent('2 registros verificados');
   });
 
   it('mostra o erro da ação no diálogo sem derrubar a tela', async () => {

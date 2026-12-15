@@ -36,7 +36,7 @@ const weekdayName = utc({ weekday: 'long' });
 const rowDate = utc({ weekday: 'short', day: '2-digit', month: '2-digit' });
 const sum = (list: { appointments: unknown[] }[]) => list.reduce((total, day) => total + day.appointments.length, 0);
 
-type Row = { key: string; label: string; value: number; text: string; active?: boolean; onClick?: () => void };
+interface Row { key: string; label: string; value: number; text: string; active?: boolean; onClick?: () => void }
 
 function Rows({ title, rows }: { title: string; rows: Row[] }) {
   const highest = Math.max(1, ...rows.map(row => row.value));

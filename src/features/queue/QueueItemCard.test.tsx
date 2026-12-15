@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { QueueItemCard } from './QueueItemCard';
 import type { QueueItem, Service } from '../../types';
 
@@ -39,7 +39,7 @@ describe('QueueItemCard', () => {
     expect(screen.queryByText(/produtos \(pagamento separado\)/i)).not.toBeInTheDocument();
   });
 
-  it('na equipe, "Mais opções" abre e fecha as ações secundárias', () => {
+  it('na equipe, mostra as ações da espera direto, sem colapso "Mais opções"', () => {
     render(
       <QueueItemCard
         item={item}
@@ -52,11 +52,14 @@ describe('QueueItemCard', () => {
       />
     );
 
-    const toggle = screen.getByRole('button', { name: 'Mais opções' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: /Chamar/ })).toBeInTheDocument();
+    // As ações secundárias não ficam mais escondidas atrás de um toggle.
+    expect(screen.queryByRole('button', { name: 'Mais opções' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ocultar opções' })).not.toBeInTheDocument();
 
-    fireEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'Ocultar opções' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Chamar/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cancelar atendimento/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: `Abrir conversa com ${item.customerName} no WhatsApp` })
+    ).toBeInTheDocument();
   });
 });
