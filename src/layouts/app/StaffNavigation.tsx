@@ -278,8 +278,8 @@ export function StaffNavigation({
             whileTap={{ scale: TAP_SCALE }}
             transition={SPRING_TAP}
             className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors duration-200 ${pillOwner === 'more'
-                ? 'text-accent'
-                : 'text-text-muted hover:bg-bg hover:text-text-primary'
+              ? 'text-accent'
+              : 'text-text-muted hover:bg-bg hover:text-text-primary'
               }`}
           >
             {pillOwner === 'more' && <ActivePill />}
@@ -356,7 +356,7 @@ export function StaffNavigation({
                   </div>
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <div className="min-h-0 flex-1 space-y-5 no-scrollbar overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                   {moreGroups.map(group => (
                     <section key={group.id} aria-labelledby={`mobile-nav-${group.id}`}>
                       <motion.p
@@ -404,8 +404,8 @@ function DesktopNavigationItem({
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
       className={`group relative flex min-h-11 w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors ${active
-          ? 'border-accent/30 bg-selection text-accent'
-          : 'text-text-secondary hover:bg-bg hover:text-text-primary'
+        ? 'border-accent/30 bg-selection text-accent'
+        : 'text-text-secondary hover:bg-bg hover:text-text-primary'
         }`}
     >
       {active && (
@@ -570,8 +570,8 @@ function MoreNavigationItem({
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
       className={`flex min-h-16 items-center gap-3 rounded-2xl border px-3 text-left transition-colors ${active
-          ? 'border-accent/30 bg-accent/12 text-text-primary'
-          : 'border-border bg-bg text-text-secondary hover:border-accent/30 hover:text-text-primary'
+        ? 'border-accent/30 bg-accent/12 text-text-primary'
+        : 'border-border bg-bg text-text-secondary hover:border-accent/30 hover:text-text-primary'
         }`}
     >
       <span

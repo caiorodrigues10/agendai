@@ -30,6 +30,21 @@ textarea {
   }
 }
 
+/* Mobile/tablet: esconde a barra de rolagem da página (a rolagem continua funcionando) */
+@media (max-width: 1023px) {
+  html,
+  body {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
 button:not([disabled]),
 a[href],
 [role='button'] {
