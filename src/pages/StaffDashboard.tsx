@@ -94,6 +94,7 @@ const GoalsPanel = lazy(() => import('../features/goals/GoalsPanel').then(m => (
 const RecommendationsPanel = lazy(() => import('../features/recommendations/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })));
 const OrganizationsPanel = lazy(() => import('../features/organizations/OrganizationsPanel').then(m => ({ default: m.OrganizationsPanel })));
 const OffersManager = lazy(() => import('../features/offers/OffersManager').then(m => ({ default: m.OffersManager })));
+const InvoicesHub = lazy(() => import('../features/invoices/InvoicesHub').then(m => ({ default: m.InvoicesHub })));
 
 export const StaffDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -556,6 +557,18 @@ export const StaffDashboard: React.FC = () => {
               <div className="space-y-6">
                 <ErrorBoundary variant="section">
                   <OffersManager />
+                </ErrorBoundary>
+              </div>
+            )}
+
+          {activeTab === 'invoices' &&
+            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
+            canAccessTab('invoices', user?.role, { hasDashboard, permissions: user?.permissions }) && (
+              <div className="space-y-6">
+                <ErrorBoundary variant="section">
+                  <InvoicesHub
+                    onNotify={(message, type) => showToast(message, type === 'error' ? 'error' : 'success')}
+                  />
                 </ErrorBoundary>
               </div>
             )}

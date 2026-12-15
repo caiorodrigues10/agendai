@@ -1,0 +1,20 @@
+{
+  "restored": [
+    "src/config/tabRegistry.ts",
+    "src/config/tabIcons.ts",
+    "src/pages/StaffDashboard.tsx"
+  ],
+  "created": [
+    "src/features/invoices/FiscalSettingsPanel.tsx",
+    "src/features/invoices/InvoiceDetailSheet.tsx",
+    "src/features/invoices/InvoiceList.tsx",
+    "src/features/invoices/InvoicesHub.tsx",
+    "src/features/invoices/IssueInvoiceModal.tsx",
+    "src/features/invoices/downloadBlob.ts",
+    "src/features/invoices/index.ts",
+    "src/features/invoices/invoiceStatus.ts",
+    "src/features/invoices/schemas.test.ts",
+    "src/features/invoices/schemas.ts",
+    "src/infra/invoicesApi.ts"
+  ]
+}

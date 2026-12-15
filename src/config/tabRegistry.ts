@@ -25,6 +25,7 @@ export type TabIconKey =
   | 'LuLink'
   | 'LuListChecks'
   | 'LuMegaphone'
+  | 'LuReceipt'
   | 'LuRocket'
   | 'LuScissors'
   | 'LuSettings'
@@ -147,6 +148,12 @@ export const TAB_GROUPS: TabGroup[] = [
         permissions: ['FINANCE_VIEW', 'FINANCE_MANAGE'],
       },
       {
+        id: 'invoices',
+        label: 'Notas fiscais',
+        icon: 'LuReceipt',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+      },
+      {
         id: 'profit',
         label: 'Lucro',
         icon: 'LuTrendingUp',
@@ -227,6 +234,7 @@ export const LEGACY_TAB_REDIRECTS: Record<string, string> = {
 export const DASHBOARD_GATED_TAB_IDS: string[] = [
   'reports',
   'finance',
+  'invoices',
   'products',
   'profit',
   'equipment',
