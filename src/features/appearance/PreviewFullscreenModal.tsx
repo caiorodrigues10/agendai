@@ -114,22 +114,20 @@ export function PreviewFullscreenModal({
       titleId="preview-fullscreen-title"
       initialFocus="close-button"
       onClose={onClose}
-      actions={
-        <div className="flex items-center gap-2">
-          <VariantToggle
-            variant={variant}
-            auto={autoActive}
-            onChange={next => onVariantChange?.(next)}
-            onAuto={onAuto}
-            disabled={variantLocked}
-            testIdPrefix="preview-modal"
-            showAuto
-          />
-          <DeviceToggle mode={mode} onChange={onModeChange} testIdPrefix="preview-modal" />
-        </div>
-      }
       body={
-        <div className="flex h-full min-h-0 w-full flex-col items-center justify-center overflow-hidden overscroll-contain bg-media-overlay/25 p-2 sm:p-4">
+        <div className="flex h-full min-h-0 w-full flex-col items-center overflow-hidden overscroll-contain bg-media-overlay/25 p-2 sm:p-4">
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 pb-2 sm:pb-3">
+            <VariantToggle
+              variant={variant}
+              auto={autoActive}
+              onChange={next => onVariantChange?.(next)}
+              onAuto={onAuto}
+              disabled={variantLocked}
+              testIdPrefix="preview-modal"
+              showAuto
+            />
+            <DeviceToggle mode={mode} onChange={onModeChange} testIdPrefix="preview-modal" />
+          </div>
           <PreviewCanvas
             theme={theme}
             settings={settings}

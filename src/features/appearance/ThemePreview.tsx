@@ -45,6 +45,12 @@ interface ThemePreviewProps {
   otherWarnings?: ContrastCheck[];
   dirty: boolean;
   onApplySuggestion: (check: ContrastCheck) => void;
+  /**
+   * Prévia em tela cheia CONTROLADA de fora (ex.: botão "Ver prévia" na barra
+   * de ações). Sem as props, o componente guarda o próprio estado.
+   */
+  fullscreenOpen?: boolean;
+  onFullscreenOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -56,6 +62,9 @@ interface ThemePreviewProps {
  *   conteúdo renderizado em tamanho real e escalado via `transform: scale()`
  *   pela largura/altura disponíveis (medidas com ResizeObserver).
  * - Rolagem interna do mockup fica fora do `inert` (inert bloqueia wheel).
+ * - Abaixo de `lg` a prévia inline fica escondida POR CSS (`hidden lg:flex`,
+ *   sem desmontar): no celular quem abre é o botão "Ver prévia" (tela cheia).
+ *   Os avisos de contraste continuam visíveis e vêm DEPOIS dos passos.
  * - Abaixo da moldura: selo de contraste WCAG AA + "Alterações não salvas".
  */
 export const ThemePreview: React.FC<ThemePreviewProps> = ({
@@ -76,10 +85,18 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
   otherWarnings = [],
   dirty,
   onApplySuggestion,
+  fullscreenOpen,
+  onFullscreenOpenChange,
 }) => {
   const [mode, setMode] = useState<PreviewDeviceMode>('mobile');
-  const [open, setOpen] = useState(true);
-  const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  // Tela cheia: guarda o próprio estado quando as props não vêm do painel.
+  const [internalFullscreen, setInternalFullscreen] = useState(false);
+  const controlled = fullscreenOpen !== undefined;
+  const isFullscreenOpen = controlled ? fullscreenOpen : internalFullscreen;
+  const setFullscreenOpen = (next: boolean) => {
+    if (!controlled) setInternalFullscreen(next);
+    onFullscreenOpenChange?.(next);
+  };
   // Modo ativo vem TODO do editor (controlado); sem prop (uso isolado/testes)
   // segue o tema do app — nunca estado guardado que deixe de reagir à troca.
   const themeCtx = useThemeOptional();
@@ -95,12 +112,12 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
 
   // A mesma lógica de escala serve à prévia inline e ao modal. O hook mede a
   // área, agenda via rAF e escreve apenas no estilo: trocar o dispositivo ou
-  // redimensionar a janela não causa re-render nem pisca.
+  // redimensionar a janela não causa re-render nem pisca. Abaixo de `lg` a
+  // moldura está `hidden` (área 0) e a medição reage sozinha ao voltar.
   useFitScale(frameRef, PREVIEW_DEVICES[mode], {
     layerRef,
     measureRef: fitRef,
     strategy: 'responsive',
-    enabled: open,
   });
 
   const closeFullscreen = () => setFullscreenOpen(false);
@@ -108,92 +125,84 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
   // Abaixo de lg a coluna é auto-altura (a PÁGINA rola até a moldura —
   // nunca scroll duplo) e em lg a altura é fixa: o wrapper da moldura
   // ocupa o resto (flex-1) e a moldura é dimensionada para caber.
+  // `order-last` coloca os avisos de contraste DEPOIS dos passos no celular.
   return (
     <div
       data-testid="preview-column"
-      className="order-first flex flex-col gap-3 self-start lg:order-none lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)]"
+      className="order-last flex flex-col gap-3 self-start lg:order-none lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-text-primary">Prévia ao vivo</h3>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <VariantToggle
-            variant={activeVariant}
-            auto={autoActive}
-            onChange={handleVariantChange}
-            onAuto={onAuto}
-            disabled={variantLocked}
-          />
-          <DeviceToggle mode={mode} onChange={setMode} />
-          <button
-            type="button"
-            aria-label="Abrir prévia em tela cheia"
-            aria-haspopup="dialog"
-            aria-expanded={fullscreenOpen}
-            data-testid="preview-fullscreen"
-            onClick={() => setFullscreenOpen(true)}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-secondary transition-colors hover:bg-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            <LuMaximize2 size={16} aria-hidden="true" />
-          </button>
-          {modeNotice && (
-            <p
-              className="flex basis-full items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs font-bold text-warning"
-              data-testid="mode-notice"
-            >
-              <LuTriangleAlert size={13} className="shrink-0" aria-hidden="true" />
-              {modeNotice}
-            </p>
-          )}
-        </div>
-      </div>
-      <button
-        type="button"
-        aria-expanded={open}
-        data-testid="preview-collapse"
-        onClick={() => setOpen(value => !value)}
-        className="flex min-h-11 items-center justify-between rounded-xl border border-border px-3 py-2 text-xs font-bold text-text-secondary hover:bg-surface-2 lg:hidden"
+      <div
+        data-testid="preview-header"
+        className="hidden items-center justify-between gap-2 lg:flex"
       >
-        {open ? 'Ocultar prévia' : 'Mostrar prévia'}
-        <span aria-hidden="true">{open ? '▲' : '▼'}</span>
-      </button>
+        <h3 className="text-sm font-bold text-text-primary">Prévia ao vivo</h3>
+        <button
+          type="button"
+          aria-label="Abrir prévia em tela cheia"
+          aria-haspopup="dialog"
+          aria-expanded={isFullscreenOpen}
+          data-testid="preview-fullscreen"
+          onClick={() => setFullscreenOpen(true)}
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-secondary transition-colors hover:bg-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          <LuMaximize2 size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <div data-testid="preview-controls" className="hidden flex-wrap items-center gap-2 lg:flex">
+        <VariantToggle
+          variant={activeVariant}
+          auto={autoActive}
+          onChange={handleVariantChange}
+          onAuto={onAuto}
+          disabled={variantLocked}
+        />
+        <DeviceToggle mode={mode} onChange={setMode} />
+        {modeNotice && (
+          <p
+            className="flex basis-full items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs font-bold text-warning"
+            data-testid="mode-notice"
+          >
+            <LuTriangleAlert size={13} className="shrink-0" aria-hidden="true" />
+            {modeNotice}
+          </p>
+        )}
+      </div>
 
-      {open && (
+      <div
+        ref={fitRef}
+        data-testid="preview-frame-fit"
+        className="mx-auto hidden min-h-0 w-full max-w-[360px] items-center justify-center lg:flex lg:max-w-none lg:flex-1"
+      >
         <div
-          ref={fitRef}
-          data-testid="preview-frame-fit"
-          className="mx-auto flex min-h-0 w-full max-w-[360px] items-center justify-center lg:max-w-none lg:flex-1"
+          ref={frameRef}
+          data-testid="preview-frame"
+          role="img"
+          aria-label="Prévia da página pública"
+          className="relative w-full shrink-0 overflow-hidden rounded-2xl border border-border bg-surface-2 shadow-card"
+          style={{ aspectRatio: `${PREVIEW_DEVICES[mode].w} / ${PREVIEW_DEVICES[mode].h}` }}
         >
           <div
-            ref={frameRef}
-            data-testid="preview-frame"
-            role="img"
-            aria-label="Prévia da página pública"
-            className="relative w-full shrink-0 overflow-hidden rounded-2xl border border-border bg-surface-2 shadow-card"
-            style={{ aspectRatio: `${PREVIEW_DEVICES[mode].w} / ${PREVIEW_DEVICES[mode].h}` }}
+            ref={layerRef}
+            className="absolute left-0 top-0"
+            style={{ transformOrigin: 'top left' }}
           >
-            <div
-              ref={layerRef}
-              className="absolute left-0 top-0"
-              style={{ transformOrigin: 'top left' }}
-            >
-              <MockupDevice
-                mode={mode}
-                slug={slug}
-                screen={
-                  <PreviewScreen
-                    mode={mode}
-                    variant={activeVariant}
-                    theme={theme}
-                    settings={previewSettings}
-                    coverBusy={coverBusy}
-                    salonId={slug}
-                  />
-                }
-              />
-            </div>
+            <MockupDevice
+              mode={mode}
+              slug={slug}
+              screen={
+                <PreviewScreen
+                  mode={mode}
+                  variant={activeVariant}
+                  theme={theme}
+                  settings={previewSettings}
+                  coverBusy={coverBusy}
+                  salonId={slug}
+                />
+              }
+            />
           </div>
         </div>
-      )}
+      </div>
 
       <ContrastStatusPanel
         failing={failing}
@@ -221,7 +230,7 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
       )}
 
       <PreviewFullscreenModal
-        open={fullscreenOpen}
+        open={isFullscreenOpen}
         onClose={closeFullscreen}
         theme={theme}
         settings={previewSettings}

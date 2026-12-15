@@ -143,7 +143,6 @@ describe('ThemePreview', () => {
       'preview-device-mobile',
       'preview-device-desktop',
       'preview-fullscreen',
-      'preview-collapse',
     ]) {
       expect(screen.getByTestId(testId)).toHaveClass('min-h-11');
     }
@@ -152,15 +151,18 @@ describe('ThemePreview', () => {
     expect(screen.getByTestId('preview-fullscreen')).toHaveClass('min-w-11');
   });
 
-  it('botão de colapso existe abaixo de lg com aria-expanded', () => {
+  it('esconde a prévia inline abaixo de lg por CSS, sem desmontar', () => {
     renderPreview();
-    const collapse = screen.getByTestId('preview-collapse');
-    expect(collapse).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(collapse);
-    expect(collapse).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('preview-frame')).toBeNull();
-    // avisos continuam visíveis mesmo com a prévia oculta
+    // moldura e cabeçalho/controles somem do layout abaixo de lg…
+    expect(screen.getByTestId('preview-frame-fit')).toHaveClass('hidden', 'lg:flex');
+    expect(screen.getByTestId('preview-header')).toHaveClass('hidden', 'lg:flex');
+    expect(screen.getByTestId('preview-controls')).toHaveClass('hidden', 'lg:flex');
+    // …mas continuam montados (nada perde estado)
+    expect(screen.getByTestId('preview-frame')).toBeInTheDocument();
+    expect(screen.getByTestId('preview-device-mobile')).toBeInTheDocument();
+    // avisos de contraste continuam visíveis no celular
     expect(screen.getByTestId('contrast-status')).toBeInTheDocument();
+    expect(screen.getByTestId('preview-column')).toHaveClass('order-last');
   });
 
   it('mostra avisos de contraste e "não salvos" abaixo da moldura', () => {
@@ -307,5 +309,32 @@ describe('ThemePreview em tela cheia', () => {
     expect(screen.getByTestId('preview-modal-content').style.getPropertyValue('--ag-accent')).toBe(
       '#123456'
     );
+  });
+
+  it('aceita o estado da tela cheia controlado de fora (fullscreenOpen)', async () => {
+    function ControlledPreview() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <div>
+          <button type="button" data-testid="external-open" onClick={() => setOpen(true)}>
+            abrir por fora
+          </button>
+          <p data-testid="external-state">{open ? 'aberto' : 'fechado'}</p>
+          {previewElement({ fullscreenOpen: open, onFullscreenOpenChange: setOpen })}
+        </div>
+      );
+    }
+
+    render(<ControlledPreview />);
+    expect(screen.getByTestId('external-state')).toHaveTextContent('fechado');
+
+    fireEvent.click(screen.getByTestId('external-open'));
+    const dialog = await screen.findByRole('dialog', { name: 'Prévia da página' });
+    expect(screen.getByTestId('external-state')).toHaveTextContent('aberto');
+    expect(screen.getByTestId('preview-fullscreen')).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('external-state')).toHaveTextContent('fechado');
   });
 });

@@ -24,6 +24,8 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
   operationMode,
 }) => {
   const [copied, setCopied] = useState<string | null>(null);
+  // Celular: o QR Code começa recolhido (é para imprimir/mostrar; o essencial é copiar/abrir).
+  const [qrOpen, setQrOpen] = useState<string | null>(null);
   const baseUrl = `${window.location.origin}/queue/${barbershopId}`;
 
   const allDestinations = [
@@ -109,29 +111,45 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
                   </p>
                 </div>
               </div>
-              {/* QR exige fundo branco (contraste do código) — a borda separa do card no tema escuro. */}
-              <div className="mx-auto mt-4 aspect-square w-full max-w-[220px] rounded-2xl border border-border bg-white p-3 sm:max-w-[240px]">
-                <img
-                  src={qrUrl(item.url)}
-                  alt={`QR Code para ${item.label}`}
-                  loading="lazy"
-                  className="h-auto w-full rounded-lg"
-                />
+              <button
+                type="button"
+                onClick={() => setQrOpen(prev => (prev === item.id ? null : item.id))}
+                aria-expanded={qrOpen === item.id}
+                aria-controls={`qr-${item.id}`}
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg px-3 text-sm font-semibold text-text-secondary sm:hidden"
+              >
+                <QrCode size={16} aria-hidden="true" />
+                {qrOpen === item.id ? 'Ocultar QR Code' : 'Mostrar QR Code'}
+              </button>
+              <div
+                id={`qr-${item.id}`}
+                className={`${qrOpen === item.id ? 'block' : 'hidden'} sm:block`}
+              >
+                {/* QR exige fundo branco (contraste do código) — a borda separa do card no tema escuro. */}
+                <div className="mx-auto mt-4 aspect-square w-full max-w-[240px] rounded-2xl border border-border bg-white p-3">
+                  <img
+                    src={qrUrl(item.url)}
+                    alt={`QR Code para ${item.label}`}
+                    loading="lazy"
+                    className="h-auto w-full rounded-lg"
+                  />
+                </div>
+                <p className="mt-2 flex items-center justify-center gap-1 text-xs text-text-muted">
+                  <QrCode size={12} className="shrink-0" aria-hidden="true" /> QR Code preto e
+                  branco
+                </p>
               </div>
-              <p className="mt-2 flex items-center justify-center gap-1 text-xs text-text-muted">
-                <QrCode size={12} className="shrink-0" /> QR Code preto e branco
-              </p>
               <code
                 title={item.url}
-                className="mt-3 block w-full min-w-0 truncate rounded-xl border border-border bg-bg px-3 py-2 font-mono text-xs text-text-secondary sm:text-sm"
+                className="mt-3 flex min-h-11 w-full min-w-0 items-center rounded-xl border border-border bg-bg px-3 font-mono text-xs text-text-secondary sm:text-sm"
               >
-                {item.url}
+                <span className="truncate">{item.url}</span>
               </code>
-              <div className="mt-2 grid grid-cols-3 gap-2 max-[399px]:grid-cols-1">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => void handleCopy(item.id, item.url)}
-                  className="inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-xl border border-border bg-bg px-2 text-xs font-bold text-text-primary"
+                  className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-bg px-2 text-sm font-bold text-text-primary sm:text-xs"
                 >
                   {isCopied ? (
                     <Check size={14} className="shrink-0 text-success" />
@@ -143,7 +161,7 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleShare(item.id, item.label, item.url)}
-                  className="inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-xl border border-border bg-bg px-2 text-xs font-bold text-text-primary"
+                  className="inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-bg px-2 text-sm font-bold text-text-primary sm:text-xs"
                 >
                   <Share2 size={14} className="shrink-0" />
                   <span className="truncate">Compartilhar</span>
@@ -152,7 +170,7 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-xl bg-accent px-2 text-xs font-bold text-accent-fg"
+                  className="order-first col-span-2 inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-sm font-bold text-accent-fg sm:order-none sm:col-span-1 sm:h-11 sm:gap-1 sm:px-2 sm:text-xs"
                 >
                   <ExternalLink size={14} className="shrink-0" />
                   <span className="truncate">Abrir</span>

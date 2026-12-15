@@ -21,14 +21,17 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ColorField } from './ColorField';
 import { CoverUploader } from './CoverUploader';
 import { ThemePreview } from './ThemePreview';
-import { PAGE_MODE_OPTIONS, PanelHeader, PresetPicker, SegmentedOptions } from './panelSections';
+import {
+  CollapsibleStep,
+  PAGE_MODE_OPTIONS,
+  PanelHeader,
+  PresetPicker,
+  SegmentedOptions,
+} from './panelSections';
 import { THEME_PRESETS, type ThemePreset } from './presets';
 import { usePageTheme } from './usePageTheme';
 import { getErrorMessage } from '../../utils/errorMessage';
-import {
-  hasUsableAccentContrast,
-  isAccentContrastWarning,
-} from './accentContrast';
+import { hasUsableAccentContrast, isAccentContrastWarning } from './accentContrast';
 
 interface PageAppearancePanelProps {
   barbershopId: string;
@@ -248,7 +251,9 @@ function usePageThemeActions(options: {
   return { saving, coverBusy, save, uploadCover, deleteCover };
 }
 
-/** Coluna esquerda: modo + paletas + cores (por variante) + cantos/botões + capa. */
+type StepId = 'mode' | 'palette' | 'colors' | 'shape' | 'cover';
+
+/** Coluna esquerda: passos (modo, paleta, cores, cantos/botões, capa) — acordeão no celular. */
 const AppearanceSettingsColumn: React.FC<{
   draft: Draft;
   activeColors: PageThemeVariantColors;
@@ -258,86 +263,195 @@ const AppearanceSettingsColumn: React.FC<{
   coverBusy: boolean;
   onCoverUpload: (file: File, options?: UploadCoverOptions) => Promise<void>;
   onCoverDelete: () => Promise<void>;
-}> = ({ draft, activeColors, variant, onPatch, onColorChange, coverBusy, onCoverUpload, onCoverDelete }) => (
-  <div className="min-w-0 space-y-6">
-    <SegmentedOptions
-      legend="Modo da página"
-      options={PAGE_MODE_OPTIONS}
-      value={draft.mode ?? 'AUTO'}
-      onChange={value => onPatch({ mode: value as PageThemeMode })}
-      testIdPrefix="mode"
-    />
+}> = ({
+  draft,
+  activeColors,
+  variant,
+  onPatch,
+  onColorChange,
+  coverBusy,
+  onCoverUpload,
+  onCoverDelete,
+}) => {
+  // Celular: um passo aberto por vez (os demais mostram só o resumo).
+  const [openStep, setOpenStep] = useState<StepId | null>('mode');
+  // Celular: amostra de cor selecionada → só o editor dela fica visível
+  // (`hidden sm:block` nos demais; todos continuam montados no DOM).
+  const [activeColorField, setActiveColorField] = useState<ColorFieldName>('accentColor');
+  const toggle = (id: StepId) => setOpenStep(prev => (prev === id ? null : id));
+  const label = (opts: readonly { value: string; label: string }[], value: string) =>
+    opts.find(o => o.value === value)?.label ?? '';
+  const presetLabel = THEME_PRESETS.find(p => p.key === draft.presetKey)?.label ?? 'Personalizada';
 
-    <PresetPicker
-      selectedKey={draft.presetKey}
-      variant={variant}
-      onPick={(preset: ThemePreset) =>
-        onPatch({
-          // Cores planas espelham a variante escura (formato legado).
-          ...preset.dark,
-          darkColors: preset.dark,
-          lightColors: preset.light,
-          presetKey: preset.key,
-          radiusStyle: preset.radiusStyle,
-          buttonStyle: preset.buttonStyle,
-        })
-      }
-    />
+  return (
+    <div className="min-w-0 space-y-3 lg:space-y-6">
+      <CollapsibleStep
+        id="mode"
+        step={1}
+        title="Modo da página"
+        summary={label(PAGE_MODE_OPTIONS, draft.mode ?? 'AUTO')}
+        open={openStep === 'mode'}
+        onToggle={() => toggle('mode')}
+      >
+        <SegmentedOptions
+          legend="Modo da página"
+          options={PAGE_MODE_OPTIONS}
+          value={draft.mode ?? 'AUTO'}
+          onChange={value => onPatch({ mode: value as PageThemeMode })}
+          testIdPrefix="mode"
+        />
+      </CollapsibleStep>
 
-    <div>
-      <p className="mb-2 text-xs text-text-muted" data-testid="editing-variant">
-        Editando variante {variant === 'light' ? 'clara' : 'escura'}
-        {variant === 'light' && !draft.lightColors ? ' (gerada a partir do accent)' : ''}
-      </p>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {COLOR_FIELDS.map(([field, label]) => (
-          <ColorField
-            key={field}
-            label={label}
-            value={activeColors[field]}
-            onChange={value => onColorChange(field, value)}
-            warning={
-              field === 'accentColor' && !hasUsableAccentContrast(activeColors)
-                ? 'Essa cor tem pouco contraste com o fundo'
-                : undefined
-            }
+      <CollapsibleStep
+        id="palette"
+        step={2}
+        title="Paleta pronta"
+        summary={presetLabel}
+        open={openStep === 'palette'}
+        onToggle={() => toggle('palette')}
+      >
+        <PresetPicker
+          selectedKey={draft.presetKey}
+          variant={variant}
+          onPick={(preset: ThemePreset) =>
+            onPatch({
+              // Cores planas espelham a variante escura (formato legado).
+              ...preset.dark,
+              darkColors: preset.dark,
+              lightColors: preset.light,
+              presetKey: preset.key,
+              radiusStyle: preset.radiusStyle,
+              buttonStyle: preset.buttonStyle,
+            })
+          }
+        />
+      </CollapsibleStep>
+
+      <CollapsibleStep
+        id="colors"
+        step={3}
+        title="Cores"
+        summary={`Variante ${variant === 'light' ? 'clara' : 'escura'} · destaque ${activeColors.accentColor}`}
+        open={openStep === 'colors'}
+        onToggle={() => toggle('colors')}
+      >
+        <p className="mb-3 text-xs text-text-muted" data-testid="editing-variant">
+          Editando variante {variant === 'light' ? 'clara' : 'escura'}
+          {variant === 'light' && !draft.lightColors ? ' (gerada a partir do accent)' : ''}
+        </p>
+        {/* Celular: grade de amostras (bolinha + nome + hex). Tocar numa amostra
+            abre SÓ o editor daquela cor; do `sm` em diante todos os campos
+            aparecem e as amostras somem. */}
+        <div
+          role="group"
+          aria-label="Escolha a cor para editar"
+          className="mb-3 grid grid-cols-2 gap-2 sm:hidden"
+        >
+          {COLOR_FIELDS.map(([field, fieldLabel]) => {
+            const selected = activeColorField === field;
+            return (
+              <button
+                key={field}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setActiveColorField(field)}
+                data-testid={`color-sample-${field}`}
+                className={`flex min-h-14 min-w-0 flex-col items-start gap-1 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                  selected
+                    ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                    : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:bg-surface-2'
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className="h-4 w-4 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20"
+                    style={{ backgroundColor: activeColors[field] }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 text-xs font-bold leading-tight text-text-primary">
+                    {fieldLabel}
+                  </span>
+                </span>
+                <span className="font-mono text-xs uppercase text-text-muted">
+                  {activeColors[field]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
+          {COLOR_FIELDS.map(([field, fieldLabel]) => (
+            <div
+              key={field}
+              className={activeColorField === field ? undefined : 'hidden sm:block'}
+              data-testid={`color-editor-${field}`}
+            >
+              <ColorField
+                label={fieldLabel}
+                value={activeColors[field]}
+                onChange={value => onColorChange(field, value)}
+                warning={
+                  field === 'accentColor' && !hasUsableAccentContrast(activeColors)
+                    ? 'Essa cor tem pouco contraste com o fundo'
+                    : undefined
+                }
+              />
+            </div>
+          ))}
+        </div>
+      </CollapsibleStep>
+
+      <CollapsibleStep
+        id="shape"
+        step={4}
+        title="Cantos e botões"
+        summary={`${label(RADIUS_OPTIONS, draft.radiusStyle)} · ${label(BUTTON_OPTIONS, draft.buttonStyle)}`}
+        open={openStep === 'shape'}
+        onToggle={() => toggle('shape')}
+      >
+        <div className="flex min-w-0 flex-col gap-5">
+          <SegmentedOptions
+            legend="Cantos"
+            options={RADIUS_OPTIONS}
+            value={draft.radiusStyle}
+            onChange={value => onPatch({ radiusStyle: value as Draft['radiusStyle'] })}
+            testIdPrefix="radius"
           />
-        ))}
-      </div>
-    </div>
+          <SegmentedOptions
+            legend="Botões"
+            options={BUTTON_OPTIONS}
+            value={draft.buttonStyle}
+            onChange={value => onPatch({ buttonStyle: value as Draft['buttonStyle'] })}
+            testIdPrefix="button"
+          />
+        </div>
+      </CollapsibleStep>
 
-    <div className="flex min-w-0 flex-col gap-5">
-      <SegmentedOptions
-        legend="Cantos"
-        options={RADIUS_OPTIONS}
-        value={draft.radiusStyle}
-        onChange={value => onPatch({ radiusStyle: value as Draft['radiusStyle'] })}
-        testIdPrefix="radius"
-      />
-      <SegmentedOptions
-        legend="Botões"
-        options={BUTTON_OPTIONS}
-        value={draft.buttonStyle}
-        onChange={value => onPatch({ buttonStyle: value as Draft['buttonStyle'] })}
-        testIdPrefix="button"
-      />
+      <CollapsibleStep
+        id="cover"
+        step={5}
+        title="Capa"
+        summary={draft.coverUrl ? 'Capa enviada' : 'Sem capa'}
+        open={openStep === 'cover'}
+        onToggle={() => toggle('cover')}
+      >
+        <CoverUploader
+          coverUrl={draft.coverUrl ?? null}
+          overlay={draft.coverOverlay}
+          onOverlayChange={value => onPatch({ coverOverlay: value })}
+          onUpload={onCoverUpload}
+          onDelete={onCoverDelete}
+          focalX={draft.coverFocalX ?? 50}
+          focalY={draft.coverFocalY ?? 50}
+          onFocalChange={(x, y) => onPatch({ coverFocalX: x, coverFocalY: y })}
+          coverWidth={draft.coverWidth ?? null}
+          coverHeight={draft.coverHeight ?? null}
+          disabled={coverBusy}
+        />
+      </CollapsibleStep>
     </div>
-
-    <CoverUploader
-      coverUrl={draft.coverUrl ?? null}
-      overlay={draft.coverOverlay}
-      onOverlayChange={value => onPatch({ coverOverlay: value })}
-      onUpload={onCoverUpload}
-      onDelete={onCoverDelete}
-      focalX={draft.coverFocalX ?? 50}
-      focalY={draft.coverFocalY ?? 50}
-      onFocalChange={(x, y) => onPatch({ coverFocalX: x, coverFocalY: y })}
-      coverWidth={draft.coverWidth ?? null}
-      coverHeight={draft.coverHeight ?? null}
-      disabled={coverBusy}
-    />
-  </div>
-);
+  );
+};
 
 /**
  * Painel "Aparência da página" (aba Link Público). Formulário + preview ao vivo.
@@ -360,6 +474,9 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
   const [draft, setDraft] = useState<Draft>(() => toDraft(savedTheme));
   const [prevSaved, setPrevSaved] = useState(savedTheme);
   const [confirmRestore, setConfirmRestore] = useState(false);
+  // Prévia em tela cheia: estado controlado aqui para o botão "Ver prévia"
+  // (barra de ações, só abaixo de lg) abrir o MESMO modal do botão da coluna.
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
   // Tema do app (ThemeContext, já resolvido) — fonte única do modo automático.
   // Sem ThemeProvider (testes/isolamento) cai em 'dark' — igual ao visual
   // atual da página pública.
@@ -382,9 +499,9 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
   // trocar o tema do app (lua/sol) ou o Modo da página zera o override
   // manual para TUDO seguir o automático — valores digitados no rascunho
   // de cores não são tocados.
-  const [prevFollow, setPrevFollow] = useState<readonly [PageThemeVariant, PageThemeVariant | null]>(
-    [appTheme, pageModeForced]
-  );
+  const [prevFollow, setPrevFollow] = useState<
+    readonly [PageThemeVariant, PageThemeVariant | null]
+  >([appTheme, pageModeForced]);
   if (prevFollow[0] !== appTheme || prevFollow[1] !== pageModeForced) {
     setPrevFollow([appTheme, pageModeForced]);
     setPreviewOverride(null);
@@ -430,8 +547,8 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
     ? 'Salvando as alterações…'
     : failing.length > 0
       ? 'Corrija o contraste insuficiente (WCAG AA) para salvar.'
-        : failingOther.length > 0
-          ? `A variante ${activeMode === 'dark' ? 'clara' : 'escura'} tem contraste insuficiente (WCAG AA).`
+      : failingOther.length > 0
+        ? `A variante ${activeMode === 'dark' ? 'clara' : 'escura'} tem contraste insuficiente (WCAG AA).`
         : !dirty
           ? 'Nenhuma alteração para salvar.'
           : undefined;
@@ -464,7 +581,10 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
 
   if (loading) {
     return (
-      <section aria-busy="true" className="animate-pulse rounded-2xl border border-border bg-surface p-6">
+      <section
+        aria-busy="true"
+        className="animate-pulse rounded-2xl border border-border bg-surface p-6"
+      >
         <div className="h-4 w-48 rounded bg-surface-2" />
         <div className="mt-4 h-64 rounded-xl bg-surface-2" />
       </section>
@@ -474,17 +594,19 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
   return (
     <section
       aria-labelledby="appearance-title"
-      className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
+      className="flex flex-col rounded-2xl border border-border bg-surface p-3 sm:p-6"
     >
       <PanelHeader
         saving={saving}
+        dirty={dirty}
         canSave={!hasContrastIssues && dirty && !saving}
         disabledReason={disabledReason}
+        onPreview={() => setPreviewFullscreen(true)}
         onRestore={() => setConfirmRestore(true)}
         onSave={() => void save()}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(400px,460px)] xl:grid-cols-[minmax(0,1fr)_minmax(460px,520px)]">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(400px,460px)] xl:grid-cols-[minmax(0,1fr)_minmax(460px,520px)]">
         <AppearanceSettingsColumn
           draft={draft}
           activeColors={activeColors}
@@ -524,6 +646,8 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
           otherWarnings={otherAccentWarnings}
           dirty={dirty}
           onApplySuggestion={applySuggestion}
+          fullscreenOpen={previewFullscreen}
+          onFullscreenOpenChange={setPreviewFullscreen}
         />
       </div>
 

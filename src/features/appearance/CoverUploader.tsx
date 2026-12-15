@@ -50,24 +50,28 @@ const WarningList: React.FC<{ warnings: CoverImageWarning[]; testId: string }> =
 
 /** Card de orientação mostrado ANTES de o dono escolher o arquivo. */
 export const CoverGuideCard: React.FC = () => (
-  <div className="rounded-xl border border-dashed border-border bg-surface-2/50 p-3" data-testid="cover-guide">
+  <div
+    className="rounded-xl border border-dashed border-border bg-surface-2/50 p-3"
+    data-testid="cover-guide"
+  >
     <p className="text-xs font-bold text-text-secondary">
-      Recomendado: {SPEC.recommended.width}×{SPEC.recommended.height} px ({SPEC.recommended.aspect}) ·
-      JPG, PNG ou WebP
+      Recomendado: {SPEC.recommended.width}×{SPEC.recommended.height} px ({SPEC.recommended.aspect})
+      · JPG, PNG ou WebP
     </p>
-    <p className="mt-1 text-xs text-text-muted">
+    {/* Celular: dica mais curta — some o 2º parágrafo e a ilustração. */}
+    <p className="mt-1 hidden text-xs text-text-muted sm:block">
       Qualquer outra medida é aceita — recortamos para {SPEC.recommended.aspect} automaticamente.
     </p>
     <div className="mt-2 flex items-center gap-3">
-      <div className="relative aspect-video w-28 shrink-0 rounded-lg border border-border-strong bg-bg">
+      <div className="relative hidden aspect-video w-28 shrink-0 rounded-lg border border-border-strong bg-bg sm:block">
         <div className="absolute inset-x-1.5 bottom-1.5 flex flex-col items-center gap-0.5 rounded-md border border-dashed border-accent/60 px-1 py-1">
           <div className="h-2.5 w-2.5 rounded-full bg-accent/70" />
           <div className="h-1 w-12 rounded bg-text-muted/50" />
         </div>
       </div>
       <p className="min-w-0 text-xs text-text-muted">
-        Use foto horizontal, sem texto nas bordas. A área tracejada (avatar + nome) fica no
-        rodapé da capa — mantenha o fundo importante no topo e nas laterais.
+        Use foto horizontal, sem texto nas bordas. A área tracejada (avatar + nome) fica no rodapé
+        da capa — mantenha o fundo importante no topo e nas laterais.
       </p>
     </div>
   </div>
@@ -96,7 +100,7 @@ const CoverUploadProgress: React.FC<{ percent: number; onCancel: () => void }> =
     <button
       type="button"
       onClick={onCancel}
-      className="rounded-lg border border-border px-2.5 py-1 text-xs font-bold text-text-secondary hover:border-danger/40 hover:text-danger"
+      className="flex min-h-11 items-center justify-center rounded-lg border border-border px-3 text-xs font-bold text-text-secondary hover:border-danger/40 hover:text-danger"
       data-testid="cover-cancel"
     >
       Cancelar
@@ -104,11 +108,11 @@ const CoverUploadProgress: React.FC<{ percent: number; onCancel: () => void }> =
   </div>
 );
 
-const CoverDropzone: React.FC<{ onFile: (file: File) => void; dragging: boolean; setDragging: (v: boolean) => void }> = ({
-  onFile,
-  dragging,
-  setDragging,
-}) => {
+const CoverDropzone: React.FC<{
+  onFile: (file: File) => void;
+  dragging: boolean;
+  setDragging: (v: boolean) => void;
+}> = ({ onFile, dragging, setDragging }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -134,16 +138,19 @@ const CoverDropzone: React.FC<{ onFile: (file: File) => void; dragging: boolean;
         const file = e.dataTransfer.files?.[0];
         if (file) onFile(file);
       }}
-      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
+      className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
         dragging ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50'
       }`}
       data-testid="cover-dropzone"
     >
       <LuCloudUpload className="text-text-muted" size={24} />
-      <p className="text-sm font-medium text-text-secondary">Arraste a capa aqui ou clique para escolher</p>
+      <p className="text-sm font-medium text-text-secondary">
+        <span className="sm:hidden">Toque para escolher a imagem da capa</span>
+        <span className="hidden sm:inline">Arraste a capa aqui ou clique para escolher</span>
+      </p>
       <p className="text-xs text-text-muted">
-        {SPEC.recommended.width}×{SPEC.recommended.height} ({SPEC.recommended.aspect}) — ou
-        qualquer outra medida
+        {SPEC.recommended.width}×{SPEC.recommended.height} ({SPEC.recommended.aspect}) — ou qualquer
+        outra medida
       </p>
       <input
         ref={inputRef}
@@ -187,7 +194,7 @@ const CoverPendingCard: React.FC<{
         type="button"
         onClick={onSend}
         disabled={busy || disabled}
-        className="ml-auto shrink-0 whitespace-nowrap rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-fg disabled:opacity-50"
+        className="min-h-11 w-full whitespace-nowrap rounded-xl bg-accent px-4 py-2 text-sm font-bold text-accent-fg disabled:opacity-50 sm:ml-auto sm:w-auto sm:shrink-0"
         data-testid="cover-send"
       >
         {busy ? `Enviando… ${progress ?? 0}%` : 'Enviar capa'}
@@ -246,7 +253,11 @@ const CoverCurrentCard: React.FC<{
           alt="Capa atual da página"
           className="h-24 w-full object-cover"
         />
-        <div className="absolute inset-0 bg-black" style={{ opacity: overlay / 100 }} aria-hidden="true" />
+        <div
+          className="absolute inset-0 bg-black"
+          style={{ opacity: overlay / 100 }}
+          aria-hidden="true"
+        />
       </div>
     )}
     <div className="flex items-center justify-between gap-2">
@@ -257,7 +268,7 @@ const CoverCurrentCard: React.FC<{
         type="button"
         onClick={onDelete}
         disabled={deleting || disabled}
-        className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-danger/40 px-2.5 py-1.5 text-xs font-bold text-danger disabled:opacity-50"
+        className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-danger/40 px-3 text-xs font-bold text-danger disabled:opacity-50"
         data-testid="cover-delete"
       >
         <LuTrash2 size={14} />
@@ -302,25 +313,28 @@ export const CoverUploader: React.FC<CoverUploaderProps> = ({
   const [deleting, setDeleting] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const handleFile = useCallback(async (file: File) => {
-    if (busy) return;
-    setError(null);
-    setPendingFile(prev => {
-      if (prev) URL.revokeObjectURL(prev.preview);
-      return null;
-    });
-    const result = await validateCoverFile(file, SPEC);
-    if (!result.ok) {
-      setError(result.error ?? 'Imagem inválida.');
-      return;
-    }
-    setPendingFile({
-      file,
-      preview: URL.createObjectURL(file),
-      width: result.width,
-      height: result.height,
-    });
-  }, [busy]);
+  const handleFile = useCallback(
+    async (file: File) => {
+      if (busy) return;
+      setError(null);
+      setPendingFile(prev => {
+        if (prev) URL.revokeObjectURL(prev.preview);
+        return null;
+      });
+      const result = await validateCoverFile(file, SPEC);
+      if (!result.ok) {
+        setError(result.error ?? 'Imagem inválida.');
+        return;
+      }
+      setPendingFile({
+        file,
+        preview: URL.createObjectURL(file),
+        width: result.width,
+        height: result.height,
+      });
+    },
+    [busy]
+  );
 
   const send = async () => {
     if (!pendingFile || busy) return;
@@ -373,7 +387,11 @@ export const CoverUploader: React.FC<CoverUploaderProps> = ({
       </div>
 
       <CoverGuideCard />
-      <CoverDropzone onFile={file => void handleFile(file)} dragging={dragging} setDragging={setDragging} />
+      <CoverDropzone
+        onFile={file => void handleFile(file)}
+        dragging={dragging}
+        setDragging={setDragging}
+      />
 
       {error && (
         <p
@@ -412,7 +430,10 @@ export const CoverUploader: React.FC<CoverUploaderProps> = ({
       )}
 
       <div>
-        <label htmlFor="cover-overlay" className="mb-1.5 block text-sm font-medium text-text-secondary">
+        <label
+          htmlFor="cover-overlay"
+          className="mb-1.5 block text-sm font-medium text-text-secondary"
+        >
           Escurecimento da capa: <span className="font-bold text-text-primary">{overlay}%</span>
         </label>
         <input
@@ -424,7 +445,7 @@ export const CoverUploader: React.FC<CoverUploaderProps> = ({
           value={overlay}
           disabled={disabled}
           onChange={e => onOverlayChange(Number(e.target.value))}
-          className="w-full accent-[var(--ag-accent)]"
+          className="h-11 w-full accent-[var(--ag-accent)] sm:h-auto"
           data-testid="cover-overlay"
         />
         <p className="text-xs text-text-muted">

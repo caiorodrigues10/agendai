@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { PageAppearancePanel } from './PageAppearancePanel';
 import { pageThemeApi, type PageTheme } from '../../infra/pageThemeApi';
 import { clearPageThemeCache } from './usePageTheme';
@@ -81,9 +81,7 @@ describe('PageAppearancePanel', () => {
     await renderPanel();
     setHex('Cor de destaque', '#080808');
 
-    expect(
-      await screen.findByText('Essa cor tem pouco contraste com o fundo')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Essa cor tem pouco contraste com o fundo')).toBeInTheDocument();
     expect(screen.getByTestId('contrast-status').textContent).toContain(
       'o salvamento permanece disponível'
     );
@@ -236,5 +234,113 @@ describe('PageAppearancePanel', () => {
     await waitFor(() =>
       expect(screen.getByTestId('cover-focal-value')).toHaveTextContent('50% · 50%')
     );
+  });
+
+  it('mantém UM save-theme e UM restore-defaults no DOM', async () => {
+    await renderPanel();
+    expect(screen.getAllByTestId('save-theme')).toHaveLength(1);
+    expect(screen.getAllByTestId('restore-defaults')).toHaveLength(1);
+  });
+
+  it('barra de ações fica sticky no fim da seção no celular', async () => {
+    await renderPanel();
+    const bar = screen.getByTestId('appearance-action-bar');
+    expect(bar).toHaveClass('sticky', 'order-last');
+    expect(bar.className).toContain('bottom-[calc(4.75rem+env(safe-area-inset-bottom))]');
+    // acima da navegação inferior (nunca fixed: a animação de página tem transform)
+    expect(bar.className).not.toContain('fixed');
+    // "Ver prévia" existe só abaixo de lg
+    expect(screen.getByTestId('open-preview')).toHaveClass('lg:hidden', 'min-h-11');
+  });
+});
+
+describe('PageAppearancePanel — passos recolhíveis no celular', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    clearPageThemeCache();
+    vi.mocked(pageThemeApi.getPublic).mockResolvedValue(savedTheme);
+    vi.mocked(pageThemeApi.update).mockImplementation(async (_id, payload) => ({
+      ...savedTheme,
+      ...payload,
+    }));
+  });
+
+  it('mostra os 5 passos numerados com resumo do que está escolhido', async () => {
+    await renderPanel();
+
+    const mode = screen.getByTestId('step-toggle-mode');
+    expect(mode).toHaveAttribute('aria-expanded', 'true');
+    expect(mode).toHaveTextContent('Modo da página');
+    expect(mode).toHaveTextContent('Automático');
+
+    const palette = screen.getByTestId('step-toggle-palette');
+    expect(palette).toHaveAttribute('aria-expanded', 'false');
+    expect(palette).toHaveTextContent('Esmeralda');
+
+    const colors = screen.getByTestId('step-toggle-colors');
+    expect(colors).toHaveAttribute('aria-expanded', 'false');
+    expect(colors).toHaveTextContent('Variante escura · destaque #2CB58A');
+
+    const shape = screen.getByTestId('step-toggle-shape');
+    expect(shape).toHaveAttribute('aria-expanded', 'false');
+    expect(shape).toHaveTextContent('Arredondado · Preenchido');
+
+    const cover = screen.getByTestId('step-toggle-cover');
+    expect(cover).toHaveAttribute('aria-expanded', 'false');
+    expect(cover).toHaveTextContent('Sem capa');
+
+    // conteúdo dos passos fechados continua MONTADO (só escondido por CSS)
+    expect(screen.getByLabelText('Cor de destaque (hex)')).toBeInTheDocument();
+    expect(screen.getByTestId('cover-dropzone')).toBeInTheDocument();
+  });
+
+  it('abre um passo por vez e mantém o conteúdo montado', async () => {
+    await renderPanel();
+    fireEvent.click(screen.getByTestId('step-toggle-colors'));
+
+    expect(screen.getByTestId('step-toggle-mode')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('step-toggle-colors')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Cor de destaque (hex)')).toBeInTheDocument();
+
+    // tocar de novo recolhe
+    fireEvent.click(screen.getByTestId('step-toggle-colors'));
+    expect(screen.getByTestId('step-toggle-colors')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('passo Cores: amostras no celular e só o editor escolhido fica visível', async () => {
+    await renderPanel();
+    fireEvent.click(screen.getByTestId('step-toggle-colors'));
+
+    const group = screen.getByRole('group', { name: 'Escolha a cor para editar' });
+    expect(within(group).getAllByRole('button')).toHaveLength(5);
+
+    expect(screen.getByTestId('color-sample-accentColor')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('color-editor-accentColor')).not.toHaveClass('hidden');
+    expect(screen.getByTestId('color-editor-textColor')).toHaveClass('hidden', 'sm:block');
+    expect(screen.getByTestId('color-editor-backgroundColor')).toHaveClass('hidden', 'sm:block');
+
+    fireEvent.click(screen.getByTestId('color-sample-textColor'));
+    expect(screen.getByTestId('color-sample-textColor')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('color-sample-accentColor')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('color-editor-textColor')).not.toHaveClass('hidden');
+    expect(screen.getByTestId('color-editor-accentColor')).toHaveClass('hidden', 'sm:block');
+
+    // rótulos "(hex)" intactos — os testes os usam via getByLabelText
+    expect(screen.getByLabelText('Cor de destaque (hex)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cor do texto (hex)')).toBeInTheDocument();
+    // amostras somem do layout a partir de sm
+    expect(group).toHaveClass('sm:hidden');
+  });
+
+  it('botão "Ver prévia" abre a prévia em tela cheia no modo Mobile', async () => {
+    await renderPanel();
+    fireEvent.click(screen.getByTestId('open-preview'));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Prévia da página' });
+    expect(within(dialog).getByTestId('preview-modal-device-mobile')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('preview-modal-variant-auto')).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

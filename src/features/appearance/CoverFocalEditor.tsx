@@ -55,7 +55,7 @@ export const CoverFocalEditor: React.FC<CoverFocalEditorProps> = ({
     if (!rect || rect.width === 0 || rect.height === 0) return;
     onFocalChange(
       clamp(((clientX - rect.left) / rect.width) * 100),
-      clamp(((clientY - rect.top) / rect.height) * 100),
+      clamp(((clientY - rect.top) / rect.height) * 100)
     );
   };
 
@@ -72,11 +72,7 @@ export const CoverFocalEditor: React.FC<CoverFocalEditorProps> = ({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-bold text-text-secondary">Enquadramento da capa</p>
-        <p
-          className="text-xs text-text-muted"
-          data-testid="cover-focal-value"
-          aria-live="polite"
-        >
+        <p className="text-xs text-text-muted" data-testid="cover-focal-value" aria-live="polite">
           {focalX}% · {focalY}%
         </p>
       </div>
@@ -139,7 +135,7 @@ export const CoverFocalEditor: React.FC<CoverFocalEditorProps> = ({
             type="button"
             disabled={disabled}
             onClick={() => onFocalChange(shortcut.x, shortcut.y)}
-            className="rounded-lg border border-border px-2.5 py-1 text-xs font-bold text-text-secondary hover:border-accent/60 hover:text-accent disabled:opacity-50"
+            className="flex min-h-11 items-center rounded-lg border border-border px-2.5 text-xs font-bold text-text-secondary hover:border-accent/60 hover:text-accent disabled:opacity-50"
             data-testid={shortcut.testId}
           >
             {shortcut.label}
