@@ -489,7 +489,6 @@ const descriptions: Record<string, string> = {
   profit: 'Entenda custos e margens',
   equipment: 'Acompanhe equipamentos e movimentações',
   posts: 'Crie e publique conteúdo',
-  showcase: 'Mostre resultados do seu trabalho',
   link: 'Configure e divulgue sua página',
   referrals: 'Acompanhe suas indicações',
   organizations: 'Gerencie suas unidades',

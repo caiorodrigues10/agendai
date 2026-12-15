@@ -174,13 +174,6 @@ export const TAB_GROUPS: TabGroup[] = [
         roles: ['OWNER', 'MASTER_ADMIN', 'EMPLOYEE'],
         permissions: ['MARKETING_MANAGE'],
       },
-      {
-        id: 'showcase',
-        label: 'Resultados',
-        icon: 'LuImage',
-        roles: ['OWNER', 'MASTER_ADMIN'],
-        advanced: true,
-      },
       { id: 'link', label: 'Minha página', icon: 'LuLink', roles: ['OWNER', 'MASTER_ADMIN'] },
       {
         id: 'referrals',

@@ -23,7 +23,7 @@ import { SupportPanel } from '../features/support';
 import { TeamManager } from '../features/team';
 import { DemandAlertBanner } from '../features/finance';
 import { OwnerReferralsPanel } from '../features/referrals';
-import { ShowcasePanel, PublicLinkPanel } from '../features/showcase';
+import { PublicLinkPanel } from '../features/showcase';
 import { PageAppearancePanel } from '../features/appearance';
 import { StaffAppointmentsPanel } from '../features/appointments/StaffAppointmentsPanel';
 import { Toast } from '../components/ui/Toast';
@@ -651,10 +651,6 @@ export const StaffDashboard: React.FC = () => {
                 onCloseNewPost={() => navigate('/app/posts', { replace: true })}
               />
             )}
-
-          {activeTab === 'showcase' && (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && (
-            <ShowcasePanel />
-          )}
 
           {activeTab === 'link' &&
             (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
