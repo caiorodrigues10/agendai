@@ -144,10 +144,10 @@ function PreviewCover({
         hasImg
           ? { aspectRatio: aspect }
           : {
-              height: 80,
-              backgroundImage:
-                'linear-gradient(135deg, var(--shop-accent, var(--ag-accent)), var(--shop-surface, var(--ag-surface)))',
-            }
+            height: 80,
+            backgroundImage:
+              'linear-gradient(135deg, var(--shop-accent, var(--ag-accent)), var(--shop-surface, var(--ag-surface)))',
+          }
       }
     >
       {busy && <div className="absolute inset-0 animate-pulse bg-surface-2" aria-hidden="true" />}
@@ -194,11 +194,10 @@ function StaticPublicTabBar({ operationMode }: { operationMode?: ShopSettings['o
       {tabs.map(tab => (
         <span
           key={tab}
-          className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-lg border-2 border-transparent px-3 py-2 text-sm font-bold ${
-            tab === 'profile'
+          className={`relative z-10 flex flex-1 items-center justify-center gap-2 rounded-lg border-2 border-transparent px-3 py-2 text-sm font-bold ${tab === 'profile'
               ? '!border-accent-active-border bg-accent-active-bg text-accent-active-fg'
               : 'text-text-secondary'
-          }`}
+            }`}
         >
           {tab === 'queue' && (
             <>
@@ -233,6 +232,7 @@ export function PreviewScreen({
   theme,
   settings,
   coverBusy,
+  salonId,
   testIdPrefix = 'theme-preview',
   coverTestId = 'preview-cover',
 }: {
@@ -242,6 +242,8 @@ export function PreviewScreen({
   theme: PreviewTheme;
   settings: ShopSettings;
   coverBusy?: boolean;
+  /** Id real do salão: a prévia mostra as fotos publicadas de verdade. */
+  salonId?: string | null;
   /** Prefixo do testid para o modal não duplicar o preview inline. */
   testIdPrefix?: string;
   /** Testid da capa; preserva `preview-cover` na prévia inline. */
@@ -300,6 +302,7 @@ export function PreviewScreen({
                 currentUser={null}
                 audience="public"
                 previewMode
+                previewSalonId={salonId}
                 onGoQueue={noop}
                 onGoAppointments={noop}
                 onDeletePost={noop}

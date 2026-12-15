@@ -186,6 +186,7 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
                     theme={theme}
                     settings={previewSettings}
                     coverBusy={coverBusy}
+                    salonId={slug}
                   />
                 }
               />

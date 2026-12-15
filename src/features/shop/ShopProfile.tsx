@@ -43,8 +43,13 @@ interface ShopProfileProps {
   onGoQueue?: () => void;
   onGoAppointments?: () => void;
   onNotify?: (message: string, type: 'success' | 'error') => void;
-  /** Prévia no painel de aparência: sem fetch de social nem ações destrutivas. */
+  /** Prévia no painel de aparência: sem ações destrutivas. */
   previewMode?: boolean;
+  /**
+   * Só na prévia: id real do salão. Com ele a prévia busca as fotos publicadas
+   * de verdade (galeria) em vez de mostrar apenas posts de exemplo.
+   */
+  previewSalonId?: string | null;
 }
 const PROFILE_TABS = ['Publicações', 'Sobre'] as const;
 type ProfileTab = (typeof PROFILE_TABS)[number];
@@ -143,6 +148,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   onGoAppointments,
   onNotify,
   previewMode = false,
+  previewSalonId = null,
 }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -163,7 +169,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     (currentUser?.role !== 'EMPLOYEE' ||
       Boolean(currentUser?.permissions?.includes('MARKETING_MANAGE')));
   const canModerate = canCompose && currentUser?.role !== 'EMPLOYEE';
-  const social = useSalonSocial(previewMode ? null : barbershopId);
+  const social = useSalonSocial(previewMode ? previewSalonId : barbershopId);
   // Vocabulário do segmento (o provider já carregou o salão; o override cobre
   // os testes/story que passam settings explícito sem provider).
   const { labels, config } = useSegmentLabels(settings.businessSegment ?? null);
@@ -217,9 +223,12 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     if (onNotify) onNotify(message, type);
     else setToast({ message, type });
   };
+  // Prévia com salão real: se já há fotos publicadas, mostra só elas; sem fotos,
+  // mantém os posts de exemplo para a grade não ficar vazia.
+  const hasRealPreviewPhotos = previewMode && social.gallery.data.length > 0;
   const publicationItems = useMemo(
-    () => buildProfilePublicationItems(posts, social.gallery.data),
-    [posts, social.gallery.data]
+    () => buildProfilePublicationItems(hasRealPreviewPhotos ? [] : posts, social.gallery.data),
+    [posts, social.gallery.data, hasRealPreviewPhotos]
   );
   const [storyNow, setStoryNow] = useState(() => Date.now());
   useEffect(() => {
@@ -583,48 +592,48 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
         )}
         {activeTab === 'Publicações' &&
           postsEnabled && (
-          social.gallery.loading ? (
-            <div
-              className="grid grid-cols-3 gap-1 @min-[640px]:gap-2 @min-[768px]:grid-cols-4"
-              aria-busy="true"
-              aria-label="Carregando publicações"
-            >
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="aspect-[4/5] animate-pulse rounded-sm bg-bg" />
-              ))}
-            </div>
-          ) : social.gallery.error ? (
-            <div
-              role="alert"
-              className="flex flex-col items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 px-5 py-10 text-center"
-            >
-              <p className="text-sm font-semibold text-danger">
-                Não foi possível carregar as publicações
-              </p>
-              <button
-                type="button"
-                onClick={social.gallery.reload}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            social.gallery.loading ? (
+              <div
+                className="grid grid-cols-3 gap-1 @min-[640px]:gap-2 @min-[768px]:grid-cols-4"
+                aria-busy="true"
+                aria-label="Carregando publicações"
               >
-                Tentar novamente
-              </button>
-            </div>
-          ) : publicationItems.length ? (
-            <ProfileGrid
-              items={publicationItems}
-              onOpenPost={post => setSelected({ kind: 'post', post })}
-              onOpenPhoto={photo => setSelected({ kind: 'photo', photo })}
-            />
-          ) : (
-            <ProfileEmpty
-              title={canCompose ? 'O próximo post começa aqui' : 'Ainda não há publicações'}
-              text={
-                canCompose
-                  ? 'Crie uma publicação ou envie fotos para apresentar seu salão aos clientes.'
-                  : 'Novidades e fotos do salão vão aparecer aqui.'
-              }
-            />
-          ))}
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="aspect-[4/5] animate-pulse rounded-sm bg-bg" />
+                ))}
+              </div>
+            ) : social.gallery.error ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 px-5 py-10 text-center"
+              >
+                <p className="text-sm font-semibold text-danger">
+                  Não foi possível carregar as publicações
+                </p>
+                <button
+                  type="button"
+                  onClick={social.gallery.reload}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            ) : publicationItems.length ? (
+              <ProfileGrid
+                items={publicationItems}
+                onOpenPost={post => setSelected({ kind: 'post', post })}
+                onOpenPhoto={photo => setSelected({ kind: 'photo', photo })}
+              />
+            ) : (
+              <ProfileEmpty
+                title={canCompose ? 'O próximo post começa aqui' : 'Ainda não há publicações'}
+                text={
+                  canCompose
+                    ? 'Crie uma publicação ou envie fotos para apresentar seu salão aos clientes.'
+                    : 'Novidades e fotos do salão vão aparecer aqui.'
+                }
+              />
+            ))}
         {activeTab === 'Sobre' && (
           <div className="p-2">
             <ProfileAbout settings={settings} services={services} />

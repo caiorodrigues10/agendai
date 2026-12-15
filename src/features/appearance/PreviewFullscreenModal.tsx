@@ -78,6 +78,7 @@ function PreviewCanvas({ theme, settings, slug, coverBusy, variant, mode }: Prev
                 theme={theme}
                 settings={settings}
                 coverBusy={coverBusy}
+                salonId={slug}
                 testIdPrefix="preview-modal-content"
                 coverTestId="preview-modal-cover"
               />

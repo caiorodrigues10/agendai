@@ -11,8 +11,7 @@ import {
 } from '../features/queue';
 import { AddCustomerForm, ClientsTab } from '../features/clients';
 import { ShopProfile } from '../features/shop';
-// import { CatalogManager, ServiceManager } from '../features/catalog'; // CatalogManager desativado
-import { ServiceManager } from '../features/catalog';
+import { CatalogManager, ServiceManager } from '../features/catalog';
 import {
   SettingsManager,
   AccountPrivacyPanel,
@@ -25,7 +24,6 @@ import { TeamManager } from '../features/team';
 import { DemandAlertBanner } from '../features/finance';
 import { OwnerReferralsPanel } from '../features/referrals';
 import { ShowcasePanel, PublicLinkPanel } from '../features/showcase';
-import { SalonTrafficSection } from '../features/traffic';
 import { PageAppearancePanel } from '../features/appearance';
 import { StaffAppointmentsPanel } from '../features/appointments/StaffAppointmentsPanel';
 import { Toast } from '../components/ui/Toast';
@@ -167,12 +165,7 @@ export const StaffDashboard: React.FC = () => {
   const rawTab = location.pathname.split('/')[2] || 'overview';
   const supportView = rawTab === 'support' ? location.pathname.split('/')[3] : undefined;
   const requestedFinanceView = new URLSearchParams(location.search).get('view') ?? 'summary';
-  // Áreas do Financeiro ativas. Para reativar outra, inclua a chave aqui.
-  const enabledFinanceViews = ['summary', 'cash', 'goals'];
-  const financeView =
-    enabledFinanceViews.includes(requestedFinanceView) && (isOwnerOrAdmin || requestedFinanceView === 'summary')
-      ? requestedFinanceView
-      : 'summary';
+  const financeView = !isOwnerOrAdmin && requestedFinanceView !== 'summary' ? 'summary' : requestedFinanceView;
   const operationMode = settings?.operationMode ?? 'HYBRID';
   const businessSegment = settings?.businessSegment ?? null;
   // Abas antigas (ex.: /app/gallery) caem na aba equivalente atual.
@@ -553,9 +546,7 @@ export const StaffDashboard: React.FC = () => {
                 onEdit={editService}
                 onDelete={deleteService}
               />
-              {/* Catálogo Avançado desativado
               <CatalogManager />
-              */}
             </div>
           )}
 
@@ -604,7 +595,7 @@ export const StaffDashboard: React.FC = () => {
           {activeTab === 'finance' &&
             canAccessTab('finance', user?.role, { hasDashboard, permissions: user?.permissions }) && (
               <div className="space-y-6">
-                <nav aria-label="Tarefas financeiras" className="grid grid-flow-col auto-cols-fr gap-2 sm:w-fit sm:min-w-80 rounded-2xl border border-border bg-surface p-3">
+                <nav aria-label="Tarefas financeiras" className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
                   {[
                     ['summary', 'Resumo'],
                     ['cash', 'Caixa'],
@@ -613,7 +604,7 @@ export const StaffDashboard: React.FC = () => {
                     ['packages', 'Pacotes'],
                     ['loyalty', 'Fidelidade'],
                     ['goals', 'Metas'],
-                  ].filter(([view]) => enabledFinanceViews.includes(view) && (view === 'summary' || isOwnerOrAdmin)).map(([view, label]) => (
+                  ].filter(([view]) => view === 'summary' || isOwnerOrAdmin).map(([view, label]) => (
                     <button
                       key={view}
                       type="button"
@@ -681,7 +672,6 @@ export const StaffDashboard: React.FC = () => {
                   barbershopId={barbershopId}
                   operationMode={settings?.operationMode}
                 />
-                <SalonTrafficSection barbershopId={barbershopId} />
                 <PageAppearancePanel
                   barbershopId={barbershopId}
                   shopName={settings?.shopName}
