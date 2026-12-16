@@ -11,6 +11,7 @@ import {
   type Invoice,
   type InvoiceListResult,
 } from '../../infra/invoicesApi';
+import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { formatCurrencyBRL } from '../../utils/formatters';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { FiscalSettingsPanel } from './FiscalSettingsPanel';
@@ -18,6 +19,7 @@ import { InvoiceDetailSheet } from './InvoiceDetailSheet';
 import { InvoiceList } from './InvoiceList';
 import { IssueInvoiceModal, type IssueInvoicePrefill } from './IssueInvoiceModal';
 import { centsToReais, INVOICE_STATUS_OPTIONS, type InvoiceStatusFilter } from './invoiceStatus';
+import { useInvoicesRealtime } from './useInvoicesRealtime';
 
 type HubView = 'invoices' | 'settings';
 
@@ -29,6 +31,8 @@ interface InvoicesHubProps {
 
 const PAGE_SIZE = 20;
 const POLL_MS = 8000;
+/** Com o aviso em tempo real (webhook) conectado, o polling vira só uma rede de segurança. */
+const POLL_MS_REALTIME = 60_000;
 
 export const InvoicesHub: React.FC<InvoicesHubProps> = ({ onNotify, initialPrefill }) => {
   const notify = useCallback(
@@ -36,6 +40,7 @@ export const InvoicesHub: React.FC<InvoicesHubProps> = ({ onNotify, initialPrefi
     [onNotify]
   );
 
+  const { barbershopId } = useBarbershopFilters();
   const [view, setView] = useState<HubView>('invoices');
   const [status, setStatus] = useState<InvoiceStatusFilter | ''>('');
   const [from, setFrom] = useState('');
@@ -89,14 +94,24 @@ export const InvoicesHub: React.FC<InvoicesHubProps> = ({ onNotify, initialPrefi
     if (view === 'invoices') void load();
   }, [view, load]);
 
-  // Atualização leve enquanto houver nota processando.
+  // O backend avisa (webhook da Notaas → `invoices:changed`) quando o status de uma nota muda.
+  const realtimeConnected = useInvoicesRealtime(
+    barbershopId,
+    view === 'invoices',
+    useCallback(() => void load(true), [load])
+  );
+
+  // Atualização leve enquanto houver nota processando (rede de segurança do webhook).
   const hasProcessing =
     data?.items.some(item => item.status === 'PROCESSING' || item.cancelPending) ?? false;
   useEffect(() => {
     if (view !== 'invoices' || !hasProcessing) return;
-    const timer = window.setInterval(() => void load(true), POLL_MS);
+    const timer = window.setInterval(
+      () => void load(true),
+      realtimeConnected ? POLL_MS_REALTIME : POLL_MS
+    );
     return () => window.clearInterval(timer);
-  }, [view, hasProcessing, load]);
+  }, [view, hasProcessing, realtimeConnected, load]);
 
   const totalPages = useMemo(
     () => Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE)),

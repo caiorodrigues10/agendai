@@ -11,6 +11,8 @@ vi.mock('../../contexts/BarbershopFiltersContext', () => ({
   useBarbershopFilters: () => ({ barbershopId: 'shop-1' }),
 }));
 
+vi.mock('./useInvoicesRealtime', () => ({ useInvoicesRealtime: () => false }));
+
 const list = vi.mocked(invoicesApi.list);
 
 const emptyResult: InvoiceListResult = {
