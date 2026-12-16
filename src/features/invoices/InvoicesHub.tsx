@@ -10,7 +10,6 @@ import {
   invoicesApi,
   type Invoice,
   type InvoiceListResult,
-  type InvoiceStatus,
 } from '../../infra/invoicesApi';
 import { formatCurrencyBRL } from '../../utils/formatters';
 import { getErrorMessage } from '../../utils/errorMessage';
@@ -18,7 +17,7 @@ import { FiscalSettingsPanel } from './FiscalSettingsPanel';
 import { InvoiceDetailSheet } from './InvoiceDetailSheet';
 import { InvoiceList } from './InvoiceList';
 import { IssueInvoiceModal, type IssueInvoicePrefill } from './IssueInvoiceModal';
-import { centsToReais, INVOICE_STATUS_OPTIONS } from './invoiceStatus';
+import { centsToReais, INVOICE_STATUS_OPTIONS, type InvoiceStatusFilter } from './invoiceStatus';
 
 type HubView = 'invoices' | 'settings';
 
@@ -38,7 +37,7 @@ export const InvoicesHub: React.FC<InvoicesHubProps> = ({ onNotify, initialPrefi
   );
 
   const [view, setView] = useState<HubView>('invoices');
-  const [status, setStatus] = useState<InvoiceStatus | ''>('');
+  const [status, setStatus] = useState<InvoiceStatusFilter | ''>('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [searchInput, setSearchInput] = useState('');
@@ -66,7 +65,14 @@ export const InvoicesHub: React.FC<InvoicesHubProps> = ({ onNotify, initialPrefi
       if (!silent) setLoading(true);
       setError(null);
       try {
-        const result = await invoicesApi.list({ status, from, to, search, page, pageSize: PAGE_SIZE });
+        const result = await invoicesApi.list({
+          status,
+          from,
+          to,
+          search,
+          page,
+          pageSize: PAGE_SIZE,
+        });
         setData(result);
         // Mantém o detalhe aberto sincronizado (ex.: PROCESSING → ISSUED).
         setSelected(current => result.items.find(item => item.id === current?.id) ?? current);
@@ -84,7 +90,8 @@ export const InvoicesHub: React.FC<InvoicesHubProps> = ({ onNotify, initialPrefi
   }, [view, load]);
 
   // Atualização leve enquanto houver nota processando.
-  const hasProcessing = data?.items.some(item => item.status === 'PROCESSING') ?? false;
+  const hasProcessing =
+    data?.items.some(item => item.status === 'PROCESSING' || item.cancelPending) ?? false;
   useEffect(() => {
     if (view !== 'invoices' || !hasProcessing) return;
     const timer = window.setInterval(() => void load(true), POLL_MS);

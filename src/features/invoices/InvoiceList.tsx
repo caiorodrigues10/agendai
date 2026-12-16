@@ -5,8 +5,8 @@ import type { Invoice } from '../../infra/invoicesApi';
 import { formatCurrencyBRL } from '../../utils/formatters';
 import {
   centsToReais,
-  INVOICE_STATUS_LABELS,
-  INVOICE_STATUS_TONES,
+  invoiceStatusLabel,
+  invoiceStatusTone,
   maskDocumentForList,
 } from './invoiceStatus';
 
@@ -34,9 +34,9 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({ invoices, onOpen }) =>
             type="button"
             onClick={() => onOpen(invoice)}
             className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-left transition-colors hover:border-accent/40 active:scale-[0.99]"
-            aria-label={`${invoiceLabel(invoice)}, ${invoice.customerName}, ${
-              INVOICE_STATUS_LABELS[invoice.status]
-            }`}
+            aria-label={`${invoiceLabel(invoice)}, ${invoice.customerName}, ${invoiceStatusLabel(
+              invoice
+            )}`}
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center justify-between gap-2">
@@ -51,8 +51,8 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({ invoices, onOpen }) =>
                 <span className="truncate">
                   {invoiceLabel(invoice)} · {formatDate(invoice.issuedAt ?? invoice.createdAt)}
                 </span>
-                <StatusBadge tone={INVOICE_STATUS_TONES[invoice.status]}>
-                  {INVOICE_STATUS_LABELS[invoice.status]}
+                <StatusBadge tone={invoiceStatusTone(invoice)}>
+                  {invoiceStatusLabel(invoice)}
                 </StatusBadge>
               </span>
             </span>
@@ -97,8 +97,8 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({ invoices, onOpen }) =>
                 {formatCurrencyBRL(centsToReais(invoice.totalCents))}
               </td>
               <td className="px-4 py-3">
-                <StatusBadge tone={INVOICE_STATUS_TONES[invoice.status]}>
-                  {INVOICE_STATUS_LABELS[invoice.status]}
+                <StatusBadge tone={invoiceStatusTone(invoice)}>
+                  {invoiceStatusLabel(invoice)}
                 </StatusBadge>
               </td>
               <td className="px-4 py-3 text-right">

@@ -7,16 +7,15 @@ import { authStorage } from './authStorage';
  * Valores monetários trafegam SEMPRE em centavos.
  */
 
-export type InvoiceStatus =
-  | 'DRAFT'
-  | 'PROCESSING'
-  | 'ISSUED'
-  | 'REJECTED'
-  | 'CANCELED';
+export type InvoiceStatus = 'DRAFT' | 'PROCESSING' | 'ISSUED' | 'REJECTED' | 'CANCELED';
 
 export type TaxRegime = 'MEI' | 'SIMPLES_NACIONAL' | 'LUCRO_PRESUMIDO' | 'LUCRO_REAL';
 
 export type FiscalIntegrationStatus = 'NOT_CONFIGURED' | 'IN_REVIEW' | 'ACTIVE';
+
+/** SIMULATED = modo de teste (sem valor fiscal). NOTAAS = emissão real pela Notaas. */
+export type FiscalProvider = 'SIMULATED' | 'NOTAAS';
+export type FiscalEnvironment = 'HOMOLOGATION' | 'PRODUCTION';
 
 export interface InvoiceItem {
   description: string;
@@ -34,6 +33,8 @@ export interface Invoice {
   /** CPF/CNPJ só dígitos; vazio = consumidor final. */
   customerDocument: string | null;
   customerEmail: string | null;
+  /** Telefone do cliente (via agendamento): destinatário padrão do reenvio por WhatsApp. */
+  customerPhone?: string | null;
   items: InvoiceItem[];
   totalCents: number;
   issuedAt: string | null;
@@ -44,10 +45,26 @@ export interface Invoice {
   pdfUrl: string | null;
   xmlUrl: string | null;
   appointmentId: string | null;
+  /** Cancelamento pedido ao município; a nota segue válida até a decisão. */
+  cancelPending?: boolean;
+  /**
+   * Estágio do cancelamento pendente: `REQUESTED` = pedido registrado na fila;
+   * `ANALYSIS` = o município já está analisando. `null` = sem pedido em andamento.
+   */
+  cancelStage?: 'REQUESTED' | 'ANALYSIS' | null;
+  /** Data em que o município aprovou o cancelamento (quando informada pelo provedor). */
+  canceledAt?: string | null;
+  /** Aviso (ex.: cancelamento indeferido pelo município). */
+  cancelNotice?: string | null;
+  /** Aviso do provedor enquanto a nota processa (ex.: emitida ainda sem número). */
+  pendingNotice?: string | null;
+  /** Nota sem valor fiscal (simulada ou emitida em ambiente de homologação). */
+  homologationNotice?: boolean;
 }
 
 export interface InvoiceListFilters {
-  status?: InvoiceStatus | '';
+  /** `CANCEL_PENDING` = só notas com pedido de cancelamento aguardando decisão. */
+  status?: InvoiceStatus | 'CANCEL_PENDING' | '';
   from?: string;
   to?: string;
   search?: string;
@@ -92,12 +109,31 @@ export interface FiscalSettings {
   integrationStatus: FiscalIntegrationStatus;
   certificateUploaded: boolean;
   certificateExpiresAt: string | null;
+  provider: FiscalProvider;
+  environment: FiscalEnvironment;
+  /** A chave nunca volta do servidor: só se ela já está salva. */
+  notaasKeyConfigured: boolean;
 }
 
 export type FiscalSettingsPayload = Omit<
   FiscalSettings,
-  'integrationStatus' | 'certificateUploaded' | 'certificateExpiresAt'
->;
+  | 'integrationStatus'
+  | 'certificateUploaded'
+  | 'certificateExpiresAt'
+  | 'provider'
+  | 'environment'
+  | 'notaasKeyConfigured'
+> & {
+  provider?: FiscalProvider;
+  environment?: FiscalEnvironment;
+  /** Chave de projeto da Notaas (ntaas_...). Omitir mantém a chave já salva. */
+  notaasApiKey?: string;
+};
+
+export interface FiscalConnectionTest {
+  ok: boolean;
+  message: string;
+}
 
 function unwrap<T>(res: unknown): T {
   if (res && typeof res === 'object' && 'data' in res) {
@@ -148,8 +184,33 @@ export const invoicesApi = {
       await apiClient<unknown>(`/api/invoices/${id}/cancel`, 'POST', { reason }, token())
     ),
 
-  resend: async (id: string, channel: 'EMAIL' | 'WHATSAPP') =>
-    apiClient<{ success: boolean }>(`/api/invoices/${id}/resend`, 'POST', { channel }, token()),
+  /**
+   * Reenvia a nota por e-mail com o PDF anexado. `to` opcional: sem ele o
+   * backend usa o e-mail do cliente da nota.
+   */
+  resendEmail: async (id: string, to?: string) =>
+    unwrap<{ channel: 'EMAIL'; to: string }>(
+      await apiClient<unknown>(
+        `/api/invoices/${id}/resend/email`,
+        'POST',
+        to?.trim() ? { to: to.trim() } : {},
+        token()
+      )
+    ),
+
+  /**
+   * Reenvia a nota por WhatsApp como documento (PDF). `to` opcional: sem ele o
+   * backend usa o telefone do agendamento ligado à nota.
+   */
+  resendWhatsApp: async (id: string, to?: string) =>
+    unwrap<{ channel: 'WHATSAPP'; to: string }>(
+      await apiClient<unknown>(
+        `/api/invoices/${id}/resend/whatsapp`,
+        'POST',
+        to?.trim() ? { to: to.trim() } : {},
+        token()
+      )
+    ),
 
   /** Baixa o PDF/XML autenticado e devolve um Blob. */
   download: async (id: string, format: 'pdf' | 'xml'): Promise<Blob> => {
@@ -168,6 +229,12 @@ export const invoicesApi = {
       await apiClient<unknown>('/api/invoices/fiscal-settings', 'PUT', payload, token())
     ),
 
+  /** Valida a chave e o cadastro na Notaas sem emitir nota (dryRun). */
+  testFiscalConnection: async () =>
+    unwrap<FiscalConnectionTest>(
+      await apiClient<unknown>('/api/invoices/fiscal-settings/test-connection', 'POST', {}, token())
+    ),
+
   /** Certificado A1 (.pfx/.p12) vai direto ao backend; o front não o guarda. */
   uploadCertificate: async (file: File, password: string) => {
     const form = new FormData();
@@ -178,7 +245,20 @@ export const invoicesApi = {
       { method: 'POST', body: form },
       token()
     );
-    if (!res.ok) throw new Error('Não foi possível enviar o certificado. Confira o arquivo e a senha.');
+    if (!res.ok) {
+      // Repassa a mensagem do servidor (senha errada, arquivo inválido, vencido…).
+      const fallback = 'Não foi possível enviar o certificado. Confira o arquivo e a senha.';
+      let message = fallback;
+      try {
+        const body = (await res.json()) as { message?: unknown };
+        if (typeof body?.message === 'string' && body.message.trim()) {
+          message = body.message.trim();
+        }
+      } catch {
+        // Sem corpo JSON: mantém a mensagem genérica.
+      }
+      throw new Error(message);
+    }
     return unwrap<FiscalSettings>(await res.json());
   },
 };

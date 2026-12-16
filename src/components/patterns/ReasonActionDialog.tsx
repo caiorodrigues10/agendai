@@ -5,8 +5,11 @@ import { z } from 'zod';
 import { ModalShell } from './ModalShell';
 import { Field, FIELD_CONTROL, FIELD_CONTROL_ERROR } from '../ui/Field';
 
-const schema = z.object({ reason: z.string().trim().min(10, 'Mínimo 10 caracteres').max(500) });
-type Form = z.infer<typeof schema>;
+const buildSchema = (minLength: number, maxLength: number) =>
+  z.object({
+    reason: z.string().trim().min(minLength, `Mínimo ${minLength} caracteres`).max(maxLength, `Máximo ${maxLength} caracteres`),
+  });
+type Form = z.infer<ReturnType<typeof buildSchema>>;
 
 interface ReasonActionDialogProps {
   open: boolean;
@@ -16,6 +19,9 @@ interface ReasonActionDialogProps {
   loading?: boolean;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Limites do motivo (padrão 10–500). */
+  minLength?: number;
+  maxLength?: number;
   onConfirm: (reason: string) => void | Promise<void>;
   onCancel: () => void;
 }
@@ -28,9 +34,12 @@ export const ReasonActionDialog: React.FC<ReasonActionDialogProps> = ({
   loading,
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
+  minLength = 10,
+  maxLength = 500,
   onConfirm,
   onCancel,
 }) => {
+  const schema = React.useMemo(() => buildSchema(minLength, maxLength), [minLength, maxLength]);
   const { register, handleSubmit, formState: { errors }, reset } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { reason: '' },
