@@ -56,6 +56,10 @@ export const fiscalSettingsSchema = z.object({
     .trim()
     .length(2, 'Use a sigla da UF')
     .transform(value => value.toUpperCase()),
+  // Automações fiscais: default para objetos antigos sem os campos.
+  autoIssue: z.boolean().default(false),
+  autoEmail: z.boolean().default(false),
+  autoWhatsapp: z.boolean().default(false),
 });
 
 export type FiscalSettingsFormData = z.infer<typeof fiscalSettingsSchema>;

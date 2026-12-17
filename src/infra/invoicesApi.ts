@@ -9,6 +9,12 @@ import { authStorage } from './authStorage';
 
 export type InvoiceStatus = 'DRAFT' | 'PROCESSING' | 'ISSUED' | 'REJECTED' | 'CANCELED';
 
+/**
+ * Estado do envio automático da nota por canal (gravado no backend em
+ * `tax_invoices.autoDelivery`). `null` = sem envio automático registrado.
+ */
+export type AutoSendStatus = 'PENDING' | 'SENT' | 'FAILED';
+
 export type TaxRegime = 'MEI' | 'SIMPLES_NACIONAL' | 'LUCRO_PRESUMIDO' | 'LUCRO_REAL';
 
 export type FiscalIntegrationStatus = 'NOT_CONFIGURED' | 'IN_REVIEW' | 'ACTIVE';
@@ -60,6 +66,10 @@ export interface Invoice {
   pendingNotice?: string | null;
   /** Nota sem valor fiscal (simulada ou emitida em ambiente de homologação). */
   homologationNotice?: boolean;
+  /** Estado do envio automático por e-mail (pendente/enviado/falhou). */
+  autoEmailStatus?: AutoSendStatus | null;
+  /** Estado do envio automático por WhatsApp (pendente/enviado/falhou). */
+  autoWhatsappStatus?: AutoSendStatus | null;
 }
 
 export interface InvoiceListFilters {
@@ -113,6 +123,12 @@ export interface FiscalSettings {
   environment: FiscalEnvironment;
   /** A chave nunca volta do servidor: só se ela já está salva. */
   notaasKeyConfigured: boolean;
+  /** Emite a nota automaticamente ao concluir o pagamento. */
+  autoIssue: boolean;
+  /** Envia a nota por e-mail automaticamente após a emissão. */
+  autoEmail: boolean;
+  /** Envia a nota por WhatsApp automaticamente após a emissão. */
+  autoWhatsapp: boolean;
 }
 
 export type FiscalSettingsPayload = Omit<

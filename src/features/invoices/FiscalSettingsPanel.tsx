@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   LuLoaderCircle as Loader2,
@@ -11,6 +11,7 @@ import { Card } from '../../components/patterns/Card';
 import { SectionError } from '../../components/patterns/states/SectionError';
 import { Field, FIELD_CONTROL, FIELD_CONTROL_ERROR } from '../../components/ui/Field';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { Switch } from '../../components/ui/Switch';
 import {
   invoicesApi,
   type FiscalConnectionTest,
@@ -19,6 +20,8 @@ import {
   type FiscalSettings,
   type FiscalSettingsPayload,
 } from '../../infra/invoicesApi';
+import { barbershopApi } from '../../infra/barbershopApi';
+import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { maskCnpj, normalizeDocument } from '../../utils/documentUtils';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { describeCertificateExpiry } from './certificateExpiry';
@@ -48,6 +51,9 @@ const toForm = (s: FiscalSettings): FiscalSettingsFormInput => ({
   issRate: s.issRate,
   city: s.city,
   state: s.state,
+  autoIssue: s.autoIssue ?? false,
+  autoEmail: s.autoEmail ?? false,
+  autoWhatsapp: s.autoWhatsapp ?? false,
 });
 
 export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNotify }) => {
@@ -58,6 +64,9 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
   const [uploading, setUploading] = useState(false);
   const [certPassword, setCertPassword] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const { barbershopId } = useBarbershopFilters();
+  /** `null` = ainda verificando; o aviso só aparece com a resposta confirmada. */
+  const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(null);
 
   // Emissão com valor fiscal (provedor, ambiente e chave da Notaas).
   const [provider, setProvider] = useState<FiscalProvider>('SIMULATED');
@@ -72,6 +81,7 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
     handleSubmit,
     reset,
     setValue,
+    control,
     formState: { errors, isDirty },
   } = useForm<FiscalSettingsFormInput, unknown, FiscalSettingsFormData>({
     resolver: zodResolver(fiscalSettingsSchema),
@@ -84,6 +94,9 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
       issRate: 2,
       city: '',
       state: '',
+      autoIssue: false,
+      autoEmail: false,
+      autoWhatsapp: false,
     },
   });
 
@@ -107,6 +120,23 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
     void load();
   }, [load]);
 
+  // Conexão do WhatsApp do salão: aviso no toggle de envio automático por WhatsApp.
+  useEffect(() => {
+    if (!barbershopId) return;
+    let alive = true;
+    barbershopApi
+      .getWhatsAppStatus(barbershopId)
+      .then(res => {
+        if (alive) setWhatsappConnected(res?.connected === true);
+      })
+      .catch(() => {
+        if (alive) setWhatsappConnected(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [barbershopId]);
+
   const onSubmit = handleSubmit(async data => {
     setSaving(true);
     try {
@@ -119,6 +149,9 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
         issRate: data.issRate,
         city: data.city,
         state: data.state,
+        autoIssue: data.autoIssue,
+        autoEmail: data.autoEmail,
+        autoWhatsapp: data.autoWhatsapp,
       });
       setSettings(saved);
       reset(toForm(saved));
@@ -160,6 +193,11 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
         state: settings.state,
         provider,
         environment,
+        // As automações são salvas pelo formulário principal: repassa as salvas
+        // para não apagá-las ao gravar só a emissão.
+        autoIssue: settings.autoIssue ?? false,
+        autoEmail: settings.autoEmail ?? false,
+        autoWhatsapp: settings.autoWhatsapp ?? false,
         ...(apiKey.trim() ? { notaasApiKey: apiKey.trim() } : {}),
       });
       setSettings(saved);
@@ -321,6 +359,92 @@ export const FiscalSettingsPanel: React.FC<FiscalSettingsPanelProps> = ({ onNoti
                 />
               </Field>
             </div>
+          </div>
+          <div className="space-y-4 border-t border-border pt-4">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                Automações
+              </h3>
+              <p className="mt-1 text-xs text-text-muted">
+                O que o Agenda Já faz sozinho quando a nota é emitida.
+              </p>
+            </div>
+            <Controller
+              name="autoIssue"
+              control={control}
+              render={({ field }) => (
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-text-primary">
+                      Emitir nota ao concluir o pagamento
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      Emite a NFS-e automaticamente quando um agendamento pago é concluído.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={Boolean(field.value)}
+                    onToggle={() => field.onChange(!field.value)}
+                    label="Emitir nota automaticamente"
+                    disabled={saving}
+                  />
+                </div>
+              )}
+            />
+            <Controller
+              name="autoEmail"
+              control={control}
+              render={({ field }) => (
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-text-primary">
+                      Enviar a nota por e-mail
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      Envia o PDF da nota ao e-mail do cliente após a emissão.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={Boolean(field.value)}
+                    onToggle={() => field.onChange(!field.value)}
+                    label="Enviar a nota por e-mail automaticamente"
+                    disabled={saving}
+                  />
+                </div>
+              )}
+            />
+            <Controller
+              name="autoWhatsapp"
+              control={control}
+              render={({ field }) => (
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-text-primary">
+                      Enviar a nota por WhatsApp
+                    </p>
+                    <p className="text-xs text-text-muted">
+                      Envia o PDF da nota pelo WhatsApp após a emissão. O envio automático exige
+                      agendamento com telefone do cliente.
+                    </p>
+                    {whatsappConnected === false && (
+                      <p
+                        role="status"
+                        className="mt-1 rounded-lg border border-warning/40 bg-warning/10 p-2 text-xs font-medium text-warning"
+                      >
+                        O WhatsApp do salão não está conectado: o envio automático não vai
+                        funcionar até conectar em Configurações → WhatsApp.
+                      </p>
+                    )}
+                  </div>
+                  <Switch
+                    checked={Boolean(field.value)}
+                    onToggle={() => field.onChange(!field.value)}
+                    label="Enviar a nota por WhatsApp automaticamente"
+                    disabled={saving}
+                  />
+                </div>
+              )}
+            />
           </div>
           <div className="flex justify-end border-t border-border pt-4">
             <button
