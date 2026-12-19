@@ -99,9 +99,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     },
   });
 
-  const [selectedServiceId, selectedStaffId, date, time, whatsapp] = useWatch({
+  const [selectedServiceId, selectedStaffId, date, time, whatsapp, customerName] = useWatch({
     control,
-    name: ['serviceId', 'staffId', 'date', 'time', 'whatsapp'],
+    name: ['serviceId', 'staffId', 'date', 'time', 'whatsapp', 'customerName'],
   });
 
   const today = toLocalISO(new Date());
@@ -207,6 +207,20 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     selectedComboId,
   ]);
 
+  // Horários agrupados por período: lista curta de ler, em vez de uma grade única.
+  const slotGroups = useMemo(() => {
+    const groups: { label: string; slots: string[] }[] = [
+      { label: 'Manhã', slots: [] },
+      { label: 'Tarde', slots: [] },
+      { label: 'Noite', slots: [] },
+    ];
+    for (const slot of timeSlots) {
+      const hour = Number(slot.slice(0, 2));
+      groups[hour < 12 ? 0 : hour < 18 ? 1 : 2].slots.push(slot);
+    }
+    return groups.filter(group => group.slots.length > 0);
+  }, [timeSlots]);
+
   const dateLabel = date
     ? new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
       weekday: 'long',
@@ -214,6 +228,41 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
       month: 'long',
     })
     : '';
+
+  const shortDateLabel = date
+    ? new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    })
+    : '';
+  const selectedCombo = offers?.combos.find(combo => combo.id === selectedComboId);
+  const summaryName = selectedCombo?.name ?? selectedService?.name ?? '';
+  const summaryPrice = hidePrices
+    ? null
+    : quote
+      ? quote.total
+      : selectedCombo
+        ? selectedCombo.price
+        : (selectedService?.price ?? null);
+  const steps = [
+    { label: 'Serviço', done: Boolean(selectedServiceId || selectedComboId) },
+    { label: 'Horário', done: Boolean(time) },
+    {
+      label: 'Seus dados',
+      done: Boolean(customerName?.trim()) && (whatsapp ?? '').replace(/\D/g, '').length >= 10,
+    },
+  ];
+  const quickDays = [0, 1].map(offset => {
+    const day = addDays(new Date(), offset);
+    const iso = toLocalISO(day);
+    return {
+      iso,
+      label: offset === 0 ? 'Hoje' : 'Amanhã',
+      sub: day.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' }),
+      disabled: iso > maxDate || isShopDayClosed(day, settings),
+    };
+  });
 
   const selectedProducts = useMemo(
     () =>
@@ -399,18 +448,44 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 
   if (!date) {
     return (
-      <section className="rounded-2xl border border-border bg-surface p-5 shadow-xl animate-fade-in sm:p-7" aria-labelledby="booking-date-title">
+      <section
+        className="rounded-2xl border border-border bg-surface p-4 shadow-xl animate-fade-in @min-[640px]:p-6"
+        aria-labelledby="booking-date-title"
+      >
         <div className="mb-5 flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
             <Calendar size={22} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-accent">Agendamento · Etapa 1</p>
-            <h1 id="booking-date-title" className="mt-1 text-xl font-bold text-text-primary">Escolha o dia</h1>
-            <p className="mt-1 text-sm text-text-secondary">Depois de escolher a data, veja os serviços e horários disponíveis.</p>
+            <h1 id="booking-date-title" className="text-xl font-bold text-text-primary">Escolha o dia</h1>
+            <p className="mt-1 text-sm text-text-secondary">
+              Toque em uma data. Em seguida você escolhe o serviço e o horário.
+            </p>
           </div>
         </div>
-        <div className="mx-auto max-w-md rounded-xl border border-border bg-bg p-2 sm:p-4">
+
+        <div className="mb-4 grid grid-cols-2 gap-3">
+          {quickDays.map(day => (
+            <button
+              key={day.iso}
+              type="button"
+              disabled={day.disabled}
+              onClick={() => {
+                setValue('date', day.iso, { shouldValidate: true });
+                setValue('time', '', { shouldValidate: false });
+              }}
+              className="min-h-14 rounded-xl border border-border bg-bg px-4 py-2 text-left transition-colors hover:border-accent/60 hover:bg-selection focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:bg-bg"
+            >
+              <span className="block text-sm font-bold text-text-primary">{day.label}</span>
+              <span className="block text-xs capitalize text-text-muted">
+                {day.disabled ? 'Fechado' : day.sub}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <p className="mb-2 text-sm font-semibold text-text-secondary">Ou escolha outra data</p>
+        <div className="mx-auto max-w-md rounded-2xl border border-border bg-bg p-2 @min-[640px]:p-4">
           <ThemedCalendar
             value=""
             min={today}
@@ -422,49 +497,119 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             }}
           />
         </div>
-        <p className="mt-4 text-center text-xs text-text-muted">Dias fechados ficam indisponíveis no calendário.</p>
+        <p className="mt-4 text-center text-xs text-text-muted">
+          Dias em que o salão está fechado aparecem apagados.
+        </p>
       </section>
     );
   }
 
   return (
-    <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-2xl animate-fade-in">
-      <div className="p-6">
-        <form onSubmit={handleSubmit(onSubmit, () => setSubmitError('Confira os campos do agendamento e tente novamente.'))} className="space-y-8">
+    <div className="rounded-2xl border border-border bg-surface shadow-xl animate-fade-in">
+      <div className="p-4 @min-[640px]:p-6">
+        <form onSubmit={handleSubmit(onSubmit, () => setSubmitError('Confira os campos do agendamento e tente novamente.'))} className="space-y-7">
+          {/* Dia escolhido + progresso */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-bg p-3 pl-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                  <Calendar size={20} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-text-muted">Seu dia</p>
+                  <p className="truncate text-sm font-bold capitalize text-text-primary">{dateLabel}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setValue('date', '', { shouldValidate: false });
+                  setValue('time', '', { shouldValidate: false });
+                  setValue('serviceId', '', { shouldValidate: false });
+                  setValue('comboId', undefined, { shouldValidate: false });
+                  setSelectedComboId('');
+                }}
+                className="min-h-11 shrink-0 rounded-xl border border-border px-4 text-sm font-semibold text-accent transition-colors hover:bg-selection focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                Alterar dia
+              </button>
+              <input type="hidden" {...register('date')} />
+            </div>
+            {errors.date && (
+              <p className="text-danger text-xs flex items-center gap-1">
+                <AlertCircle size={12} /> {errors.date.message}
+              </p>
+            )}
+
+            <ol aria-label="Progresso do agendamento" className="flex items-center gap-2">
+              {steps.map((step, index) => (
+                <li key={step.label} className="flex flex-1 items-center gap-2">
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-2xs font-bold ${step.done
+                        ? 'bg-accent text-accent-fg'
+                        : 'border border-border-strong text-text-muted'
+                      }`}
+                    aria-hidden="true"
+                  >
+                    {step.done ? <CheckCircle size={14} /> : index + 1}
+                  </span>
+                  <span
+                    className={`truncate text-xs font-semibold ${step.done ? 'text-text-primary' : 'text-text-muted'}`}
+                  >
+                    {step.label}
+                    <span className="sr-only">{step.done ? ' (concluído)' : ' (pendente)'}</span>
+                  </span>
+                  {index < steps.length - 1 && (
+                    <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+
           {/* SEÇÃO 1: SERVIÇOS */}
-          <div className="space-y-4 animate-fade-in">
+          <div className="space-y-3 animate-fade-in">
             <h1 className="text-lg font-bold text-text-primary mb-2 flex items-center gap-2">
               <CheckCircle size={18} className="text-accent" /> Selecione o Serviço
             </h1>
-            <div className="grid grid-cols-1 gap-3">
-              {services.map(service => (
-                <button
-                  key={service.id}
-                  type="button"
-                  aria-pressed={selectedServiceId === service.id && !selectedComboId}
-                  onClick={() => selectService(service.id)}
-                  className={`cursor-pointer p-4 rounded-xl border transition-all relative overflow-hidden group flex items-center gap-4 text-left
-                                ${selectedServiceId === service.id && !selectedComboId
-                      ? 'bg-selection border-accent/50 shadow-sm shadow-black/5'
-                      : 'bg-bg border-border hover:border-border-strong hover:bg-surface'
-                    }
-                            `}
-                >
-                  <ServiceImage service={service} className="h-12 w-12" />
-                  <span className="flex-1">
-                    <span className="block font-bold text-text-primary text-base">{service.name}</span>
-                    <span className="block text-xs text-text-muted font-medium">
-                      ~{service.avgTimeMinutes} min •{' '}
-                      {hidePrices ? null : (
-                        <span className="text-text-secondary">R$ {service.price.toFixed(2)}</span>
-                      )}
+            <div className="grid grid-cols-1 gap-2.5">
+              {services.map(service => {
+                const selected = selectedServiceId === service.id && !selectedComboId;
+                return (
+                  <button
+                    key={service.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => selectService(service.id)}
+                    className={`group flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${selected
+                        ? 'border-accent bg-selection'
+                        : 'border-border bg-bg hover:border-border-strong hover:bg-surface-2'
+                      }`}
+                  >
+                    <ServiceImage service={service} className="h-12 w-12" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-bold text-text-primary">{service.name}</span>
+                      <span className="block text-xs font-medium text-text-muted">
+                        ~{service.avgTimeMinutes} min
+                      </span>
                     </span>
-                  </span>
-                  {selectedServiceId === service.id && !selectedComboId && (
-                    <span className="absolute right-0 top-0 bottom-0 w-1 bg-accent" />
-                  )}
-                </button>
-              ))}
+                    {!hidePrices && (
+                      <span className="shrink-0 text-sm font-bold text-text-primary">
+                        {formatCurrency(service.price)}
+                      </span>
+                    )}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${selected
+                          ? 'border-accent bg-accent text-accent-fg'
+                          : 'border-border-strong text-transparent'
+                        }`}
+                      aria-hidden="true"
+                    >
+                      <CheckCircle size={14} />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             {errors.serviceId && (
               <p className="text-danger text-xs mt-1 flex items-center gap-1">
@@ -537,11 +682,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
           <div className="border-t border-border"></div>
 
           {/* SEÇÃO 2: PROFISSIONAL */}
-          <div className="space-y-4 animate-fade-in">
-            <h3 className="text-lg font-bold text-text-primary mb-4 flex items-center gap-2">
+          <div className="space-y-3 animate-fade-in">
+            <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
               <User size={18} className="text-accent" /> Profissional
             </h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
               <button
                 type="button"
                 aria-pressed={selectedStaffId === 'any'}
@@ -549,12 +694,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                   setValue('staffId', 'any', { shouldValidate: true });
                   setValue('time', '', { shouldValidate: false });
                 }}
-                className={`cursor-pointer p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all text-center
-                            ${selectedStaffId === 'any' ? 'bg-accent/15 border-accent' : 'bg-bg border-border hover:border-border-strong'}
-                        `}
+                className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1 pl-3 pr-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${selectedStaffId === 'any' ? 'border-accent bg-selection' : 'border-border bg-bg hover:border-border-strong'
+                  }`}
               >
-                <User size={20} className="text-text-secondary" />
-                <span className="font-bold text-xs text-text-primary">Qualquer</span>
+                <User size={18} className="text-text-secondary" />
+                <span className="text-sm font-semibold text-text-primary">Qualquer</span>
               </button>
               {staff.map(member => (
                 <button
@@ -565,12 +709,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     setValue('staffId', member.id, { shouldValidate: true });
                     setValue('time', '', { shouldValidate: false });
                   }}
-                  className={`cursor-pointer p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all text-center
-                                ${selectedStaffId === member.id ? 'bg-accent/15 border-accent' : 'bg-bg border-border hover:border-border-strong'}
-                            `}
+                  className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${selectedStaffId === member.id ? 'border-accent bg-selection' : 'border-border bg-bg hover:border-border-strong'
+                    }`}
                 >
                   <Avatar src={member.avatarUrl} name={member.name} size="xs" />
-                  <span className="font-bold text-xs text-text-primary">{member.name}</span>
+                  <span className="text-sm font-semibold text-text-primary">{member.name}</span>
                 </button>
               ))}
             </div>
@@ -578,87 +721,64 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 
           <div className="border-t border-border"></div>
 
-          {/* SEÇÃO 3: DATA E HORA */}
-          <div className="space-y-4 animate-fade-in">
-            <h3 className="text-lg font-bold text-text-primary mb-4 flex items-center gap-2">
-              <Calendar size={18} className="text-accent" /> Data e Horário
+          {/* SEÇÃO 3: HORÁRIO */}
+          <div className="space-y-3 animate-fade-in">
+            <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
+              <Clock size={18} className="text-accent" /> Horário
             </h3>
-            <div className="grid grid-cols-1 gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-bg p-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Dia escolhido</p>
-                  <p className="mt-1 text-sm font-semibold capitalize text-text-primary">{dateLabel}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setValue('date', '', { shouldValidate: false });
-                    setValue('time', '', { shouldValidate: false });
-                    setValue('serviceId', '', { shouldValidate: false });
-                    setValue('comboId', undefined, { shouldValidate: false });
-                    setSelectedComboId('');
-                  }}
-                  className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-accent transition-colors hover:bg-selection focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-                >
-                  Alterar dia
-                </button>
-                <input type="hidden" {...register('date')} />
-                {errors.date && (
-                  <p className="text-danger text-xs mt-1 flex items-center gap-1">
-                    <AlertCircle size={12} /> {errors.date.message}
-                  </p>
-                )}
-              </div>
-
-              <fieldset className="min-w-0">
-                <legend className="mb-2 text-xs text-text-secondary font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock size={12} className="text-accent" /> Horários disponíveis
-                </legend>
-                <div className="grid grid-cols-4 gap-2">
-                  {timeSlots.length === 0 ? (
-                    <div
-                      className={`col-span-4 text-center py-4 bg-bg rounded-xl text-xs border border-dashed transition-colors
-                                    ${isDateClosed ? 'border-danger/50 text-danger bg-danger/5' : 'border-border text-text-muted'}
+            <fieldset className="min-w-0">
+              <legend className="sr-only">Horários disponíveis</legend>
+              {timeSlots.length === 0 ? (
+                <div
+                  className={`text-center py-5 rounded-2xl text-sm border border-dashed transition-colors
+                                    ${isDateClosed ? 'border-danger/50 text-danger bg-danger/5' : 'border-border bg-bg text-text-muted'}
                                 `}
-                    >
-                      {availableSlotsLoading ? (
-                        'Buscando horários disponíveis…'
-                      ) : !selectedServiceId && !selectedComboId ? (
-                        'Escolha um serviço ou combo para ver os horários.'
-                      ) : isDateClosed ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <AlertCircle size={14} /> Fechado neste dia. Escolha outra data.
-                        </span>
-                      ) : date ? (
-                        'Nenhum horário livre neste dia.'
-                      ) : (
-                        'Selecione uma data para ver os horários'
-                      )}
-                    </div>
+                >
+                  {availableSlotsLoading ? (
+                    'Buscando horários disponíveis…'
+                  ) : !selectedServiceId && !selectedComboId ? (
+                    'Escolha um serviço ou combo para ver os horários.'
+                  ) : isDateClosed ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <AlertCircle size={14} /> Fechado neste dia. Escolha outra data.
+                    </span>
+                  ) : date ? (
+                    'Nenhum horário livre neste dia. Tente outra data.'
                   ) : (
-                    timeSlots.map(slot => (
-                      <button
-                        key={slot}
-                        type="button"
-                        aria-pressed={time === slot}
-                        onClick={() => setValue('time', slot, { shouldValidate: true })}
-                        className={`relative py-2 rounded-lg text-xs font-bold transition-all border after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[''] ${time === slot
-                            ? 'bg-accent text-accent-fg border-accent'
-                            : 'bg-bg text-text-secondary border-border hover:border-border-strong hover:bg-surface'
-                          }`}
-                      >
-                        {slot}
-                      </button>
-                    ))
+                    'Selecione uma data para ver os horários'
                   )}
                 </div>
-                {errors.time && (
-                  <p className="text-danger text-xs mt-1 flex items-center gap-1">
-                    <AlertCircle size={12} /> {errors.time.message}
-                  </p>
-                )}
-              </fieldset>
-            </div>
+              ) : (
+                <div className="space-y-4">
+                  {slotGroups.map(group => (
+                    <div key={group.label}>
+                      <p className="mb-2 text-xs font-semibold text-text-muted">{group.label}</p>
+                      <div className="grid grid-cols-4 gap-2">
+                        {group.slots.map(slot => (
+                          <button
+                            key={slot}
+                            type="button"
+                            aria-pressed={time === slot}
+                            onClick={() => setValue('time', slot, { shouldValidate: true })}
+                            className={`min-h-11 rounded-xl border text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${time === slot
+                                ? 'border-accent bg-accent text-accent-fg'
+                                : 'border-border bg-bg text-text-secondary hover:border-accent/60 hover:bg-selection'
+                              }`}
+                          >
+                            {slot}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {errors.time && (
+                <p className="text-danger text-xs mt-2 flex items-center gap-1">
+                  <AlertCircle size={12} /> {errors.time.message}
+                </p>
+              )}
+            </fieldset>
           </div>
 
           <div className="border-t border-border"></div>
@@ -759,22 +879,28 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
           )}
 
           {/* SEÇÃO 4: DADOS PESSOAIS */}
-          <div className="space-y-4 animate-fade-in">
-            <h3 className="text-lg font-bold text-text-primary mb-4 flex items-center gap-2">
+          <div className="space-y-3 animate-fade-in">
+            <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
               <User size={18} className="text-accent" /> Seus Dados
             </h3>
             <div className="space-y-3">
               <div>
+                <label htmlFor="booking-name" className="mb-1.5 block text-sm font-semibold text-text-secondary">
+                  Nome
+                </label>
                 <div className="relative">
                   <input
+                    id="booking-name"
                     type="text"
-                    className={`w-full bg-bg border rounded-xl px-4 py-3 text-text-primary focus:ring-2 focus:ring-accent outline-none transition-all ${errors.customerName ? 'border-danger' : 'border-border'}`}
+                    autoComplete="name"
+                    className={`min-h-12 w-full bg-bg border rounded-xl px-4 pr-11 text-text-primary focus:ring-2 focus:ring-accent outline-none transition-all ${errors.customerName ? 'border-danger' : 'border-border'}`}
                     placeholder="Seu nome completo"
                     {...register('customerName')}
                   />
                   <User
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted"
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-text-muted"
                     size={18}
+                    aria-hidden="true"
                   />
                 </div>
                 {errors.customerName && (
@@ -784,10 +910,16 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                 )}
               </div>
               <div>
+                <label htmlFor="booking-whatsapp" className="mb-1.5 block text-sm font-semibold text-text-secondary">
+                  WhatsApp
+                </label>
                 <div className="relative">
                   <input
+                    id="booking-whatsapp"
                     type="tel"
-                    className={`w-full bg-bg border rounded-xl px-4 py-3 text-text-primary focus:ring-2 focus:ring-accent outline-none transition-all ${errors.whatsapp ? 'border-danger' : 'border-border'}`}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    className={`min-h-12 w-full bg-bg border rounded-xl px-4 pr-11 text-text-primary focus:ring-2 focus:ring-accent outline-none transition-all ${errors.whatsapp ? 'border-danger' : 'border-border'}`}
                     placeholder="WhatsApp (11) 99999-9999"
                     value={whatsapp ?? ''}
                     onChange={e =>
@@ -795,10 +927,14 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     }
                   />
                   <Smartphone
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted"
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-text-muted"
                     size={18}
+                    aria-hidden="true"
                   />
                 </div>
+                <p className="mt-1.5 text-xs text-text-muted">
+                  Enviamos a confirmação e o lembrete por aqui.
+                </p>
                 {errors.whatsapp && (
                   <p className="text-danger text-xs mt-1 flex items-center gap-1">
                     <AlertCircle size={12} /> {errors.whatsapp.message}
@@ -865,13 +1001,27 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               <span>{submitError}</span>
             </p>
           )}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl border border-accent-active-border bg-accent-active-bg py-4 font-bold text-accent-active-fg shadow-[0_0_20px_rgba(34,197,94,0.4)] transition-all hover:scale-[1.02] hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-70 disabled:hover:scale-100 motion-reduce:transform-none motion-reduce:transition-none"
-          >
-            <CheckCircle size={20} /> {isSubmitting ? 'Confirmando agendamento…' : 'Confirmar Agendamento'}
-          </button>
+          <div className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-border bg-surface/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur @min-[640px]:-mx-6 @min-[640px]:-mb-6 @min-[640px]:px-6 rounded-b-2xl">
+            {summaryName && (
+              <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                <p className="min-w-0 truncate font-semibold text-text-primary">
+                  {`${summaryName} · ${shortDateLabel}${time ? ` · ${time}` : ''}`}
+                </p>
+                {summaryPrice !== null && (
+                  <p className="shrink-0 font-bold text-text-primary">
+                    {quoteLoading ? '…' : formatCurrency(summaryPrice)}
+                  </p>
+                )}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-accent-active-border bg-accent-active-bg py-3.5 font-bold text-accent-active-fg shadow-lg transition-colors hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-70"
+            >
+              <CheckCircle size={20} /> {isSubmitting ? 'Confirmando agendamento…' : 'Confirmar Agendamento'}
+            </button>
+          </div>
         </form>
       </div>
     </div>
