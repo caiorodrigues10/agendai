@@ -13,6 +13,7 @@ export type TabRole = 'OWNER' | 'EMPLOYEE' | 'MASTER_ADMIN';
 export type TabIconKey =
   | 'LuBadgePercent'
   | 'LuBuilding2'
+  | 'LuCalendarClock'
   | 'LuCalendarDays'
   | 'LuChartColumn'
   | 'LuCircleHelp'
@@ -95,9 +96,9 @@ export interface TabGroup {
 export const TAB_GROUPS: TabGroup[] = [
   {
     id: 'operacao',
-    label: 'Operação',
+    label: 'Atendimento',
     tabs: [
-      { id: 'overview', label: 'Hoje', icon: 'LuLayoutDashboard' },
+      { id: 'overview', label: 'Agendamentos', icon: 'LuCalendarDays' },
       {
         id: 'onboarding',
         label: 'Configuração inicial',
@@ -107,7 +108,7 @@ export const TAB_GROUPS: TabGroup[] = [
       {
         id: 'appointments',
         label: 'Agenda',
-        icon: 'LuCalendarDays',
+        icon: 'LuCalendarClock',
         modes: ['HYBRID', 'APPOINTMENTS_ONLY'],
       },
       { id: 'clients', label: 'Clientes', icon: 'LuContact' },
@@ -119,27 +120,13 @@ export const TAB_GROUPS: TabGroup[] = [
         segmentFeature: 'caseManagement',
       },
       { id: 'products', label: 'Produtos', icon: 'LuShoppingBag' },
+      { id: 'services', label: 'Serviços', icon: 'LuScissors', roles: ['OWNER', 'MASTER_ADMIN'] },
     ],
   },
   {
-    id: 'gestao',
-    label: 'Gestão',
+    id: 'dinheiro',
+    label: 'Dinheiro',
     tabs: [
-      { id: 'services', label: 'Serviços', icon: 'LuScissors', roles: ['OWNER', 'MASTER_ADMIN'] },
-      {
-        id: 'offers',
-        label: 'Promoções',
-        icon: 'LuBadgePercent',
-        roles: ['OWNER', 'MASTER_ADMIN'],
-      },
-      { id: 'team', label: 'Equipe', icon: 'LuUsers', roles: ['OWNER', 'MASTER_ADMIN'] },
-      {
-        id: 'reports',
-        label: 'Relatórios',
-        icon: 'LuChartColumn',
-        roles: ['OWNER', 'MASTER_ADMIN', 'EMPLOYEE'],
-        permissions: ['REPORTS_VIEW'],
-      },
       {
         id: 'finance',
         label: 'Financeiro',
@@ -154,6 +141,13 @@ export const TAB_GROUPS: TabGroup[] = [
         roles: ['OWNER', 'MASTER_ADMIN'],
       },
       {
+        id: 'reports',
+        label: 'Relatórios',
+        icon: 'LuChartColumn',
+        roles: ['OWNER', 'MASTER_ADMIN', 'EMPLOYEE'],
+        permissions: ['REPORTS_VIEW'],
+      },
+      {
         id: 'profit',
         label: 'Lucro',
         icon: 'LuTrendingUp',
@@ -161,10 +155,24 @@ export const TAB_GROUPS: TabGroup[] = [
         permissions: ['REPORTS_VIEW'],
         advanced: true,
       },
+    ],
+  },
+  {
+    id: 'gestao',
+    label: 'Meu negócio',
+    tabs: [
+      { id: 'team', label: 'Equipe', icon: 'LuUsers', roles: ['OWNER', 'MASTER_ADMIN'] },
       {
         id: 'equipment',
         label: 'Equipamentos',
         icon: 'LuWrench',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+        advanced: true,
+      },
+      {
+        id: 'organizations',
+        label: 'Minhas unidades',
+        icon: 'LuBuilding2',
         roles: ['OWNER', 'MASTER_ADMIN'],
         advanced: true,
       },
@@ -174,6 +182,12 @@ export const TAB_GROUPS: TabGroup[] = [
     id: 'crescimento',
     label: 'Divulgação',
     tabs: [
+      {
+        id: 'offers',
+        label: 'Promoções',
+        icon: 'LuBadgePercent',
+        roles: ['OWNER', 'MASTER_ADMIN'],
+      },
       {
         id: 'posts',
         label: 'Posts',
@@ -186,13 +200,6 @@ export const TAB_GROUPS: TabGroup[] = [
         id: 'referrals',
         label: 'Indicações',
         icon: 'LuGift',
-        roles: ['OWNER', 'MASTER_ADMIN'],
-        advanced: true,
-      },
-      {
-        id: 'organizations',
-        label: 'Minhas unidades',
-        icon: 'LuBuilding2',
         roles: ['OWNER', 'MASTER_ADMIN'],
         advanced: true,
       },
@@ -211,7 +218,12 @@ export const TAB_GROUPS: TabGroup[] = [
 ];
 
 /** Primary destinations kept visible in the compact bottom navigation. */
-export const MOBILE_PRIMARY_TAB_IDS = ['overview', 'appointments', 'clients'] as const;
+export const MOBILE_PRIMARY_TAB_IDS = [
+  'overview',
+  'services',
+  'offers',
+  'link',
+] as const;
 
 /** Flat lookup of all tab IDs */
 export const ALL_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id));
@@ -222,7 +234,7 @@ export const ALL_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id));
  */
 export const LEGACY_TAB_REDIRECTS: Record<string, string> = {
   gallery: 'posts',
-  // A fila agora fica dentro de "Hoje".
+  // A fila agora fica dentro de "Agendamentos".
   queue: 'overview',
 };
 

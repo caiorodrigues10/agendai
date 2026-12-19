@@ -2,6 +2,7 @@ import type { IconType } from 'react-icons';
 import {
   LuBadgePercent,
   LuBuilding2,
+  LuCalendarClock,
   LuCalendarDays,
   LuChartColumn,
   LuCircleHelp,
@@ -39,6 +40,7 @@ import type { TabIconKey } from './tabRegistry';
 export const TAB_ICONS: Record<TabIconKey, IconType> = {
   LuBadgePercent,
   LuBuilding2,
+  LuCalendarClock,
   LuCalendarDays,
   LuChartColumn,
   LuCircleHelp,
