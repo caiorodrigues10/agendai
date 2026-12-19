@@ -7,12 +7,12 @@ import {
   AvailabilitySlot,
   getDayTimeSlots,
   isShopDayClosed,
+  availabilityKey,
   isSlotAvailable,
   addDays,
 } from '../../utils/schedulingUtils';
 import { maskPhone } from '../../utils/documentUtils';
 import {
-  LuCalendar as Calendar,
   LuCircleCheck as CheckCircle,
   LuCircleAlert as AlertCircle,
   LuUsers as Users,
@@ -29,6 +29,7 @@ import { isAdvertisingRestricted } from '../../shared/segments';
 import { PriceSummary } from '../offers/PriceSummary';
 import { usePricingQuote } from '../offers/usePricingQuote';
 import { ReferenceImageUploader } from './ReferenceImageUploader';
+import { BookingConfirmation } from './BookingConfirmation';
 import type { ReferenceImagesSelection } from '../../infra/referenceImagesApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 
@@ -37,6 +38,14 @@ interface AppointmentSchedulerProps {
   staff: StaffMember[];
   settings: ShopSettings;
   occupancy?: AvailabilitySlot[];
+  /**
+   * Dia + profissional a que `occupancy` pertence (`availabilityKey`).
+   * Quando informado, a grade só usa a ocupação se ela for do dia/profissional
+   * escolhidos; senão espera (ou recarrega) em vez de mostrar tudo livre.
+   */
+  occupancyKey?: string | null;
+  occupancyLoading?: boolean;
+  occupancyError?: string | null;
   availableSlots?: string[];
   availableSlotsLoading?: boolean;
   publicProducts?: PublicSaleProduct[];
@@ -51,6 +60,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   staff,
   settings,
   occupancy = [],
+  occupancyKey,
+  occupancyLoading = false,
+  occupancyError = null,
   availableSlots,
   availableSlotsLoading = false,
   publicProducts = [],
@@ -182,6 +194,25 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 
   const selectedService = services.find(s => s.id === selectedServiceId);
 
+  // Duração do que será agendado: o combo ocupa a soma dos serviços, não 30 min.
+  const selectedDuration = useMemo(() => {
+    const combo = selectedComboId
+      ? offers?.combos.find(item => item.id === selectedComboId)
+      : undefined;
+    if (combo) return combo.durationMinutes;
+    return services.find(item => item.id === selectedServiceId)?.avgTimeMinutes ?? 30;
+  }, [offers, selectedComboId, selectedServiceId, services]);
+
+  // A ocupação só vale para o dia + profissional a que ela pertence. Sem essa
+  // conferência, uma consulta em andamento, falha ou de outro dia deixava o dia
+  // inteiro "livre" (inclusive horários já agendados com o mesmo profissional).
+  const occupancyGated = occupancyKey !== undefined;
+  const expectedOccupancyKey = date ? availabilityKey(date, selectedStaffId) : null;
+  const occupancyReady =
+    !occupancyGated ||
+    (!occupancyLoading && !occupancyError && occupancyKey === expectedOccupancyKey);
+  const usesOccupancy = !availableSlots && !availableSlotsLoading;
+
   const timeSlots = useMemo(() => {
     if (!date || isDateClosed || availableSlotsLoading || (!selectedServiceId && !selectedComboId)) return [];
 
@@ -190,19 +221,53 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     if (!slots.length) return [];
 
     if (availableSlots) return availableSlots;
-    return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, staff.length));
+    if (!occupancyReady) return [];
+    return slots.filter(slot =>
+      isSlotAvailable(slot, selectedStaffId, occupancy, staff.length, selectedDuration)
+    );
   }, [
     date,
     isDateClosed,
     settings.schedule,
     selectedStaffId,
     occupancy,
+    occupancyReady,
+    selectedDuration,
     staff.length,
     availableSlots,
     availableSlotsLoading,
     selectedServiceId,
     selectedComboId,
   ]);
+
+  // Ocupação de outro dia/profissional (ex.: sobrescrita por outra consulta):
+  // quando uma carga termina com a chave errada, recarrega o que foi escolhido.
+  // Reage só ao fim/erro de cargas (não à troca de data, que já recarrega no
+  // efeito acima), por isso os valores "atuais" vêm de uma ref.
+  const latestSelectionRef = useRef({
+    date,
+    staffId: selectedStaffId,
+    serviceId: selectedServiceId,
+    expectedKey: expectedOccupancyKey,
+  });
+  latestSelectionRef.current = {
+    date,
+    staffId: selectedStaffId,
+    serviceId: selectedServiceId,
+    expectedKey: expectedOccupancyKey,
+  };
+  useEffect(() => {
+    if (!occupancyGated || !usesOccupancy || !barbershopId) return;
+    if (occupancyLoading || occupancyError) return;
+    const current = latestSelectionRef.current;
+    // `null` = nada foi carregado ainda: a primeira carga já é pedida pelo efeito de data.
+    if (!current.date || occupancyKey === null || occupancyKey === current.expectedKey) return;
+    onDateChangeRef.current?.(
+      current.date,
+      current.staffId !== 'any' ? current.staffId : undefined,
+      current.serviceId || undefined
+    );
+  }, [occupancyGated, usesOccupancy, barbershopId, occupancyLoading, occupancyError, occupancyKey]);
 
   // Horários agrupados por período: lista curta de ler, em vez de uma grade única.
   const slotGroups = useMemo(() => {
@@ -326,14 +391,15 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   };
 
   const getEventDetails = () => {
-    if (!selectedService || !date || !time) return null;
+    const durationMinutes = selectedService?.avgTimeMinutes ?? selectedCombo?.durationMinutes;
+    if (!summaryName || !durationMinutes || !date || !time) return null;
     const startTime = new Date(`${date}T${time}`);
-    const endTime = new Date(startTime.getTime() + selectedService.avgTimeMinutes * 60000);
+    const endTime = new Date(startTime.getTime() + durationMinutes * 60000);
     return {
       start: startTime,
       end: endTime,
-      title: `${selectedService.name} - ${settings.shopName}`,
-      details: `Agendamento na ${settings.shopName}. Serviço: ${selectedService.name}`,
+      title: `${summaryName} - ${settings.shopName}`,
+      details: `Agendamento na ${settings.shopName}. Serviço: ${summaryName}`,
       location: [settings.shopName, settings.address].filter(Boolean).join(', '),
     };
   };
@@ -374,85 +440,49 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   };
 
   if (bookingComplete) {
+    const confirmedStaff =
+      selectedStaffId && selectedStaffId !== 'any'
+        ? staff.find(member => member.id === selectedStaffId)
+        : undefined;
     return (
-      <div className="bg-surface border border-border rounded-xl p-8 text-center animate-fade-in">
-        <div className="w-20 h-20 bg-success/10 text-success rounded-full flex items-center justify-center mx-auto mb-6">
-          <CheckCircle size={40} />
-        </div>
-        <h1 className="text-2xl font-bold text-text-primary mb-2">Agendamento Confirmado!</h1>
-        <p className="text-text-secondary mb-6">
-          Te esperamos dia{' '}
-          <span className="text-text-primary font-bold">
-            {new Date(date + 'T12:00:00').toLocaleDateString('pt-BR')}
-          </span>{' '}
-          às <span className="text-text-primary font-bold">{time}</span>.
-        </p>
-        {selectedProducts.length > 0 && (
-          <div className="mb-6 rounded-xl border border-border bg-bg p-4 text-left">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">
-              Produtos reservados
-            </p>
-            <div className="space-y-2">
-              {selectedProducts.map(item => (
-                <div
-                  key={item.product.id}
-                  className="flex items-center justify-between gap-3 text-sm"
-                >
-                  <span className="font-medium text-text-primary">{item.product.name}</span>
-                  <span className="shrink-0 text-text-secondary">
-                    {item.quantity}x {formatCurrency(item.product.salePrice)}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-text-muted">
-              O pagamento e confirmado direto no salao.
-            </p>
-          </div>
-        )}
-        <div className="space-y-3">
-          <a
-            href={generateGoogleLink()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full py-3 bg-surface-2 hover:bg-border-strong text-text-primary text-xs font-bold rounded-xl flex items-center justify-center gap-2 border border-border-strong"
-          >
-            <Calendar size={16} className="text-support" /> Adicionar ao Google Agenda
-          </a>
-          <button
-            type="button"
-            onClick={openNativeCalendar}
-            className="w-full py-3 bg-surface-2 hover:bg-border-strong text-text-primary text-xs font-bold rounded-xl flex items-center justify-center gap-2 border border-border-strong"
-          >
-            <Calendar size={16} className="text-accent" /> Adicionar ao calendário
-          </button>
-          {manageToken && (
-            <a
-              href={`/agendamento/gerenciar#token=${encodeURIComponent(manageToken)}`}
-              className="w-full py-3 bg-accent/10 hover:bg-accent/20 text-accent text-xs font-bold rounded-xl flex items-center justify-center gap-2 border border-accent/30"
-            >
-              Gerenciar agendamento
-            </a>
-          )}
-          <button
-            onClick={() => {
-              setBookingComplete(false);
-              setValue('serviceId', '');
-              setValue('date', '');
-              setValue('time', '');
-              setValue('comboId', undefined);
-              setValue('couponCode', '');
-              setSelectedComboId('');
-              setCouponCode('');
-              setReservedProducts({});
-              setReferenceImages({ ids: [] });
-            }}
-            className="mt-4 text-accent text-sm font-bold hover:underline"
-          >
-            Realizar novo agendamento
-          </button>
-        </div>
-      </div>
+      <BookingConfirmation
+        date={date}
+        time={time}
+        customerName={customerName}
+        serviceName={summaryName}
+        durationMinutes={selectedService?.avgTimeMinutes ?? selectedCombo?.durationMinutes}
+        price={summaryPrice}
+        staffName={confirmedStaff?.name ?? null}
+        shopName={settings.shopName}
+        address={settings.address}
+        city={settings.city}
+        latitude={settings.latitude}
+        longitude={settings.longitude}
+        shopWhatsapp={settings.whatsapp}
+        products={selectedProducts.map(item => ({
+          id: item.product.id,
+          name: item.product.name,
+          quantity: item.quantity,
+          unitPrice: item.product.salePrice,
+        }))}
+        googleCalendarHref={generateGoogleLink()}
+        onDownloadCalendar={openNativeCalendar}
+        manageHref={
+          manageToken ? `/agendamento/gerenciar#token=${encodeURIComponent(manageToken)}` : null
+        }
+        onNewBooking={() => {
+          setBookingComplete(false);
+          setValue('serviceId', '');
+          setValue('date', '');
+          setValue('time', '');
+          setValue('comboId', undefined);
+          setValue('couponCode', '');
+          setSelectedComboId('');
+          setCouponCode('');
+          setReservedProducts({});
+          setReferenceImages({ ids: [] });
+        }}
+      />
     );
   }
 
@@ -711,8 +741,30 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                       : 'border-border-strong bg-bg text-text-muted'
                   }`}
                 >
-                  {availableSlotsLoading ? (
+                  {availableSlotsLoading ||
+                  (usesOccupancy &&
+                    Boolean(selectedServiceId || selectedComboId) &&
+                    !isDateClosed &&
+                    !occupancyReady &&
+                    !occupancyError) ? (
                     'Buscando horários disponíveis…'
+                  ) : usesOccupancy && occupancyError && (selectedServiceId || selectedComboId) ? (
+                    <span className="flex flex-col items-center gap-2">
+                      Não foi possível carregar os horários.
+                      <button
+                        type="button"
+                        className="font-semibold underline"
+                        onClick={() =>
+                          onDateChange?.(
+                            date,
+                            selectedStaffId !== 'any' ? selectedStaffId : undefined,
+                            selectedServiceId || undefined
+                          )
+                        }
+                      >
+                        Tentar de novo
+                      </button>
+                    </span>
                   ) : !selectedServiceId && !selectedComboId ? (
                     'Escolha um serviço para ver os horários.'
                   ) : isDateClosed ? (

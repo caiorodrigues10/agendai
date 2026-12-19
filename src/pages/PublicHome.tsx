@@ -52,6 +52,9 @@ export const PublicHome: React.FC = () => {
   const {
     queue,
     availability,
+    availabilityState,
+    availabilityError,
+    availabilityKey,
     aiInsight,
     joinQueue,
     leaveQueue,
@@ -313,6 +316,9 @@ export const PublicHome: React.FC = () => {
                 staff={staff}
                 settings={settings}
                 occupancy={availability}
+                occupancyKey={availabilityKey}
+                occupancyLoading={availabilityState === 'loading'}
+                occupancyError={availabilityState === 'error' ? (availabilityError ?? 'erro') : null}
                 availableSlots={publicSlots}
                 availableSlotsLoading={publicSlotsLoading}
                 publicProducts={publicProducts}
