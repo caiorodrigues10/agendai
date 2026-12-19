@@ -262,15 +262,21 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                     onClick={() => handleAvatarClick(member.id)}
                     className="group relative z-10 cursor-pointer"
                     title="Alterar foto"
+                    aria-label={`Alterar foto de ${member.name}`}
                   >
                     <Avatar src={member.avatarUrl} name={member.name} size="sm" />
-                    <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                      {avatarUploadingId === member.id ? (
+                    {avatarUploadingId === member.id && (
+                      <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
                         <RiLoader4Line size={14} className="animate-spin text-white" />
-                      ) : (
-                        <RiCameraLine size={14} className="text-white" />
-                      )}
-                    </div>
+                      </div>
+                    )}
+                    {/* Selo sempre visível: no celular não existe hover para revelar a câmera. */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-surface text-text-secondary shadow-sm transition-colors group-hover:text-text-primary"
+                    >
+                      <RiCameraLine size={11} />
+                    </span>
                   </button>
                   <div className="min-w-0">
                     <h4 className="truncate text-sm font-medium text-text-primary">

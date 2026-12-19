@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -243,6 +243,7 @@ const ReservationForm: React.FC<ReservationFormProps> = ({
 export const PublicProductPage: React.FC = () => {
   const { id, productId } = useParams<{ id: string; productId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -254,7 +255,16 @@ export const PublicProductPage: React.FC = () => {
 
   const maxQuantity = availableLimit(product);
 
-  const backToShop = useCallback(() => navigate(`/queue/${id ?? ''}`), [navigate, id]);
+  // Veio de dentro do app (carrossel/perfil): volta uma entrada do histórico,
+  // reabrindo o salão na mesma aba (`?tab=…`). Link direto (key "default",
+  // sem histórico do app): cai na página do salão.
+  const backToShop = useCallback(() => {
+    if (location.key !== 'default') {
+      navigate(-1);
+      return;
+    }
+    navigate(`/queue/${id ?? ''}`);
+  }, [navigate, location.key, id]);
 
   useEffect(() => {
     if (!id || !productId) return;

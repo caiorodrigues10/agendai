@@ -242,15 +242,16 @@ export const barbershopApi = {
       }
     }
     if (!barbershopId) return [];
-    const res = await apiClient<{ success: boolean; data: { id: string; name: string }[] }>(
+    const res = await apiClient<{ success: boolean; data: { id: string; name: string; avatarUrl?: string | null }[] }>(
       `/api/barbershops/${barbershopId}/staff`,
       'GET'
     );
-    const data = unwrap<{ id: string; name: string }[]>(res);
+    const data = unwrap<{ id: string; name: string; avatarUrl?: string | null }[]>(res);
     if (!Array.isArray(data)) return [];
     return data.map(member => ({
       id: member.id,
       name: member.name,
+      avatarUrl: member.avatarUrl ?? null,
       email: '',
       role: 'EMPLOYEE' as const,
       barbershopId,

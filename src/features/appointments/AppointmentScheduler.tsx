@@ -15,6 +15,7 @@ import {
   LuCalendar as Calendar,
   LuCircleCheck as CheckCircle,
   LuCircleAlert as AlertCircle,
+  LuUsers as Users,
 } from 'react-icons/lu';
 import { DynamicIcon } from '../../components/ui/DynamicIcon';
 import { ServiceImage } from '../../components/ui/ServiceImage';
@@ -653,7 +654,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
           {/* 2. Profissional */}
           <section className="animate-fade-in" aria-labelledby="booking-staff-title">
             <SectionHeader id="booking-staff-title" title="Profissional" hint="Opcional" />
-            <div className="bc-no-scrollbar flex gap-2 overflow-x-auto pb-1 pt-1">
+            <div className="bc-no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 pt-1">
               <button
                 type="button"
                 aria-pressed={selectedStaffId === 'any'}
@@ -661,13 +662,18 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                   setValue('staffId', 'any', { shouldValidate: true });
                   setValue('time', '', { shouldValidate: false });
                 }}
-                className={`flex min-h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 px-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${
+                className={`flex w-24 shrink-0 cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 px-2 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${
                   selectedStaffId === 'any'
                     ? 'border-accent-active-border bg-selection'
                     : 'border-border bg-bg hover:border-border-strong'
                 }`}
               >
-                <span className="text-sm font-bold text-text-primary">Qualquer um</span>
+                <span className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface text-text-secondary">
+                  <Users size={22} aria-hidden="true" />
+                </span>
+                <span className="text-center text-xs font-bold leading-tight text-text-primary">
+                  Qualquer um
+                </span>
               </button>
               {staff.map(member => (
                 <button
@@ -678,14 +684,16 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                     setValue('staffId', member.id, { shouldValidate: true });
                     setValue('time', '', { shouldValidate: false });
                   }}
-                  className={`flex min-h-12 shrink-0 cursor-pointer items-center gap-2.5 rounded-full border-2 py-1 pl-1 pr-5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${
+                  className={`flex w-24 shrink-0 cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 px-2 py-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${
                     selectedStaffId === member.id
                       ? 'border-accent-active-border bg-selection'
                       : 'border-border bg-bg hover:border-border-strong'
                   }`}
                 >
-                  <Avatar src={member.avatarUrl} name={member.name} size="xs" />
-                  <span className="text-sm font-bold text-text-primary">{member.name}</span>
+                  <Avatar src={member.avatarUrl} name={member.name} size="md" />
+                  <span className="line-clamp-2 w-full break-words text-center text-xs font-bold leading-tight text-text-primary">
+                    {member.name}
+                  </span>
                 </button>
               ))}
             </div>

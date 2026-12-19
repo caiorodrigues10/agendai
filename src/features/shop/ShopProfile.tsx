@@ -76,9 +76,19 @@ function profileTabs(postsEnabled: boolean): readonly ProfileTab[] {
 
 const actionClass =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
-/** Ação principal: usa o destaque somente quando ele é utilizável no tema. */
-const activeActionClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent-active-border px-4 text-sm font-semibold bg-accent-active-bg text-accent-active-fg hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
+/**
+ * CTA principal do perfil (mobile): preenchido com texto/fundo invertidos do
+ * tema — contraste garantido em claro e escuro, mesmo quando o destaque da loja
+ * é fraco e o tema cai no fallback textual.
+ */
+const primaryActionClass =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-text-primary bg-text-primary px-4 text-sm font-bold text-bg transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none';
+/** Ação secundária de destaque (ex.: Agendar ao lado da fila): contorno visível. */
+const outlineActionClass =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-text-secondary bg-transparent px-4 text-sm font-bold text-text-primary transition-[background-color,transform] hover:bg-surface-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none';
+/** Ações de apoio (WhatsApp, compartilhar): discretas, mas com alvo de 44px. */
+const quietActionClass =
+  'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-2 hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
 /** Item do menu suspenso da logo (toque ≥ 44px). */
 const menuItemClass =
   'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-text-primary hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
@@ -517,57 +527,74 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
               {getTodayScheduleDisplay() ? ` · ${getTodayScheduleDisplay()}` : ''}
             </p>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {isPublic && settings.operationMode !== 'APPOINTMENTS_ONLY' && (
-              <button type="button" onClick={() => go('queue')} className={activeActionClass}>
-                Entrar na fila
-              </button>
-            )}
-            {isPublic && settings.operationMode !== 'QUEUE_ONLY' && (
-              <button type="button" onClick={() => go('appointments')} className={actionClass}>
-                Agendar
-              </button>
-            )}
-            {canCompose && (
-              <button
-                type="button"
-                onClick={() => navigate('/app/posts?novo=1')}
-                className={activeActionClass}
-              >
-                <Plus size={16} />
-                Criar publicação
-              </button>
-            )}
-            {whatsapp && (
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={actionClass}>
-                WhatsApp ↗
-              </a>
-            )}
-            <button
-              type="button"
-              aria-label="Compartilhar perfil"
-              onClick={() => void share()}
-              className={actionClass}
-            >
-              <Share2 size={16} />
-              <span className="hidden @min-[640px]:inline">Compartilhar</span>
-            </button>
-            {socialEntries.map(entry => {
-              const Icon = SOCIAL_NETWORK_ICONS[entry.id];
-              return (
+          <div className="mt-4 space-y-2">
+            <div className="grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">
+              {isPublic && settings.operationMode !== 'APPOINTMENTS_ONLY' && (
+                <button type="button" onClick={() => go('queue')} className={primaryActionClass}>
+                  Entrar na fila
+                </button>
+              )}
+              {isPublic && settings.operationMode !== 'QUEUE_ONLY' && (
+                <button
+                  type="button"
+                  onClick={() => go('appointments')}
+                  className={
+                    settings.operationMode === 'APPOINTMENTS_ONLY'
+                      ? primaryActionClass
+                      : outlineActionClass
+                  }
+                >
+                  Agendar
+                </button>
+              )}
+              {canCompose && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/app/posts?novo=1')}
+                  className={primaryActionClass}
+                >
+                  <Plus size={16} />
+                  Criar publicação
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              {whatsapp && (
                 <a
-                  key={entry.id}
-                  href={entry.url}
+                  href={whatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Abrir ${entry.label} de ${settings.shopName}`}
-                  title={entry.label}
-                  className={socialActionClass}
+                  className={quietActionClass}
                 >
-                  <Icon size={16} aria-hidden />
+                  WhatsApp ↗
                 </a>
-              );
-            })}
+              )}
+              <button
+                type="button"
+                aria-label="Compartilhar perfil"
+                onClick={() => void share()}
+                className={quietActionClass}
+              >
+                <Share2 size={16} aria-hidden="true" />
+                Compartilhar
+              </button>
+              {socialEntries.map(entry => {
+                const Icon = SOCIAL_NETWORK_ICONS[entry.id];
+                return (
+                  <a
+                    key={entry.id}
+                    href={entry.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Abrir ${entry.label} de ${settings.shopName}`}
+                    title={entry.label}
+                    className={socialActionClass}
+                  >
+                    <Icon size={16} aria-hidden />
+                  </a>
+                );
+              })}
+            </div>
           </div>
           {canModerate && (
             <div className="mt-2">

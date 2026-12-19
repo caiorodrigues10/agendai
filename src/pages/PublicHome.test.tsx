@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicHome } from './PublicHome';
 
 const { mockJoinQueue, mockOperationMode, mockPublicProducts } = vi.hoisted(() => ({
@@ -132,6 +132,11 @@ function renderPublicHome(initialEntry = '/queue/shop-1') {
   );
 }
 
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location-search">{location.search}</div>;
+}
+
 describe('PublicHome smoke', () => {
   beforeEach(() => {
     mockOperationMode.value = 'HYBRID';
@@ -152,6 +157,25 @@ describe('PublicHome smoke', () => {
       'text-accent-active-fg',
       '!border-accent-active-border'
     );
+  });
+
+  it('grava a aba na URL ao trocar, para o F5 continuar nela', () => {
+    render(
+      <MemoryRouter initialEntries={['/queue/shop-1']}>
+        <LocationProbe />
+        <Routes>
+          <Route path="/queue/:id" element={<PublicHome />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Agenda' }));
+    expect(screen.getByTestId('location-search')).toHaveTextContent('?tab=appointments');
+    expect(screen.getByRole('tab', { name: 'Agenda' })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Perfil' }));
+    expect(screen.getByTestId('location-search')).toHaveTextContent('?tab=profile');
+    expect(screen.getByRole('tab', { name: 'Perfil' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('reconcilia o deep link da fila quando o salão Works somente com agenda', () => {

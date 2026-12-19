@@ -110,4 +110,38 @@ describe('ShopPageTheme (capa da página pública)', () => {
     expect(screen.getByTestId('child')).toBeInTheDocument();
     expect(screen.queryByTestId('shop-page-cover')).toBeNull();
   });
+  describe('botão claro/escuro do visitante', () => {
+    beforeEach(() => window.localStorage.removeItem('ag-shop-variant'));
+
+    it('começa no modo do dono e alterna ao clicar', () => {
+      mockTheme({ ...baseTheme, mode: 'DARK' });
+      renderPublic();
+
+      const root = screen.getByTestId('shop-page-theme');
+      expect(root).toHaveAttribute('data-variant', 'dark');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Mudar para o modo claro' }));
+      expect(root).toHaveAttribute('data-variant', 'light');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Mudar para o modo escuro' }));
+      expect(root).toHaveAttribute('data-variant', 'dark');
+    });
+
+    it('guarda a escolha no navegador e reaplica ao reabrir', () => {
+      mockTheme({ ...baseTheme, mode: 'DARK' });
+      const first = renderPublic();
+      fireEvent.click(screen.getByTestId('shop-variant-toggle'));
+      expect(window.localStorage.getItem('ag-shop-variant')).toBe('light');
+      first.unmount();
+
+      renderPublic();
+      expect(screen.getByTestId('shop-page-theme')).toHaveAttribute('data-variant', 'light');
+    });
+
+    it('sem tema salvo não mostra o botão', () => {
+      mockTheme(null);
+      renderPublic();
+      expect(screen.queryByTestId('shop-variant-toggle')).toBeNull();
+    });
+  });
 });
