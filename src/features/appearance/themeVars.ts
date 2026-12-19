@@ -41,10 +41,31 @@ export type ThemeColorSource = Pick<
  */
 const SEMANTIC_COLORS: Record<
   PageThemeVariant,
-  { danger: string; dangerFg: string; success: string; warning: string }
+  {
+    danger: string;
+    dangerFg: string;
+    success: string;
+    warning: string;
+    support: string;
+    tertiary: string;
+  }
 > = {
-  light: { danger: '#B91C1C', dangerFg: '#FFFFFF', success: '#107836', warning: '#B45309' },
-  dark: { danger: '#F87171', dangerFg: '#0F1110', success: '#22C55E', warning: '#F59E0B' },
+  light: {
+    danger: '#B91C1C',
+    dangerFg: '#FFFFFF',
+    success: '#107836',
+    warning: '#B45309',
+    support: '#1D4ED8',
+    tertiary: '#685233',
+  },
+  dark: {
+    danger: '#F87171',
+    dangerFg: '#0F1110',
+    success: '#22C55E',
+    warning: '#F59E0B',
+    support: '#60A5FA',
+    tertiary: '#C6AD87',
+  },
 };
 
 /**
@@ -107,6 +128,10 @@ export function pageThemeToCssVars(
     'danger-fg': semantic.dangerFg,
     success: semantic.success,
     warning: semantic.warning,
+    // Informacao (icones azuis) e detalhe premium acompanham a variante da pagina,
+    // nao o tema do app.
+    support: semantic.support,
+    tertiary: semantic.tertiary,
     'on-media': '#FFFFFF',
     'media-overlay': '#000000',
   };
