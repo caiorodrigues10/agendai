@@ -390,8 +390,20 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       if (!currentIds.has(member.id)) return false;
       const old = staff.find(s => s.id === member.id);
       if (!old) return false;
-      return JSON.stringify(old.permissions) !== JSON.stringify(member.permissions);
+      const extra = member as StaffMember & { cpf?: string };
+      return (
+        JSON.stringify(old.permissions) !== JSON.stringify(member.permissions) ||
+        old.name !== member.name ||
+        old.email !== member.email ||
+        Boolean(extra.cpf) ||
+        Boolean(member.password)
+      );
     });
+    // Ordem manual: só dos membros que continuam; membro novo entra no fim.
+    const keptOrder = team.filter(member => currentIds.has(member.id)).map(member => member.id);
+    const previousOrder = staff.filter(member => newIds.has(member.id)).map(member => member.id);
+    const orderChanged =
+      toAdd.length === 0 && keptOrder.length > 1 && keptOrder.join('|') !== previousOrder.join('|');
     await Promise.all([
       ...toAdd.map(member =>
         barbershopApi.addStaff({
@@ -405,10 +417,19 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
         })
       ),
       ...toRemove.map(member => barbershopApi.deleteStaff(member.id)),
-      ...toUpdate.map(member =>
-        barbershopApi.updateStaff(member.id, { permissions: member.permissions })
-      ),
+      ...toUpdate.map(member => {
+        const old = staff.find(s => s.id === member.id);
+        const extra = member as StaffMember & { cpf?: string };
+        return barbershopApi.updateStaff(member.id, {
+          permissions: member.permissions,
+          ...(old && old.name !== member.name ? { name: member.name } : {}),
+          ...(old && old.email !== member.email ? { email: member.email } : {}),
+          ...(extra.cpf ? { cpf: extra.cpf } : {}),
+          ...(member.password ? { password: member.password } : {}),
+        });
+      }),
     ]);
+    if (orderChanged) await barbershopApi.reorderStaff(keptOrder);
     const staffData = await barbershopApi.listStaff(barbershopId);
     setStaff(
       Array.isArray(staffData) ? (staffData as Record<string, unknown>[]).map(mapStaffFromApi) : []

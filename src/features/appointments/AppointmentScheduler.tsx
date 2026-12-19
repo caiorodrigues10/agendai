@@ -27,7 +27,6 @@ import type { PublicSaleProduct } from '../../infra/productsApi';
 import { offersApi, PublicOfferCombo, PublicOffers } from '../../infra/offersApi';
 import { isAdvertisingRestricted } from '../../shared/segments';
 import { PriceSummary } from '../offers/PriceSummary';
-import { CouponField } from '../offers/CouponField';
 import { usePricingQuote } from '../offers/usePricingQuote';
 import { ReferenceImageUploader } from './ReferenceImageUploader';
 import type { ReferenceImagesSelection } from '../../infra/referenceImagesApi';
@@ -917,22 +916,11 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
             />
           )}
 
-          {/* Cupom + resumo de preço (do servidor) */}
+          {/* Resumo de preço (do servidor) */}
           {!hidePrices && barbershopId && (pricingItems.length > 0 || couponCode) && (
-            <section className="animate-fade-in" aria-labelledby="booking-coupon-title">
-              <SectionHeader id="booking-coupon-title" title="Cupom de desconto" hint="Opcional" />
-              <CouponField
-                barbershopId={barbershopId}
-                value={couponCode}
-                onChange={code => {
-                  setCouponCode(code);
-                  setValue('couponCode', code, { shouldDirty: true });
-                }}
-                date={date}
-                time={time}
-              />
+            <section className="animate-fade-in" aria-label="Resumo de preço">
               {quote && (
-                <div className="mt-4">
+                <div>
                   <PriceSummary
                     label="Resumo do agendamento"
                     listPrice={quote.listPrice}

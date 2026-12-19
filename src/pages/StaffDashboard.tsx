@@ -672,6 +672,7 @@ export const StaffDashboard: React.FC = () => {
                 <PublicLinkPanel
                   barbershopId={barbershopId}
                   operationMode={settings?.operationMode}
+                  shopName={settings?.shopName}
                 />
                 <PageAppearancePanel
                   barbershopId={barbershopId}

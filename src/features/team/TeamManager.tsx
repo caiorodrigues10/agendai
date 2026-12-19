@@ -10,6 +10,8 @@ import {
   LuTrash2 as RiDeleteBin6Line,
   LuLoaderCircle as RiLoader4Line,
   LuShield as RiShieldLine,
+  LuGripVertical as RiGripLine,
+  LuPencil as RiPencilLine,
 } from 'react-icons/lu';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/patterns/PageHeader';
@@ -25,9 +27,15 @@ import {
 } from '../../components/ui/Field';
 import { ALL_PERMISSIONS, PERMISSION_LABELS } from '../../hooks/usePermissions';
 import { usersApi } from '../../infra/usersApi';
-import { TeamMemberFormData, TeamMemberSchema } from '../../schemas';
+import {
+  TeamMemberEditFormData,
+  TeamMemberEditSchema,
+  TeamMemberFormData,
+  TeamMemberSchema,
+} from '../../schemas';
 import { EmployeePermission, StaffMember } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { useDragReorder } from './useDragReorder';
 
 interface TeamManagerProps {
   staff: StaffMember[];
@@ -59,6 +67,67 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
   } = useForm<TeamMemberFormData>({
     resolver: zodResolver(TeamMemberSchema),
   });
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const editForm = useForm<TeamMemberEditFormData>({
+    resolver: zodResolver(TeamMemberEditSchema),
+    defaultValues: { name: '', email: '', cpf: '', password: '' },
+  });
+
+  const startEdit = (member: StaffMember) => {
+    if (editingId === member.id) {
+      setEditingId(null);
+      return;
+    }
+    setEditingPermissionsId(null);
+    setDeleteConfirmId(null);
+    editForm.reset({ name: member.name, email: member.email, cpf: '', password: '' });
+    setEditingId(member.id);
+  };
+
+  const handleSaveEdit = async (data: TeamMemberEditFormData) => {
+    if (!editingId) return;
+    setEditSaving(true);
+    try {
+      await onUpdateTeam(
+        staff.map(m =>
+          m.id === editingId
+            ? ({
+                ...m,
+                name: data.name,
+                email: data.email,
+                ...(data.cpf ? { cpf: data.cpf } : {}),
+                ...(data.password ? { password: data.password } : {}),
+              } as StaffMember)
+            : m
+        )
+      );
+      setEditingId(null);
+    } catch (err) {
+      setErrorToast(getErrorMessage(err, 'Não foi possível salvar as alterações'));
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const reorderMembers = async (ids: string[]) => {
+    const byId = new Map(staff.map(m => [m.id, m]));
+    const next = ids.map(id => byId.get(id)).filter((m): m is StaffMember => Boolean(m));
+    try {
+      await onUpdateTeam(next);
+    } catch (err) {
+      setErrorToast(getErrorMessage(err, 'Não foi possível salvar a nova ordem'));
+    }
+  };
+
+  const { orderedIds, draggingId, setItemRef, getHandleProps } = useDragReorder({
+    ids: staff.map(m => m.id),
+    onCommit: reorderMembers,
+  });
+  const orderedStaff = orderedIds
+    .map(id => staff.find(m => m.id === id))
+    .filter((m): m is StaffMember => Boolean(m));
 
   const handleAddMember = async (data: TeamMemberFormData) => {
     setSaving(true);
@@ -232,7 +301,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
       )}
 
       <div className="space-y-2">
-        {staff.map(member => {
+        {orderedStaff.map(member => {
           const isEmployee = member.role === 'EMPLOYEE';
           const isPermissionsExpanded = editingPermissionsId === member.id;
           const isOwnerRowExpanded = expandedMemberId === member.id;
@@ -249,7 +318,12 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
           return (
             <div
               key={member.id}
-              className="overflow-hidden rounded-lg border border-border bg-surface"
+              ref={setItemRef(member.id)}
+              className={`overflow-hidden rounded-lg border bg-surface transition-shadow ${
+                draggingId === member.id
+                  ? 'border-accent shadow-xl ring-2 ring-accent/40'
+                  : 'border-border'
+              }`}
             >
               <div
                 className={`relative flex items-center justify-between gap-3 p-3 ${
@@ -257,6 +331,14 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
+                  {staff.length > 1 && (
+                    <button
+                      {...getHandleProps(member.id, member.name)}
+                      className="relative z-10 -mr-1 flex min-h-10 w-7 shrink-0 cursor-grab items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-2 hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
+                    >
+                      <RiGripLine size={16} aria-hidden="true" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleAvatarClick(member.id)}
@@ -298,6 +380,16 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                 <div className="flex items-center gap-1">
                   {isEmployee && member.id !== currentAdminId && (
                     <>
+                      <button
+                        type="button"
+                        aria-label={`Editar dados de ${member.name}`}
+                        aria-expanded={editingId === member.id}
+                        onClick={() => startEdit(member)}
+                        className={`flex items-center justify-center rounded-lg p-2 min-h-10 min-w-10 transition-colors ${editingId === member.id ? 'bg-accent/10 text-accent' : 'text-text-muted hover:bg-accent/10 hover:text-accent'}`}
+                        title="Editar dados"
+                      >
+                        <RiPencilLine size={16} />
+                      </button>
                       <button
                         type="button"
                         onClick={togglePermissions}
@@ -381,6 +473,79 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                     )}
                   </div>
                 </div>
+              )}
+
+              {editingId === member.id && isEmployee && (
+                <form
+                  onSubmit={editForm.handleSubmit(handleSaveEdit)}
+                  autoComplete="off"
+                  className="animate-fade-in-down space-y-3 border-t border-border px-3 pb-3 pt-3"
+                >
+                  <p className="text-2xs font-bold uppercase text-text-muted">Editar dados</p>
+                  <Field label="Nome" error={editForm.formState.errors.name?.message}>
+                    <input
+                      type="text"
+                      className={
+                        editForm.formState.errors.name ? FIELD_CONTROL_ERROR : FIELD_CONTROL
+                      }
+                      {...editForm.register('name')}
+                    />
+                  </Field>
+                  <div className={FORM_GRID}>
+                    <Field label="E-mail" error={editForm.formState.errors.email?.message}>
+                      <input
+                        type="email"
+                        autoComplete="off"
+                        className={
+                          editForm.formState.errors.email ? FIELD_CONTROL_ERROR : FIELD_CONTROL
+                        }
+                        {...editForm.register('email')}
+                      />
+                    </Field>
+                    <Field
+                      label="CPF"
+                      hint="Deixe em branco para manter o atual."
+                      error={editForm.formState.errors.cpf?.message}
+                    >
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Somente números"
+                        className={
+                          editForm.formState.errors.cpf ? FIELD_CONTROL_ERROR : FIELD_CONTROL
+                        }
+                        {...editForm.register('cpf')}
+                      />
+                    </Field>
+                  </div>
+                  <Field
+                    label="Nova senha"
+                    hint="Deixe em branco para manter a atual. Ao trocar, o funcionário precisa entrar de novo."
+                    error={editForm.formState.errors.password?.message}
+                  >
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      className={
+                        editForm.formState.errors.password ? FIELD_CONTROL_ERROR : FIELD_CONTROL
+                      }
+                      {...editForm.register('password')}
+                    />
+                  </Field>
+                  <div className={FORM_FOOTER}>
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      className="flex-1"
+                    >
+                      Cancelar
+                    </Button>
+                    <Button type="submit" loading={editSaving} className="flex-1">
+                      Salvar
+                    </Button>
+                  </div>
+                </form>
               )}
 
               {isPermissionsExpanded && isEmployee && (
