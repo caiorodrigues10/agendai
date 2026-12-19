@@ -115,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({ currentUser, onOpenLogin, onLogo
                   to="/app/subscription"
                   aria-label="Plano"
                   title="Plano"
-                  className="flex h-9 w-9 items-center justify-center gap-1 rounded-md bg-accent text-xs font-bold text-accent-fg hover:bg-accent-hover sm:h-auto sm:w-auto sm:px-2 sm:py-1.5"
+                  className="hidden h-9 w-9 items-center justify-center gap-1 rounded-md bg-accent text-xs font-bold text-accent-fg hover:bg-accent-hover sm:flex sm:h-auto sm:w-auto sm:px-2 sm:py-1.5"
                 >
                   <Wallet size={14} aria-hidden="true" />
                   <span className="hidden sm:inline">Plano</span>
