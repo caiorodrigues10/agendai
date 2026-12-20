@@ -1,14 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LuLoaderCircle as Loader2, LuPlus as Plus, LuSend as Send, LuTrash2 as Trash2 } from 'react-icons/lu';
+import { LuPlus as Plus } from 'react-icons/lu';
 import { ModalShell } from '../../components/patterns/ModalShell';
-import { Field, FIELD_CONTROL, FIELD_CONTROL_ERROR } from '../../components/ui/Field';
-import { CurrencyInput } from '../../components/ui/CurrencyInput';
+import { Field, FIELD_CONTROL } from '../../components/ui/Field';
 import { invoicesApi, type Invoice } from '../../infra/invoicesApi';
-import { maskCnpj, maskCpf, normalizeDocument } from '../../utils/documentUtils';
-import { formatCurrencyBRL } from '../../utils/formatters';
+import type { Service } from '../../types';
+import { fiscalDocument as normalizeDocument } from './fiscalDocument';
+import { resolveStableIdempotencyKey, type StableIdempotencyKey } from './fiscalHelpers';
+import { maskCnpj, maskCpf } from '../../utils/documentUtils';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { IssueInvoiceCustomerFields } from './IssueInvoiceCustomerFields';
+import { IssueInvoiceFooter } from './IssueInvoiceFooter';
+import { IssueInvoiceItemFields } from './IssueInvoiceItemFields';
 import {
   issueInvoiceSchema,
   type IssueInvoiceFormData,
@@ -24,6 +28,7 @@ export interface IssueInvoicePrefill {
 }
 
 interface IssueInvoiceModalProps {
+  services?: Service[];
   open: boolean;
   /** Pré-preenche a partir de um atendimento/cliente. */
   prefill?: IssueInvoicePrefill;
@@ -33,6 +38,7 @@ interface IssueInvoiceModalProps {
 
 const maskDocument = (value: string) => {
   const digits = normalizeDocument(value);
+  if (/[A-Z]/.test(digits)) return digits.slice(0, 14);
   return digits.length > 11 ? maskCnpj(digits) : maskCpf(digits);
 };
 
@@ -40,9 +46,7 @@ const emptyValues = (prefill?: IssueInvoicePrefill): IssueInvoiceFormInput => ({
   customerName: prefill?.customerName ?? '',
   customerDocument: prefill?.customerDocument ? maskDocument(prefill.customerDocument) : '',
   customerEmail: prefill?.customerEmail ?? '',
-  items: prefill?.items?.length
-    ? prefill.items
-    : [{ description: '', quantity: 1, unitAmount: 0 }],
+  items: prefill?.items?.length ? prefill.items : [{ description: '', quantity: 1, unitAmount: 0 }],
 });
 
 const newKey = () =>
@@ -52,21 +56,31 @@ const newKey = () =>
 
 export const IssueInvoiceModal: React.FC<IssueInvoiceModalProps> = ({
   open,
+  services = [],
   prefill,
   onClose,
   onIssued,
 }) => {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  // Uma chave por abertura: duplo clique/retry não emite duas notas.
-  const idempotencyKey = useRef(newKey());
+  const [idempotencyKey, setIdempotencyKey] = useState<StableIdempotencyKey | null>(null);
+  // Ao abrir/trocar o prefill, limpa erro e chave (ajuste em render, sem setState em efeito).
+  const [wasOpen, setWasOpen] = useState(false);
+  const [prevPrefill, setPrevPrefill] = useState(prefill);
+  if (open !== wasOpen || prefill !== prevPrefill) {
+    setWasOpen(open);
+    setPrevPrefill(prefill);
+    if (open) {
+      setFormError('');
+      setIdempotencyKey(null);
+    }
+  }
 
   const {
     register,
     control,
     handleSubmit,
     reset,
-    watch,
     setValue,
     formState: { errors },
   } = useForm<IssueInvoiceFormInput, unknown, IssueInvoiceFormData>({
@@ -74,16 +88,13 @@ export const IssueInvoiceModal: React.FC<IssueInvoiceModalProps> = ({
     defaultValues: emptyValues(prefill),
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
+  const items = useWatch({ control, name: 'items' });
 
   useEffect(() => {
     if (!open) return;
-    idempotencyKey.current = newKey();
-    setFormError('');
     reset(emptyValues(prefill));
   }, [open, prefill, reset]);
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- watch() do react-hook-form (lib de formulários do painel)
-  const items = watch('items');
   const totalReais = useMemo(
     () =>
       (items ?? []).reduce(
@@ -93,26 +104,35 @@ export const IssueInvoiceModal: React.FC<IssueInvoiceModalProps> = ({
     [items]
   );
 
+  const handleServiceChange = (index: number, serviceId: string) => {
+    const service = services.find(item => item.id === serviceId);
+    if (!service) return;
+    setValue(`items.${index}.description`, service.name);
+    setValue(`items.${index}.unitAmount`, service.price);
+  };
+
   const onSubmit = handleSubmit(async data => {
     if (saving) return;
     setSaving(true);
     setFormError('');
     try {
       const digits = normalizeDocument(data.customerDocument ?? '');
-      const invoice = await invoicesApi.issue(
-        {
-          customerName: data.customerName.trim(),
-          customerDocument: digits || null,
-          customerEmail: data.customerEmail?.trim() || null,
-          appointmentId: prefill?.appointmentId ?? null,
-          items: data.items.map(item => ({
-            description: item.description.trim(),
-            quantity: item.quantity,
-            unitAmountCents: Math.round(item.unitAmount * 100),
-          })),
-        },
-        idempotencyKey.current
-      );
+      const payload = {
+        ...(data.competence ? { competence: data.competence } : {}),
+        customerName: data.customerName.trim(),
+        customerDocument: digits || null,
+        customerEmail: data.customerEmail?.trim() || null,
+        appointmentId: prefill?.appointmentId ?? null,
+        items: data.items.map(item => ({
+          ...(item.serviceId ? { serviceId: item.serviceId } : {}),
+          description: item.description.trim(),
+          quantity: item.quantity,
+          unitAmountCents: Math.round(item.unitAmount * 100),
+        })),
+      };
+      const stableKey = resolveStableIdempotencyKey(idempotencyKey, payload, newKey);
+      setIdempotencyKey(stableKey);
+      const invoice = await invoicesApi.issue(payload, stableKey.key);
       onIssued(invoice);
       onClose();
     } catch (err) {
@@ -130,33 +150,7 @@ export const IssueInvoiceModal: React.FC<IssueInvoiceModalProps> = ({
       variant="sheet"
       loading={saving}
       onClose={onClose}
-      footer={
-        <div className="flex w-full flex-col gap-3">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-medium text-text-secondary">Total da nota</span>
-            <strong className="text-lg text-text-primary">{formatCurrencyBRL(totalReais)}</strong>
-          </div>
-          <div className="flex gap-3 pb-[env(safe-area-inset-bottom)]">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="min-h-11 rounded-xl border border-border px-4 text-sm font-bold text-text-secondary disabled:opacity-50"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="issue-invoice-form"
-              disabled={saving}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-accent-fg hover:bg-accent-hover disabled:opacity-50"
-            >
-              {saving ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-              {saving ? 'Emitindo…' : 'Emitir nota'}
-            </button>
-          </div>
-        </div>
-      }
+      footer={<IssueInvoiceFooter totalReais={totalReais} saving={saving} onClose={onClose} />}
     >
       <form id="issue-invoice-form" onSubmit={onSubmit} className="space-y-5" noValidate>
         {formError && (
@@ -165,100 +159,38 @@ export const IssueInvoiceModal: React.FC<IssueInvoiceModalProps> = ({
           </p>
         )}
 
-        <fieldset className="space-y-4">
-          <legend className="text-xs font-bold uppercase tracking-wider text-text-muted">
-            Cliente (tomador)
-          </legend>
-          <Field label="Nome" error={errors.customerName?.message}>
-            <input
-              {...register('customerName')}
-              autoComplete="name"
-              className={errors.customerName ? FIELD_CONTROL_ERROR : FIELD_CONTROL}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="CPF ou CNPJ"
-              hint="Deixe em branco para consumidor final."
-              error={errors.customerDocument?.message}
-            >
-              <input
-                {...register('customerDocument', {
-                  onChange: event =>
-                    setValue('customerDocument', maskDocument(event.target.value), {
-                      shouldValidate: false,
-                    }),
-                })}
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="000.000.000-00"
-                className={errors.customerDocument ? FIELD_CONTROL_ERROR : FIELD_CONTROL}
-              />
-            </Field>
-            <Field label="E-mail (opcional)" error={errors.customerEmail?.message}>
-              <input
-                {...register('customerEmail')}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                className={errors.customerEmail ? FIELD_CONTROL_ERROR : FIELD_CONTROL}
-              />
-            </Field>
-          </div>
-        </fieldset>
+        <IssueInvoiceCustomerFields
+          register={register}
+          customerNameError={errors.customerName?.message}
+          customerDocumentError={errors.customerDocument?.message}
+          customerEmailError={errors.customerEmail?.message}
+          onDocumentChange={value =>
+            setValue('customerDocument', maskDocument(value), { shouldValidate: false })
+          }
+        />
 
         <fieldset className="space-y-3">
           <legend className="text-xs font-bold uppercase tracking-wider text-text-muted">
             Itens
           </legend>
+          <Field label="Competência (opcional)">
+            <input type="date" {...register('competence')} className={FIELD_CONTROL} />
+          </Field>
           {fields.map((field, index) => (
-            <div
+            <IssueInvoiceItemFields
               key={field.id}
-              className="space-y-3 rounded-xl border border-border bg-bg p-3"
-            >
-              <Field
-                label="Descrição do serviço"
-                error={errors.items?.[index]?.description?.message}
-              >
-                <input
-                  {...register(`items.${index}.description`)}
-                  className={errors.items?.[index]?.description ? FIELD_CONTROL_ERROR : FIELD_CONTROL}
-                />
-              </Field>
-              <div className="grid grid-cols-[6rem_1fr] gap-3">
-                <Field label="Qtd." error={errors.items?.[index]?.quantity?.message}>
-                  <input
-                    {...register(`items.${index}.quantity`)}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    className={errors.items?.[index]?.quantity ? FIELD_CONTROL_ERROR : FIELD_CONTROL}
-                  />
-                </Field>
-                <Field label="Valor unitário" error={errors.items?.[index]?.unitAmount?.message}>
-                  <Controller
-                    control={control}
-                    name={`items.${index}.unitAmount`}
-                    render={({ field: f }) => (
-                      <CurrencyInput
-                        value={Number(f.value) || 0}
-                        onChangeValue={f.onChange}
-                        error={Boolean(errors.items?.[index]?.unitAmount)}
-                      />
-                    )}
-                  />
-                </Field>
-              </div>
-              {fields.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-danger hover:bg-danger/10"
-                >
-                  <Trash2 size={15} aria-hidden="true" /> Remover item
-                </button>
-              )}
-            </div>
+              register={register}
+              control={control}
+              index={index}
+              services={services}
+              showServiceSelect={services.length > 0 && !prefill?.appointmentId}
+              canRemove={fields.length > 1}
+              descriptionError={errors.items?.[index]?.description?.message}
+              quantityError={errors.items?.[index]?.quantity?.message}
+              unitAmountError={errors.items?.[index]?.unitAmount?.message}
+              onRemove={remove}
+              onServiceChange={handleServiceChange}
+            />
           ))}
           {errors.items?.message && (
             <p role="alert" className="text-sm text-danger">

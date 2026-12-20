@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
  * Google Auth — ponta a ponta no build real (sem login real com o Google).
  *
  * Cobre o botão Google (só renderiza com VITE_GOOGLE_CLIENT_ID), o GIS
- * carregado sob demanda, o prompt com mensagem de erro e o 404 do
+ * carregado na montagem e o 404 do
  * /auth/google chegando à UI com a orientação em PT-BR.
  *
  * GIS e /api/auth/google são stubados por route — nenhum request sai para o
@@ -16,24 +16,14 @@ import { test, expect, type Page } from '@playwright/test';
  * Sem essa env o botão nem aparece → o teste FALHA ruidosamente (não skip).
  */
 
-/** GIS falso: prompt não exibido (mostra o erro de "clique mudo"). */
-const GIS_PROMPT_BLOCKED_JS = `
-window.google = { accounts: { id: {
-  initialize: (opts) => { window.__gisInit = opts; window.__gisCb = opts && opts.callback; },
-  prompt: (cb) => {
-    window.__gisPrompts = (window.__gisPrompts || 0) + 1;
-    cb({ isNotDisplayed: () => true, isSkippedMoment: () => false });
-  },
-} } };
-`;
-
-/** GIS falso: prompt segue adiante (o teste aciona o callback manualmente). */
 const GIS_OK_JS = `
 window.google = { accounts: { id: {
   initialize: (opts) => { window.__gisInit = opts; window.__gisCb = opts && opts.callback; },
-  prompt: (cb) => {
-    window.__gisPrompts = (window.__gisPrompts || 0) + 1;
-    cb({ isNotDisplayed: () => false, isSkippedMoment: () => false });
+  renderButton: (host, options) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = options.text === 'signin_with' ? 'Entrar com Google' : 'Cadastrar com Google';
+    host.appendChild(button);
   },
 } } };
 `;
@@ -63,7 +53,6 @@ async function stubGis(page: Page, body: string) {
 interface GisStubWindow extends Window {
   __gisInit?: { client_id?: string };
   __gisCb?: (resp: { credential?: string }) => void;
-  __gisPrompts?: number;
 }
 
 async function stubGoogleLogin(page: Page, status: number, json: unknown) {
@@ -92,26 +81,15 @@ function googleScripts(page: Page) {
   return page.locator('script[src*="accounts.google.com"]');
 }
 
-test('login: botão Google existe, GIS só carrega no clique e o prompt bloqueado vira erro', async ({
+test('login: monta o botão oficial com o client ID configurado', async ({
   page,
 }) => {
-  await stubGis(page, GIS_PROMPT_BLOCKED_JS);
+  await stubGis(page, GIS_OK_JS);
   await openConsentFree(page, '/login');
 
   const button = page.getByRole('button', { name: /entrar com google/i });
   await expect(button).toBeVisible();
-  // Item 1b/2f: nada de GIS no mount (LCP).
-  expect(await googleScripts(page).count()).toBe(0);
-
-  await button.click();
-
-  await expect(page.locator('script[src*="accounts.google.com"]')).toHaveCount(1, {
-    timeout: 10_000,
-  });
-  await expect(
-    page.getByText('Não foi possível continuar com o Google. Tente novamente.').first(),
-  ).toBeVisible({ timeout: 10_000 });
-  expect(await page.evaluate(() => (window as unknown as GisStubWindow).__gisPrompts)).toBe(1);
+  await expect(googleScripts(page)).toHaveCount(1);
   expect(
     await page.evaluate(() => (window as unknown as GisStubWindow).__gisInit?.client_id),
   ).toBe(process.env.VITE_GOOGLE_CLIENT_ID);

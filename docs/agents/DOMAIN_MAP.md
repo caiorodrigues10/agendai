@@ -13,6 +13,7 @@ Código existente ≠ comprovadamente funcional em produção. Distinguir:
 | Domínio | UI principal | API FE | Backend (prefixo típico) |
 |---|---|---|---|
 | Auth | `LoginPage`, reset/verify | `authApi` | `/api/auth` |
+| NFS-e e contabilidade | `InvoicesHub`, `FiscalSettingsPanel`, `AccountingPanel`, `/master/fiscal` | `invoicesApi`, `fiscalAdminApi` | `/api/invoices` |
 | Assinatura / planos | `PlansPage`, `CheckoutPage`, `OwnerSubscriptionPanel` | `plansApi`, `subscriptionsApi`, `paymentsApi` | `/api/plans`, `/api/subscriptions`, `/api/payments` |
 | Barbearia / settings | `SettingsManager` | `barbershopApi` | `/api/barbershops` |
 | Assistente no WhatsApp (dono) | `OwnerBotSection` (Configurações → WhatsApp) | `ownerBotApi` | `/api/barbershops/:id/owner-bot/*` |

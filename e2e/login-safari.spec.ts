@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
  * ITEM 1 — login em Safari/WebKit (sem `requestIdleCallback`):
  * 1) submit completo obtém o token e envia no corpo do POST /api/auth/login;
  * 2) script do reCAPTCHA bloqueado → erro claro, sem envio, e retry reinjeta o script;
- * 3) script do GIS bloqueado → erro no clique, e o clique seguinte carrega e executa o prompt.
+ * 3) script do GIS bloqueado → nova tentativa após falha de rede.
  *
  * Roda com `VITE_RECAPTCHA_SITE_KEY` no build (chave de teste do Google) e com
  * `requestIdleCallback` removido ANTES de qualquer script (estado do WebKit).
@@ -26,9 +26,11 @@ const RECAPTCHA_OK_JS =
 const GIS_OK_JS = `
 window.google = { accounts: { id: {
   initialize: () => {},
-  prompt: (cb) => {
-    window.__gisPromptCalls = (window.__gisPromptCalls || 0) + 1;
-    cb({ isNotDisplayed: () => true, isSkippedMoment: () => false });
+  renderButton: (host, options) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = options.text === 'signin_with' ? 'Entrar com Google' : 'Cadastrar com Google';
+    host.appendChild(button);
   },
 } } };
 `;
@@ -130,7 +132,7 @@ test('api.js bloqueado: erro claro, sem envio, e o retry reinjeta o script', asy
   expect(bodies[0].recaptchaToken).toBe('tok-e2e-login');
 });
 
-test('GIS bloqueado: erro no 1º clique e o clique seguinte carrega o script e executa o prompt', async ({ page }) => {
+test('GIS bloqueado: nova tentativa após falha de rede', async ({ page }) => {
   let blocked = true;
   await page.route('https://accounts.google.com/gsi/client*', async route => {
     if (blocked) return route.abort();
@@ -141,15 +143,8 @@ test('GIS bloqueado: erro no 1º clique e o clique seguinte carrega o script e e
   await dismissConsent(page);
   const googleBtn = page.getByRole('button', { name: /entrar com google/i });
 
-  await googleBtn.click();
-  await expect(page.getByText('Falha ao carregar script do Google.')).toBeVisible({ timeout: 10000 });
-
+  await expect(page.getByText(/Não foi possível carregar o Google/)).toBeVisible();
   blocked = false;
-  await googleBtn.click();
-  // prompt() rodou e reportou "não exibido" → mensagem muda = script recarregou.
-  await expect(page.getByText('Não foi possível continuar com o Google. Tente novamente.')).toBeVisible({
-    timeout: 10000,
-  });
-  const promptCalls = await page.evaluate(() => (window as unknown as { __gisPromptCalls?: number }).__gisPromptCalls ?? 0);
-  expect(promptCalls).toBeGreaterThan(0);
+  await page.getByRole('button', { name: /tentar novamente/i }).click();
+  await expect(googleBtn).toBeVisible();
 });

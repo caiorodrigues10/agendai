@@ -1,4 +1,5 @@
-import { apiClient, apiFetch } from './apiClient';
+import { getSelectedBarbershopId } from './selectedShopStore';
+import { ApiError, apiClient, apiFetch } from './apiClient';
 import { authStorage } from './authStorage';
 
 /**
@@ -18,6 +19,7 @@ export type FiscalProvider = 'SIMULATED' | 'NOTAAS';
 export type FiscalEnvironment = 'HOMOLOGATION' | 'PRODUCTION';
 
 export interface InvoiceItem {
+  serviceId?: string;
   description: string;
   quantity: number;
   /** Valor unitário em centavos. */
@@ -44,6 +46,8 @@ export interface Invoice {
   cancelReason: string | null;
   pdfUrl: string | null;
   xmlUrl: string | null;
+  cancellationXmlUrl?: string | null;
+  competence?: string | null;
   appointmentId: string | null;
   /** Cancelamento pedido ao município; a nota segue válida até a decisão. */
   cancelPending?: boolean;
@@ -63,6 +67,8 @@ export interface Invoice {
 }
 
 export interface InvoiceListFilters {
+  signal?: AbortSignal;
+  accounting?: boolean;
   /** `CANCEL_PENDING` = só notas com pedido de cancelamento aguardando decisão. */
   status?: InvoiceStatus | 'CANCEL_PENDING' | '';
   from?: string;
@@ -88,6 +94,7 @@ export interface InvoiceListResult {
 }
 
 export interface IssueInvoicePayload {
+  competence?: string;
   customerName: string;
   customerDocument: string | null;
   customerEmail: string | null;
@@ -95,40 +102,61 @@ export interface IssueInvoicePayload {
   appointmentId?: string | null;
 }
 
+export interface ServiceTax {
+  serviceId: string;
+  serviceCode: string;
+  municipalServiceCode: string | null;
+  issRate: number;
+}
+
 export interface FiscalSettings {
   legalName: string;
   cnpj: string;
   municipalRegistration: string;
   taxRegime: TaxRegime;
-  /** Código do serviço (LC 116), ex.: "06.01". */
   serviceCode: string;
-  /** Alíquota de ISS em %, ex.: 2.5. */
+  municipalServiceCode?: string | null;
   issRate: number;
   city: string;
   state: string;
   integrationStatus: FiscalIntegrationStatus;
   certificateUploaded: boolean;
   certificateExpiresAt: string | null;
+  enabled?: boolean;
   provider: FiscalProvider;
   environment: FiscalEnvironment;
-  /** A chave nunca volta do servidor: só se ela já está salva. */
+  certificateFileName?: string | null;
+  /** A chave nunca volta ao front: só o fato de existir. */
   notaasKeyConfigured: boolean;
+  /** Projeto Notaas vinculado (provisionamento master), quando houver. */
+  projectId?: string | null;
+  /** Emissão automática configurada pelo dono (contrato estendido). */
+  autoIssue?: boolean;
+  autoEmail?: boolean;
+  autoWhatsapp?: boolean;
+  serviceTaxes?: ServiceTax[];
 }
 
-export type FiscalSettingsPayload = Omit<
-  FiscalSettings,
-  | 'integrationStatus'
-  | 'certificateUploaded'
-  | 'certificateExpiresAt'
-  | 'provider'
-  | 'environment'
-  | 'notaasKeyConfigured'
-> & {
+export interface FiscalSettingsPayload {
+  enabled?: boolean;
   provider?: FiscalProvider;
   environment?: FiscalEnvironment;
-  /** Chave de projeto da Notaas (ntaas_...). Omitir mantém a chave já salva. */
+  /** Chave de projeto da Notaas; omitida/vazia mantém a salva. */
   notaasApiKey?: string;
-};
+  legalName: string;
+  cnpj: string;
+  municipalRegistration?: string;
+  taxRegime: TaxRegime;
+  serviceCode?: string;
+  municipalServiceCode?: string | null;
+  issRate?: number;
+  city?: string;
+  state: string;
+  autoIssue?: boolean;
+  autoEmail?: boolean;
+  autoWhatsapp?: boolean;
+  serviceTaxes?: ServiceTax[];
+}
 
 export interface FiscalConnectionTest {
   ok: boolean;
@@ -144,8 +172,25 @@ function unwrap<T>(res: unknown): T {
 
 const token = () => authStorage.getAccessToken() ?? undefined;
 
+function shopParams(): Record<string, string> {
+  const user = authStorage.getUser();
+  if (user?.role !== 'MASTER_ADMIN') return {};
+  const barbershopId = getSelectedBarbershopId();
+  return barbershopId ? { barbershopId } : {};
+}
+
+function buildQuery(params?: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams({ ...shopParams() });
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  }
+  const serialized = search.toString();
+  return serialized ? `?${serialized}` : '';
+}
+
 function toQuery(filters: InvoiceListFilters): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(shopParams());
+  if (filters.accounting) params.set('accounting', 'true');
   if (filters.status) params.set('status', filters.status);
   if (filters.from) params.set('from', filters.from);
   if (filters.to) params.set('to', filters.to);
@@ -158,30 +203,39 @@ function toQuery(filters: InvoiceListFilters): string {
 export const invoicesApi = {
   list: async (filters: InvoiceListFilters = {}) =>
     unwrap<InvoiceListResult>(
-      await apiClient<unknown>(`/api/invoices?${toQuery(filters)}`, 'GET', undefined, token())
+      await apiClient<unknown>(`/api/invoices?${toQuery(filters)}`, 'GET', undefined, token(), {
+        signal: filters.signal,
+      })
     ),
 
   get: async (id: string) =>
-    unwrap<Invoice>(await apiClient<unknown>(`/api/invoices/${id}`, 'GET', undefined, token())),
+    unwrap<Invoice>(
+      await apiClient<unknown>(`/api/invoices/${id}${buildQuery()}`, 'GET', undefined, token())
+    ),
 
   /** `idempotencyKey` evita emissão duplicada em duplo clique/retry. */
   issue: async (payload: IssueInvoicePayload, idempotencyKey: string) =>
     unwrap<Invoice>(
-      await apiClient<unknown>('/api/invoices', 'POST', payload, token(), {
+      await apiClient<unknown>(`/api/invoices${buildQuery()}`, 'POST', payload, token(), {
         headers: { 'Idempotency-Key': idempotencyKey },
       })
     ),
 
   reissue: async (id: string, idempotencyKey: string) =>
     unwrap<Invoice>(
-      await apiClient<unknown>(`/api/invoices/${id}/reissue`, 'POST', {}, token(), {
+      await apiClient<unknown>(`/api/invoices/${id}/reissue${buildQuery()}`, 'POST', {}, token(), {
         headers: { 'Idempotency-Key': idempotencyKey },
       })
     ),
 
   cancel: async (id: string, reason: string) =>
     unwrap<Invoice>(
-      await apiClient<unknown>(`/api/invoices/${id}/cancel`, 'POST', { reason }, token())
+      await apiClient<unknown>(
+        `/api/invoices/${id}/cancel${buildQuery()}`,
+        'POST',
+        { reason },
+        token()
+      )
     ),
 
   /**
@@ -191,7 +245,7 @@ export const invoicesApi = {
   resendEmail: async (id: string, to?: string) =>
     unwrap<{ channel: 'EMAIL'; to: string }>(
       await apiClient<unknown>(
-        `/api/invoices/${id}/resend/email`,
+        `/api/invoices/${id}/resend/email${buildQuery()}`,
         'POST',
         to?.trim() ? { to: to.trim() } : {},
         token()
@@ -205,7 +259,7 @@ export const invoicesApi = {
   resendWhatsApp: async (id: string, to?: string) =>
     unwrap<{ channel: 'WHATSAPP'; to: string }>(
       await apiClient<unknown>(
-        `/api/invoices/${id}/resend/whatsapp`,
+        `/api/invoices/${id}/resend/whatsapp${buildQuery()}`,
         'POST',
         to?.trim() ? { to: to.trim() } : {},
         token()
@@ -213,26 +267,59 @@ export const invoicesApi = {
     ),
 
   /** Baixa o PDF/XML autenticado e devolve um Blob. */
-  download: async (id: string, format: 'pdf' | 'xml'): Promise<Blob> => {
-    const res = await apiFetch(`/api/invoices/${id}/${format}`, { method: 'GET' }, token());
+  download: async (id: string, format: 'pdf' | 'xml' | 'cancel'): Promise<Blob> => {
+    const res =
+      format === 'pdf'
+        ? await apiFetch(`/api/invoices/${id}/pdf${buildQuery()}`, { method: 'GET' }, token())
+        : await apiFetch(
+            `/api/invoices/${id}/xml${buildQuery({ type: format === 'cancel' ? 'cancel' : undefined })}`,
+            { method: 'GET' },
+            token()
+          );
     if (!res.ok) throw new Error('Não foi possível baixar o arquivo da nota.');
     return res.blob();
   },
 
+  downloadAccountingZip: async (month: string) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ApiError('Mês inválido.', 400);
+    const response = await apiFetch(
+      `/api/invoices/accounting${buildQuery({ month })}`,
+      { method: 'GET' },
+      token()
+    );
+    if (!response.ok) throw new Error('Não foi possível baixar o arquivo contábil.');
+    return { blob: await response.blob(), fileName: `contabilidade-${month}.zip` };
+  },
+
   getFiscalSettings: async () =>
     unwrap<FiscalSettings>(
-      await apiClient<unknown>('/api/invoices/fiscal-settings', 'GET', undefined, token())
+      await apiClient<unknown>(
+        `/api/invoices/fiscal-settings${buildQuery()}`,
+        'GET',
+        undefined,
+        token()
+      )
     ),
 
   saveFiscalSettings: async (payload: FiscalSettingsPayload) =>
     unwrap<FiscalSettings>(
-      await apiClient<unknown>('/api/invoices/fiscal-settings', 'PUT', payload, token())
+      await apiClient<unknown>(
+        `/api/invoices/fiscal-settings${buildQuery()}`,
+        'PUT',
+        payload,
+        token()
+      )
     ),
 
   /** Valida a chave e o cadastro na Notaas sem emitir nota (dryRun). */
   testFiscalConnection: async () =>
     unwrap<FiscalConnectionTest>(
-      await apiClient<unknown>('/api/invoices/fiscal-settings/test-connection', 'POST', {}, token())
+      await apiClient<unknown>(
+        `/api/invoices/fiscal-settings/test-connection${buildQuery()}`,
+        'POST',
+        {},
+        token()
+      )
     ),
 
   /** Certificado A1 (.pfx/.p12) vai direto ao backend; o front não o guarda. */
@@ -241,7 +328,7 @@ export const invoicesApi = {
     form.append('certificate', file);
     form.append('password', password);
     const res = await apiFetch(
-      '/api/invoices/fiscal-settings/certificate',
+      `/api/invoices/fiscal-settings/certificate${buildQuery()}`,
       { method: 'POST', body: form },
       token()
     );

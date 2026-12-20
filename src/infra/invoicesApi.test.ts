@@ -3,11 +3,31 @@ import { apiFetch } from './apiClient';
 import { invoicesApi, type FiscalSettings } from './invoicesApi';
 
 vi.mock('./apiClient', () => ({ apiClient: vi.fn(), apiFetch: vi.fn() }));
+const currentUser = vi.hoisted(() => vi.fn());
+vi.mock('./selectedShopStore', () => ({ getSelectedBarbershopId: () => 'shop-a' }));
 vi.mock('./authStorage', () => ({
-  authStorage: { getAccessToken: () => 'test-token' },
+  authStorage: { getUser: currentUser, getAccessToken: () => 'test-token' },
 }));
 
 const fetchRequest = vi.mocked(apiFetch);
+
+it('inclui o salão selecionado no XML de cancelamento do master e usa a sessão do dono no ZIP', async () => {
+  currentUser.mockReturnValueOnce({ role: 'MASTER_ADMIN' }).mockReturnValueOnce({ role: 'OWNER' });
+  const blob = new Blob(['x']);
+  fetchRequest.mockResolvedValue({ ok: true, blob: async () => blob } as Response);
+  expect(await invoicesApi.download('nota-a', 'cancel')).toBe(blob);
+  expect(fetchRequest).toHaveBeenCalledWith(
+    '/api/invoices/nota-a/xml?barbershopId=shop-a&type=cancel',
+    { method: 'GET' },
+    'test-token'
+  );
+  expect((await invoicesApi.downloadAccountingZip('2026-08')).blob).toBe(blob);
+  expect(fetchRequest).toHaveBeenCalledWith(
+    '/api/invoices/accounting?month=2026-08',
+    { method: 'GET' },
+    'test-token'
+  );
+});
 
 const settings = {
   legalName: 'Loja Teste',

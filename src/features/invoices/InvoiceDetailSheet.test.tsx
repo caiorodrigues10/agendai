@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InvoiceDetailSheet } from './InvoiceDetailSheet';
 import { invoicesApi, type Invoice } from '../../infra/invoicesApi';
@@ -89,7 +89,9 @@ it('confirma o destinatário do e-mail já preenchido e envia com carregamento',
   await user.click(screen.getByRole('button', { name: 'Enviar' }));
   expect(screen.getByRole('button', { name: 'Aguarde…' })).toBeDisabled();
 
-  resolveSend({ channel: 'EMAIL', to: 'ana@exemplo.com' });
+  await act(async () => {
+    resolveSend({ channel: 'EMAIL', to: 'ana@exemplo.com' });
+  });
   await waitFor(() => expect(resendEmail).toHaveBeenCalledWith('inv-1', 'ana@exemplo.com'));
   await waitFor(() =>
     expect(onNotify).toHaveBeenCalledWith(
@@ -219,8 +221,10 @@ it('Voltar fecha a confirmação sem enviar nada', async () => {
   expect(resendWhatsApp).not.toHaveBeenCalled();
 });
 
-it('cancelamento pendente (pedido registrado) mostra o selo "Cancelando" e o aviso da fila', () => {
-  renderSheet({ cancelPending: true, cancelStage: 'REQUESTED' });
+it('cancelamento pendente (pedido registrado) mostra o selo "Cancelando" e o aviso da fila', async () => {
+  await act(async () => {
+    renderSheet({ cancelPending: true, cancelStage: 'REQUESTED' });
+  });
 
   expect(screen.getByText('Cancelando')).toBeInTheDocument();
   expect(
@@ -230,8 +234,10 @@ it('cancelamento pendente (pedido registrado) mostra o selo "Cancelando" e o avi
   expect(screen.queryByRole('button', { name: 'Cancelar nota' })).not.toBeInTheDocument();
 });
 
-it('cancelamento em análise pelo município tem aviso próprio (nota segue válida)', () => {
-  renderSheet({ cancelPending: true, cancelStage: 'ANALYSIS' });
+it('cancelamento em análise pelo município tem aviso próprio (nota segue válida)', async () => {
+  await act(async () => {
+    renderSheet({ cancelPending: true, cancelStage: 'ANALYSIS' });
+  });
 
   expect(screen.getByText('Cancelando')).toBeInTheDocument();
   expect(
@@ -255,8 +261,10 @@ it('cancelamento aprovado exibe a data da decisão e o motivo', () => {
   expect(screen.getByText(/Cliente desistiu do serviço/)).toBeInTheDocument();
 });
 
-it('nota sem valor fiscal (homologação/simulada) exibe o aviso no detalhe', () => {
-  renderSheet({ homologationNotice: true });
+it('nota sem valor fiscal (homologação/simulada) exibe o aviso no detalhe', async () => {
+  await act(async () => {
+    renderSheet({ homologationNotice: true });
+  });
 
   expect(screen.getByText(/Sem valor fiscal/)).toBeInTheDocument();
   expect(screen.getByText(/modo de teste/)).toBeInTheDocument();
