@@ -923,9 +923,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   transition={{ duration: 0.2 }}
                   className="w-full space-y-3"
                 >
-                  <p className="text-2xs font-bold uppercase tracking-wider text-text-secondary">
-                    Contas salvas
-                  </p>
+                  <div className="flex items-end justify-between gap-3 px-1">
+                    <div>
+                      <p className="text-[11px] font-black uppercase tracking-[0.18em] text-text-primary">
+                        Acessos recentes
+                      </p>
+                      <p className="mt-1 text-xs text-text-muted">Continue de onde parou</p>
+                    </div>
+                    <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-1 text-[10px] font-bold text-accent">
+                      {savedAccounts.length} {savedAccounts.length === 1 ? 'conta' : 'contas'}
+                    </span>
+                  </div>
                   <AnimatePresence>
                     {savedAccounts.map(account => (
                       <motion.div
@@ -935,7 +943,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, x: -16 }}
                         transition={{ duration: 0.2 }}
-                        className="group flex items-stretch gap-1 rounded-xl border border-border bg-bg transition-all hover:border-accent/40"
+                        className="group flex items-stretch gap-1 rounded-2xl border border-border/80 bg-bg/70 p-1 shadow-sm transition-all hover:border-accent/50 hover:bg-accent/[0.03]"
                       >
                         <button
                           type="button"
@@ -950,7 +958,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                               setSavedAccounts(authStorage.getSavedAccounts());
                             }
                           }}
-                          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl p-3 text-left"
+                          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left"
                         >
                           <Avatar name={account.name} src={account.avatarUrl} size="sm" />
                           <div className="min-w-0 flex-1">
@@ -978,7 +986,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   <button
                     type="button"
                     onClick={() => setShowManualLoginForm(true)}
-                    className="w-full min-h-11 text-xs text-text-muted hover:text-accent transition-colors py-2"
+                    className="w-full min-h-11 rounded-xl border border-dashed border-border/80 text-xs font-semibold text-text-muted transition-colors hover:border-accent/40 hover:bg-accent/[0.03] hover:text-accent"
                   >
                     + Usar outra conta
                   </button>
@@ -1604,12 +1612,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             )}
 
             {tab === 'login' && googleClientId && (
-              <div className="w-full mt-4">
+              <div className="mt-5 w-full rounded-2xl border border-border/70 bg-bg/40 px-3 py-3">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex-1 h-px bg-border" />
                   <span className="text-2xs text-text-muted uppercase">ou</span>
                   <div className="flex-1 h-px bg-border" />
                 </div>
+                <p className="mb-3 text-center text-[11px] font-medium text-text-muted">Ou entre com sua conta Google</p>
                 <GoogleButton clientId={googleClientId} disabled={submitting} mode="login" onCredential={handleGoogleCredential} />
                 {googleError && (
                   <p className="text-2xs text-center text-danger mt-2">{googleError}</p>
