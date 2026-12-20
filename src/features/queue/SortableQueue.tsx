@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
-import { LuGripVertical } from 'react-icons/lu';
+import { LuChevronDown, LuChevronUp, LuGripVertical } from 'react-icons/lu';
 import type { QueueItem } from '../../types';
 
 interface SortableQueueProps {
@@ -89,6 +89,8 @@ export function SortableQueue({
               key={id}
               id={id}
               name={item.customerName}
+              index={index}
+              total={ids.length}
               enabled={canReorder && !saving && ids.length > 1}
               showHandle={canReorder && ids.length > 1}
               inlineHandle={inlineHandle}
@@ -107,6 +109,9 @@ export function SortableQueue({
 interface RowProps {
   id: string;
   name: string;
+  /** Posição (0 = próximo) e total de quem espera, para habilitar Subir/Descer. */
+  index: number;
+  total: number;
   enabled: boolean;
   showHandle: boolean;
   inlineHandle: boolean;
@@ -115,7 +120,18 @@ interface RowProps {
   onStep: (delta: number) => void;
 }
 
-function Row({ id, name, enabled, showHandle, inlineHandle, children, onDrop, onStep }: RowProps) {
+function Row({
+  id,
+  name,
+  index,
+  total,
+  enabled,
+  showHandle,
+  inlineHandle,
+  children,
+  onDrop,
+  onStep,
+}: RowProps) {
   const controls = useDragControls();
   const start = (event: PointerEvent) => {
     if (!enabled) return;
@@ -130,8 +146,11 @@ function Row({ id, name, enabled, showHandle, inlineHandle, children, onDrop, on
       className={
         inlineHandle
           ? 'flex h-11 w-8 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg text-text-muted hover:bg-surface-2 active:cursor-grabbing'
-          : 'mb-3 flex w-11 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg border border-border bg-surface text-text-muted active:cursor-grabbing'
+          : 'flex min-h-11 w-11 flex-1 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-lg border border-border bg-surface text-text-muted active:cursor-grabbing'
       }
+      // Inline de propósito: o `button { touch-action: manipulation }` do base.css (sem camada)
+      // vence a classe `touch-none` do Tailwind e o navegador rouba o gesto para rolar a página.
+      style={{ touchAction: 'none' }}
       onPointerDown={event => {
         event.stopPropagation();
         start(event);
@@ -144,6 +163,35 @@ function Row({ id, name, enabled, showHandle, inlineHandle, children, onDrop, on
     >
       <LuGripVertical size={20} aria-hidden="true" />
     </button>
+  ) : null;
+
+  const stepButton = (delta: -1 | 1) => {
+    const disabled = !enabled || (delta === -1 ? index === 0 : index === total - 1);
+    return (
+      <button
+        type="button"
+        data-testid={delta === -1 ? 'queue-move-up' : 'queue-move-down'}
+        aria-label={`${delta === -1 ? 'Subir' : 'Descer'} ${name} na fila`}
+        disabled={disabled}
+        onClick={() => onStep(delta)}
+        className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-35"
+      >
+        {delta === -1 ? (
+          <LuChevronUp size={20} aria-hidden="true" />
+        ) : (
+          <LuChevronDown size={20} aria-hidden="true" />
+        )}
+      </button>
+    );
+  };
+
+  // Coluna da esquerda: Subir, alça de arrastar e Descer (setas funcionam sem gesto, no celular).
+  const sideControls = handle ? (
+    <div className="mb-3 flex w-11 shrink-0 flex-col gap-1">
+      {stepButton(-1)}
+      {handle}
+      {stepButton(1)}
+    </div>
   ) : null;
 
   return (
@@ -164,7 +212,7 @@ function Row({ id, name, enabled, showHandle, inlineHandle, children, onDrop, on
         <div className="min-w-0 flex-1">{children(handle)}</div>
       ) : (
         <>
-          {handle}
+          {sideControls}
           <div className="min-w-0 flex-1">{children(undefined)}</div>
         </>
       )}

@@ -33,4 +33,21 @@ describe('SortableQueue', () => {
     expect(onMove).toHaveBeenCalledWith('Bia', 0);
     expect(screen.queryByRole('button', { name: /Mover Caio/ })).toBeNull();
   });
+
+  it('Subir e Descer movem o card sem arrastar', async () => {
+    const onMove = vi.fn().mockResolvedValue(undefined);
+    render(
+      <SortableQueue
+        items={[person('Ana', 'waiting'), person('Bia', 'waiting'), person('Caio', 'waiting')]}
+        canReorder
+        renderItem={item => <span>{item.customerName}</span>}
+        onMove={onMove}
+        onError={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Subir Ana na fila' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Descer Caio na fila' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Subir Caio na fila' }));
+    expect(onMove).toHaveBeenCalledWith('Caio', 1);
+  });
 });
