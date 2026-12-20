@@ -20,6 +20,8 @@ import { useThemeOptional } from '../../contexts/ThemeContext';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ColorField } from './ColorField';
 import { CoverUploader } from './CoverUploader';
+import { ThemeHueControl } from './HueSlider';
+import { MiniProfilePreview } from './MiniProfilePreview';
 import { ThemePreview } from './ThemePreview';
 import {
   CollapsibleStep,
@@ -80,6 +82,20 @@ const COLOR_FIELDS = [
 ] as const;
 
 type ColorFieldName = (typeof COLOR_FIELDS)[number][0];
+
+/** Onde cada cor aparece, em linguagem comum (aparece sob o nome do campo). */
+const COLOR_HINTS: Record<ColorFieldName, string> = {
+  accentColor: 'Botões e detalhes em destaque',
+  textColor: 'Títulos e textos principais',
+  backgroundColor: 'Fundo da página',
+  surfaceColor: 'Cartões e caixas',
+  textMutedColor: 'Textos de apoio, menores',
+};
+
+const EDIT_VARIANT_OPTIONS = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
+] as const;
 
 interface PartitionedContrastChecks {
   failing: ContrastCheck[];
@@ -260,6 +276,10 @@ const AppearanceSettingsColumn: React.FC<{
   variant: PageThemeVariant;
   onPatch: (partial: Partial<Draft>) => void;
   onColorChange: (field: ColorFieldName, value: string) => void;
+  /** Escolhe qual modo (claro/escuro) está sendo ajustado nas cores. */
+  onVariantChange: (variant: PageThemeVariant) => void;
+  /** O Modo da página fixa claro/escuro: só esse modo é ajustável. */
+  variantLocked: boolean;
   coverBusy: boolean;
   onCoverUpload: (file: File, options?: UploadCoverOptions) => Promise<void>;
   onCoverDelete: () => Promise<void>;
@@ -269,12 +289,14 @@ const AppearanceSettingsColumn: React.FC<{
   variant,
   onPatch,
   onColorChange,
+  onVariantChange,
+  variantLocked,
   coverBusy,
   onCoverUpload,
   onCoverDelete,
 }) => {
   // Celular: um passo aberto por vez (os demais mostram só o resumo).
-  const [openStep, setOpenStep] = useState<StepId | null>('mode');
+  const [openStep, setOpenStep] = useState<StepId | null>('palette');
   // Celular: amostra de cor selecionada → só o editor dela fica visível
   // (`hidden sm:block` nos demais; todos continuam montados no DOM).
   const [activeColorField, setActiveColorField] = useState<ColorFieldName>('accentColor');
@@ -282,14 +304,103 @@ const AppearanceSettingsColumn: React.FC<{
   const label = (opts: readonly { value: string; label: string }[], value: string) =>
     opts.find(o => o.value === value)?.label ?? '';
   const presetLabel = THEME_PRESETS.find(p => p.key === draft.presetKey)?.label ?? 'Personalizada';
+  const modeSummary =
+    draft.mode === 'LIGHT'
+      ? 'Sempre claro'
+      : draft.mode === 'DARK'
+        ? 'Sempre escuro'
+        : 'Automático · segue o celular do cliente';
+  // Padrão = escuro padrão + claro gerado (null) ou o claro da paleta Esmeralda (mesmo visual).
+  const sameColors = (a: PageThemeVariantColors, b: PageThemeVariantColors) =>
+    PAGE_THEME_COLOR_FIELDS.every(field => a[field] === b[field]);
+  const esmeraldaLight = THEME_PRESETS.find(p => p.key === 'esmeralda')?.light;
+  const isDefaultColors =
+    sameColors(draft.darkColors, DEFAULT_DARK) &&
+    (draft.lightColors === null ||
+      draft.lightColors === undefined ||
+      (esmeraldaLight !== undefined && sameColors(draft.lightColors, esmeraldaLight)));
 
   return (
     <div className="min-w-0 space-y-3 lg:space-y-6">
       <CollapsibleStep
-        id="mode"
+        id="palette"
         step={1}
-        title="Modo da página"
-        summary={label(PAGE_MODE_OPTIONS, draft.mode ?? 'AUTO')}
+        title="Escolha o estilo"
+        summary={presetLabel}
+        help="É a primeira coisa a mudar: arraste a barra de cores ou toque num estilo pronto."
+        open={openStep === 'palette'}
+        onToggle={() => toggle('palette')}
+      >
+        <div className="space-y-5">
+          <ThemeHueControl
+            activeAccent={activeColors.accentColor}
+            isDefault={isDefaultColors}
+            onReset={() =>
+              onPatch({
+                ...DEFAULT_DARK,
+                darkColors: { ...DEFAULT_DARK },
+                lightColors: null,
+                presetKey: PAGE_THEME_DEFAULTS.presetKey,
+              })
+            }
+            onApply={(dark, light) =>
+              onPatch({
+                // Cores planas espelham a variante escura (formato legado).
+                ...dark,
+                darkColors: dark,
+                lightColors: light,
+                presetKey: null,
+              })
+            }
+          />
+          <PresetPicker
+            selectedKey={draft.presetKey}
+            variant={variant}
+            onPick={(preset: ThemePreset) =>
+              onPatch({
+                // Cores planas espelham a variante escura (formato legado).
+                ...preset.dark,
+                darkColors: preset.dark,
+                lightColors: preset.light,
+                presetKey: preset.key,
+                radiusStyle: preset.radiusStyle,
+                buttonStyle: preset.buttonStyle,
+              })
+            }
+          />
+        </div>
+      </CollapsibleStep>
+
+      <CollapsibleStep
+        id="cover"
+        step={2}
+        title="Foto de capa"
+        summary={draft.coverUrl ? 'Capa enviada' : 'Sem capa · toque para adicionar'}
+        help="É a foto grande no topo do seu perfil. Uma foto do seu salão deixa tudo mais bonito."
+        open={openStep === 'cover'}
+        onToggle={() => toggle('cover')}
+      >
+        <CoverUploader
+          coverUrl={draft.coverUrl ?? null}
+          overlay={draft.coverOverlay}
+          onOverlayChange={value => onPatch({ coverOverlay: value })}
+          onUpload={onCoverUpload}
+          onDelete={onCoverDelete}
+          focalX={draft.coverFocalX ?? 50}
+          focalY={draft.coverFocalY ?? 50}
+          onFocalChange={(x, y) => onPatch({ coverFocalX: x, coverFocalY: y })}
+          coverWidth={draft.coverWidth ?? null}
+          coverHeight={draft.coverHeight ?? null}
+          disabled={coverBusy}
+        />
+      </CollapsibleStep>
+
+      <CollapsibleStep
+        id="mode"
+        step={3}
+        title="Claro ou escuro"
+        summary={modeSummary}
+        help="Escolha se o perfil aparece com fundo claro ou escuro. No Automático, cada cliente vê conforme o modo do próprio celular."
         open={openStep === 'mode'}
         onToggle={() => toggle('mode')}
       >
@@ -303,42 +414,62 @@ const AppearanceSettingsColumn: React.FC<{
       </CollapsibleStep>
 
       <CollapsibleStep
-        id="palette"
-        step={2}
-        title="Paleta pronta"
-        summary={presetLabel}
-        open={openStep === 'palette'}
-        onToggle={() => toggle('palette')}
+        id="shape"
+        step={4}
+        title="Formato dos botões"
+        summary={`${label(RADIUS_OPTIONS, draft.radiusStyle)} · ${label(BUTTON_OPTIONS, draft.buttonStyle)}`}
+        help="Deixe os cantos mais retos ou mais arredondados e escolha botões cheios ou só com contorno."
+        open={openStep === 'shape'}
+        onToggle={() => toggle('shape')}
       >
-        <PresetPicker
-          selectedKey={draft.presetKey}
-          variant={variant}
-          onPick={(preset: ThemePreset) =>
-            onPatch({
-              // Cores planas espelham a variante escura (formato legado).
-              ...preset.dark,
-              darkColors: preset.dark,
-              lightColors: preset.light,
-              presetKey: preset.key,
-              radiusStyle: preset.radiusStyle,
-              buttonStyle: preset.buttonStyle,
-            })
-          }
-        />
+        <div className="flex min-w-0 flex-col gap-5">
+          <SegmentedOptions
+            legend="Cantos"
+            options={RADIUS_OPTIONS}
+            value={draft.radiusStyle}
+            onChange={value => onPatch({ radiusStyle: value as Draft['radiusStyle'] })}
+            testIdPrefix="radius"
+          />
+          <SegmentedOptions
+            legend="Botões"
+            options={BUTTON_OPTIONS}
+            value={draft.buttonStyle}
+            onChange={value => onPatch({ buttonStyle: value as Draft['buttonStyle'] })}
+            testIdPrefix="button"
+          />
+        </div>
       </CollapsibleStep>
 
       <CollapsibleStep
         id="colors"
-        step={3}
-        title="Cores"
-        summary={`Variante ${variant === 'light' ? 'clara' : 'escura'} · destaque ${activeColors.accentColor}`}
+        step={5}
+        title="Ajustar cada cor (opcional)"
+        summary="Para quem quer controle total"
+        help="Só mexa aqui se quiser escolher cada cor do seu jeito. Se não, os passos acima já resolvem."
         open={openStep === 'colors'}
         onToggle={() => toggle('colors')}
       >
-        <p className="mb-3 text-xs text-text-muted" data-testid="editing-variant">
-          Editando variante {variant === 'light' ? 'clara' : 'escura'}
-          {variant === 'light' && !draft.lightColors ? ' (gerada a partir do accent)' : ''}
-        </p>
+        {variantLocked ? (
+          <p className="mb-3 text-xs text-text-muted" data-testid="editing-variant">
+            Seu perfil fica sempre no modo {variant === 'light' ? 'claro' : 'escuro'}, então é esse
+            modo que você ajusta.
+          </p>
+        ) : (
+          <div className="mb-4" data-testid="editing-variant">
+            <SegmentedOptions
+              legend="Qual modo você quer ajustar?"
+              options={EDIT_VARIANT_OPTIONS}
+              value={variant}
+              onChange={value => onVariantChange(value === 'light' ? 'light' : 'dark')}
+              testIdPrefix="edit-variant"
+            />
+            {variant === 'light' && !draft.lightColors && (
+              <p className="mt-2 text-xs text-text-muted">
+                O modo claro foi criado a partir da sua cor principal.
+              </p>
+            )}
+          </div>
+        )}
         {/* Celular: grade de amostras (bolinha + nome + hex). Tocar numa amostra
             abre SÓ o editor daquela cor; do `sm` em diante todos os campos
             aparecem e as amostras somem. */}
@@ -388,6 +519,7 @@ const AppearanceSettingsColumn: React.FC<{
             >
               <ColorField
                 label={fieldLabel}
+                hint={COLOR_HINTS[field]}
                 value={activeColors[field]}
                 onChange={value => onColorChange(field, value)}
                 warning={
@@ -400,58 +532,10 @@ const AppearanceSettingsColumn: React.FC<{
           ))}
         </div>
       </CollapsibleStep>
-
-      <CollapsibleStep
-        id="shape"
-        step={4}
-        title="Cantos e botões"
-        summary={`${label(RADIUS_OPTIONS, draft.radiusStyle)} · ${label(BUTTON_OPTIONS, draft.buttonStyle)}`}
-        open={openStep === 'shape'}
-        onToggle={() => toggle('shape')}
-      >
-        <div className="flex min-w-0 flex-col gap-5">
-          <SegmentedOptions
-            legend="Cantos"
-            options={RADIUS_OPTIONS}
-            value={draft.radiusStyle}
-            onChange={value => onPatch({ radiusStyle: value as Draft['radiusStyle'] })}
-            testIdPrefix="radius"
-          />
-          <SegmentedOptions
-            legend="Botões"
-            options={BUTTON_OPTIONS}
-            value={draft.buttonStyle}
-            onChange={value => onPatch({ buttonStyle: value as Draft['buttonStyle'] })}
-            testIdPrefix="button"
-          />
-        </div>
-      </CollapsibleStep>
-
-      <CollapsibleStep
-        id="cover"
-        step={5}
-        title="Capa"
-        summary={draft.coverUrl ? 'Capa enviada' : 'Sem capa'}
-        open={openStep === 'cover'}
-        onToggle={() => toggle('cover')}
-      >
-        <CoverUploader
-          coverUrl={draft.coverUrl ?? null}
-          overlay={draft.coverOverlay}
-          onOverlayChange={value => onPatch({ coverOverlay: value })}
-          onUpload={onCoverUpload}
-          onDelete={onCoverDelete}
-          focalX={draft.coverFocalX ?? 50}
-          focalY={draft.coverFocalY ?? 50}
-          onFocalChange={(x, y) => onPatch({ coverFocalX: x, coverFocalY: y })}
-          coverWidth={draft.coverWidth ?? null}
-          coverHeight={draft.coverHeight ?? null}
-          disabled={coverBusy}
-        />
-      </CollapsibleStep>
     </div>
   );
 };
+
 
 /**
  * Painel "Aparência da página" (aba Link Público). Formulário + preview ao vivo.
@@ -602,6 +686,14 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
         canSave={!hasContrastIssues && dirty && !saving}
         disabledReason={disabledReason}
         onPreview={() => setPreviewFullscreen(true)}
+        miniPreview={
+          <MiniProfilePreview
+            colors={activeColors}
+            radiusStyle={draft.radiusStyle}
+            buttonStyle={draft.buttonStyle}
+            coverUrl={draft.coverUrl}
+          />
+        }
         onRestore={() => setConfirmRestore(true)}
         onSave={() => void save()}
       />
@@ -613,6 +705,8 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
           variant={activeMode}
           onPatch={patch}
           onColorChange={patchActiveColor}
+          onVariantChange={next => setPreviewOverride(next)}
+          variantLocked={pageModeForced !== null}
           coverBusy={coverBusy}
           onCoverUpload={uploadCover}
           onCoverDelete={deleteCover}

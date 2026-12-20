@@ -1,0 +1,91 @@
+/*
+ * Slider de matiz (barra de cores). CSS puro: usar `--ag-*`, nunca `--color-*`
+ * (tokens do @theme inline resolvem no :root, não no escopo do componente).
+ */
+.ag-hue-slider {
+  --ag-hue-track: linear-gradient(
+    90deg,
+    hsl(0 78% 52%),
+    hsl(45 85% 50%),
+    hsl(90 65% 45%),
+    hsl(150 65% 42%),
+    hsl(195 80% 48%),
+    hsl(240 75% 58%),
+    hsl(285 70% 55%),
+    hsl(330 78% 55%),
+    hsl(360 78% 52%)
+  );
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  /* 44px: alvo de toque mínimo no celular/PWA. */
+  height: 2.75rem;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.ag-hue-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ag-hue-slider::-webkit-slider-runnable-track {
+  height: 0.875rem;
+  border-radius: 9999px;
+  background: var(--ag-hue-track);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+.ag-hue-slider::-moz-range-track {
+  height: 0.875rem;
+  border-radius: 9999px;
+  background: var(--ag-hue-track);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+.ag-hue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  margin-top: calc((0.875rem - 2rem) / 2);
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background: hsl(var(--hue) 78% 52%);
+  box-shadow:
+    0 1px 4px rgb(0 0 0 / 0.45),
+    0 0 0 1px rgb(0 0 0 / 0.2);
+}
+
+.ag-hue-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background: hsl(var(--hue) 78% 52%);
+  box-shadow:
+    0 1px 4px rgb(0 0 0 / 0.45),
+    0 0 0 1px rgb(0 0 0 / 0.2);
+}
+
+.ag-hue-slider:focus-visible {
+  outline: none;
+}
+
+.ag-hue-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ag-focus, #2cb58a);
+  outline-offset: 2px;
+}
+
+.ag-hue-slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--ag-focus, #2cb58a);
+  outline-offset: 2px;
+}

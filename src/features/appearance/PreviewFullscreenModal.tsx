@@ -116,6 +116,9 @@ export function PreviewFullscreenModal({
       onClose={onClose}
       body={
         <div className="flex h-full min-h-0 w-full flex-col items-center overflow-hidden overscroll-contain bg-media-overlay/25 p-2 sm:p-4">
+          <p className="shrink-0 pb-2 text-center text-xs text-text-secondary">
+            É assim que seus clientes veem o perfil do seu salão. Nada aqui é salvo.
+          </p>
           <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 pb-2 sm:pb-3">
             <VariantToggle
               variant={variant}

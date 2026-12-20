@@ -3,8 +3,8 @@ import {
   LuCheck,
   LuChevronDown,
   LuCircleCheck,
+  LuEye,
   LuLoaderCircle,
-  LuMaximize2,
   LuRotateCcw,
   LuSave,
   LuTriangleAlert,
@@ -31,24 +31,62 @@ export const PanelHeader: React.FC<{
   disabledReason?: string;
   /** Abre a prévia em tela cheia — ação exibida só abaixo de `lg`. */
   onPreview?: () => void;
+  /** Miniatura ao vivo exibida no cartão da prévia (celular). */
+  miniPreview?: React.ReactNode;
   onRestore: () => void;
   onSave: () => void;
-}> = ({ saving, canSave, dirty = false, disabledReason, onPreview, onRestore, onSave }) => (
+}> = ({
+  saving,
+  canSave,
+  dirty = false,
+  disabledReason,
+  onPreview,
+  miniPreview,
+  onRestore,
+  onSave,
+}) => (
   <>
     <div className="order-first mb-4 sm:hidden">
       <h2 id="appearance-title" className="text-lg font-bold text-text-primary">
-        Aparência da página
+        Visual da sua página
       </h2>
-      <p className="mt-1 text-sm text-text-muted">Toque em cada passo para personalizar.</p>
+      <p className="mt-1 text-sm text-text-muted">
+        Escolha o estilo do seu perfil. Você vê o resultado na hora.
+      </p>
+      {/* Cartão da prévia (só celular): miniatura ao vivo + explicação do que o toque faz. */}
+      {onPreview && (
+        <button
+          type="button"
+          onClick={onPreview}
+          data-testid="open-preview-card"
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface-2 p-3 text-left transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          {miniPreview}
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-text-primary">
+              Veja como seu perfil fica
+            </span>
+            <span className="mt-0.5 block text-xs leading-snug text-text-muted">
+              O desenho ao lado muda conforme você escolhe. Toque para ver a página completa, como
+              seus clientes veem.
+            </span>
+            <span className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent/15 px-2.5 text-xs font-bold text-accent">
+              <LuEye size={14} aria-hidden="true" />
+              Ver prévia completa
+            </span>
+          </span>
+        </button>
+      )}
     </div>
     <div
       data-testid="appearance-action-bar"
       className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 order-last -mx-3 -mb-3 mt-4 rounded-b-2xl border-t border-border bg-surface px-3 py-2 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] sm:order-first sm:bottom-auto sm:top-[var(--app-header-h,67px)] sm:z-30 sm:-mx-6 sm:mb-4 sm:mt-0 sm:flex sm:items-start sm:justify-between sm:gap-3 sm:rounded-none sm:border-b sm:border-t-0 sm:px-6 sm:py-3 sm:shadow-none sm:sticky"
     >
       <div className="hidden sm:block">
-        <h2 className="text-lg font-bold text-text-primary">Aparência da página</h2>
+        <h2 className="text-lg font-bold text-text-primary">Visual da sua página</h2>
         <p className="text-sm text-text-muted">
-          Personalize cores, capa e cantos do link público do salão.
+          Escolha o estilo, as cores e a foto de capa do seu perfil. A prévia ao lado mostra o
+          resultado na hora.
         </p>
       </div>
       {dirty && (
@@ -67,7 +105,7 @@ export const PanelHeader: React.FC<{
         <button
           type="button"
           onClick={onRestore}
-          aria-label="Restaurar padrão"
+          aria-label="Voltar ao visual padrão"
           className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold text-text-secondary hover:bg-surface-2"
           data-testid="restore-defaults"
         >
@@ -80,10 +118,11 @@ export const PanelHeader: React.FC<{
             type="button"
             onClick={onPreview}
             className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border px-3 text-sm font-bold text-text-secondary hover:bg-surface-2 lg:hidden"
+            aria-label="Ver como fica: prévia do perfil do salão"
             data-testid="open-preview"
           >
-            <LuMaximize2 size={16} aria-hidden="true" />
-            Ver prévia
+            <LuEye size={16} aria-hidden="true" />
+            Ver como fica
           </button>
         )}
         <button
@@ -109,44 +148,56 @@ export const PanelHeader: React.FC<{
   </>
 );
 
-/** Paletas prontas (swatch + rótulo). As bolinhas refletem a variante em edição (Auto segue o tema do app). */
+/** Estilos prontos: cada cartão é uma miniatura com as cores do estilo (reflete a variante em edição). */
 export const PresetPicker: React.FC<{
   onPick: (preset: ThemePreset) => void;
   selectedKey?: string | null;
-  /** Variante da prévia/modo em edição — chip mostra `preset[variant]`. */
+  /** Variante da prévia/modo em edição — a miniatura mostra `preset[variant]`. */
   variant: 'light' | 'dark';
 }> = ({ onPick, selectedKey, variant }) => (
   <div>
-    <h3 className="mb-2 hidden text-sm font-bold text-text-primary sm:block">Paletas prontas</h3>
-    <div
-      className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-      role="group"
-      aria-label="Paletas prontas"
-    >
+    <h4 className="mb-2 text-sm font-bold text-text-primary">Ou escolha um estilo pronto</h4>
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="group" aria-label="Estilos prontos">
       {THEME_PRESETS.map(preset => {
         const selected = preset.key === selectedKey;
         const colors = preset[variant];
-        const dot = 'h-4 w-4 rounded-full ring-1 ring-black/15 dark:ring-white/20';
         return (
           <button
             key={preset.key}
             type="button"
             onClick={() => onPick(preset)}
             aria-pressed={selected}
-            className={`flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition-colors sm:text-xs ${
+            className={`flex min-w-0 flex-col gap-2 rounded-2xl border p-2 text-left transition-colors ${
               selected
-                ? 'border-accent bg-accent/10 text-accent ring-1 ring-accent'
-                : 'border-border text-text-secondary hover:border-border-strong hover:bg-surface-2'
+                ? 'border-accent bg-accent/10 ring-1 ring-accent'
+                : 'border-border hover:border-border-strong hover:bg-surface-2'
             }`}
             data-testid={`preset-${preset.key}`}
           >
-            <span className="flex" aria-hidden="true">
-              <span className={dot} style={{ backgroundColor: colors.backgroundColor }} />
-              <span className={`${dot} -ml-1.5`} style={{ backgroundColor: colors.surfaceColor }} />
-              <span className={`${dot} -ml-1.5`} style={{ backgroundColor: colors.accentColor }} />
+            <span
+              className="relative block h-14 w-full overflow-hidden rounded-xl ring-1 ring-black/15 dark:ring-white/20"
+              style={{ backgroundColor: colors.backgroundColor }}
+              aria-hidden="true"
+            >
+              <span
+                className="absolute inset-x-2 top-2 h-5 rounded-md"
+                style={{ backgroundColor: colors.surfaceColor }}
+              />
+              <span
+                className="absolute bottom-2 left-2 h-3 w-10 rounded-full"
+                style={{ backgroundColor: colors.accentColor }}
+              />
+              <span
+                className="absolute bottom-2 right-2 h-3 w-5 rounded-full"
+                style={{ backgroundColor: colors.textMutedColor }}
+              />
             </span>
-            <span className="min-w-0 flex-1 truncate text-left">{preset.label}</span>
-            {selected && <LuCheck size={13} className="shrink-0" aria-hidden="true" />}
+            <span className="flex min-h-6 items-center gap-1 px-0.5">
+              <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">
+                {preset.label}
+              </span>
+              {selected && <LuCheck size={14} className="shrink-0 text-accent" aria-hidden="true" />}
+            </span>
           </button>
         );
       })}
@@ -241,7 +292,7 @@ export const ContrastStatusPanel: React.FC<{
       <div className="rounded-xl border border-danger/40 bg-danger/10 p-3">
         <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-danger">
           <LuTriangleAlert size={14} className="shrink-0" aria-hidden="true" />
-          Contraste insuficiente (WCAG AA) — corrija para salvar:
+          Contraste insuficiente: algumas cores ficam difíceis de ler. Corrija para salvar:
         </p>
         <ul className="space-y-2">
           {failing.map(check => (
@@ -257,7 +308,7 @@ export const ContrastStatusPanel: React.FC<{
                   className="ml-1.5 rounded-lg border border-border px-1.5 py-0.5 font-bold text-accent hover:bg-accent/10"
                   data-testid={`suggestion-${check.key}`}
                 >
-                  Usar {check.suggestion.value}
+                  Corrigir ({check.suggestion.value})
                 </button>
               )}
             </li>
@@ -269,7 +320,7 @@ export const ContrastStatusPanel: React.FC<{
       <div className="rounded-xl border border-warning/40 bg-warning/10 p-3">
         <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-warning">
           <LuTriangleAlert size={14} className="shrink-0" aria-hidden="true" />
-          Aviso de contraste — o salvamento permanece disponível:
+          Atenção: uma cor pode ficar difícil de ler (você ainda pode salvar):
         </p>
         <ul className="space-y-2">
           {warnings.map(check => (
@@ -285,7 +336,7 @@ export const ContrastStatusPanel: React.FC<{
                   className="ml-1.5 rounded-lg border border-border px-1.5 py-0.5 font-bold text-accent hover:bg-accent/10"
                   data-testid={`suggestion-${check.key}`}
                 >
-                  Usar {check.suggestion.value}
+                  Corrigir ({check.suggestion.value})
                 </button>
               )}
             </li>
@@ -296,7 +347,7 @@ export const ContrastStatusPanel: React.FC<{
     {failing.length === 0 && warnings.length === 0 && (
       <p className="flex items-center gap-1.5 rounded-xl border border-success/40 bg-success/10 p-3 text-xs font-bold text-success">
         <LuCircleCheck size={14} className="shrink-0" aria-hidden="true" />
-        Contraste aprovado (WCAG AA).
+        Tudo certo! Suas cores estão fáceis de ler.
       </p>
     )}
     {dirty && (
@@ -321,10 +372,12 @@ export const CollapsibleStep: React.FC<{
   step: number;
   title: string;
   summary: string;
+  /** Frase curta, em linguagem comum, dizendo o que este passo muda. */
+  help?: string;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
-}> = ({ id, step, title, summary, open, onToggle, children }) => (
+}> = ({ id, step, title, summary, help, open, onToggle, children }) => (
   <section className="rounded-2xl border border-border lg:rounded-none lg:border-0">
     <button
       type="button"
@@ -354,6 +407,8 @@ export const CollapsibleStep: React.FC<{
       aria-labelledby={`step-btn-${id}`}
       className={`${open ? 'block' : 'hidden'} border-t border-border p-3 lg:block lg:border-0 lg:p-0`}
     >
+      <h3 className="hidden text-base font-bold text-text-primary lg:block">{title}</h3>
+      {help && <p className="mb-3 text-sm text-text-secondary lg:mt-0.5">{help}</p>}
       {children}
     </div>
   </section>

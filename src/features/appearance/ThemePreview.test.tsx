@@ -182,7 +182,7 @@ describe('ThemePreview', () => {
     expect(column.contains(frame)).toBe(true);
     // moldura vem antes; avisos ficam abaixo dela na coluna
     expect(frame.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(status.textContent).toContain('WCAG AA');
+    expect(status.textContent).toContain('Contraste insuficiente');
     expect(screen.getByTestId('dirty-warning')).toHaveTextContent('Alterações não salvas');
   });
 });

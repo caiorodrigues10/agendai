@@ -36,6 +36,44 @@ const toTile = (lat: number, lng: number, zoom: number) => {
   return { tx: Math.floor(x), ty: Math.floor(y), fx: x - Math.floor(x), fy: y - Math.floor(y) };
 };
 
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+/** true em telas largas (desktop). Sem matchMedia (SSR/testes) assume mobile. */
+const useIsDesktop = () => {
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(DESKTOP_QUERY).matches
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isDesktop;
+};
+
+/**
+ * Desktop: mapa interativo do Google Maps (iframe de embed, sem chave de API).
+ * Preenche 100% do quadro com `absolute inset-0`.
+ */
+const GoogleMapEmbed: React.FC<{ shopName: string; place: string }> = ({ shopName, place }) => (
+  <div className="relative h-64 w-full overflow-hidden bg-surface-2">
+    <iframe
+      title={`Mapa de ${shopName}`}
+      src={`https://maps.google.com/maps?q=${encodeURIComponent(place)}&z=16&output=embed`}
+      className="absolute inset-0 h-full w-full border-0"
+      loading="lazy"
+      referrerPolicy="no-referrer-when-downgrade"
+      allowFullScreen
+    />
+  </div>
+);
+
 /**
  * Mapa estático sem iframe: 3x3 imagens do OpenStreetMap centradas no salão, com pin por
  * cima. Preenche sempre 100% do quadro (o iframe do Google não se ajustava ao tamanho).
@@ -104,7 +142,7 @@ const StaticMap: React.FC<{
 };
 
 /**
- * "Como chegar": mapa embutido do Google Maps + rota (Google Maps/Waze), copiar endereço
+ * "Como chegar": mapa (Google Maps no desktop, OpenStreetMap estático no mobile) + rota (Google Maps/Waze), copiar endereço
  * e contato. Usa as coordenadas do salão quando existem; senão, o endereço em texto.
  * Sem coordenadas nem endereço, não renderiza nada.
  */
@@ -117,6 +155,7 @@ export const BookingLocation: React.FC<BookingLocationProps> = ({
   shopWhatsapp,
 }) => {
   const [copied, setCopied] = useState(false);
+  const isDesktop = useIsDesktop();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -151,7 +190,11 @@ export const BookingLocation: React.FC<BookingLocationProps> = ({
       className="overflow-hidden rounded-3xl border border-border bg-surface"
       aria-labelledby="booking-location-title"
     >
-      <StaticMap shopName={shopName} lat={latitude} lng={longitude} href={routeHref} />
+      {isDesktop ? (
+        <GoogleMapEmbed shopName={shopName} place={place} />
+      ) : (
+        <StaticMap shopName={shopName} lat={latitude} lng={longitude} href={routeHref} />
+      )}
 
       <div className="space-y-4 p-5">
         <div className="flex items-start gap-3">

@@ -83,7 +83,7 @@ describe('PageAppearancePanel', () => {
 
     expect(await screen.findByText('Essa cor tem pouco contraste com o fundo')).toBeInTheDocument();
     expect(screen.getByTestId('contrast-status').textContent).toContain(
-      'o salvamento permanece disponível'
+      'você ainda pode salvar'
     );
     expect(screen.getByTestId('save-theme')).toBeEnabled();
   });
@@ -101,7 +101,7 @@ describe('PageAppearancePanel', () => {
 
     const status = screen.getByTestId('contrast-status');
     await waitFor(() => expect(status.textContent).toContain('Texto × Fundo'));
-    expect(status.textContent).toContain('WCAG AA');
+    expect(status.textContent).toContain('Contraste insuficiente');
     expect(screen.getByTestId('save-theme')).toBeDisabled();
   });
 
@@ -268,26 +268,29 @@ describe('PageAppearancePanel — passos recolhíveis no celular', () => {
   it('mostra os 5 passos numerados com resumo do que está escolhido', async () => {
     await renderPanel();
 
-    const mode = screen.getByTestId('step-toggle-mode');
-    expect(mode).toHaveAttribute('aria-expanded', 'true');
-    expect(mode).toHaveTextContent('Modo da página');
-    expect(mode).toHaveTextContent('Automático');
-
     const palette = screen.getByTestId('step-toggle-palette');
-    expect(palette).toHaveAttribute('aria-expanded', 'false');
+    expect(palette).toHaveAttribute('aria-expanded', 'true');
+    expect(palette).toHaveTextContent('Escolha o estilo');
     expect(palette).toHaveTextContent('Esmeralda');
-
-    const colors = screen.getByTestId('step-toggle-colors');
-    expect(colors).toHaveAttribute('aria-expanded', 'false');
-    expect(colors).toHaveTextContent('Variante escura · destaque #2CB58A');
-
-    const shape = screen.getByTestId('step-toggle-shape');
-    expect(shape).toHaveAttribute('aria-expanded', 'false');
-    expect(shape).toHaveTextContent('Arredondado · Preenchido');
 
     const cover = screen.getByTestId('step-toggle-cover');
     expect(cover).toHaveAttribute('aria-expanded', 'false');
+    expect(cover).toHaveTextContent('Foto de capa');
     expect(cover).toHaveTextContent('Sem capa');
+
+    const mode = screen.getByTestId('step-toggle-mode');
+    expect(mode).toHaveAttribute('aria-expanded', 'false');
+    expect(mode).toHaveTextContent('Claro ou escuro');
+    expect(mode).toHaveTextContent('Automático');
+
+    const shape = screen.getByTestId('step-toggle-shape');
+    expect(shape).toHaveAttribute('aria-expanded', 'false');
+    expect(shape).toHaveTextContent('Formato dos botões');
+    expect(shape).toHaveTextContent('Arredondado · Preenchido');
+
+    const colors = screen.getByTestId('step-toggle-colors');
+    expect(colors).toHaveAttribute('aria-expanded', 'false');
+    expect(colors).toHaveTextContent('Ajustar cada cor (opcional)');
 
     // conteúdo dos passos fechados continua MONTADO (só escondido por CSS)
     expect(screen.getByLabelText('Cor de destaque (hex)')).toBeInTheDocument();

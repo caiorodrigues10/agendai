@@ -56,10 +56,10 @@ const formatDuration = (minutes: number) => {
 
 /** Partículas determinísticas (sem Math.random): mesma rajada em todo render/teste. */
 const PARTICLE_COLORS = [
-  'var(--color-success)',
-  'var(--color-warning)',
-  'var(--color-support)',
-  'var(--color-tertiary)',
+  'var(--shop-success, var(--ag-success))',
+  'var(--shop-warning, var(--ag-warning))',
+  'var(--shop-support, var(--ag-support))',
+  'var(--shop-tertiary, var(--ag-tertiary))',
 ];
 
 const PARTICLES = Array.from({ length: 16 }, (_, i) => {

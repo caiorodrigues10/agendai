@@ -59,3 +59,7 @@ screenshots/appearance/
 # .md (relatórios legíveis) versionados; JSON/PNG brutos ficam locais.
 scripts/measurements/**/*.json
 scripts/measurements/**/*.png
+
+# Patches locais de aplicação manual — não versionar
+*.patch
+aplicar*

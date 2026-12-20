@@ -10,6 +10,8 @@ interface ColorFieldProps {
   disabled?: boolean;
   /** Aviso discreto que não impede a edição/salvamento. */
   warning?: string;
+  /** Onde essa cor aparece, em linguagem comum (ex.: "Botões e detalhes"). */
+  hint?: string;
 }
 
 /**
@@ -25,6 +27,7 @@ export const ColorField: React.FC<ColorFieldProps> = ({
   onChange,
   disabled,
   warning,
+  hint,
 }) => {
   const inputId = `color-${label.replace(/\s+/g, '-').toLowerCase()}`;
   const [text, setText] = useState(value);
@@ -40,6 +43,7 @@ export const ColorField: React.FC<ColorFieldProps> = ({
       <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-text-secondary">
         {label}
       </label>
+      {hint && <p className="-mt-1 mb-1.5 text-xs text-text-muted">{hint}</p>}
       <div className="flex items-center gap-2">
         {/* Swatch 40×40: xadrez neutro só POR TRÁS (aparece se a cor tiver
             transparência); a cor preenche o swatch e a moldura é sólida. */}

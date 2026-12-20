@@ -47,9 +47,11 @@ describe('Item B — contratos de código', () => {
 
   it('aba Agenda tem <h1> no estado inicial e na confirmação', () => {
     const src = read('features/appointments/AppointmentScheduler.tsx');
-    // um <h1> por estado: escolha do dia, formulário (dia escolhido) e confirmação
-    expect((src.match(/<h1[\s>]/g) ?? []).length).toBeGreaterThanOrEqual(3);
-    expect(src).toContain('<h1 className="text-2xl font-bold text-text-primary mb-2">');
+    // um <h1> por estado: escolha do dia e formulário (dia escolhido)…
+    expect((src.match(/<h1[\s>]/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // …e a confirmação é a própria tela (BookingConfirmation) com h1 próprio
+    const confirmation = read('features/appointments/BookingConfirmation.tsx');
+    expect((confirmation.match(/<h1[\s>]/g) ?? []).length).toBeGreaterThanOrEqual(1);
     expect(src).not.toContain('<h2 className="text-2xl font-bold text-text-primary mb-2">');
   });
 
