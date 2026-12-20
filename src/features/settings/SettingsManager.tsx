@@ -23,7 +23,7 @@ import { Field, FIELD_CONTROL } from '../../components/ui/Field';
 import { EmailPreferencesPanel } from './EmailPreferencesPanel';
 import { EmailHistoryPanel } from './EmailHistoryPanel';
 import { SettingsNav } from './SettingsNav';
-import { type SettingsSection } from './settingsSections';
+import { SETTINGS_SECTIONS, type SettingsSection } from './settingsSections';
 import {
   LuSave as Save,
   LuClock as Clock,
@@ -52,13 +52,17 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
 }) => {
   const navigate = useNavigate();
   // O link do aviso de teste aponta para o painel de notificações do dono.
-  const [searchParams] = useSearchParams();
-  const [activeSection, setActiveSection] = useState<SettingsSection>(() => {
-    const requested = searchParams.get('section');
-    if (requested === 'notifications' && showNotifications && barbershopId) return 'whatsapp';
-    if (requested === 'import' || requested === 'shop') return requested;
-    return 'account';
-  });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('section');
+  const activeSection = requested === 'notifications' && showNotifications && barbershopId
+    ? 'whatsapp'
+    : SETTINGS_SECTIONS.find(section => section.id === requested)?.id ?? 'account';
+  const setActiveSection = (section: SettingsSection) => {
+    if (section === activeSection) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('section', section);
+    setSearchParams(next, { preventScrollReset: true });
+  };
   const [shopName, setShopName] = useState(settings.shopName);
   const [whatsapp, setWhatsapp] = useState(() => maskPhone(settings.whatsapp || ''));
   const [schedule, setSchedule] = useState<DaySchedule[]>(settings.schedule || []);
@@ -95,7 +99,8 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
   };
 
   const handleSave = async () => {
-    for (const day of schedule) {
+    if (saving || (activeSection === 'shop' && logoUploading)) return;
+    for (const day of activeSection === 'operation' ? schedule : []) {
       // Fechamento menor que a abertura (ex.: 09:00–01:00) = expediente que
       // termina na madrugada do dia seguinte. Só horários iguais são inválidos.
       if (day.isOpen && day.openTime === day.closeTime) {
@@ -108,16 +113,12 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
     }
     setSaving(true);
     try {
-      await onSave({
-        ...settings,
-        shopName,
-        whatsapp: normalizePhoneBR(whatsapp),
-        address,
-        city,
-        schedule,
-        logoUrl,
-        googleReviewUrl: googleReviewUrl.trim() || null,
-      });
+      const changes = activeSection === 'operation'
+        ? { schedule }
+        : activeSection === 'whatsapp'
+          ? { whatsapp: normalizePhoneBR(whatsapp) }
+          : { shopName, address, city, logoUrl, googleReviewUrl: googleReviewUrl.trim() || null };
+      await onSave({ ...settings, ...changes });
     } catch (err) {
       onNotify(getErrorMessage(err, 'Não foi possível salvar as configurações.'), 'error');
     } finally {
@@ -129,11 +130,13 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
     <button
       type="button"
       onClick={() => void handleSave()}
-      disabled={saving}
+      disabled={saving || (activeSection === 'shop' && logoUploading)}
       className="w-full py-3 bg-accent hover:bg-accent-hover text-accent-fg font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-accent/20 disabled:opacity-50"
     >
       {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-      {saving ? 'Salvando...' : 'Salvar Configurações'}
+      {saving ? 'Salvando…' : activeSection === 'operation' ? 'Salvar horários'
+        : activeSection === 'whatsapp' ? 'Salvar número de avisos'
+        : logoUploading ? 'Enviando logo…' : 'Salvar estabelecimento'}
     </button>
   );
 

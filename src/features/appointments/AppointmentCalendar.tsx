@@ -93,6 +93,19 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     onDateChange(initialDate);
   }, [initialDate, onDateChange]);
 
+  // U03: a data inicial é a URL do painel. Mudança externa (link, voltar,
+  // recarga) reaplica o dia escolhido sem remontar o componente — assim os
+  // filtros (visão/profissional) sobrevivem à troca de dia. No painel, quem
+  // carrega os dados a partir da URL é o efeito do painel (uma vez por
+  // troca); a carga inicial disparada acima é absorvida por essa guarda.
+  const syncedInitialDateRef = useRef(initialDate);
+  useEffect(() => {
+    if (syncedInitialDateRef.current === initialDate) return;
+    syncedInitialDateRef.current = initialDate;
+    setChosenDate(initialDate);
+    if (initialDate) setCalendarMonth(localDate(initialDate));
+  }, [initialDate]);
+
   const chooseDate = (date: string) => {
     setChosenDate(date);
     setCalendarMonth(localDate(date));
@@ -213,7 +226,18 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         className={`scroll-mt-24 rounded-2xl border border-border bg-surface p-4 sm:p-6 ${chosenDate ? 'order-last' : ''}`}
         aria-label="Escolha o dia da agenda"
       >
-        <h4 className="mb-1 text-base font-bold text-text-primary">{chosenDate ? 'Ver outro dia' : 'Calendário'}</h4>
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <h4 className="text-base font-bold text-text-primary">{chosenDate ? 'Ver outro dia' : 'Calendário'}</h4>
+          {!chosenDate && (
+            <button
+              type="button"
+              onClick={() => chooseDate(formatDateISO(new Date()))}
+              className="min-h-11 shrink-0 rounded-full border border-border-strong px-4 text-sm font-bold text-text-primary transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              Hoje
+            </button>
+          )}
+        </div>
         <p className="mb-5 text-sm text-text-secondary">
           {chosenDate ? 'Toque em uma data para ver os agendamentos daquele dia.' : 'Escolha um dia para ver os agendamentos.'}
         </p>
@@ -353,7 +377,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
               className="flex min-h-11 items-center gap-1 text-sm font-bold text-text-secondary hover:text-accent"
             >
               <CalendarDays size={14} aria-hidden="true" />
-              Escolher outro dia
+              Trocar dia
             </button>
           </div>
         </div>

@@ -332,7 +332,7 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
                 {group.modules.map((module) => (
                   <label
                     key={module.key}
-                    className={`flex min-h-9 cursor-pointer items-center rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`flex min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-focus items-center rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
                       modules.includes(module.key)
                         ? 'border-accent bg-accent/10 text-text-primary'
                         : 'border-border bg-bg text-text-secondary hover:border-accent/50 hover:text-text-primary'
@@ -373,7 +373,7 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
               <option value="PDF">PDF (relatório)</option>
             </select>
           </label>
-          <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${anonymize ? 'border-accent bg-accent/10 text-text-primary' : 'border-border bg-bg text-text-secondary hover:border-accent/50'}`}>
+          <label className={`flex min-h-12 cursor-pointer focus-within:ring-2 focus-within:ring-focus items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${anonymize ? 'border-accent bg-accent/10 text-text-primary' : 'border-border bg-bg text-text-secondary hover:border-accent/50'}`}>
             <input
               type="checkbox"
               checked={anonymize}
@@ -388,7 +388,7 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
             Anonimizar dados pessoais (relatório para contador)
           </label>
           {isLegal && (
-            <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${includeCase ? 'border-accent bg-accent/10 text-text-primary' : 'border-border bg-bg text-text-secondary hover:border-accent/50'}`}>
+            <label className={`flex min-h-12 cursor-pointer focus-within:ring-2 focus-within:ring-focus items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${includeCase ? 'border-accent bg-accent/10 text-text-primary' : 'border-border bg-bg text-text-secondary hover:border-accent/50'}`}>
               <input
                 type="checkbox"
                 checked={includeCase}

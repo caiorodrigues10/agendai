@@ -1545,7 +1545,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           )}
                         </div>
                         {!Object.values(scheduleDays).some(d => d.isOpen) && (
-                          <p className="text-2xs text-danger">Selecione pelo menos 1 dia</p>
+                          <p role="alert" className="text-sm text-danger">Selecione pelo menos 1 dia</p>
                         )}
                       </div>
 
@@ -1594,7 +1594,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                 </div>
                 <GoogleButton clientId={googleClientId} disabled={submitting} mode="register" onCredential={handleGoogleRegisterCredential} />
                 {googleRegisterError && (
-                  <p className="text-2xs text-center text-danger mt-2">{googleRegisterError}</p>
+                  <p role="alert" className="mt-2 text-center text-sm font-medium text-danger">{googleRegisterError}</p>
                 )}
                 {googleRegisterMode && (
                   <button
@@ -1603,7 +1603,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       resetGoogleRegisterMode();
                       setRegisterFieldsUnlocked(false);
                     }}
-                    className="w-full mt-2 text-2xs text-text-muted hover:text-accent transition-colors py-1"
+                    className="w-full min-h-11 mt-2 text-sm text-text-secondary hover:text-accent transition-colors py-1"
                   >
                     Usar e-mail e senha
                   </button>
@@ -1621,7 +1621,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                 <p className="mb-3 text-center text-[11px] font-medium text-text-muted">Ou entre com sua conta Google</p>
                 <GoogleButton clientId={googleClientId} disabled={submitting} mode="login" onCredential={handleGoogleCredential} />
                 {googleError && (
-                  <p className="text-2xs text-center text-danger mt-2">{googleError}</p>
+                  <p role="alert" className="mt-2 text-center text-sm font-medium text-danger">{googleError}</p>
                 )}
               </div>
             )}

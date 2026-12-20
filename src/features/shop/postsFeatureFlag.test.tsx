@@ -107,7 +107,7 @@ describe('posts desligado — menu do painel', () => {
   it('não mostra a aba "Posts" na folha "Mais opções"', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mais' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     const dialog = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(dialog).queryByRole('button', { name: 'Posts' })).not.toBeInTheDocument();
   });

@@ -114,7 +114,7 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
     await test.step(item.label, async () => {
       let container = nav;
       if (mobile && !MOBILE_PRIMARY_TAB_IDS.includes(item.id as never)) {
-        await nav.getByRole('button', { name: 'Mais', exact: true }).click();
+        await nav.getByRole('button', { name: 'Menu', exact: true }).click();
         container = page.getByRole('dialog', { name: 'Mais opções' });
       }
       await container.getByRole('button', { name: item.label, exact: container === nav }).click();

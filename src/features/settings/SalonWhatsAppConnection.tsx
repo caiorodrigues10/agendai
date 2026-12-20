@@ -230,7 +230,7 @@ export const SalonWhatsAppConnection: React.FC<{
           </div>
           {method === 'pairing_code' && (
             <div className="space-y-3">
-              <Field label="Número do WhatsApp que será conectado" hint="Usado somente para gerar o código de pareamento.">
+              <Field label="Número do WhatsApp que será conectado" hint="Usado para conectar o WhatsApp. Você pode editar o número antes de gerar o código.">
                 <input id="whatsapp-pairing-phone" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(maskPhone(e.target.value))} placeholder="(11) 99999-9999" className={FIELD_CONTROL} />
               </Field>
             </div>
@@ -283,7 +283,7 @@ export const SalonWhatsAppConnection: React.FC<{
 
       <div className="rounded-xl border border-border/70 bg-bg/40 p-3">
         <Field
-          label="Número de cadastro do cliente (opcional)"
+          label="Número para receber avisos (opcional)"
           hint="Usado para receber avisos e notificações. Se ficar vazio, usamos o número conectado acima."
         >
           <div className="relative">

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_TAB_IDS, LEGACY_TAB_REDIRECTS, canAccessTab, getDefaultTab } from './tabRegistry';
+import {
+  ALL_TAB_IDS,
+  LEGACY_TAB_REDIRECTS,
+  MOBILE_PRIMARY_TAB_IDS,
+  TAB_GROUPS,
+  canAccessTab,
+  getDefaultTab,
+} from './tabRegistry';
 
 describe('abas', () => {
   it('galeria não é mais uma aba da sidebar (virou sub-aba de Posts)', () => {
@@ -10,6 +17,18 @@ describe('abas', () => {
   it('URL antiga /app/gallery aponta para Posts', () => {
     expect(LEGACY_TAB_REDIRECTS.gallery).toBe('posts');
     expect(ALL_TAB_IDS).toContain(LEGACY_TAB_REDIRECTS.gallery);
+  });
+
+  it('overview se chama Hoje e a barra móvel primária é Hoje, Agenda, Clientes, Serviços', () => {
+    const tabsById = new Map(TAB_GROUPS.flatMap(group => group.tabs).map(tab => [tab.id, tab]));
+    expect(tabsById.get('overview')?.label).toBe('Hoje');
+    expect(MOBILE_PRIMARY_TAB_IDS).toEqual(['overview', 'appointments', 'clients', 'services']);
+    expect(MOBILE_PRIMARY_TAB_IDS.map(id => tabsById.get(id)?.label)).toEqual([
+      'Hoje',
+      'Agenda',
+      'Clientes',
+      'Serviços',
+    ]);
   });
 });
 

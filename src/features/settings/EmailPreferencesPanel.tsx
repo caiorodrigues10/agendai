@@ -125,7 +125,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
           </p>
         </div>
         {error ? (
-          <span className="flex items-center gap-1.5 text-xs text-danger">
+          <span className="flex items-center gap-1.5 text-sm text-danger">
             <AlertTriangle size={14} aria-hidden /> Erro ao carregar
           </span>
         ) : null}
@@ -168,7 +168,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
                 {/* Toggle */}
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                   {disabledByPolicy ? (
-                    <span className="rounded-full border border-border bg-bg px-3 py-1 text-xs font-bold text-text-muted">
+                    <span className="rounded-full border border-border bg-bg px-3 py-1 text-sm font-bold text-text-muted">
                       Obrigatório
                     </span>
                   ) : (
@@ -207,7 +207,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
           <button
             type="button"
             onClick={() => void handleAllOff()}
-            className="min-h-10 rounded-xl border border-border px-3 text-xs font-bold text-text-secondary hover:border-danger/40 hover:text-danger"
+            className="min-h-11 rounded-xl border border-border px-3 text-sm font-bold text-text-secondary hover:border-danger/40 hover:text-danger"
           >
             Desativar opcionais
           </button>
