@@ -120,7 +120,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
           <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
             <Mail size={18} className="text-accent" aria-hidden /> Notificações por e-mail
           </h3>
-          <p className="text-sm text-text-secondary mt-1">
+          <p className="mt-1 text-sm font-medium text-text-secondary">
             Escolha quais e-mails você quer receber no endereço da sua conta.
           </p>
         </div>
@@ -147,17 +147,17 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
                   : 'border-border bg-surface'
               }`}
             >
-              <div className="flex items-start justify-between gap-3 p-4">
+              <div className="flex items-start justify-between gap-3 p-5">
                 <div className="flex items-start gap-3">
                   <div className={`rounded-lg p-2 shrink-0 ${enabled ? 'bg-accent/10 text-accent' : 'bg-bg text-text-muted'}`}>
                     <Icon size={18} aria-hidden />
                   </div>
                   <div className="min-w-0">
                     <h4 className="font-bold text-text-primary">{label}</h4>
-                    <p className="text-xs text-text-secondary mt-1 leading-relaxed">{description}</p>
-                    <ul className="mt-2 space-y-1">
+                    <p className="mt-1 text-sm font-medium leading-relaxed text-text-secondary">{description}</p>
+                    <ul className="mt-3 space-y-1.5">
                       {examples.map(ex => (
-                        <li key={ex} className="text-xs text-text-muted">
+                        <li key={ex} className="text-sm text-text-secondary">
                           • {ex}
                         </li>
                       ))}

@@ -281,8 +281,11 @@ export const SalonWhatsAppConnection: React.FC<{
       )}
       </div>
 
-      <div>
-        <Field label="Receber avisos em outro número (opcional)" hint="Deixe em branco para usar o mesmo número conectado acima.">
+      <div className="rounded-xl border border-border/70 bg-bg/40 p-3">
+        <Field
+          label="Número de cadastro do cliente (opcional)"
+          hint="Usado para receber avisos e notificações. Se ficar vazio, usamos o número conectado acima."
+        >
           <div className="relative">
             <input
               type="tel"

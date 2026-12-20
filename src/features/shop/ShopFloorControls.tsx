@@ -66,10 +66,11 @@ export const ShopFloorControls: React.FC<ShopFloorControlsProps> = ({
   };
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-5">
-      <div className="flex items-start justify-between gap-3 mb-4">
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm">
+      <div className={`border-b border-border/70 px-5 py-5 ${open ? 'bg-success/[0.04]' : 'bg-danger/[0.04]'}`}>
+        <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-2xs font-bold uppercase tracking-widest text-text-muted mb-1">Status do salão</p>
+          <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-text-muted">Status do salão · agora</p>
           <h3 className={`text-lg font-bold ${open ? 'text-success' : 'text-danger'}`}>{copy.title}</h3>
           <p className="text-xs text-text-secondary mt-1">{copy.detail}</p>
         </div>
@@ -80,6 +81,7 @@ export const ShopFloorControls: React.FC<ShopFloorControlsProps> = ({
         >
           {open ? 'Aberto' : 'Fechado'}
         </span>
+        </div>
       </div>
 
       <ConfirmDialog
@@ -121,6 +123,8 @@ export const ShopFloorControls: React.FC<ShopFloorControlsProps> = ({
         onCancel={() => setConfirm(null)}
       />
 
+      <div className="px-5 py-4">
+      <p className="mb-2 text-[10px] font-black uppercase tracking-[0.16em] text-text-muted">Ações de hoje</p>
       <div className="flex flex-wrap gap-2">
         {open ? (
           <button
@@ -163,15 +167,21 @@ export const ShopFloorControls: React.FC<ShopFloorControlsProps> = ({
           </button>
         )}
       </div>
+      </div>
 
       {variant === 'full' && (
-        <div className="mt-5 pt-4 border-t border-border">
-          <h4 className="text-sm font-bold text-text-primary mb-1 flex items-center gap-2">
+        <div className="border-t border-border/70 px-5 py-5">
+          <div className="mb-3 flex items-start justify-between gap-3">
+          <div>
+          <h4 className="flex items-center gap-2 text-sm font-bold text-text-primary">
             <Clock size={14} className="text-accent" /> Como o salão abre
           </h4>
           <p className="text-xs text-text-muted mb-3">
             No modo automático, a agenda semanal abre sozinha. No modo manual, só abre quando você apertar o botão.
           </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-accent/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-accent">Regra padrão</span>
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {(
               [

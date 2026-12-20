@@ -160,22 +160,24 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
 
           {activeSection === 'shop' && (
             <div className="space-y-6">
-              <div className="bg-surface border border-border rounded-xl p-5">
-                <h3 className="text-lg font-bold text-text-primary mb-1">
+              <div className="rounded-2xl border border-border/80 bg-surface p-5 shadow-sm sm:p-6">
+                <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-text-primary">
                   Dados do estabelecimento
-                </h3>
-                <p className="text-xs text-text-muted mb-4">
-                  Nome, endereço, cidade e logo visíveis para os clientes.
-                </p>
+                    </h3>
+                    <p className="mt-1 text-xs text-text-muted">
+                      Nome, endereço, cidade e logo visíveis para os clientes.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">Perfil público</span>
+                </div>
 
-                <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row items-start gap-4">
-                    <div className="shrink-0">
-                      <span className="block text-sm text-text-secondary mb-1.5">
-                        Logo do Salão
-                      </span>
-                      <div className="flex items-center gap-3">
-                        <div className="w-16 h-16 rounded-lg bg-bg border border-border flex items-center justify-center overflow-hidden">
+                <div className="grid gap-5 sm:grid-cols-[190px_minmax(0,1fr)]">
+                  <div className="rounded-xl border border-border/70 bg-bg/50 p-3">
+                    <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-text-secondary">Logo do salão</span>
+                    <div className="flex items-center gap-3 sm:flex-col sm:items-start">
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-bg">
                           {logoUploading ? (
                             <Loader2 className="text-accent animate-spin" size={20} />
                           ) : logoUrl ? (
@@ -183,61 +185,51 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
                           ) : (
                             <Upload className="text-text-muted" size={20} />
                           )}
-                        </div>
-                        <label
-                          className={`px-3 py-2 text-xs bg-surface-2 text-text-secondary rounded-lg border border-border-strong cursor-pointer hover:bg-border-strong ${logoUploading ? 'opacity-50 pointer-events-none' : ''}`}
-                        >
-                          {logoUploading ? 'Enviando...' : 'Escolher arquivo'}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleFileUpload}
-                            className="sr-only"
-                            disabled={logoUploading}
-                          />
-                        </label>
                       </div>
-                      {logoError && (
-                        <p className="mt-2 text-xs text-danger" role="alert">
-                          {logoError}
-                        </p>
-                      )}
+                      <label
+                        className={`inline-flex min-h-10 items-center justify-center rounded-lg border border-border-strong bg-surface-2 px-3 text-xs font-semibold text-text-secondary transition hover:bg-border-strong ${logoUploading ? 'pointer-events-none opacity-50' : 'cursor-pointer'}`}
+                      >
+                        {logoUploading ? 'Enviando...' : 'Escolher arquivo'}
+                        <input type="file" accept="image/*" onChange={handleFileUpload} className="sr-only" disabled={logoUploading} />
+                      </label>
                     </div>
-                    <div className="flex-1 min-w-0 w-full">
-                      <Field label="Nome do Salão">
-                        <input
-                          type="text"
-                          value={shopName}
-                          onChange={e => setShopName(e.target.value)}
-                          className={FIELD_CONTROL}
-                        />
-                      </Field>
-                    </div>
+                    {logoError && <p className="mt-2 text-xs text-danger" role="alert">{logoError}</p>}
                   </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <Field label="Endereço">
-                        <input
-                          value={address}
-                          onChange={e => setAddress(e.target.value)}
-                          className={FIELD_CONTROL}
-                          placeholder="Rua, número e bairro"
-                        />
-                      </Field>
-                    </div>
-                    <div>
-                      <ShopCityField city={city} onCityChange={setCity} settings={settings} />
-                    </div>
+
+                  <div className="min-w-0">
+                    <Field label="Nome do salão">
+                      <input
+                        type="text"
+                        value={shopName}
+                        onChange={e => setShopName(e.target.value)}
+                        className={FIELD_CONTROL}
+                      />
+                    </Field>
                   </div>
-                  <Field label="Link de avaliação do Google">
-                    <input
-                      type="url"
-                      value={googleReviewUrl}
-                      onChange={e => setGoogleReviewUrl(e.target.value)}
-                      className={FIELD_CONTROL}
-                      placeholder="https://g.page/r/..."
-                    />
-                  </Field>
+
+                  <div className="sm:col-span-2 grid gap-5 sm:grid-cols-2">
+                    <Field label="Endereço">
+                      <input
+                        value={address}
+                        onChange={e => setAddress(e.target.value)}
+                        className={FIELD_CONTROL}
+                        placeholder="Rua, número e bairro"
+                      />
+                    </Field>
+                    <ShopCityField city={city} onCityChange={setCity} settings={settings} />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <Field label="Link de avaliação do Google">
+                      <input
+                        type="url"
+                        value={googleReviewUrl}
+                        onChange={e => setGoogleReviewUrl(e.target.value)}
+                        className={FIELD_CONTROL}
+                        placeholder="https://g.page/r/..."
+                      />
+                    </Field>
+                  </div>
                 </div>
               </div>
 

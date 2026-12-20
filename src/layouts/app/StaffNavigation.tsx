@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import FocusLock from 'react-focus-lock';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import { LuArrowUpRight, LuChevronDown, LuEllipsis, LuX } from 'react-icons/lu';
+import { LuArrowUpRight, LuEllipsis, LuX } from 'react-icons/lu';
 import {
   canAccessTab,
   canAccessTabByMode,
@@ -120,7 +120,6 @@ export function StaffNavigation({
 
   // Menu lateral do computador: ferramentas de uso menos frequente ficam
   // recolhidas em "Mais ferramentas" (abre sozinha se a aba atual for uma delas).
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const mainGroups = useMemo(
     () =>
       groups
@@ -132,7 +131,6 @@ export function StaffNavigation({
     () => groups.flatMap(group => group.tabs.filter(tab => tab.advanced)),
     [groups]
   );
-  const advancedVisible = advancedOpen || advancedTabs.some(tab => tab.id === activeTab);
 
   const primaryTabs = useMemo(() => {
     const tabsById = new Map(groups.flatMap(group => group.tabs).map(tab => [tab.id, tab]));
@@ -231,32 +229,19 @@ export function StaffNavigation({
             ))}
             {advancedTabs.length > 0 && (
               <section aria-label="Mais ferramentas">
-                <button
-                  type="button"
-                  aria-expanded={advancedVisible}
-                  aria-controls="desktop-nav-advanced"
-                  onClick={() => setAdvancedOpen(open => !open)}
-                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-2.5 text-left font-display text-sm font-semibold text-text-secondary transition-colors hover:bg-bg hover:text-text-primary"
-                >
+                <p className="mb-1.5 px-2 font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">
                   Mais ferramentas
-                  <LuChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    className={`transition-transform ${advancedVisible ? 'rotate-180' : ''}`}
-                  />
-                </button>
-                {advancedVisible && (
-                  <div id="desktop-nav-advanced" className="mt-1 space-y-1">
-                    {advancedTabs.map(tab => (
-                      <DesktopNavigationItem
-                        key={tab.id}
-                        tab={tab}
-                        active={activeTab === tab.id}
-                        onNavigate={navigateTo}
-                      />
-                    ))}
-                  </div>
-                )}
+                </p>
+                <div id="desktop-nav-advanced" className="space-y-1">
+                  {advancedTabs.map(tab => (
+                    <DesktopNavigationItem
+                      key={tab.id}
+                      tab={tab}
+                      active={activeTab === tab.id}
+                      onNavigate={navigateTo}
+                    />
+                  ))}
+                </div>
               </section>
             )}
           </div>
