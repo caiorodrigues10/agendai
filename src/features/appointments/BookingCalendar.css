@@ -1,0 +1,63 @@
+/* Calendário do agendamento: entrada dos dias em cascata e troca de mês deslizando.
+   fill-mode `backwards`: depois da animação o estilo normal (hover/active) volta a valer. */
+@keyframes bc-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bc-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bc-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bc-grid[data-dir='next'] {
+  animation: bc-slide-next 0.3s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+.bc-grid[data-dir='prev'] {
+  animation: bc-slide-prev 0.3s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+.bc-pop {
+  animation: bc-pop 0.35s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-grid,
+  .bc-pop {
+    animation: none;
+  }
+}
+
+/* Faixas que rolam para o lado sem mostrar a barra de rolagem. */
+.bc-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.bc-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -8,12 +8,12 @@ import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import type { StaffDashboardTabGroupProps } from './StaffDashboardTabProps';
 
 const PostsManager = lazy(() =>
-  import('../features/posts/PostsManager').then(m => ({ default: m.PostsManager })),
+  import('../features/posts/PostsManager').then(m => ({ default: m.PostsManager }))
 );
 const OrganizationsPanel = lazy(() =>
   import('../features/organizations/OrganizationsPanel').then(m => ({
     default: m.OrganizationsPanel,
-  })),
+  }))
 );
 
 /** Posts, minha página, indicações e unidades (grupo Divulgação). */
@@ -39,7 +39,11 @@ export const StaffDashboardGrowthTabs: React.FC<StaffDashboardTabGroupProps> = (
 
       {activeTab === 'link' && isOwner && barbershopId && (
         <div className="space-y-6">
-          <PublicLinkPanel barbershopId={barbershopId} operationMode={settings?.operationMode} />
+          <PublicLinkPanel
+            barbershopId={barbershopId}
+            operationMode={settings?.operationMode}
+            shopName={settings?.shopName}
+          />
           <PageAppearancePanel
             barbershopId={barbershopId}
             shopName={settings?.shopName}

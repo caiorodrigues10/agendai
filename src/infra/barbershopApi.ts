@@ -67,6 +67,14 @@ type UpdateBarbershopPayload = Partial<BarbershopData>;
 type AddServicePayload = Omit<Service, 'id'>;
 type UpdateServicePayload = Partial<AddServicePayload>;
 
+interface UpdateStaffPayload {
+  name?: string;
+  email?: string;
+  cpf?: string;
+  password?: string;
+  permissions?: string[];
+}
+
 interface StaffPayload {
   name: string;
   email: string;
@@ -242,15 +250,16 @@ export const barbershopApi = {
       }
     }
     if (!barbershopId) return [];
-    const res = await apiClient<{ success: boolean; data: { id: string; name: string }[] }>(
+    const res = await apiClient<{ success: boolean; data: { id: string; name: string; avatarUrl?: string | null }[] }>(
       `/api/barbershops/${barbershopId}/staff`,
       'GET'
     );
-    const data = unwrap<{ id: string; name: string }[]>(res);
+    const data = unwrap<{ id: string; name: string; avatarUrl?: string | null }[]>(res);
     if (!Array.isArray(data)) return [];
     return data.map(member => ({
       id: member.id,
       name: member.name,
+      avatarUrl: member.avatarUrl ?? null,
       email: '',
       role: 'EMPLOYEE' as const,
       barbershopId,
@@ -265,7 +274,7 @@ export const barbershopApi = {
       token
     ).then(unwrap);
   },
-  updateStaff: (id: string, payload: Partial<StaffPayload>) => {
+  updateStaff: (id: string, payload: UpdateStaffPayload) => {
     const token = authStorage.getAccessToken() || '';
     return apiClient<{ success: boolean; data: StaffMember }>(
       `/api/users/${id}`,
@@ -277,6 +286,11 @@ export const barbershopApi = {
   deleteStaff: (id: string) => {
     const token = authStorage.getAccessToken() || '';
     return apiClient<void>(`/api/users/${id}`, 'DELETE', undefined, token);
+  },
+  /** Salva a ordem manual da equipe (lista completa de ids, na ordem desejada). */
+  reorderStaff: (ids: string[]) => {
+    const token = authStorage.getAccessToken() || '';
+    return apiClient<{ success: boolean }>('/api/users/reorder', 'PUT', { ids }, token);
   },
   /**
    * Feed público de posts.

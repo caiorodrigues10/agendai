@@ -71,7 +71,7 @@ export const SEGMENT_SCHEDULE_PRESETS: Record<BusinessSegment, SegmentScheduleDa
 };
 
 export const SEGMENT_OPERATION_MODES: Record<BusinessSegment, SegmentOperationMode> = {
-  BARBERSHOP: 'QUEUE_ONLY',
+  BARBERSHOP: 'HYBRID',
   HAIR_SALON: 'APPOINTMENTS_ONLY',
   NAIL_STUDIO: 'APPOINTMENTS_ONLY',
   PETSHOP: 'APPOINTMENTS_ONLY',

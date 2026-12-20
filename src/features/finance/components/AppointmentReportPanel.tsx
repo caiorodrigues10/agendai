@@ -29,7 +29,7 @@ const shortDate = utc({ day: '2-digit', month: '2-digit' });
 const numberFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 const periods: ReportPeriod[] = [7, 30, 90];
 const control = 'min-h-11 max-w-full rounded-xl border border-border bg-bg px-3 text-sm text-text-primary';
-const card = 'min-w-0 rounded-2xl border border-border bg-bg p-4 sm:p-5';
+const card = 'min-w-0 rounded-2xl border border-border bg-bg p-3 sm:p-5';
 const plural = (count: number) => `${count} ${count === 1 ? 'agendamento' : 'agendamentos'}`;
 
 const weekdayName = utc({ weekday: 'long' });
@@ -160,7 +160,7 @@ export function AppointmentReportPanel({ barbershopId }: { barbershopId: string 
 
   return (
     <section
-      className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6"
+      className="min-w-0 space-y-4 sm:rounded-2xl sm:border sm:border-border sm:bg-surface sm:p-6"
       aria-labelledby="appointment-report-title"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -318,13 +318,16 @@ export function AppointmentReportPanel({ barbershopId }: { barbershopId: string 
               <>
                 <dl className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
                   {[
-                    ['Média por dia com agenda', numberFormat.format(average)],
-                    ['Recorde em um dia', best ? `${best.appointments.length} em ${shortDate.format(new Date(best.date))}` : '0'],
-                    ['Dias sem agendamentos', String(chart.length - busy.length)],
-                    ['Total no gráfico', String(sum(chart))],
-                  ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl bg-surface p-3">
-                      <dt className="text-xs text-text-secondary">{label}</dt>
+                    ['Média/dia', numberFormat.format(average), 'Média por dia com agenda'],
+                    ['Recorde', best ? `${best.appointments.length} em ${shortDate.format(new Date(best.date))}` : '0', 'Recorde em um dia'],
+                    ['Dias vazios', String(chart.length - busy.length), 'Dias sem agendamentos'],
+                    ['Total', String(sum(chart)), 'Total no gráfico'],
+                  ].map(([label, value, fullLabel]) => (
+                    <div key={label} className="rounded-xl bg-surface p-3" title={fullLabel}>
+                      <dt className="text-sm text-text-secondary">
+                        {label}
+                        <span className="sr-only"> ({fullLabel})</span>
+                      </dt>
                       <dd className="text-xl font-bold text-text-primary">{value}</dd>
                     </div>
                   ))}
@@ -336,7 +339,7 @@ export function AppointmentReportPanel({ barbershopId }: { barbershopId: string 
                     </li>
                   ))}
                 </ul>
-                <div className="mt-2 flex flex-row-reverse gap-1 overflow-x-auto pb-2">
+                <div className="-mx-1 mt-2 flex flex-row-reverse gap-1 overflow-x-auto px-2 pb-2 [-webkit-mask-image:linear-gradient(to_right,transparent,#000_1.25rem)] [mask-image:linear-gradient(to_right,transparent,#000_1.25rem)] sm:mx-0 sm:px-0 sm:[-webkit-mask-image:none] sm:[mask-image:none]">
                   {chart.map(day => {
                     const active = day.date === current?.date;
                     const total = day.appointments.length;
@@ -348,7 +351,7 @@ export function AppointmentReportPanel({ barbershopId }: { barbershopId: string 
                         aria-pressed={active}
                         aria-label={`${longDate.format(date)}: ${plural(total)}`}
                         title={`${shortDate.format(date)}: ${plural(total)}`}
-                        className={`flex min-w-6 max-w-16 flex-1 flex-col items-center rounded-lg py-1 ${active ? 'bg-surface' : 'hover:bg-surface'}`}
+                        className={`flex min-w-7 max-w-16 flex-1 flex-col items-center rounded-lg py-1 ${active ? 'bg-surface' : 'hover:bg-surface'}`}
                         onClick={() => setSelected(day.date)}
                       >
                         <span className={`text-xs ${active ? 'font-bold text-text-primary' : 'text-text-secondary'}`}>{total}</span>

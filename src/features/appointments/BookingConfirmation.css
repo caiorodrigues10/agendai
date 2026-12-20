@@ -1,0 +1,256 @@
+/*
+ * Tela final do agendamento (BookingConfirmation).
+ * Só CSS: selo que se desenha, rajada curta de partículas e entrada escalonada.
+ * Cores vêm dos tokens do tema do salão (--color-*), então acompanha o visual de cada loja.
+ * `prefers-reduced-motion` já é tratado globalmente em styles/base.css; aqui só escondemos
+ * as partículas, que são puramente decorativas.
+ */
+
+/* ─── Selo animado ─────────────────────────────────────────────────────── */
+.bc-seal {
+  position: relative;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-inline: auto;
+}
+
+.bc-seal-glow {
+  position: absolute;
+  inset: -1.25rem;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-success) 28%, transparent),
+    transparent 72%
+  );
+  opacity: 0;
+  animation: bc-glow 1.4s 0.35s ease-out forwards;
+}
+
+.bc-seal-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--color-success);
+  opacity: 0;
+  animation: bc-pulse 1.3s 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.bc-seal-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bc-seal-disc {
+  fill: color-mix(in srgb, var(--color-success) 14%, var(--color-surface));
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: bc-disc 0.55s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.bc-seal-ring {
+  fill: none;
+  stroke: var(--color-success);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 289;
+  stroke-dashoffset: 289;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: bc-draw 0.8s 0.2s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.bc-seal-check {
+  fill: none;
+  stroke: var(--color-success);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: bc-draw 0.45s 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+/* ─── Partículas ───────────────────────────────────────────────────────── */
+.bc-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bc-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--s, 0.5rem);
+  height: calc(var(--s, 0.5rem) * 0.55);
+  margin: calc(var(--s, 0.5rem) * -0.275) 0 0 calc(var(--s, 0.5rem) * -0.5);
+  border-radius: 0.125rem;
+  background: var(--c);
+  opacity: 0;
+  animation: bc-fly 1.15s var(--d, 0.8s) cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+.bc-particle[data-round='true'] {
+  height: var(--s, 0.5rem);
+  margin-top: calc(var(--s, 0.5rem) * -0.5);
+  border-radius: 9999px;
+}
+
+/* ─── Entrada escalonada do conteúdo ───────────────────────────────────── */
+.bc-rise {
+  opacity: 0;
+  animation: bc-rise 0.6s var(--d, 0s) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* ─── Ingresso (card com recortes laterais) ────────────────────────────── */
+.bc-ticket-top,
+.bc-ticket-bottom {
+  --bc-notch: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.bc-ticket-top {
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  -webkit-mask:
+    radial-gradient(circle var(--bc-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bc-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--bc-notch) at 0 100%, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bc-notch) at 100% 100%, #0000 96%, #000) right / 51% 100% no-repeat;
+}
+
+.bc-ticket-bottom {
+  position: relative;
+  border-top: 0;
+  border-radius: 0 0 1.5rem 1.5rem;
+  -webkit-mask:
+    radial-gradient(circle var(--bc-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bc-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--bc-notch) at 0 0, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bc-notch) at 100% 0, #0000 96%, #000) right / 51% 100% no-repeat;
+}
+
+/* Pontilhado entre as duas metades, alinhado aos recortes. */
+.bc-ticket-bottom::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1.25rem;
+  right: 1.25rem;
+  border-top: 2px dashed var(--color-border-strong);
+  opacity: 0.7;
+}
+
+/* Faixa de destaque na lateral do ingresso (cor do tema). */
+.bc-ticket-top::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-success), var(--color-tertiary));
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+
+/* ─── Botões ───────────────────────────────────────────────────────────── */
+.bc-btn {
+  transition:
+    transform 0.15s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.bc-btn:active {
+  transform: scale(0.98);
+}
+
+/* ─── Keyframes ────────────────────────────────────────────────────────── */
+@keyframes bc-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bc-disc {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bc-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+
+@keyframes bc-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes bc-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1);
+  }
+}
+
+@keyframes bc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-burst,
+  .bc-seal-pulse,
+  .bc-seal-glow {
+    display: none;
+  }
+
+  .bc-rise {
+    opacity: 1;
+  }
+
+  .bc-seal-ring,
+  .bc-seal-check {
+    stroke-dashoffset: 0;
+  }
+}

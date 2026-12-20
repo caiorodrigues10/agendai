@@ -182,42 +182,48 @@ export function isShopDayClosed(date: Date, settings?: ShopSettings | null): boo
   return getOvernightTailSlots(date, settings?.schedule).length === 0;
 }
 
+/**
+ * Chave que identifica a que consulta de ocupação (`/appointments/availability`)
+ * os dados pertencem: dia + profissional. "Qualquer profissional" vira `any`.
+ */
+export function availabilityKey(date: string, staffId?: string | null): string {
+  return `${date}|${staffId && staffId !== 'any' ? staffId : 'any'}`;
+}
+
+/**
+ * Diz se o horário `time` está livre.
+ *
+ * `durationMinutes` é a duração do que está sendo agendado (serviço ou combo).
+ * Sem ela, só os 30 minutos da grade são conferidos — o que deixava passar
+ * combos longos que invadem o próximo agendamento do profissional.
+ */
 export function isSlotAvailable(
   time: string,
   staffId: string | null | undefined,
   occupancy: AvailabilitySlot[],
-  staffCount: number
+  staffCount: number,
+  durationMinutes = 30
 ): boolean {
   const occupied = Array.isArray(occupancy) ? occupancy : [];
   if (staffCount <= 0) return false;
   const chairs = staffCount;
 
   const slotStart = timeToMinutes(time);
+  const checkEnd = slotStart + Math.max(30, durationMinutes || 30);
 
-  const conflicts = occupied.filter(slot => {
+  const overlapsSlot = (slot: AvailabilitySlot) => {
     const occupiedStart = timeToMinutes(slot.time);
     const occupiedEnd = occupiedStart + slot.durationMinutes;
-    const checkEnd = slotStart + 30;
-    const overlaps = slotStart < occupiedEnd && occupiedStart < checkEnd;
-    if (!overlaps) return false;
-
-    if (staffId && staffId !== 'any') {
-      return !slot.staffId || slot.staffId === staffId;
-    }
-    return true;
-  });
+    return slotStart < occupiedEnd && occupiedStart < checkEnd;
+  };
 
   if (staffId && staffId !== 'any') {
-    return conflicts.length === 0;
+    return !occupied.some(
+      slot => overlapsSlot(slot) && (!slot.staffId || slot.staffId === staffId)
+    );
   }
 
-  const busyAtTime = occupied.filter(slot => {
-    const occupiedStart = timeToMinutes(slot.time);
-    const occupiedEnd = occupiedStart + slot.durationMinutes;
-    return slotStart < occupiedEnd && occupiedStart < slotStart + 30;
-  }).length;
-
-  return busyAtTime < chairs;
+  return occupied.filter(overlapsSlot).length < chairs;
 }
 
 export function getServiceDuration(serviceId: string, services: Service[]): number {

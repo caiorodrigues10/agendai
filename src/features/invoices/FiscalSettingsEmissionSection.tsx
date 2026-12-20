@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { barbershopApi } from '../../infra/barbershopApi';
+import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { Controller, type Control, type UseFormReturn } from 'react-hook-form';
 import { Field, FORM_GRID, FORM_SECTION_TITLE } from '../../components/ui/Field';
 import { SmartSelect } from '../../components/ui/SmartSelect';
@@ -42,6 +45,7 @@ function FiscalSettingsToggleRow({ control, name, label, hint }: FiscalSettingsT
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text-primary">{label}</p>
             <p className="text-xs text-text-secondary">{hint}</p>
+            {name === 'autoWhatsapp' && field.value && <WhatsAppWarning />}
           </div>
           <Switch
             checked={Boolean(field.value)}
@@ -65,7 +69,7 @@ export function FiscalSettingsEmissionSection({
   provider,
   hasProjectId,
 }: FiscalSettingsEmissionSectionProps) {
-  const { control } = form;
+  const { control, register } = form;
 
   return (
     <fieldset className="space-y-3 border-t border-border pt-5">
@@ -80,6 +84,7 @@ export function FiscalSettingsEmissionSection({
                 aria-label="Provedor de NFS-e"
                 options={[
                   { value: 'SIMULATED', label: 'Simulado (teste interno)' },
+                  { value: 'FOCUS_NFE', label: 'Focus NFe · NFS-e Nacional' },
                   { value: 'NOTAAS', label: 'Notaas' },
                 ]}
                 value={field.value}
@@ -105,6 +110,82 @@ export function FiscalSettingsEmissionSection({
             )}
           />
         </Field>
+        {provider === 'FOCUS_NFE' && (
+          <>
+            <label>
+              Token Focus do ambiente selecionado
+              <input
+                className="block w-full rounded-lg bg-bg p-2"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                placeholder="Deixe vazio para manter o token"
+                {...register('focusNfeApiToken')}
+              />
+            </label>
+            <label>
+              Código IBGE do município
+              <input
+                className="block w-full rounded-lg bg-bg p-2"
+                inputMode="numeric"
+                pattern="[0-9]{7}"
+                maxLength={7}
+                {...register('municipalityCode')}
+              />
+            </label>
+            <label>
+              Série da DPS
+              <input
+                className="block w-full rounded-lg bg-bg p-2"
+                type="number"
+                min={1}
+                max={49999}
+                {...register('focusNfeSerie', { valueAsNumber: true })}
+              />
+            </label>
+            {(
+              [
+                ['focusNfeSimplesNacionalOption', 'Simples Nacional', [1, 2, 3]],
+                [
+                  'focusNfeRegimeEspecialTributacao',
+                  'Regime especial de tributação',
+                  [0, 1, 2, 3, 4, 5, 6, 9],
+                ],
+                ['focusNfeTributacaoIss', 'Tributação do ISSQN', [1, 2, 3, 4]],
+              ] as const
+            ).map(([name, label, options]) => (
+              <label key={name}>
+                {label}
+                <Controller
+                  control={control}
+                  name={name}
+                  render={({ field }) => (
+                    <select
+                      className="block w-full rounded-lg bg-bg p-2"
+                      value={field.value ?? ''}
+                      onChange={event =>
+                        field.onChange(
+                          event.target.value === '' ? null : Number(event.target.value)
+                        )
+                      }
+                    >
+                      <option value="">Selecione o código fiscal</option>
+                      {options.map(code => (
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                />
+              </label>
+            ))}
+            <label className="sm:col-span-2">
+              <input type="checkbox" {...register('focusNfePrestadorDeclared')} /> Declaro que o
+              prestador está habilitado a emitir NFS-e Nacional.
+            </label>
+          </>
+        )}
         {provider === 'NOTAAS' ? (
           <p className="sm:col-span-2 text-sm text-text-secondary">
             {hasProjectId
@@ -116,9 +197,38 @@ export function FiscalSettingsEmissionSection({
 
       <div className="space-y-2">
         {TOGGLES.map(([name, label, hint]) => (
-          <FiscalSettingsToggleRow key={name} control={control} name={name} label={label} hint={hint} />
+          <FiscalSettingsToggleRow
+            key={name}
+            control={control}
+            name={name}
+            label={label}
+            hint={hint}
+          />
         ))}
       </div>
     </fieldset>
   );
+}
+
+function WhatsAppWarning() {
+  const { barbershopId } = useBarbershopFilters();
+  const [offline, setOffline] = useState<string>();
+  useEffect(() => {
+    if (!barbershopId) return;
+    let active = true;
+    void barbershopApi
+      .getWhatsAppStatus(barbershopId)
+      .then(result => {
+        if (active) setOffline(result?.connected ? undefined : barbershopId);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [barbershopId]);
+  return offline && offline === barbershopId ? (
+    <p role="status" className="text-warning">
+      Conecte o WhatsApp do estabelecimento para enviar notas.
+    </p>
+  ) : null;
 }

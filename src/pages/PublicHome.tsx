@@ -35,7 +35,7 @@ const ShopProfile = React.lazy(() =>
 export const PublicHome: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { barbershopId, setBarbershopId } = useBarbershopFilters();
   const {
@@ -52,6 +52,9 @@ export const PublicHome: React.FC = () => {
   const {
     queue,
     availability,
+    availabilityState,
+    availabilityError,
+    availabilityKey,
     aiInsight,
     joinQueue,
     leaveQueue,
@@ -81,6 +84,22 @@ export const PublicHome: React.FC = () => {
     const fromQuery = sanitizeSalonTrafficTab(requested);
     return fromQuery && tabs.includes(fromQuery) ? fromQuery : tabs[0];
   });
+  // Troca de aba também grava `?tab=` na URL (replace, sem empilhar histórico):
+  // assim, ao atualizar a página (F5), o visitante continua na mesma aba.
+  const changeTab = useCallback(
+    (next: PublicTab) => {
+      setActiveTab(next);
+      setSearchParams(
+        previous => {
+          const params = new URLSearchParams(previous);
+          params.set('tab', next);
+          return params;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'bot' } | null>(null);
   const [publicSlots, setPublicSlots] = useState<string[] | undefined>();
   const [publicSlotsLoading, setPublicSlotsLoading] = useState(false);
@@ -255,10 +274,11 @@ export const PublicHome: React.FC = () => {
         >
           <Link
             to={staffHomePath(user.role)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-black/60 px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur transition-colors hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            aria-label="Voltar ao painel"
+            title="Voltar ao painel"
+            className="inline-flex size-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-md transition-[background-color,transform] duration-200 hover:bg-black/60 active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none"
           >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Voltar ao painel
+            <ArrowLeft size={20} aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -272,7 +292,7 @@ export const PublicHome: React.FC = () => {
               label: id === 'queue' ? 'Fila' : id === 'appointments' ? 'Agenda' : 'Perfil',
             }))}
             value={activeTab}
-            onChange={setActiveTab}
+            onChange={changeTab}
             activeClassName="bg-accent-active-bg text-accent-active-fg !border-accent-active-border"
           >
             {activeTab === 'profile' && (
@@ -282,8 +302,8 @@ export const PublicHome: React.FC = () => {
                   posts={feed}
                   currentUser={user}
                   audience="public"
-                  onGoQueue={() => setActiveTab('queue')}
-                  onGoAppointments={() => setActiveTab('appointments')}
+                  onGoQueue={() => changeTab('queue')}
+                  onGoAppointments={() => changeTab('appointments')}
                   onDeletePost={deletePost}
                   onLikePost={likePost}
                 />
@@ -296,6 +316,9 @@ export const PublicHome: React.FC = () => {
                 staff={staff}
                 settings={settings}
                 occupancy={availability}
+                occupancyKey={availabilityKey}
+                occupancyLoading={availabilityState === 'loading'}
+                occupancyError={availabilityState === 'error' ? (availabilityError ?? 'erro') : null}
                 availableSlots={publicSlots}
                 availableSlotsLoading={publicSlotsLoading}
                 publicProducts={publicProducts}

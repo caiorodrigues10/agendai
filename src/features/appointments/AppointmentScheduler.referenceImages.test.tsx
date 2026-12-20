@@ -70,7 +70,8 @@ function renderScheduler(shopSettings: ShopSettings, onBook = vi.fn()) {
 
 async function chooseAvailableDay(user: ReturnType<typeof userEvent.setup>) {
   const day = screen.getAllByRole('button').find(button =>
-    button.classList.contains('rdp-day_button') && !button.hasAttribute('disabled')
+    button.hasAttribute('data-day-card') ||
+    (button.classList.contains('rdp-day_button') && !button.hasAttribute('disabled'))
   );
   expect(day).toBeDefined();
   await user.click(day!);

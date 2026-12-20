@@ -141,8 +141,8 @@
   --color-action-primary: var(--shop-action-primary, var(--ag-action-primary));
   --color-action-primary-hover: var(--shop-action-primary-hover, var(--ag-action-primary-hover));
   --color-action-primary-fg: var(--shop-action-primary-fg, var(--ag-action-primary-fg));
-  --color-tertiary: var(--ag-tertiary);
-  --color-support: var(--ag-support);
+  --color-tertiary: var(--shop-tertiary, var(--ag-tertiary));
+  --color-support: var(--shop-support, var(--ag-support));
   --color-action-secondary: var(--ag-action-secondary);
   --color-selection: var(--shop-selection, var(--ag-selection));
   --color-focus: var(--shop-focus, var(--ag-focus));

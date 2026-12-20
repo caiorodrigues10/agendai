@@ -260,16 +260,21 @@ it('mantém alvos de toque, foco e estados legíveis nas ações e abas', async 
 
   const queue = screen.getByRole('button', { name: 'Entrar na fila' });
   expect(queue).toHaveClass(
-    'min-h-11',
-    'bg-accent-active-bg',
-    'text-accent-active-fg',
+    'min-h-12',
+    'bg-text-primary',
+    'text-bg',
+    'focus-visible:outline-focus'
+  );
+  expect(screen.getByRole('button', { name: 'Agendar' })).toHaveClass(
+    'min-h-12',
+    'border-2',
     'focus-visible:outline-focus'
   );
 
   const whatsapp = screen.getByRole('link', { name: 'WhatsApp ↗' });
   const share = screen.getByRole('button', { name: 'Compartilhar perfil' });
   for (const action of [whatsapp, share]) {
-    expect(action).toHaveClass('min-h-11', 'text-text-primary', 'focus-visible:outline-focus');
+    expect(action).toHaveClass('min-h-11', 'flex-1', 'focus-visible:outline-focus');
   }
 
   const publications = screen.getByRole('tab', { name: 'Publicações' });

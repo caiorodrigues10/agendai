@@ -15,7 +15,7 @@ export type TaxRegime = 'MEI' | 'SIMPLES_NACIONAL' | 'LUCRO_PRESUMIDO' | 'LUCRO_
 export type FiscalIntegrationStatus = 'NOT_CONFIGURED' | 'IN_REVIEW' | 'ACTIVE';
 
 /** SIMULATED = modo de teste (sem valor fiscal). NOTAAS = emissão real pela Notaas. */
-export type FiscalProvider = 'SIMULATED' | 'NOTAAS';
+export type FiscalProvider = 'SIMULATED' | 'NOTAAS' | 'FOCUS_NFE';
 export type FiscalEnvironment = 'HOMOLOGATION' | 'PRODUCTION';
 
 export interface InvoiceItem {
@@ -26,7 +26,10 @@ export interface InvoiceItem {
   unitAmountCents: number;
 }
 
+export type AutoSendStatus = 'PENDING' | 'SENT' | 'FAILED';
 export interface Invoice {
+  autoEmailStatus?: AutoSendStatus | null;
+  autoWhatsappStatus?: AutoSendStatus | null;
   id: string;
   /** Número oficial da nota (existe após emitida). */
   number: string | null;
@@ -109,7 +112,18 @@ export interface ServiceTax {
   issRate: number;
 }
 
-export interface FiscalSettings {
+interface FocusSettings {
+  municipalityCode?: string;
+  focusNfeSerie?: number;
+  focusNfeSimplesNacionalOption?: number | null;
+  focusNfeRegimeEspecialTributacao?: number | null;
+  focusNfeTributacaoIss?: number | null;
+  focusNfePrestadorDeclared?: boolean;
+  focusNfeCncDeclared?: boolean;
+}
+
+export interface FiscalSettings extends FocusSettings {
+  focusNfeKeyConfigured?: boolean;
   legalName: string;
   cnpj: string;
   municipalRegistration: string;
@@ -137,7 +151,8 @@ export interface FiscalSettings {
   serviceTaxes?: ServiceTax[];
 }
 
-export interface FiscalSettingsPayload {
+export interface FiscalSettingsPayload extends FocusSettings {
+  focusNfeApiToken?: string;
   enabled?: boolean;
   provider?: FiscalProvider;
   environment?: FiscalEnvironment;

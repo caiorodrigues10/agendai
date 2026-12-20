@@ -24,7 +24,12 @@ import { useAuth } from './AuthContext';
 import { getQueueInsight } from '../services/geminiService';
 import { useBarbershop } from './BarbershopContext';
 import type { AppointmentFormData } from '../schemas';
-import { AvailabilitySlot, mapAppointmentFromApi, formatDateISO } from '../utils/schedulingUtils';
+import {
+  AvailabilitySlot,
+  availabilityKey,
+  mapAppointmentFromApi,
+  formatDateISO,
+} from '../utils/schedulingUtils';
 import { logger } from '../utils/logger';
 import { readClientId } from '../utils/clientIdStorage';
 import { getErrorMessage } from '../utils/errorMessage';
@@ -46,6 +51,8 @@ interface SchedulingContextValue {
   availability: AvailabilitySlot[];
   availabilityState: ResourceStatus;
   availabilityError: string | null;
+  /** Dia + profissional a que `availability` pertence (`availabilityKey`). `null` = nada carregado. */
+  availabilityKey: string | null;
   availabilityStale: boolean;
   aiInsight: AIInsight | null;
   clientId: string;
@@ -120,6 +127,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
   const [availability, setAvailability] = useState<AvailabilitySlot[]>([]);
   const [availabilityState, setAvailabilityState] = useState<ResourceStatus>('idle');
   const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [loadedAvailabilityKey, setLoadedAvailabilityKey] = useState<string | null>(null);
   const [aiInsight, setAiInsight] = useState<AIInsight | null>(null);
   const [clientId] = useState(readClientId);
   const [completedCount, setCompletedCount] = useState(0);
@@ -168,6 +176,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     setAppointmentsRetryAfter(null);
     setAppointmentsTruncated(false);
     setAvailability([]);
+    setLoadedAvailabilityKey(null);
     setAvailabilityState('idle');
     setAvailabilityError(null);
   }, [barbershopId]);
@@ -192,6 +201,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         );
         if (requestId !== availabilityRequestIdRef.current) return;
         setAvailability(Array.isArray(slots) ? slots : []);
+        setLoadedAvailabilityKey(availabilityKey(date, staffId));
         setAvailabilityState('ready');
         setAvailabilityError(null);
       } catch (error) {
@@ -536,6 +546,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
       availability,
       availabilityState,
       availabilityError,
+      availabilityKey: loadedAvailabilityKey,
       availabilityStale: availability.length > 0 && availabilityState === 'error',
       aiInsight,
       clientId,
@@ -566,6 +577,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
       availability,
       availabilityState,
       availabilityError,
+      loadedAvailabilityKey,
       aiInsight,
       clientId,
       completedCount,

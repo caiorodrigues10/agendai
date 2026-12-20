@@ -23,6 +23,8 @@ interface ThemedCalendarProps {
   max?: string;
   /** Retorna true para desabilitar o dia (ex.: salão fechado). */
   isDayDisabled?: (date: Date) => boolean;
+  /** Esconde os dias anteriores a `min` em vez de mostrá-los apagados. */
+  hidePast?: boolean;
   onChange: (isoDate: string) => void;
 }
 
@@ -33,6 +35,7 @@ export const ThemedCalendar: React.FC<ThemedCalendarProps> = ({
   min,
   max,
   isDayDisabled,
+  hidePast = false,
   onChange,
 }) => {
   const selected = value ? parseLocalISO(value) : undefined;
@@ -55,6 +58,7 @@ export const ThemedCalendar: React.FC<ThemedCalendarProps> = ({
         if (!day) return;
         onChange(toLocalISO(day));
       }}
+      hidden={day => hidePast && Boolean(min) && toLocalISO(day) < (min as string)}
       disabled={day => {
         const iso = toLocalISO(day);
         if (min && iso < min) return true;

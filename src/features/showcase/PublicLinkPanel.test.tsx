@@ -14,17 +14,19 @@ describe('PublicLinkPanel no celular', () => {
     renderPanel();
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(3);
+    expect(cards[0]).toHaveAttribute('data-testid', 'featured-link');
 
-    for (const card of cards) {
+    for (const card of cards.slice(1)) {
       const code = card.querySelector('code');
       expect(code).not.toBeNull();
       expect(code?.className).toContain('min-h-11');
     }
+    expect(cards[0].querySelector('code')?.className).toContain('min-h-12');
   });
 
   it('"Abrir" ocupa a largura toda e vem primeiro; Copiar e Compartilhar ficam lado a lado', () => {
     renderPanel();
-    const cards = screen.getAllByRole('article');
+    const cards = screen.getAllByRole('article').slice(1);
 
     for (const card of cards) {
       const open = within(card).getByRole('link', { name: 'Abrir' });
@@ -44,7 +46,7 @@ describe('PublicLinkPanel no celular', () => {
 
   it('o QR começa recolhido e abre/fecha com aria-expanded (sempre visível a partir de sm)', () => {
     renderPanel();
-    const card = screen.getAllByRole('article')[0];
+    const card = screen.getAllByRole('article')[1];
 
     const toggle = within(card).getByRole('button', { name: 'Mostrar QR Code' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -69,8 +71,23 @@ describe('PublicLinkPanel no celular', () => {
   it('filtra destinos pelo modo de operação', () => {
     render(<PublicLinkPanel barbershopId={SHOP} operationMode="QUEUE_ONLY" />);
     const cards = screen.getAllByRole('article');
-    expect(cards).toHaveLength(2); // Perfil + Entrar na fila (sem Agendar)
-    expect(screen.getAllByRole('link', { name: 'Abrir' })).toHaveLength(2);
-    expect(within(cards[1]).getByText('Entrar na fila')).toBeInTheDocument();
+    expect(cards).toHaveLength(2); // Fila em destaque + Perfil (sem Agendar)
+    expect(within(cards[0]).getByText('Link da fila')).toBeInTheDocument();
+    expect(screen.queryByText('Link de agendamento')).not.toBeInTheDocument();
+  });
+
+  it('destaca o link de agendamento com copiar e envio por WhatsApp', () => {
+    render(<PublicLinkPanel barbershopId={SHOP} operationMode="HYBRID" shopName="Barbearia Teste" />);
+    const featured = screen.getByTestId('featured-link');
+    expect(within(featured).getByText('Link de agendamento')).toBeInTheDocument();
+    expect(within(featured).getByText(`${window.location.origin}/queue/${SHOP}?tab=appointments`)).toBeInTheDocument();
+    expect(within(featured).getByRole('button', { name: /Copiar link/ })).toBeInTheDocument();
+
+    const wa = within(featured).getByRole('link', { name: /Enviar no WhatsApp/ });
+    const href = wa.getAttribute('href') ?? '';
+    expect(href).toContain('https://wa.me/?text=');
+    const text = decodeURIComponent(href.split('text=')[1]);
+    expect(text).toContain('Barbearia Teste');
+    expect(text).toContain(`/queue/${SHOP}?tab=appointments`);
   });
 });

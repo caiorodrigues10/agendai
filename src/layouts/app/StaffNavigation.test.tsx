@@ -3,21 +3,20 @@ import { StaffNavigation, StaffResourceDirectory } from './StaffNavigation';
 
 describe('StaffNavigation', () => {
   it('mantém somente os destinos operacionais na barra compacta', () => {
-    const { rerender } = render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
+    render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    expect(within(nav).getAllByRole('button').map(button => button.textContent)).toEqual([
-      'Hoje',
-      'Agenda',
-      'Clientes',
+    // Barra só de ícones: o nome de cada destino fica no aria-label.
+    expect(within(nav).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual([
+      'Agendamentos',
+      'Serviços',
+      'Promoções',
+      'Minha página',
       'Mais',
     ]);
-    expect(within(nav).getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-current', 'page');
-
-    rerender(<StaffNavigation activeTab="overview" userRole="OWNER" operationMode="QUEUE_ONLY" onNavigate={vi.fn()} />);
-    expect(within(nav).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
-
-    rerender(<StaffNavigation activeTab="overview" userRole="OWNER" operationMode="APPOINTMENTS_ONLY" onNavigate={vi.fn()} />);
-    expect(within(nav).queryByRole('button', { name: 'Fila' })).not.toBeInTheDocument();
+    expect(within(nav).getAllByRole('button').every(button => button.textContent === '')).toBe(true);
+    expect(within(nav).queryByRole('button', { name: 'Clientes' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Hoje' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Agendamentos' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('abre as demais áreas no menu Mais', () => {
@@ -26,6 +25,32 @@ describe('StaffNavigation', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Mais' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(moreMenu).getByRole('button', { name: 'Configurações' })).toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Clientes' })).toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Agenda' })).toBeInTheDocument();
+  });
+
+  it('agrupa o menu Mais por assunto e mantém a conta fixa no rodapé', () => {
+    render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
+    const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Mais' }));
+    const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
+    const money = within(moreMenu).getByRole('region', { name: 'Dinheiro' });
+    expect(within(money).getByRole('button', { name: 'Financeiro' })).toBeInTheDocument();
+    expect(within(money).getByRole('button', { name: 'Notas fiscais' })).toBeInTheDocument();
+    const business = within(moreMenu).getByRole('region', { name: 'Meu negócio' });
+    expect(within(business).getByRole('button', { name: 'Minhas unidades' })).toBeInTheDocument();
+    const account = within(moreMenu).getByRole('group', { name: 'Conta' });
+    for (const name of ['Configurações', 'Ajuda', 'Plano', 'Perfil']) {
+      expect(within(account).getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('esconde a Agenda do menu Mais quando o modo é só fila', () => {
+    render(<StaffNavigation activeTab="overview" userRole="OWNER" operationMode="QUEUE_ONLY" onNavigate={vi.fn()} />);
+    const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Mais' }));
+    const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
+    expect(within(moreMenu).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
   });
 
   it('oculta recursos do Pro no menu lateral e compacto quando o plano não libera dashboard', () => {

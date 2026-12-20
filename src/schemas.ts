@@ -252,6 +252,28 @@ export const TeamMemberSchema = z
 
 export type TeamMemberFormData = z.infer<typeof TeamMemberSchema>;
 
+// --- Edição de membro da equipe: CPF e senha em branco = manter o atual ---
+export const TeamMemberEditSchema = z
+  .object({
+    name: z.string().trim().min(3, 'Nome deve ter no mínimo 3 caracteres'),
+    email: z.string().trim().email('E-mail inválido'),
+    cpf: z
+      .string()
+      .optional()
+      .transform(v => normalizeDocument(v ?? ''))
+      .refine(v => v === '' || isValidCpf(v), { message: 'CPF inválido' }),
+    password: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.password) return;
+    const issue = newPasswordIssue(data.password);
+    if (issue) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: issue, path: ['password'] });
+    }
+  });
+
+export type TeamMemberEditFormData = z.infer<typeof TeamMemberEditSchema>;
+
 // --- Appointment Schema ---
 export const AppointmentSchema = z.object({
   /**

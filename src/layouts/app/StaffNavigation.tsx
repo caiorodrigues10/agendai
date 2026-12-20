@@ -153,6 +153,17 @@ export function StaffNavigation({
     [groups]
   );
 
+  // "Conta" (configurações, ajuda, plano, perfil) fica fixa no rodapé da folha,
+  // sempre visível sem rolar; os demais grupos rolam normalmente.
+  const accountTabs = useMemo(
+    () => moreGroups.find(group => group.id === 'conta')?.tabs ?? [],
+    [moreGroups]
+  );
+  const scrollGroups = useMemo(
+    () => moreGroups.filter(group => group.id !== 'conta'),
+    [moreGroups]
+  );
+
   const moreIsActive = moreGroups.some(group => group.tabs.some(tab => tab.id === activeTab));
   // Só uma aba carrega a pílula: "Mais" enquanto a folha está aberta (ou quando
   // a aba ativa mora nela); do contrário, a aba ativa da barra.
@@ -254,12 +265,10 @@ export function StaffNavigation({
 
       <nav
         aria-label="Navegação compacta do painel"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 backdrop-blur-xl lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden"
       >
-        <div
-          className="mx-auto grid max-w-lg gap-1 px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2"
-          style={{ gridTemplateColumns: `repeat(${primaryTabs.length + 1}, minmax(0, 1fr))` }}
-        >
+        {/* Barra flutuante só de ícones: o nome de cada destino vai em aria-label/title. */}
+        <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-[1.75rem] border border-border bg-surface/80 p-1.5 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
           {primaryTabs.map(tab => (
             <MobileNavigationItem
               key={tab.id}
@@ -271,27 +280,28 @@ export function StaffNavigation({
           ))}
           <motion.button
             type="button"
+            aria-label="Mais"
+            title="Mais"
             aria-expanded={moreOpen}
             aria-controls="staff-navigation-more"
             aria-current={moreIsActive ? 'page' : undefined}
             onClick={() => setMoreOpen(open => !open)}
             whileTap={{ scale: TAP_SCALE }}
             transition={SPRING_TAP}
-            className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors duration-200 ${pillOwner === 'more'
+            className={`relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-2xl transition-colors duration-200 ${pillOwner === 'more'
               ? 'text-accent'
-              : 'text-text-muted hover:bg-bg hover:text-text-primary'
+              : 'text-text-muted hover:text-text-primary'
               }`}
           >
             {pillOwner === 'more' && <ActivePill />}
             <motion.span
               aria-hidden="true"
-              className="relative flex h-5 w-5 items-center justify-center"
+              className="relative flex h-6 w-6 items-center justify-center"
               animate={{ rotate: moreOpen ? 90 : 0 }}
               transition={SPRING_SNAPPY}
             >
-              <LuEllipsis size={20} />
+              <LuEllipsis size={22} />
             </motion.span>
-            <span className="relative font-display font-semibold">Mais</span>
           </motion.button>
         </div>
       </nav>
@@ -335,12 +345,9 @@ export function StaffNavigation({
                   <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border-strong" />
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <p className="font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">
-                        Navegação
-                      </p>
                       <h2
                         id="staff-navigation-more-title"
-                        className="mt-1 font-display text-lg font-bold tracking-wide text-text-primary"
+                        className="font-display text-lg font-bold tracking-wide text-text-primary"
                       >
                         Mais opções
                       </h2>
@@ -356,8 +363,8 @@ export function StaffNavigation({
                   </div>
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-5 no-scrollbar overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                  {moreGroups.map(group => (
+                <div className="min-h-0 flex-1 space-y-5 no-scrollbar overflow-y-auto overscroll-contain px-4 pb-4">
+                  {scrollGroups.map(group => (
                     <section key={group.id} aria-labelledby={`mobile-nav-${group.id}`}>
                       <motion.p
                         id={`mobile-nav-${group.id}`}
@@ -379,6 +386,25 @@ export function StaffNavigation({
                     </section>
                   ))}
                 </div>
+
+                {accountTabs.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label="Conta"
+                    className="shrink-0 border-t border-border bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
+                  >
+                    <div className="flex flex-wrap gap-2">
+                      {accountTabs.map(tab => (
+                        <AccountNavigationChip
+                          key={tab.id}
+                          tab={tab}
+                          active={activeTab === tab.id}
+                          onNavigate={navigateTo}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </motion.section>
             </FocusLock>
           </div>
@@ -431,7 +457,7 @@ function ActivePill() {
     <motion.span
       layoutId={ACTIVE_PILL_ID}
       aria-hidden="true"
-      className="absolute inset-0 rounded-xl border border-accent/30 bg-selection"
+      className="absolute inset-0 rounded-2xl border border-accent/30 bg-selection"
       transition={SPRING_SNAPPY}
     />
   );
@@ -454,23 +480,23 @@ function MobileNavigationItem({
   return (
     <motion.button
       type="button"
+      aria-label={tab.label}
+      title={tab.label}
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
       whileTap={{ scale: TAP_SCALE }}
       transition={SPRING_TAP}
-      className={`group relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-transparent px-1 text-2xs font-semibold transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted hover:bg-bg hover:text-text-primary'
+      className={`group relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-2xl transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted hover:text-text-primary'
         }`}
     >
       {highlighted && <ActivePill />}
       <motion.span
-        className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted group-hover:text-accent'
-          }`}
-        animate={{ scale: highlighted ? 1.1 : 1, y: highlighted ? -1 : 0 }}
+        className="relative flex h-6 w-6 items-center justify-center"
+        animate={{ scale: highlighted ? 1.12 : 1 }}
         transition={SPRING_SNAPPY}
       >
-        <TabIcon size={20} aria-hidden="true" />
+        <TabIcon size={22} aria-hidden="true" />
       </motion.span>
-      <span className="relative max-w-full truncate leading-tight">{tab.label}</span>
     </motion.button>
   );
 }
@@ -569,20 +595,47 @@ function MoreNavigationItem({
       whileTap={{ scale: 0.96 }}
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-h-16 items-center gap-3 rounded-2xl border px-3 text-left transition-colors ${active
+      className={`flex min-h-16 items-center gap-2.5 rounded-2xl border px-2.5 text-left transition-colors ${active
         ? 'border-accent/30 bg-accent/12 text-text-primary'
         : 'border-border bg-bg text-text-secondary hover:border-accent/30 hover:text-text-primary'
         }`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? 'text-accent' : 'text-text-muted'
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${active ? 'text-accent' : 'text-text-muted'
           }`}
       >
         <TabIcon size={20} aria-hidden="true" />
       </span>
-      <span className="min-w-0 font-display text-sm font-semibold [overflow-wrap:anywhere]">
+      <span className="min-w-0 font-display text-sm font-semibold leading-tight break-words">
         {tab.label}
       </span>
+    </motion.button>
+  );
+}
+/** Atalho compacto da conta, fixo no rodapé da folha "Mais". */
+function AccountNavigationChip({
+  tab,
+  active,
+  onNavigate,
+}: {
+  tab: TabDef;
+  active: boolean;
+  onNavigate: (tabId: string) => void;
+}) {
+  const TabIcon = TAB_ICONS[tab.icon];
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.96 }}
+      onClick={() => onNavigate(tab.id)}
+      aria-current={active ? 'page' : undefined}
+      className={`flex min-h-10 items-center gap-2 rounded-full border px-3.5 font-display text-sm font-semibold transition-colors ${active
+        ? 'border-accent/30 bg-accent/12 text-accent'
+        : 'border-border bg-bg text-text-secondary hover:border-accent/30 hover:text-text-primary'
+        }`}
+    >
+      <TabIcon size={16} aria-hidden="true" />
+      {tab.label}
     </motion.button>
   );
 }

@@ -1,5 +1,11 @@
 /// <reference types="vitest/globals" />
-import { calendarDateKey, isSlotAvailable, mapAppointmentFromApi, mapStaffFromApi } from './schedulingUtils';
+import {
+  availabilityKey,
+  calendarDateKey,
+  isSlotAvailable,
+  mapAppointmentFromApi,
+  mapStaffFromApi,
+} from './schedulingUtils';
 
 describe('isSlotAvailable', () => {
   it('qualquer profissional: indisponível se staffCount=0', () => {
@@ -30,6 +36,41 @@ describe('isSlotAvailable', () => {
     expect(
       isSlotAvailable('10:00', 's1', [{ time: '10:00', staffId: null, durationMinutes: 30 }], 3)
     ).toBe(false);
+  });
+});
+
+describe('isSlotAvailable — profissional já ocupado às 12:30', () => {
+  const occupied = [{ time: '12:30', staffId: 'barber-x', durationMinutes: 30 }];
+
+  it('bloqueia 12:30 para o mesmo profissional', () => {
+    expect(isSlotAvailable('12:30', 'barber-x', occupied, 3)).toBe(false);
+  });
+
+  it('não bloqueia 12:30 para outro profissional', () => {
+    expect(isSlotAvailable('12:30', 'barber-y', occupied, 3)).toBe(true);
+  });
+
+  it('combo de 60 min às 12:00 invade o agendamento das 12:30', () => {
+    expect(isSlotAvailable('12:00', 'barber-x', occupied, 3, 30)).toBe(true);
+    expect(isSlotAvailable('12:00', 'barber-x', occupied, 3, 60)).toBe(false);
+  });
+
+  it('combo de 60 min às 11:30 termina às 12:30 e cabe', () => {
+    expect(isSlotAvailable('11:30', 'barber-x', occupied, 3, 60)).toBe(true);
+  });
+
+  it('qualquer profissional respeita a duração do combo', () => {
+    expect(isSlotAvailable('12:00', 'any', occupied, 1, 60)).toBe(false);
+    expect(isSlotAvailable('12:00', 'any', occupied, 1, 30)).toBe(true);
+  });
+});
+
+describe('availabilityKey', () => {
+  it('normaliza "qualquer profissional"', () => {
+    expect(availabilityKey('2026-12-20')).toBe('2026-12-20|any');
+    expect(availabilityKey('2026-12-20', 'any')).toBe('2026-12-20|any');
+    expect(availabilityKey('2026-12-20', null)).toBe('2026-12-20|any');
+    expect(availabilityKey('2026-12-20', 'barber-x')).toBe('2026-12-20|barber-x');
   });
 });
 

@@ -26,8 +26,15 @@ const issRate = z
 /** Espelho do `fiscalSettingsSchema` do backend + campos estendidos (auto*, impostos por serviço). */
 export const fiscalSettingsFormSchema = z.object({
   enabled: z.boolean(),
-  provider: z.enum(['SIMULATED', 'NOTAAS']),
+  provider: z.enum(['SIMULATED', 'NOTAAS', 'FOCUS_NFE']),
   environment: z.enum(['HOMOLOGATION', 'PRODUCTION']),
+  focusNfeApiToken: z.string().trim().max(500).optional(),
+  municipalityCode: z.string().trim().optional(),
+  focusNfeSerie: z.number().int().min(1).max(49999).optional(),
+  focusNfeSimplesNacionalOption: z.number().nullable().optional(),
+  focusNfeRegimeEspecialTributacao: z.number().nullable().optional(),
+  focusNfeTributacaoIss: z.number().nullable().optional(),
+  focusNfePrestadorDeclared: z.boolean().optional(),
   notaasApiKey: z
     .string()
     .trim()
@@ -67,6 +74,13 @@ function emissionFormValues(settings: FiscalSettings | null) {
     provider: settings?.provider ?? 'SIMULATED',
     environment: settings?.environment ?? 'HOMOLOGATION',
     notaasApiKey: '',
+    focusNfeApiToken: '',
+    municipalityCode: settings?.municipalityCode ?? '',
+    focusNfeSerie: settings?.focusNfeSerie ?? 1,
+    focusNfeSimplesNacionalOption: settings?.focusNfeSimplesNacionalOption ?? null,
+    focusNfeRegimeEspecialTributacao: settings?.focusNfeRegimeEspecialTributacao ?? null,
+    focusNfeTributacaoIss: settings?.focusNfeTributacaoIss ?? null,
+    focusNfePrestadorDeclared: settings?.focusNfePrestadorDeclared ?? false,
     autoIssue: settings?.autoIssue ?? false,
     autoEmail: settings?.autoEmail ?? false,
     autoWhatsapp: settings?.autoWhatsapp ?? false,
@@ -124,6 +138,19 @@ export function settingsFormToInput(values: FiscalSettingsFormValues): FiscalSet
   return {
     enabled: values.enabled,
     provider: values.provider,
+    ...(values.provider === 'FOCUS_NFE'
+      ? {
+          ...(values.focusNfeApiToken?.trim()
+            ? { focusNfeApiToken: values.focusNfeApiToken.trim() }
+            : {}),
+          municipalityCode: values.municipalityCode,
+          focusNfeSerie: values.focusNfeSerie,
+          focusNfeSimplesNacionalOption: values.focusNfeSimplesNacionalOption,
+          focusNfeRegimeEspecialTributacao: values.focusNfeRegimeEspecialTributacao,
+          focusNfeTributacaoIss: values.focusNfeTributacaoIss,
+          focusNfePrestadorDeclared: values.focusNfePrestadorDeclared,
+        }
+      : {}),
     environment: values.environment,
     ...(values.notaasApiKey.trim() ? { notaasApiKey: values.notaasApiKey.trim() } : {}),
     legalName: values.legalName.trim(),

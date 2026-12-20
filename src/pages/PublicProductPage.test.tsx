@@ -1,7 +1,7 @@
 /// <reference types="vitest/globals" />
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicProductPage } from './PublicProductPage';
 
 const { mockGet } = vi.hoisted(() => ({ mockGet: vi.fn() }));
@@ -57,5 +57,42 @@ describe('PublicProductPage — produto esgotado', () => {
     expect(screen.queryByText('Esgotado')).toBeNull();
     expect(screen.getByRole('button', { name: 'Reservar produto' })).toBeEnabled();
     expect(screen.getByText(/Disponível: 3 un/)).toBeInTheDocument();
+  });
+});
+
+function ShopStub() {
+  const location = useLocation();
+  return <div data-testid="shop-stub">{`${location.pathname}${location.search}`}</div>;
+}
+
+function renderWithHistory(entries: string[], index: number) {
+  return render(
+    <MemoryRouter initialEntries={entries} initialIndex={index}>
+      <Routes>
+        <Route path="/queue/:id" element={<ShopStub />} />
+        <Route path="/queue/:id/produtos/:productId" element={<PublicProductPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+describe('PublicProductPage — voltar ao salão', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGet.mockResolvedValue({ shop, product: product(3) });
+  });
+
+  it('volta para a mesma aba de onde o visitante veio', async () => {
+    renderWithHistory(['/queue/shop-1?tab=profile', '/queue/shop-1/produtos/p1'], 1);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar ao salão' }));
+    expect(screen.getByTestId('shop-stub')).toHaveTextContent('/queue/shop-1?tab=profile');
+  });
+
+  it('em link direto (sem histórico do app) abre a página do salão', async () => {
+    renderWithHistory(['/queue/shop-1/produtos/p1'], 0);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar ao salão' }));
+    expect(screen.getByTestId('shop-stub')).toHaveTextContent('/queue/shop-1');
   });
 });
