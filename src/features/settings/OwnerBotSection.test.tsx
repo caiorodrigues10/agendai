@@ -104,7 +104,7 @@ describe('OwnerBotSection', () => {
     expect(
       screen.getByRole('link', { name: /Abrir WhatsApp/i })
     ).toHaveAttribute('href', 'https://wa.me/5511900000000?text=menu');
-    expect(screen.getByText('Ver a agenda do dia')).toBeInTheDocument();
+    expect(screen.getAllByText('Ver a agenda do dia').length).toBeGreaterThan(0);
     expect(screen.getByText('Agendamento criado')).toBeInTheDocument();
   });
 

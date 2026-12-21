@@ -100,7 +100,7 @@ export const OwnerBotSection: React.FC<{
             />
           )}
 
-          {catalog && <CatalogPanel catalog={catalog} />}
+          {catalog && <CatalogPanel catalog={catalog} botPhone={status?.botPhone} />}
 
           {logs && logs.length > 0 && <ActionLogsPanel logs={logs} />}
         </>

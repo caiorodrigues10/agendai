@@ -60,6 +60,52 @@ export const RecentActionsList: React.FC<{ actions: OwnerBotStatus['recentAction
   </div>
 );
 
+const PANEL_ANIMATION = `
+@media (prefers-reduced-motion: no-preference) {
+  .ob-reveal { animation: ob-reveal .25s ease-out both; }
+}
+@keyframes ob-reveal { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
+`;
+
+const PreferenceRow: React.FC<{
+  icon: string;
+  title: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onToggle: (checked: boolean) => void;
+  children?: React.ReactNode;
+}> = ({ icon, title, hint, checked, disabled, onToggle, children }) => (
+  <div
+    className={`rounded-xl border p-3 transition-colors ${checked ? 'border-accent/40 bg-accent/5' : 'border-border'}`}
+  >
+    <label className="flex cursor-pointer items-center gap-3">
+      <span aria-hidden="true" className="text-2xl">{icon}</span>
+      <span className="flex-1">
+        <span className="block text-sm font-bold text-text-primary">{title}</span>
+        <span className="block text-xs text-text-muted">{hint}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        className="peer sr-only"
+        checked={checked}
+        disabled={disabled}
+        onChange={e => onToggle(e.target.checked)}
+      />
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus ${checked ? 'bg-accent' : 'bg-border-strong'}`}
+      >
+        <span
+          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : ''}`}
+        />
+      </span>
+    </label>
+    {checked && children ? <div className="ob-reveal mt-3 pl-11">{children}</div> : null}
+  </div>
+);
+
 export const PreferencesPanel: React.FC<{
   prefs: OwnerBotPreferences;
   onPatch: (patch: Partial<OwnerBotPreferences>) => void;
@@ -72,112 +118,140 @@ export const PreferencesPanel: React.FC<{
       : [...prefs.alertTypes, type];
     onPatch({ alertTypes: next });
   };
+  const timeField = (label: string, value: string, onChange: (value: string) => void) => (
+    <label className="flex items-center gap-2 text-sm text-text-secondary">
+      {label}
+      <input
+        type="time"
+        value={value}
+        disabled={disabled}
+        onChange={e => onChange(e.target.value)}
+        className="rounded-lg border border-border bg-surface px-2 py-1 text-text-primary"
+      />
+    </label>
+  );
 
   return (
-    <div className="rounded-xl border border-border bg-bg p-4 mb-4" data-testid="owner-bot-prefs">
-      <p className="text-sm font-bold text-text-primary mb-3">Preferências do assistente</p>
+    <div className="mb-4 space-y-2 rounded-2xl border border-border bg-bg p-4" data-testid="owner-bot-prefs">
+      <style>{PANEL_ANIMATION}</style>
+      <p className="text-base font-bold text-text-primary">Preferências do assistente</p>
+      <p className="pb-1 text-xs text-text-muted">Escolha o que o robô manda para você e toque em salvar.</p>
 
-      <label className="flex items-center gap-2 text-sm text-text-secondary mb-2">
-        <input
-          type="checkbox"
-          checked={prefs.briefingEnabled}
-          disabled={disabled}
-          onChange={e => onPatch({ briefingEnabled: e.target.checked })}
-        />
-        Enviar briefing de manhã
-      </label>
-      {prefs.briefingEnabled && (
-        <input
-          type="time"
-          value={prefs.briefingTime}
-          disabled={disabled}
-          onChange={e => onPatch({ briefingTime: e.target.value })}
-          className="ml-6 mb-2 text-sm text-text-secondary"
-        />
-      )}
-
-      <label className="flex items-center gap-2 text-sm text-text-secondary mb-2">
-        <input
-          type="checkbox"
-          checked={prefs.summaryEnabled}
-          disabled={disabled}
-          onChange={e => onPatch({ summaryEnabled: e.target.checked })}
-        />
-        Enviar resumo à noite
-      </label>
-      {prefs.summaryEnabled && (
-        <input
-          type="time"
-          value={prefs.summaryTime}
-          disabled={disabled}
-          onChange={e => onPatch({ summaryTime: e.target.value })}
-          className="ml-6 mb-2 text-sm text-text-secondary"
-        />
-      )}
-
-      <label className="flex items-center gap-2 text-sm text-text-secondary mb-2">
-        <input
-          type="checkbox"
-          checked={prefs.alertsEnabled}
-          disabled={disabled}
-          onChange={e => onPatch({ alertsEnabled: e.target.checked })}
-        />
-        Alertas proativos
-      </label>
-      {prefs.alertsEnabled && (
-        <div className="ml-6 flex flex-wrap gap-2" data-testid="owner-bot-alert-types">
-          {OWNER_BOT_ALERT_TYPES.map(type => (
-            <button
-              key={type}
-              type="button"
-              disabled={disabled}
-              onClick={() => toggleAlertType(type)}
-              className={`text-xs px-2 py-1 rounded border ${
-                prefs.alertTypes.includes(type)
-                  ? 'border-accent bg-accent/10 text-accent'
-                  : 'border-border text-text-secondary'
-              }`}
-            >
-              {OWNER_BOT_ALERT_LABELS[type]}
-            </button>
-          ))}
+      <PreferenceRow
+        icon="☀️"
+        title="Enviar briefing de manhã"
+        hint="Sua agenda do dia, logo cedo."
+        checked={prefs.briefingEnabled}
+        disabled={disabled}
+        onToggle={briefingEnabled => onPatch({ briefingEnabled })}
+      >
+        {timeField('Enviar às', prefs.briefingTime, briefingTime => onPatch({ briefingTime }))}
+      </PreferenceRow>
+      <PreferenceRow
+        icon="🌙"
+        title="Enviar resumo à noite"
+        hint="Como foi o dia no salão."
+        checked={prefs.summaryEnabled}
+        disabled={disabled}
+        onToggle={summaryEnabled => onPatch({ summaryEnabled })}
+      >
+        {timeField('Enviar às', prefs.summaryTime, summaryTime => onPatch({ summaryTime }))}
+      </PreferenceRow>
+      <PreferenceRow
+        icon="🔔"
+        title="Alertas proativos"
+        hint="Avisos na hora em que algo precisa de atenção."
+        checked={prefs.alertsEnabled}
+        disabled={disabled}
+        onToggle={alertsEnabled => onPatch({ alertsEnabled })}
+      >
+        <div className="flex flex-wrap gap-2" data-testid="owner-bot-alert-types">
+          {OWNER_BOT_ALERT_TYPES.map(type => {
+            const on = prefs.alertTypes.includes(type);
+            return (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={on}
+                disabled={disabled}
+                onClick={() => toggleAlertType(type)}
+                className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                  on ? 'border-accent bg-accent text-accent-fg' : 'border-border text-text-secondary'
+                }`}
+              >
+                {on && <Check size={12} />}
+                {OWNER_BOT_ALERT_LABELS[type]}
+              </button>
+            );
+          })}
         </div>
-      )}
+      </PreferenceRow>
 
-      <div className="mt-3">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={disabled}
-          onClick={onSave}
-          className="flex items-center gap-2"
-        >
-          <Check size={16} /> Salvar preferências
-        </Button>
-      </div>
+      <Button type="button" disabled={disabled} onClick={onSave} className="mt-2 flex w-full items-center justify-center gap-2">
+        <Check size={16} /> Salvar preferências
+      </Button>
     </div>
   );
 };
 
-export const CatalogPanel: React.FC<{ catalog: OwnerBotCatalog }> = ({ catalog }) => (
-  <div className="rounded-xl border border-border bg-bg p-4 mb-4" data-testid="owner-bot-catalog">
-    <p className="text-sm font-bold text-text-primary mb-2">
+const CATEGORY_ICONS: Record<string, string> = {
+  AGENDA: '📅',
+  CLIENTES: '👥',
+  FINANCEIRO: '💰',
+  EQUIPE: '✂️',
+  ESTOQUE: '📦',
+  SERVICOS: '🧾',
+  MARKETING: '📣',
+  OPERACAO: '🏪',
+  CONTA: '⚙️',
+};
+
+export const CatalogPanel: React.FC<{ catalog: OwnerBotCatalog; botPhone?: string | null }> = ({
+  catalog,
+  botPhone,
+}) => (
+  <div className="mb-4 rounded-2xl border border-border bg-bg p-4" data-testid="owner-bot-catalog">
+    <style>{PANEL_ANIMATION}</style>
+    <p className="text-base font-bold text-text-primary">
       O que o assistente sabe fazer por aqui ({catalog.total})
     </p>
-    {catalog.categories.map(cat => (
-      <details key={cat.id} className="mb-2">
-        <summary className="text-sm text-text-secondary cursor-pointer">
-          {cat.label} ({cat.commands.length})
-        </summary>
-        <ul className="ml-4 mt-1 space-y-1">
-          {cat.commands.map(cmd => (
-            <li key={cmd.id} className="text-xs text-text-secondary">
-              <span className="font-medium">{cmd.riskLabel}</span> — {cmd.description}
-            </li>
-          ))}
-        </ul>
-      </details>
-    ))}
+    <p className="mb-3 text-xs text-text-muted">
+      Toque em um assunto{botPhone ? ' e depois em uma frase para enviar no WhatsApp.' : ' para ver exemplos.'}
+    </p>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {catalog.categories.map(cat => (
+        <details key={cat.id} className="group rounded-xl border border-border bg-surface open:col-span-full open:border-accent/50">
+          <summary className="flex cursor-pointer list-none items-center gap-2 p-3 transition hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="text-xl">{CATEGORY_ICONS[cat.id] ?? '💬'}</span>
+            <span className="flex-1 text-sm font-bold text-text-primary">{cat.label}</span>
+            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">{cat.commands.length}</span>
+          </summary>
+          <ul className="ob-reveal grid gap-2 p-3 pt-0 sm:grid-cols-2">
+            {cat.commands.map(cmd => {
+              const example = cmd.examples[0];
+              return (
+                <li key={cmd.id} className="rounded-lg border border-border bg-bg p-3">
+                  <p className="text-sm text-text-primary">{cmd.description}</p>
+                  <p className="mb-2 text-xs text-text-muted">{cmd.riskLabel}</p>
+                  {example && botPhone ? (
+                    <a
+                      href={`https://wa.me/${botPhone}?text=${encodeURIComponent(example)}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-block rounded-2xl rounded-br-sm bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/25"
+                    >
+                      {example}
+                    </a>
+                  ) : example ? (
+                    <span className="inline-block rounded-2xl bg-surface-2 px-3 py-1.5 text-xs text-text-secondary">{example}</span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      ))}
+    </div>
   </div>
 );
 
