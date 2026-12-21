@@ -174,7 +174,7 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
               >
                 <span
                   aria-hidden="true"
-                  className="hidden px-3 pb-0 pt-1.5 text-2xs font-semibold lowercase tracking-wide text-text-muted xl:block"
+                  className="hidden px-3 pb-0.5 pt-1.5 text-2xs font-black uppercase tracking-widest text-accent xl:block"
                 >
                   {group.label}
                 </span>
