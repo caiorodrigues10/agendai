@@ -314,6 +314,7 @@ export interface SalonClientPackageSummary {
 }
 
 export interface SalonClientAppointment {
+  paymentMethod?: string | null;
   id: string;
   serviceId: string;
   serviceName: string | null;
@@ -334,5 +335,12 @@ export interface SalonClient {
   createdAt: string;
   updatedAt: string;
   packages?: SalonClientPackageSummary[];
+  queueVisits?: Array<{
+    id: string;
+    completedAt: string;
+    appointmentId: string | null;
+    serviceName: string;
+    paymentMethod: string | null;
+  }>;
   appointments?: SalonClientAppointment[];
 }

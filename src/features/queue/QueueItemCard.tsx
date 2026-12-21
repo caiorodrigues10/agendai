@@ -215,8 +215,8 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
   const handleFinalize = async (paymentMethod: QueueItem['paymentMethod']) => {
     setSubmittingFinalization(true);
     try {
-      const procedure = procedureTitle.trim() ? {
-        title: procedureTitle.trim(),
+      const procedure = procedureTitle.trim() || procedureFormula.trim() || procedureDetails.trim() ? {
+        title: procedureTitle.trim() || service?.name || 'Atendimento',
         professionalName: staff.find(s => s.id === currentUserId)?.name || 'Profissional',
         formula: procedureFormula.trim() || undefined,
         details: procedureDetails.trim() || undefined,
@@ -398,6 +398,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                 <input
                   type="text"
                   placeholder="Título (ex: Coloração, Luzes, Degradê)"
+                  maxLength={200}
                   value={procedureTitle}
                   onChange={e => setProcedureTitle(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"
@@ -405,6 +406,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                 <input
                   type="text"
                   placeholder="Fórmula / Produto (ex: Wella 7.1 + 20 vol)"
+                  maxLength={500}
                   value={procedureFormula}
                   onChange={e => setProcedureFormula(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"
@@ -412,6 +414,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                 <input
                   type="text"
                   placeholder="Detalhes (tempo, técnica, observações)"
+                  maxLength={2000}
                   value={procedureDetails}
                   onChange={e => setProcedureDetails(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"

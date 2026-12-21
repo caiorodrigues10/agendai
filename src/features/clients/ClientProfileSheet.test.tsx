@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ClientProfileSheet } from './ClientProfileSheet';
 import { BarbershopContext } from '../../contexts/BarbershopContext';
 import { clientsApi } from '../../infra/clientsApi';
@@ -9,7 +9,7 @@ import { packagesApi } from '../../infra/packagesApi';
 import type { BusinessSegment } from '../../shared/segments';
 
 vi.mock('../../infra/clientsApi', () => ({
-  clientsApi: { get: vi.fn(), listPets: vi.fn(), listVehicles: vi.fn() },
+  clientsApi: { get: vi.fn(), listProcedures: vi.fn(), listPets: vi.fn(), listVehicles: vi.fn() },
 }));
 vi.mock('../../infra/crmApi', () => ({ crmApi: { profile: vi.fn() } }));
 vi.mock('../../infra/packagesApi', () => ({ packagesApi: { listCatalog: vi.fn() } }));
@@ -95,4 +95,25 @@ it('CAR_WASH mostra só a aba Veículos', async () => {
 it('AUTO_REPAIR tem a aba Veículos (mesmo auxílio do lava jato)', async () => {
   renderSheet('AUTO_REPAIR');
   await assertTabs(false, true);
+});
+
+it('mostra a visita no fiado uma vez mesmo com agendamento vinculado', async () => {
+  vi.mocked(clientsApi.listProcedures).mockResolvedValue([]);
+  vi.mocked(clientsApi.get).mockResolvedValue({
+    ...client,
+    appointments: [{ id: 'a', serviceName: 'Barba', status: 'CHECKED_IN' }],
+    queueVisits: [
+      {
+        id: 'q',
+        serviceName: 'Barba',
+        appointmentId: 'a',
+        completedAt: '2026-12-21T20:30:00Z',
+        paymentMethod: 'fiado',
+      },
+    ],
+  } as never);
+  renderSheet();
+  fireEvent.click(await screen.findByRole('tab', { name: 'Histórico' }));
+  expect(await screen.findByText(/Lançado no fiado/)).toBeVisible();
+  expect(screen.getAllByText('Barba')).toHaveLength(1);
 });
