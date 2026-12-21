@@ -11,19 +11,17 @@ import {
   BlockingSection,
   CapabilitiesList,
   CatalogPanel,
-  LinkCodePanel,
-  LinkPromptPanel,
-  LinkedPanel,
   PreferencesPanel,
   RecentActionsList,
 } from './OwnerBotPanels';
+import { AssistantConnectPanel } from './AssistantConnectPanel';
 import { useOwnerBotSection } from './useOwnerBotSection';
 
 /**
  * Seção "Assistente no WhatsApp".
  *
- * O dono vincula o próprio número (o mesmo cadastrado no estabelecimento) e
- * passa a falar com o assistente pelo WhatsApp da plataforma.
+ * O dono fala com o assistente pelo número cadastrado no estabelecimento,
+ * que é reconhecido automaticamente.
  */
 export const OwnerBotSection: React.FC<{
   barbershopId: string;
@@ -35,25 +33,17 @@ export const OwnerBotSection: React.FC<{
     loading,
     busy,
     error,
-    code,
-    copied,
-    secondsLeft,
-    showUnlinkModal,
     showBlockModal,
     prefs,
     catalog,
     logs,
     mergedPrefs,
-    setShowUnlinkModal,
     setShowBlockModal,
     setPrefsDraft,
     refreshStatus,
-    handleGenerateCode,
-    handleUnlink,
     handleBlock,
     handleUnblock,
     handleSavePrefs,
-    handleCopy,
   } = bot;
 
   return (
@@ -82,20 +72,7 @@ export const OwnerBotSection: React.FC<{
         </div>
       ) : (
         <>
-          {status?.linked ? (
-            <LinkedPanel status={status} busy={busy} onUnlink={() => setShowUnlinkModal(true)} />
-          ) : (
-            <LinkPromptPanel busy={busy} onGenerate={() => void handleGenerateCode()} />
-          )}
-
-          {code && (
-            <LinkCodePanel
-              code={code}
-              secondsLeft={secondsLeft}
-              copied={copied}
-              onCopy={handleCopy}
-            />
-          )}
+          <AssistantConnectPanel status={status} />
 
           {status?.highlights?.length ? <CapabilitiesList highlights={status.highlights} /> : null}
 
@@ -131,37 +108,6 @@ export const OwnerBotSection: React.FC<{
           {error}
         </p>
       )}
-
-      <ModalShell
-        open={showUnlinkModal}
-        title="Desvincular o assistente?"
-        titleId="owner-bot-unlink-title"
-        role="alertdialog"
-        loading={busy}
-        onClose={() => setShowUnlinkModal(false)}
-        body={
-          <p className="text-sm text-text-secondary">
-            O assistente deixa de responder neste número. Você pode vincular de novo quando quiser.
-          </p>
-        }
-        footer={
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setShowUnlinkModal(false)}
-              className="ml-auto"
-            >
-              Cancelar
-            </Button>
-            <Button type="button" variant="danger" disabled={busy} onClick={() => void handleUnlink()}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : null}
-              Desvincular
-            </Button>
-          </>
-        }
-      />
 
       <ModalShell
         open={showBlockModal}

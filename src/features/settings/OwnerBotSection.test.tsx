@@ -102,49 +102,19 @@ describe('OwnerBotSection', () => {
     expect(await screen.findByText('Assistente ativo')).toBeInTheDocument();
     expect(screen.getByText(/\(11\) 99999-9999/)).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /Conversar com o assistente/i })
-    ).toHaveAttribute('href', 'https://wa.me/5511900000000');
+      screen.getByRole('link', { name: /Abrir WhatsApp/i })
+    ).toHaveAttribute('href', 'https://wa.me/5511900000000?text=menu');
     expect(screen.getByText('Ver a agenda do dia')).toBeInTheDocument();
     expect(screen.getByText('Agendamento criado')).toBeInTheDocument();
   });
 
-  it('avisa quando o número vinculado não é o cadastrado no estabelecimento', async () => {
-    mockBasics({ ...linkedStatus, phoneMasked: '(11) 88888-8888' });
-
-    render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
-
-    expect(await screen.findByText(/só responde no número vinculado/i)).toBeInTheDocument();
-  });
-
-  it('gera o código de vínculo e mostra a contagem regressiva', async () => {
+  it('não pede código antes da primeira mensagem', async () => {
     mockBasics(unlinkedStatus);
-    vi.mocked(ownerBotApi.createLinkCode).mockResolvedValue({
-      code: 'AB12CD',
-      expiresAt: new Date(Date.now() + 600_000).toISOString(),
-      expiresInSeconds: 600,
-    });
 
     render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Gerar código de vínculo/i }));
-
-    expect(await screen.findByText('AB12CD')).toBeInTheDocument();
-    expect(screen.getByTestId('owner-bot-countdown')).toHaveTextContent('Expira em');
-  });
-
-  it('desvincula somente depois da confirmação', async () => {
-    mockBasics();
-    vi.mocked(ownerBotApi.unlink).mockResolvedValue({ linked: false });
-
-    render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
-
-    fireEvent.click(await screen.findByRole('button', { name: /Desvincular/i }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(ownerBotApi.unlink).not.toHaveBeenCalled();
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Desvincular' }));
-
-    await waitFor(() => expect(ownerBotApi.unlink).toHaveBeenCalledWith('shop-1'));
+    expect(await screen.findByText('Pronto para usar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /código|Desvincular/i })).not.toBeInTheDocument();
   });
 
   it('mostra erro quando a consulta falha', async () => {

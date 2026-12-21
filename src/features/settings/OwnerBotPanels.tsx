@@ -11,13 +11,8 @@ import {
 } from '../../infra/ownerBotApi';
 import { Button } from '../../components/ui/Button';
 import {
-  LuBot as Bot,
   LuBan as Ban,
   LuCheck as Check,
-  LuCopy as Copy,
-  LuLoaderCircle as Loader2,
-  LuMessageCircle as MessageCircle,
-  LuUnplug as Unplug,
 } from 'react-icons/lu';
 
 export function formatDateTime(value: string): string {
@@ -31,117 +26,6 @@ export function formatDateTime(value: string): string {
     minute: '2-digit',
   }).format(date);
 }
-
-export function formatCountdown(seconds: number): string {
-  const minutes = Math.floor(Math.max(seconds, 0) / 60);
-  const rest = Math.max(seconds, 0) % 60;
-  return `${minutes}:${String(rest).padStart(2, '0')}`;
-}
-
-export const LinkedPanel: React.FC<{
-  status: OwnerBotStatus;
-  busy: boolean;
-  onUnlink: () => void;
-}> = ({ status, busy, onUnlink }) => {
-  const botLink = status.botPhone ? `https://wa.me/${status.botPhone}` : null;
-  const phoneMismatch = Boolean(
-    status.phoneMasked &&
-      status.shopPhoneMasked &&
-      status.phoneMasked !== status.shopPhoneMasked
-  );
-
-  return (
-    <div className="rounded-xl border border-success/30 bg-success/5 p-4 mb-4">
-      <p className="text-sm font-bold text-success flex items-center gap-2">
-        <Check size={16} /> Assistente ativo
-      </p>
-      <p className="text-sm text-text-secondary mt-1">
-        Vinculado ao número {status.phoneMasked}
-        {status.linkedAt ? ` em ${formatDateTime(status.linkedAt)}` : ''}.
-      </p>
-      {phoneMismatch && (
-        <p className="text-xs text-warning mt-2" role="note">
-          O número cadastrado no estabelecimento termina em {status.shopPhoneMasked}. O assistente
-          só responde no número vinculado ({status.phoneMasked}).
-        </p>
-      )}
-      {botLink && (
-        <a
-          href={botLink}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="inline-flex items-center gap-2 mt-3 text-sm font-bold text-accent hover:text-accent-hover"
-        >
-          <MessageCircle size={16} /> Conversar com o assistente
-        </a>
-      )}
-      <div className="mt-4">
-        <Button
-          type="button"
-          variant="danger"
-          disabled={busy}
-          onClick={onUnlink}
-          className="flex items-center gap-2"
-        >
-          <Unplug size={16} /> Desvincular
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-/** Card para gerar o código de vínculo quando o dono ainda não vinculou o número. */
-export const LinkPromptPanel: React.FC<{
-  busy: boolean;
-  onGenerate: () => void;
-}> = ({ busy, onGenerate }) => (
-  <div className="rounded-xl border border-border bg-bg p-4 mb-4">
-    <p className="text-sm font-bold text-text-primary">Vincular meu WhatsApp</p>
-    <p className="text-sm text-text-secondary mt-1">
-      Gere um código e envie para o assistente. O código vale por 10 minutos e só pode ser usado
-      uma vez.
-    </p>
-    <Button
-      type="button"
-      disabled={busy}
-      onClick={onGenerate}
-      className="mt-3 flex items-center gap-2"
-    >
-      {busy ? <Loader2 size={16} className="animate-spin" /> : <Bot size={16} />}
-      Gerar código de vínculo
-    </Button>
-  </div>
-);
-
-export const LinkCodePanel: React.FC<{
-  code: string;
-  secondsLeft: number;
-  copied: boolean;
-  onCopy: () => void;
-}> = ({ code, secondsLeft, copied, onCopy }) => (
-  <div className="rounded-xl border border-accent/40 bg-bg p-4 mb-4">
-    <p className="text-sm font-semibold text-text-secondary">Envie este código ao assistente</p>
-    <p className="text-3xl tracking-[0.28em] font-black text-accent my-3">{code}</p>
-    <div className="flex flex-wrap items-center gap-3">
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={onCopy}
-        className="flex items-center gap-2"
-      >
-        <Copy size={16} /> {copied ? 'Copiado' : 'Copiar comando'}
-      </Button>
-      <span className="text-xs text-text-muted" data-testid="owner-bot-countdown">
-        {secondsLeft > 0
-          ? `Expira em ${formatCountdown(secondsLeft)}`
-          : 'Código expirado — gere outro.'}
-      </span>
-    </div>
-    <p className="text-xs text-text-secondary mt-2">
-      No WhatsApp do assistente, envie: VINCULAR {code}
-    </p>
-  </div>
-);
 
 export const CapabilitiesList: React.FC<{ highlights: string[] }> = ({ highlights }) => (
   <div className="mb-4">
