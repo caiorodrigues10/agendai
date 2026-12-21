@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ownerBotApi, type OwnerBotStatus } from '../../infra/ownerBotApi';
+import { ManualActivation } from './ManualActivation';
 import { LuCheck as Check, LuMessageCircle as MessageCircle } from 'react-icons/lu';
 
 /** Animações só rodam para quem não pediu menos movimento no sistema. */
@@ -148,6 +149,9 @@ export const AssistantConnectPanel: React.FC<{
         <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
+      )}
+      {!linked && status?.botPhone && (
+        <ManualActivation barbershopId={barbershopId} botPhone={status.botPhone} />
       )}
     </div>
   );
