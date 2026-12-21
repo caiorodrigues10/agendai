@@ -129,8 +129,14 @@ async function doRefreshAccessToken(): Promise<string | null> {
       credentials: 'include',
     });
     if (!res.ok) {
-      if (res.status !== 401 && res.status !== 403) {
-        throw new ApiError('Não foi possível renovar a sessão agora. Tente novamente.', res.status);
+      // O endpoint rejeita sessões inválidas com 401. Um 403 pode vir de
+      // uma camada intermediária e não comprova que a sessão expirou.
+      if (res.status !== 401) {
+        throw new ApiError(
+          'Não foi possível renovar a sessão agora. Tente novamente.',
+          res.status,
+          res.status === 403 ? 'AUTH_REFRESH_BLOCKED' : undefined
+        );
       }
       if (revision !== authStorage.getRevision()) return null;
       authStorage.clearTokens();

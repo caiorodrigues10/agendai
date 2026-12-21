@@ -47,6 +47,7 @@ const isTemporaryAuthError = (err: unknown) =>
   err instanceof ApiError &&
   (err.statusCode === 0 ||
     err.code === 'NETWORK_ERROR' ||
+    err.code === 'AUTH_REFRESH_BLOCKED' ||
     err.statusCode === 429 ||
     err.statusCode >= 500);
 

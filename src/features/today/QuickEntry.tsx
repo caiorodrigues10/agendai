@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
 import { AppointmentSchema, CustomerQueueStaffSchema } from '../../schemas';
 import { useBarbershop } from '../../contexts/BarbershopContext';
+import { ServiceImage } from '../../components/ui/ServiceImage';
 import { useScheduling } from '../../contexts/SchedulingContext';
 import { clientsApi, type ClientCase, type ClientPet } from '../../infra/clientsApi';
 import { useSegmentLabels } from '../../hooks/useSegmentLabels';
@@ -400,7 +401,10 @@ export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptio
                 className={chip(serviceId === s.id)}
                 onClick={() => pick('serviceId', s.id)}
               >
-                {s.name}
+                <span className="flex items-center gap-2">
+                  <ServiceImage service={s} className="h-8 w-8" />
+                  <span>{s.name}</span>
+                </span>
               </button>
             ))}
             {activeServices.length === 0 && (

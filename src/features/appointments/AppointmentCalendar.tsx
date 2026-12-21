@@ -192,6 +192,29 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     () => buildAppointmentGrid({ appointments, selectedDate, staff, view, selectedStaffId }),
     [appointments, selectedDate, staff, view, selectedStaffId]
   );
+  const timeGridRef = useRef<HTMLDivElement>(null);
+  const revealedAppointment = useRef<string | null>(null);
+
+  useEffect(() => {
+    revealedAppointment.current = null;
+  }, [selectedDate]);
+
+  useEffect(() => {
+    if (!chosenDate || appointmentCount !== 1) return;
+    const grid = timeGridRef.current;
+    const card = grid?.querySelector<HTMLElement>('[data-appointment-id]');
+    if (!grid || !card || grid.clientHeight === 0) return;
+
+    const key = `${selectedDate}:${card.dataset.appointmentId}`;
+    if (revealedAppointment.current === key) return;
+    revealedAppointment.current = key;
+
+    const viewport = grid.getBoundingClientRect();
+    const bounds = card.getBoundingClientRect();
+    if (bounds.top < viewport.top || bounds.bottom > viewport.bottom) {
+      grid.scrollTop += bounds.top - viewport.top - 12;
+    }
+  }, [appointmentCount, chosenDate, columns, selectedDate, timeSlots]);
 
   const navigateDate = (delta: number) => {
     chooseDate(formatDateISO(addDays(dateObj, delta)));
@@ -412,7 +435,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
             ))}
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto">
+          <div ref={timeGridRef} className="max-h-[420px] overflow-y-auto">
             {timeSlots.map(slot => (
               <div
                 key={slot}
@@ -437,6 +460,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                         return (
                           <button
                             key={appt.id}
+                            data-appointment-id={appt.id}
                             onClick={() => setSelectedAppt(appt)}
                             className="absolute inset-x-0.5 top-0.5 bg-selection border border-accent/30 rounded-lg p-1.5 text-left hover:bg-accent/10 transition-colors z-10 overflow-hidden"
                             style={{ minHeight: `${rows * 2.5}rem` }}
@@ -544,26 +568,20 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                   label={settings.referenceImages?.label ?? 'Imagens de referência'}
                 />
               )}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    setActionError('');
-                    setConfirmAction('checkin');
-                  }}
-                  className="flex-1 py-2.5 bg-accent/10 hover:bg-accent/20 text-accent border border-accent/30 rounded-xl text-xs font-bold flex items-center justify-center gap-1"
-                >
-                  <CheckCircle size={14} /> Check-in
-                </button>
-                <button
-                  aria-label="Cancelar agendamento"
-                  onClick={() => {
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button className="flex-1" onClick={() => {
+                  setActionError('');
+                  setConfirmAction('checkin');
+                }}>
+                  <CheckCircle size={16} aria-hidden="true" /> Check-in
+                </Button>
+                <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger"
+                  aria-label="Cancelar agendamento" onClick={() => {
                     setActionError('');
                     setConfirmAction('cancel');
-                  }}
-                  className="px-4 py-2.5 bg-danger/10 hover:bg-danger/20 text-danger border border-danger/30 rounded-xl text-xs font-bold"
-                >
-                  <Trash2 size={14} />
-                </button>
+                  }}>
+                  <Trash2 size={16} aria-hidden="true" /> Cancelar
+                </Button>
               </div>
               {selectedAppt.status === 'confirmed' && (
                 <Button
