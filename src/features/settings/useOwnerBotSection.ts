@@ -18,9 +18,9 @@ export function useOwnerBotSection(
       data.setShowBlockModal(false);
       await loadPrefs();
       await loadStatus();
-      onNotify('Assistente bloqueado.', 'success');
+      onNotify('WhatsApp desconectado.', 'success');
     } catch (err) {
-      onNotify(getErrorMessage(err, 'Não foi possível bloquear.'), 'error');
+      onNotify(getErrorMessage(err, 'Não foi possível desconectar.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -33,9 +33,9 @@ export function useOwnerBotSection(
       await ownerBotApi.updatePreferences(barbershopId, { blocked: false });
       await loadPrefs();
       await loadStatus();
-      onNotify('Assistente desbloqueado.', 'success');
+      onNotify('WhatsApp reconectado.', 'success');
     } catch (err) {
-      onNotify(getErrorMessage(err, 'Não foi possível desbloquear.'), 'error');
+      onNotify(getErrorMessage(err, 'Não foi possível reconectar.'), 'error');
     } finally {
       setBusy(false);
     }

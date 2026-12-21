@@ -26,7 +26,8 @@ import { useOwnerBotSection } from './useOwnerBotSection';
 export const OwnerBotSection: React.FC<{
   barbershopId: string;
   onNotify: (message: string, type: 'success' | 'error') => void;
-}> = ({ barbershopId, onNotify }) => {
+  onChangePhone?: () => void;
+}> = ({ barbershopId, onNotify, onChangePhone }) => {
   const bot = useOwnerBotSection(barbershopId, onNotify);
   const {
     status,
@@ -72,7 +73,17 @@ export const OwnerBotSection: React.FC<{
         </div>
       ) : (
         <>
-          <AssistantConnectPanel status={status} />
+          {!prefs?.blocked && (
+            <AssistantConnectPanel status={status} barbershopId={barbershopId} onRefresh={bot.loadStatus} onChangePhone={onChangePhone} />
+          )}
+
+          <BlockingSection
+            blocked={Boolean(prefs?.blocked)}
+            canBlock={Boolean(prefs)}
+            busy={busy}
+            onBlock={() => setShowBlockModal(true)}
+            onUnblock={() => void handleUnblock()}
+          />
 
           {status?.highlights?.length ? <CapabilitiesList highlights={status.highlights} /> : null}
 
@@ -89,14 +100,6 @@ export const OwnerBotSection: React.FC<{
             />
           )}
 
-          <BlockingSection
-            blocked={Boolean(prefs?.blocked)}
-            canBlock={Boolean(prefs)}
-            busy={busy}
-            onBlock={() => setShowBlockModal(true)}
-            onUnblock={() => void handleUnblock()}
-          />
-
           {catalog && <CatalogPanel catalog={catalog} />}
 
           {logs && logs.length > 0 && <ActionLogsPanel logs={logs} />}
@@ -111,14 +114,14 @@ export const OwnerBotSection: React.FC<{
 
       <ModalShell
         open={showBlockModal}
-        title="Bloquear o assistente?"
+        title="Desconectar o WhatsApp?"
         titleId="owner-bot-block-title"
         role="alertdialog"
         loading={busy}
         onClose={() => setShowBlockModal(false)}
         body={
           <p className="text-sm text-text-secondary">
-            O assistente para de responder no WhatsApp. Você pode desbloquear quando quiser.
+            O robô para de responder e de enviar avisos. Você pode reconectar quando quiser.
           </p>
         }
         footer={
@@ -134,7 +137,7 @@ export const OwnerBotSection: React.FC<{
             </Button>
             <Button type="button" variant="danger" disabled={busy} onClick={() => void handleBlock()}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : null}
-              Bloquear
+              Desconectar
             </Button>
           </>
         }

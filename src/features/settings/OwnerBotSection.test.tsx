@@ -157,11 +157,11 @@ describe('OwnerBotSection', () => {
 
     render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Bloquear assistente/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Desconectar WhatsApp/i }));
     const dialog = await screen.findByRole('alertdialog');
     expect(ownerBotApi.updatePreferences).not.toHaveBeenCalled();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Bloquear' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Desconectar' }));
 
     await waitFor(() =>
       expect(ownerBotApi.updatePreferences).toHaveBeenCalledWith('shop-1', { blocked: true })
@@ -175,7 +175,7 @@ describe('OwnerBotSection', () => {
 
     render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Desbloquear/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Reconectar/i }));
 
     await waitFor(() =>
       expect(ownerBotApi.updatePreferences).toHaveBeenCalledWith('shop-1', { blocked: false })

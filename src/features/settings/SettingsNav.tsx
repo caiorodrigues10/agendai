@@ -174,7 +174,7 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
               >
                 <span
                   aria-hidden="true"
-                  className="hidden px-3 pb-1 pt-2 text-xs font-semibold lowercase tracking-wide text-text-muted xl:block"
+                  className="hidden px-3 pb-0 pt-1.5 text-2xs font-semibold lowercase tracking-wide text-text-muted xl:block"
                 >
                   {group.label}
                 </span>
@@ -195,7 +195,7 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
                       tabIndex={active ? 0 : -1}
                       onClick={() => onChange(section.id)}
                       onKeyDown={handleKeyDown}
-                      className={`group relative flex min-h-11 min-w-0 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${active
+                      className={`group relative flex min-h-11 xl:min-h-8 xl:py-1 min-w-0 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${active
                           ? 'border-accent/30 bg-selection text-accent'
                           : 'border-transparent text-text-secondary hover:bg-surface-2 hover:text-text-primary'
                         }`}
@@ -203,7 +203,7 @@ export function SettingsNav({ value, onChange, ariaLabel, children }: SettingsNa
                       {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-1/2 hidden h-6 w-0.5 -translate-y-1/2 rounded-r-full bg-accent xl:block"
+                          className="absolute left-0 top-1/2 hidden h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-accent xl:block"
                         />
                       )}
                       <span

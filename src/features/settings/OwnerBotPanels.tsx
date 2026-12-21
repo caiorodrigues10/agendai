@@ -213,10 +213,10 @@ export const BlockingSection: React.FC<{
         data-testid="owner-bot-blocked"
       >
         <p className="text-sm font-bold text-danger flex items-center gap-2">
-          <Ban size={16} /> Assistente bloqueado
+          <Ban size={16} /> WhatsApp desconectado
         </p>
         <p className="text-sm text-text-secondary mt-1">
-          O assistente está bloqueado e não responde no WhatsApp.
+          O robô não responde nem envia avisos. Para voltar a usar, toque em Reconectar.
         </p>
         <div className="mt-3">
           <Button
@@ -226,7 +226,7 @@ export const BlockingSection: React.FC<{
             onClick={onUnblock}
             className="flex items-center gap-2"
           >
-            <Check size={16} /> Desbloquear
+            <Check size={16} /> Reconectar
           </Button>
         </div>
       </div>
@@ -244,7 +244,7 @@ export const BlockingSection: React.FC<{
         onClick={onBlock}
         className="flex items-center gap-2"
       >
-        <Ban size={16} /> Bloquear assistente
+        <Ban size={16} /> Desconectar WhatsApp
       </Button>
     </div>
   );

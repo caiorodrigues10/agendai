@@ -11,7 +11,6 @@ import {
   LuQrCode as QrCode,
   LuCopy as Copy,
   LuKeyRound as KeyRound,
-  LuSmartphone as Smartphone,
   LuUnplug as Unplug,
 } from 'react-icons/lu';
 
@@ -28,8 +27,7 @@ function platformWhatsAppUnavailable(err: unknown): boolean {
 export const SalonWhatsAppConnection: React.FC<{
   barbershopId: string;
   whatsapp: string;
-  onWhatsappChange: (value: string) => void;
-}> = ({ barbershopId, whatsapp, onWhatsappChange }) => {
+}> = ({ barbershopId, whatsapp }) => {
   const [data, setData] = useState<ShopWhatsAppStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -193,8 +191,11 @@ export const SalonWhatsAppConnection: React.FC<{
     <div className="bg-surface border border-border rounded-xl p-5">
       <h3 className="text-lg font-bold text-text-primary mb-1">WhatsApp</h3>
 
-      <div className="border-2 border-accent/40 rounded-xl p-5 mb-4">
-        <h4 className="text-sm font-bold text-text-primary mb-1">WhatsApp do estabelecimento</h4>
+      <details className="border border-border rounded-xl p-5 mb-4">
+        <summary className="cursor-pointer text-sm font-bold text-text-primary">
+          Opcional: enviar lembretes pelo número do salão
+        </summary>
+        <p className="mt-2 text-xs text-text-muted mb-2">Você não precisa disso para usar o robô.</p>
         <p className="text-sm text-text-secondary mb-4">
           Este é o número que <span className="font-semibold text-text-primary">envia</span> as
           mensagens (fila, lembretes, posts).
@@ -279,28 +280,7 @@ export const SalonWhatsAppConnection: React.FC<{
           {error}
         </p>
       )}
-      </div>
-
-      <div className="rounded-xl border border-border/70 bg-bg/40 p-3">
-        <Field
-          label="Número para receber avisos (opcional)"
-          hint="Usado para receber avisos e notificações. Se ficar vazio, usamos o número conectado acima."
-        >
-          <div className="relative">
-            <input
-              type="tel"
-              value={whatsapp}
-              onChange={e => onWhatsappChange(maskPhone(e.target.value))}
-              className={`${FIELD_CONTROL} pl-10`}
-              placeholder="(11) 99999-9999"
-            />
-            <Smartphone
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-              size={16}
-            />
-          </div>
-        </Field>
-      </div>
+      </details>
 
       <ModalShell
         open={showDisconnectModal}
