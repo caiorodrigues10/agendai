@@ -6,6 +6,7 @@ import {
   deriveAccentForeground,
   resolveAccentUiTokens,
 } from './accentContrast';
+import { contrastRatio } from '../../shared/pageThemeContrast';
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -84,9 +85,22 @@ export function pageThemeToCssVars(
   theme: ThemeColorSource,
   variant: PageThemeVariant
 ): CSSProperties {
-  const { accentColor, backgroundColor, surfaceColor, textColor, textMutedColor } = theme;
-  const accentForeground = deriveAccentForeground(accentColor);
-  const accentUi = resolveAccentUiTokens(theme);
+  const { backgroundColor, surfaceColor, textColor, textMutedColor } = theme;
+  // No claro, destaques de tom médio levam texto claro: o fundo escurece até a
+  // leitura chegar a 4.5:1. Cores pálidas (ex.: amarelo) seguem com texto escuro.
+  const lightText =
+    variant === 'light' && contrastRatio(theme.accentColor, ACCENT_FOREGROUND_LIGHT) >= 3;
+  let accentColor = theme.accentColor;
+  for (let step = 1; lightText && step <= 20; step++) {
+    if (contrastRatio(accentColor, ACCENT_FOREGROUND_LIGHT) >= 4.5) break;
+    accentColor = mix(theme.accentColor, '#000000', step * 0.03);
+  }
+  const accentForeground = lightText
+    ? ACCENT_FOREGROUND_LIGHT
+    : deriveAccentForeground(accentColor);
+  const baseUi = resolveAccentUiTokens({ ...theme, accentColor });
+  const accentUi =
+    lightText && !baseUi.fallback ? { ...baseUi, foreground: accentForeground } : baseUi;
   // O hover afasta o fundo do texto: um destaque escuro com texto claro fica
   // mais escuro; um destaque claro com texto escuro fica mais claro. Assim o
   // foreground escolhido continua com contraste >=4.5:1 também no hover.

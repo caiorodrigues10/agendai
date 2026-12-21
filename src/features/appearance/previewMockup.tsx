@@ -235,6 +235,7 @@ export function PreviewScreen({
   salonId,
   testIdPrefix = 'theme-preview',
   coverTestId = 'preview-cover',
+  lockScroll = false,
 }: {
   mode: PreviewDeviceMode;
   /** Variante de cor da prévia (Claro | Escuro) — mesma semântica da página real. */
@@ -248,6 +249,7 @@ export function PreviewScreen({
   testIdPrefix?: string;
   /** Testid da capa; preserva `preview-cover` na prévia inline. */
   coverTestId?: string;
+  lockScroll?: boolean;
 }) {
   const setInert = (el: HTMLDivElement | null) => {
     if (el) el.setAttribute('inert', '');
@@ -279,7 +281,7 @@ export function PreviewScreen({
         tabIndex={0}
         role="group"
         aria-label="Conteúdo da prévia"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className={lockScroll ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto overscroll-contain'}
       >
         <div ref={setInert} aria-hidden="true">
           <PreviewCover

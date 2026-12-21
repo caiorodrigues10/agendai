@@ -5,6 +5,7 @@ import {
   LuCircleCheck,
   LuEye,
   LuLoaderCircle,
+  LuMaximize2,
   LuRotateCcw,
   LuSave,
   LuTriangleAlert,
@@ -31,8 +32,8 @@ export const PanelHeader: React.FC<{
   disabledReason?: string;
   /** Abre a prévia em tela cheia — ação exibida só abaixo de `lg`. */
   onPreview?: () => void;
-  /** Miniatura ao vivo exibida no cartão da prévia (celular). */
-  miniPreview?: React.ReactNode;
+  /** Página em miniatura exibida no cartão da prévia (celular). */
+  livePreview?: React.ReactNode;
   onRestore: () => void;
   onSave: () => void;
 }> = ({
@@ -41,7 +42,7 @@ export const PanelHeader: React.FC<{
   dirty = false,
   disabledReason,
   onPreview,
-  miniPreview,
+  livePreview,
   onRestore,
   onSave,
 }) => (
@@ -53,29 +54,31 @@ export const PanelHeader: React.FC<{
       <p className="mt-1 text-sm text-text-muted">
         Escolha o estilo do seu perfil. Você vê o resultado na hora.
       </p>
-      {/* Cartão da prévia (só celular): miniatura ao vivo + explicação do que o toque faz. */}
+      {/* Cartão da prévia (só celular): a página em miniatura; o cartão inteiro abre a completa. */}
       {onPreview && (
-        <button
-          type="button"
-          onClick={onPreview}
-          data-testid="open-preview-card"
-          className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface-2 p-3 text-left transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          {miniPreview}
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-text-primary">
-              Veja como seu perfil fica
+        <div className="relative mt-3 overflow-hidden rounded-2xl border-2 border-accent bg-surface-2 has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-focus">
+          <p className="px-3 pt-3 text-center text-sm font-bold text-text-primary">
+            É assim que seus clientes veem
+          </p>
+          <div className="mt-3">{livePreview}</div>
+          <div className="border-t border-border bg-surface p-3">
+            <span className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-accent-fg">
+              <LuMaximize2 size={18} aria-hidden="true" />
+              Abrir página completa
             </span>
-            <span className="mt-0.5 block text-xs leading-snug text-text-muted">
-              O desenho ao lado muda conforme você escolhe. Toque para ver a página completa, como
-              seus clientes veem.
-            </span>
-            <span className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent/15 px-2.5 text-xs font-bold text-accent">
-              <LuEye size={14} aria-hidden="true" />
-              Ver prévia completa
-            </span>
-          </span>
-        </button>
+            <p className="mt-2 text-center text-xs text-text-muted">
+              Toque na prévia ou no botão. Nada é publicado até você salvar.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onPreview}
+            aria-haspopup="dialog"
+            aria-label="Abrir página completa"
+            data-testid="open-preview-card"
+            className="absolute inset-0 z-10 cursor-pointer"
+          />
+        </div>
       )}
     </div>
     <div

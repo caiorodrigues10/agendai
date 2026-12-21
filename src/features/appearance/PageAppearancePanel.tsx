@@ -21,7 +21,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ColorField } from './ColorField';
 import { CoverUploader } from './CoverUploader';
 import { ThemeHueControl } from './HueSlider';
-import { MiniProfilePreview } from './MiniProfilePreview';
+import { LiveProfilePreview } from './LiveProfilePreview';
+import { buildPreviewSettings } from './previewData';
 import { ThemePreview } from './ThemePreview';
 import {
   CollapsibleStep,
@@ -675,6 +676,18 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
     );
   }
 
+  const previewTheme = {
+    ...activeColors,
+    radiusStyle: draft.radiusStyle,
+    buttonStyle: draft.buttonStyle,
+    coverOverlay: draft.coverOverlay,
+    coverUrl: draft.coverUrl,
+    coverFocalX: draft.coverFocalX,
+    coverFocalY: draft.coverFocalY,
+    coverWidth: draft.coverWidth,
+    coverHeight: draft.coverHeight,
+  };
+
   return (
     <section
       aria-labelledby="appearance-title"
@@ -686,12 +699,13 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
         canSave={!hasContrastIssues && dirty && !saving}
         disabledReason={disabledReason}
         onPreview={() => setPreviewFullscreen(true)}
-        miniPreview={
-          <MiniProfilePreview
-            colors={activeColors}
-            radiusStyle={draft.radiusStyle}
-            buttonStyle={draft.buttonStyle}
-            coverUrl={draft.coverUrl}
+        livePreview={
+          <LiveProfilePreview
+            theme={previewTheme}
+            variant={activeMode}
+            settings={buildPreviewSettings(settings, shopName)}
+            salonId={barbershopId}
+            coverBusy={coverBusy}
           />
         }
         onRestore={() => setConfirmRestore(true)}
@@ -713,17 +727,7 @@ export const PageAppearancePanel: React.FC<PageAppearancePanelProps> = ({
         />
 
         <ThemePreview
-          theme={{
-            ...activeColors,
-            radiusStyle: draft.radiusStyle,
-            buttonStyle: draft.buttonStyle,
-            coverOverlay: draft.coverOverlay,
-            coverUrl: draft.coverUrl,
-            coverFocalX: draft.coverFocalX,
-            coverFocalY: draft.coverFocalY,
-            coverWidth: draft.coverWidth,
-            coverHeight: draft.coverHeight,
-          }}
+          theme={previewTheme}
           shopName={shopName}
           settings={settings}
           slug={barbershopId}

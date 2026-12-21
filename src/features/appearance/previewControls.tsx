@@ -18,47 +18,37 @@ export interface VariantToggleProps {
   showAuto?: boolean;
 }
 
-/** Auto | Claro | Escuro no topo da prévia (Auto = seguindo o tema do app). */
+/**
+ * Claro | Escuro no topo da prévia. Sem botão "Auto": enquanto o dono não toca,
+ * a prévia segue o tema do app e marca a variante que está na tela.
+ */
 export function VariantToggle({
   variant,
-  auto,
   onChange,
-  onAuto,
   disabled = false,
   testIdPrefix = 'preview',
-  showAuto,
 }: VariantToggleProps) {
   const options = [
-    ...((showAuto ?? Boolean(onAuto)) ? [{ key: 'auto', label: 'Auto' }] : []),
     { key: 'light', label: 'Claro' },
     { key: 'dark', label: 'Escuro' },
   ] as const;
-  const activeKey: string = auto ? 'auto' : variant;
   return (
     <div
       className="flex shrink-0 rounded-lg border border-border bg-surface-2 p-0.5"
       role="group"
       aria-label="Tema da prévia"
-      title={
-        disabled
-          ? 'Variante definida pelo Modo da página'
-          : auto
-            ? 'Seguindo o tema do app'
-            : undefined
-      }
+      title={disabled ? 'Variante definida pelo Modo da página' : undefined}
     >
       {options.map(option => (
         <button
           key={option.key}
           type="button"
-          aria-pressed={activeKey === option.key}
+          aria-pressed={variant === option.key}
           data-testid={`${testIdPrefix}-variant-${option.key}`}
-          disabled={disabled || (option.key === 'auto' && !onAuto)}
-          onClick={() =>
-            option.key === 'auto' ? onAuto?.() : onChange(option.key === 'light' ? 'light' : 'dark')
-          }
+          disabled={disabled}
+          onClick={() => onChange(option.key)}
           className={`min-h-11 min-w-11 rounded-md px-2.5 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60 ${
-            activeKey === option.key
+            variant === option.key
               ? 'bg-accent text-accent-fg'
               : 'text-text-muted hover:text-text-primary'
           }`}

@@ -9,7 +9,7 @@ function renderHeader(onPreview?: () => void) {
       saving={false}
       canSave
       onPreview={onPreview}
-      miniPreview={<span data-testid="mini-slot" />}
+      livePreview={<span data-testid="live-slot" />}
       onRestore={vi.fn()}
       onSave={vi.fn()}
     />
@@ -21,9 +21,9 @@ describe('PanelHeader — prévia do perfil', () => {
     const onPreview = vi.fn();
     renderHeader(onPreview);
     const card = screen.getByTestId('open-preview-card');
-    expect(card).toHaveTextContent('Veja como seu perfil fica');
-    expect(card).toHaveTextContent('Ver prévia completa');
-    expect(card).toContainElement(screen.getByTestId('mini-slot'));
+    expect(card).toHaveAccessibleName('Abrir página completa');
+    expect(screen.getByText('É assim que seus clientes veem')).toBeInTheDocument();
+    expect(screen.getByTestId('live-slot')).toBeInTheDocument();
     fireEvent.click(card);
     expect(onPreview).toHaveBeenCalledTimes(1);
   });

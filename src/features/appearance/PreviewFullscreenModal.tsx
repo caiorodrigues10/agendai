@@ -81,6 +81,7 @@ function PreviewCanvas({ theme, settings, slug, coverBusy, variant, mode }: Prev
                 salonId={slug}
                 testIdPrefix="preview-modal-content"
                 coverTestId="preview-modal-cover"
+                lockScroll={mode === 'mobile'}
               />
             }
           />

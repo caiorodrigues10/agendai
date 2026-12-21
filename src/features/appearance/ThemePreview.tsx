@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { LuMaximize2, LuTriangleAlert } from 'react-icons/lu';
+import { LuExternalLink, LuMaximize2, LuTriangleAlert } from 'react-icons/lu';
 import type { ShopSettings } from '../../types';
 import type { ContrastCheck } from '../../shared/pageThemeContrast';
 import { useThemeOptional } from '../../contexts/ThemeContext';
@@ -135,7 +135,19 @@ export const ThemePreview: React.FC<ThemePreviewProps> = ({
         data-testid="preview-header"
         className="hidden items-center justify-between gap-2 lg:flex"
       >
-        <h3 className="text-sm font-bold text-text-primary">Prévia ao vivo</h3>
+        <h3 className="mr-auto text-sm font-bold text-text-primary">Prévia ao vivo</h3>
+        {slug && (
+          <a
+            href={`/queue/${encodeURIComponent(slug)}?tab=profile`}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="open-public-page"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-bold text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <LuExternalLink size={16} aria-hidden="true" />
+            Ir para a página
+          </a>
+        )}
         <button
           type="button"
           aria-label="Abrir prévia em tela cheia"

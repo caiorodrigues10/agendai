@@ -137,7 +137,6 @@ describe('ThemePreview', () => {
     renderPreview();
 
     for (const testId of [
-      'preview-variant-auto',
       'preview-variant-light',
       'preview-variant-dark',
       'preview-device-mobile',
@@ -235,7 +234,7 @@ describe('ThemePreview em tela cheia', () => {
     expect(onVariantChange).toHaveBeenCalledWith('light');
   });
 
-  it('mantém o estado Auto compartilhado entre a prévia inline e o modal', async () => {
+  it('mantém a variante compartilhada entre a prévia inline e o modal', async () => {
     function StatefulPreview() {
       const [variant, setVariant] = React.useState<'light' | 'dark'>('dark');
       const [autoActive, setAutoActive] = React.useState(true);
@@ -268,12 +267,8 @@ describe('ThemePreview em tela cheia', () => {
       'true'
     );
 
-    fireEvent.click(within(dialog).getByTestId('preview-modal-variant-auto'));
-    expect(screen.getByTestId('preview-variant-auto')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('preview-modal-variant-auto')).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    fireEvent.click(within(dialog).getByTestId('preview-modal-variant-dark'));
+    expect(screen.getByTestId('preview-variant-dark')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('mantém o toggle de variante bloqueado no modal quando a variante é forçada', async () => {
@@ -281,18 +276,17 @@ describe('ThemePreview em tela cheia', () => {
     fireEvent.click(screen.getByTestId('preview-fullscreen'));
 
     const dialog = await screen.findByRole('dialog', { name: 'Prévia da página' });
-    expect(within(dialog).getByTestId('preview-modal-variant-auto')).toBeDisabled();
     expect(within(dialog).getByTestId('preview-modal-variant-light')).toBeDisabled();
     expect(within(dialog).getByTestId('preview-modal-variant-dark')).toBeDisabled();
   });
 
-  it('mantém Auto desabilitado quando não há callback para voltar ao tema do app', async () => {
-    renderPreview({ onAuto: undefined, autoActive: undefined });
+  it('não oferece a opção Auto', async () => {
+    renderPreview();
     expect(screen.queryByTestId('preview-variant-auto')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('preview-fullscreen'));
     const dialog = await screen.findByRole('dialog', { name: 'Prévia da página' });
-    expect(within(dialog).getByTestId('preview-modal-variant-auto')).toBeDisabled();
+    expect(within(dialog).queryByTestId('preview-modal-variant-auto')).not.toBeInTheDocument();
   });
 
   it('usa o mesmo theme e settings da prévia inline', async () => {

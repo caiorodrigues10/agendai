@@ -341,7 +341,7 @@ describe('PageAppearancePanel — passos recolhíveis no celular', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Prévia da página' });
     expect(within(dialog).getByTestId('preview-modal-device-mobile')).toBeInTheDocument();
-    expect(within(dialog).getByTestId('preview-modal-variant-auto')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('preview-modal-variant-light')).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

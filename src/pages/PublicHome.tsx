@@ -287,6 +287,7 @@ export const PublicHome: React.FC = () => {
         <main className="mx-auto max-w-md px-4 pt-6 @min-[640px]:max-w-xl @min-[768px]:max-w-3xl @min-[1024px]:max-w-4xl">
           <Tabs<PublicTab>
             ariaLabel="Navegação do salão"
+            className="[&>button]:flex-1"
             items={tabs.map(id => ({
               id,
               label: id === 'queue' ? 'Fila' : id === 'appointments' ? 'Agenda' : 'Perfil',
