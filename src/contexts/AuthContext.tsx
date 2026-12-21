@@ -230,6 +230,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (!isTemporaryAuthError(err)) {
         authStorage.removeSavedAccount(userId);
       }
+      if (err instanceof ApiError && err.statusCode === 401) {
+        return {
+          ok: false,
+          message: 'Este acesso salvo expirou. Entre novamente com e-mail e senha.',
+        };
+      }
       return { ok: false, message: getErrorMessage(err, 'Sessão expirada. Faça login novamente.') };
     }
   };

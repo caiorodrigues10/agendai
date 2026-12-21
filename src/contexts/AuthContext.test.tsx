@@ -225,6 +225,19 @@ describe('AuthContext sessão (manter conectado e contas salvas)', () => {
     expect(localStorage.getItem('barber_access_token')).toBeNull();
     expect(sessionStorage.getItem('barber_access_token_session')).toBeNull();
   });
+
+  it('remove o cartão local quando o cookie da conta salva expirou', async () => {
+    switchAccountApi.mockRejectedValue(new ApiError('Conta salva não encontrada neste navegador', 401));
+    authStorage.upsertSavedAccount({ id: 'u2', name: 'Duda', email: 'duda@example.com' });
+    await renderBooted();
+
+    await userEvent.click(screen.getByRole('button', { name: 'usar conta salva' }));
+
+    await waitFor(() => expect(screen.getByTestId('result')).toHaveTextContent(
+      'Este acesso salvo expirou. Entre novamente com e-mail e senha.'
+    ));
+    expect(authStorage.getSavedAccounts().some(account => account.id === 'u2')).toBe(false);
+  });
 });
 
 describe('AuthContext.loginWithGoogle (auditoria)', () => {
