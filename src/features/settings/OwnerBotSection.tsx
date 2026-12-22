@@ -1,6 +1,4 @@
 import React from 'react';
-import { Button } from '../../components/ui/Button';
-import { ModalShell } from '../../components/patterns/ModalShell';
 import {
   LuBot as Bot,
   LuLoaderCircle as Loader2,
@@ -14,6 +12,7 @@ import {
   PreferencesPanel,
   RecentActionsList,
 } from './OwnerBotPanels';
+import { ExtraNumbersPanel } from './ExtraNumbersPanel';
 import { AssistantConnectPanel } from './AssistantConnectPanel';
 import { useOwnerBotSection } from './useOwnerBotSection';
 
@@ -34,15 +33,12 @@ export const OwnerBotSection: React.FC<{
     loading,
     busy,
     error,
-    showBlockModal,
     prefs,
     catalog,
     logs,
     mergedPrefs,
-    setShowBlockModal,
     setPrefsDraft,
     refreshStatus,
-    handleBlock,
     handleUnblock,
     handleSavePrefs,
   } = bot;
@@ -64,7 +60,7 @@ export const OwnerBotSection: React.FC<{
       </div>
       <p className="text-xs text-text-muted mb-4">
         Fale com o assistente pelo WhatsApp para ver a agenda, agendar, cancelar, remarcar, fazer
-        check-in e encerrar atendimentos — sem sair do aplicativo.
+        check-in e encerrar atendimentos — direto na conversa, no seu celular.
       </p>
 
       {loading ? (
@@ -73,17 +69,22 @@ export const OwnerBotSection: React.FC<{
         </div>
       ) : (
         <>
-          {!prefs?.blocked && (
-            <AssistantConnectPanel status={status} barbershopId={barbershopId} onRefresh={bot.loadStatus} onChangePhone={onChangePhone} />
-          )}
-
-          <BlockingSection
-            blocked={Boolean(prefs?.blocked)}
-            canBlock={Boolean(prefs)}
-            busy={busy}
-            onBlock={() => setShowBlockModal(true)}
-            onUnblock={() => void handleUnblock()}
+          <AssistantConnectPanel
+            status={status}
+            barbershopId={barbershopId}
+            onRefresh={bot.loadStatus}
+            onChangePhone={onChangePhone}
           />
+
+          <ExtraNumbersPanel
+            barbershopId={barbershopId}
+            onNotify={onNotify}
+            onChange={() => void bot.loadStatus()}
+          />
+
+          {prefs?.blocked && (
+            <BlockingSection busy={busy} onUnblock={() => void handleUnblock()} />
+          )}
 
           {status?.highlights?.length ? <CapabilitiesList highlights={status.highlights} /> : null}
 
@@ -112,36 +113,6 @@ export const OwnerBotSection: React.FC<{
         </p>
       )}
 
-      <ModalShell
-        open={showBlockModal}
-        title="Desconectar o WhatsApp?"
-        titleId="owner-bot-block-title"
-        role="alertdialog"
-        loading={busy}
-        onClose={() => setShowBlockModal(false)}
-        body={
-          <p className="text-sm text-text-secondary">
-            O robô para de responder e de enviar avisos. Você pode reconectar quando quiser.
-          </p>
-        }
-        footer={
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setShowBlockModal(false)}
-              className="ml-auto"
-            >
-              Cancelar
-            </Button>
-            <Button type="button" variant="danger" disabled={busy} onClick={() => void handleBlock()}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : null}
-              Desconectar
-            </Button>
-          </>
-        }
-      />
     </div>
   );
 };

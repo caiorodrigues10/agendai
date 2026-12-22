@@ -113,7 +113,7 @@ describe('OwnerBotSection', () => {
 
     render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
 
-    expect(await screen.findByText('Pronto para usar')).toBeInTheDocument();
+    expect(await screen.findByText('Falta ativar')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /código|Desvincular/i })).not.toBeInTheDocument();
   });
 
@@ -146,27 +146,6 @@ describe('OwnerBotSection', () => {
     const catalogPanel = await screen.findByTestId('owner-bot-catalog');
     expect(catalogPanel).toHaveTextContent('Ver a agenda do dia');
     expect(catalogPanel).toHaveTextContent('Consulta');
-  });
-
-  it('bloqueia o assistente somente depois da confirmação', async () => {
-    mockBasics();
-    vi.mocked(ownerBotApi.updatePreferences).mockResolvedValue({ ...defaultPrefs, blocked: true });
-    vi.mocked(ownerBotApi.getPreferences)
-      .mockResolvedValueOnce(defaultPrefs)
-      .mockResolvedValue({ ...defaultPrefs, blocked: true });
-
-    render(<OwnerBotSection barbershopId="shop-1" onNotify={vi.fn()} />);
-
-    fireEvent.click(await screen.findByRole('button', { name: /Desconectar WhatsApp/i }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(ownerBotApi.updatePreferences).not.toHaveBeenCalled();
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Desconectar' }));
-
-    await waitFor(() =>
-      expect(ownerBotApi.updatePreferences).toHaveBeenCalledWith('shop-1', { blocked: true })
-    );
-    expect(await screen.findByTestId('owner-bot-blocked')).toBeInTheDocument();
   });
 
   it('desbloqueia o assistente quando está bloqueado', async () => {

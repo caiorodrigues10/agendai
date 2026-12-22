@@ -34,6 +34,13 @@ export interface OwnerBotStatus {
   recentActions: OwnerBotActionEntry[];
 }
 
+export interface OwnerBotDevice {
+  id: string | null;
+  phone: string;
+  main: boolean;
+  connected: boolean;
+}
+
 const ACTION_LABELS: Record<string, string> = {
   LINK: 'Vínculo criado',
   UNLINK: 'Vínculo removido',
@@ -169,6 +176,38 @@ export const ownerBotApi = {
       undefined,
       token()
     ).then(res => unwrap<{ linked: boolean }>(res)),
+
+  listNumbers: (barbershopId: string) =>
+    apiClient<unknown>(
+      `/api/barbershops/${barbershopId}/owner-bot/numbers`,
+      'GET',
+      undefined,
+      token()
+    ).then(res => unwrap<OwnerBotDevice[]>(res)),
+
+  addNumber: (barbershopId: string, phone: string) =>
+    apiClient<unknown>(
+      `/api/barbershops/${barbershopId}/owner-bot/numbers`,
+      'POST',
+      { phone },
+      token()
+    ),
+
+  setNumberConnection: (barbershopId: string, phone: string, connected: boolean) =>
+    apiClient<unknown>(
+      `/api/barbershops/${barbershopId}/owner-bot/numbers/connection`,
+      'PUT',
+      { phone, connected },
+      token()
+    ),
+
+  removeNumber: (barbershopId: string, id: string) =>
+    apiClient<unknown>(
+      `/api/barbershops/${barbershopId}/owner-bot/numbers/${id}`,
+      'DELETE',
+      undefined,
+      token()
+    ),
 
   getPreferences: (barbershopId: string) =>
     apiClient<{ success: boolean; data: OwnerBotPreferences }>(

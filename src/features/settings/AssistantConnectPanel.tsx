@@ -80,7 +80,7 @@ export const AssistantConnectPanel: React.FC<{
       <style>{ANIMATIONS}</style>
 
       <p className="text-xs font-bold uppercase tracking-wider text-accent">
-        {linked ? 'Assistente ativo' : 'Pronto para usar'}
+        {linked ? 'Assistente ativo' : 'Falta ativar'}
       </p>
       <h4 className="mt-2 text-xl font-bold text-text-primary">
         {linked ? 'Seu salão já está no WhatsApp' : 'Fale com seu salão pelo WhatsApp'}

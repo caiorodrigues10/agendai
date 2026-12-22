@@ -335,12 +335,12 @@ export interface SalonClient {
   createdAt: string;
   updatedAt: string;
   packages?: SalonClientPackageSummary[];
-  queueVisits?: Array<{
+  queueVisits?: {
     id: string;
     completedAt: string;
     appointmentId: string | null;
     serviceName: string;
     paymentMethod: string | null;
-  }>;
+  }[];
   appointments?: SalonClientAppointment[];
 }

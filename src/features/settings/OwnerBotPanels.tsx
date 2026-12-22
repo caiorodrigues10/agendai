@@ -274,52 +274,31 @@ export const ActionLogsPanel: React.FC<{ logs: OwnerBotActionLogEntry[] }> = ({ 
 
 /** Bloqueio/desbloqueio do assistente (estado vindo das preferências). */
 export const BlockingSection: React.FC<{
-  blocked: boolean;
-  canBlock: boolean;
   busy: boolean;
-  onBlock: () => void;
   onUnblock: () => void;
-}> = ({ blocked, canBlock, busy, onBlock, onUnblock }) => {
-  if (blocked) {
-    return (
-      <div
-        className="rounded-xl border border-danger/30 bg-danger/5 p-4 mb-4"
-        data-testid="owner-bot-blocked"
-      >
-        <p className="text-sm font-bold text-danger flex items-center gap-2">
-          <Ban size={16} /> WhatsApp desconectado
-        </p>
-        <p className="text-sm text-text-secondary mt-1">
-          O robô não responde nem envia avisos. Para voltar a usar, toque em Reconectar.
-        </p>
-        <div className="mt-3">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            onClick={onUnblock}
-            className="flex items-center gap-2"
-          >
-            <Check size={16} /> Reconectar
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!canBlock) return null;
-
+}> = ({ busy, onUnblock }) => {
   return (
-    <div className="mb-4">
-      <Button
-        type="button"
-        variant="danger"
-        disabled={busy}
-        onClick={onBlock}
-        className="flex items-center gap-2"
-      >
-        <Ban size={16} /> Desconectar WhatsApp
-      </Button>
+    <div
+      className="rounded-xl border border-danger/30 bg-danger/5 p-4 mb-4"
+      data-testid="owner-bot-blocked"
+    >
+      <p className="text-sm font-bold text-danger flex items-center gap-2">
+        <Ban size={16} /> WhatsApp desconectado
+      </p>
+      <p className="text-sm text-text-secondary mt-1">
+        O robô não responde nem envia avisos. Para voltar a usar, toque em Reconectar.
+      </p>
+      <div className="mt-3">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={onUnblock}
+          className="flex items-center gap-2"
+        >
+          <Check size={16} /> Reconectar
+        </Button>
+      </div>
     </div>
   );
 };
