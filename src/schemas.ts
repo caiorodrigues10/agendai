@@ -232,6 +232,9 @@ export const TeamMemberSchema = z
   .object({
     name: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres'),
     email: z.string().email('E-mail inválido'),
+    phone: z
+      .string()
+      .refine(v => /^\d{10,13}$/.test(v.replace(/\D/g, '')), { message: 'Informe o WhatsApp com DDD' }),
     password: z.string().min(1, 'Senha obrigatória'),
     cpf: z
       .string()
@@ -257,6 +260,13 @@ export const TeamMemberEditSchema = z
   .object({
     name: z.string().trim().min(3, 'Nome deve ter no mínimo 3 caracteres'),
     email: z.string().trim().email('E-mail inválido'),
+    // Em branco mantém o atual (ou segue sem telefone, para cadastros antigos).
+    phone: z
+      .string()
+      .optional()
+      .refine(v => !v || /^\d{10,13}$/.test(v.replace(/\D/g, '')), {
+        message: 'Informe o WhatsApp com DDD',
+      }),
     cpf: z
       .string()
       .optional()

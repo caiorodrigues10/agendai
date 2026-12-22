@@ -72,7 +72,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
   const [editSaving, setEditSaving] = useState(false);
   const editForm = useForm<TeamMemberEditFormData>({
     resolver: zodResolver(TeamMemberEditSchema),
-    defaultValues: { name: '', email: '', cpf: '', password: '' },
+    defaultValues: { name: '', email: '', phone: '', cpf: '', password: '' },
   });
 
   const startEdit = (member: StaffMember) => {
@@ -82,7 +82,13 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
     }
     setEditingPermissionsId(null);
     setDeleteConfirmId(null);
-    editForm.reset({ name: member.name, email: member.email, cpf: '', password: '' });
+    editForm.reset({
+      name: member.name,
+      email: member.email,
+      phone: member.phone ?? '',
+      cpf: '',
+      password: '',
+    });
     setEditingId(member.id);
   };
 
@@ -97,6 +103,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                 ...m,
                 name: data.name,
                 email: data.email,
+                ...(data.phone ? { phone: data.phone } : {}),
                 ...(data.cpf ? { cpf: data.cpf } : {}),
                 ...(data.password ? { password: data.password } : {}),
               } as StaffMember)
@@ -135,6 +142,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
       id: crypto.randomUUID(),
       name: data.name,
       email: data.email,
+      phone: data.phone,
       password: data.password,
       cpf: data.cpf,
       role: 'EMPLOYEE',
@@ -273,6 +281,15 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                 />
               </Field>
             </div>
+            <Field label="WhatsApp" hint="Recebe os atendimentos do dia e pode ver e marcar a agenda pelo WhatsApp." error={errors.phone?.message}>
+              <input
+                type="tel"
+                placeholder="DDD + número"
+                autoComplete="off"
+                className={errors.phone ? FIELD_CONTROL_ERROR : FIELD_CONTROL}
+                {...register('phone')}
+              />
+            </Field>
             <Field label="Senha" error={errors.password?.message}>
               <input
                 type="password"
@@ -518,6 +535,20 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                       />
                     </Field>
                   </div>
+                  <Field
+                    label="WhatsApp"
+                    hint="Recebe os atendimentos do dia e pode ver e marcar a agenda pelo WhatsApp."
+                    error={editForm.formState.errors.phone?.message}
+                  >
+                    <input
+                      type="tel"
+                      placeholder="DDD + número"
+                      className={
+                        editForm.formState.errors.phone ? FIELD_CONTROL_ERROR : FIELD_CONTROL
+                      }
+                      {...editForm.register('phone')}
+                    />
+                  </Field>
                   <Field
                     label="Nova senha"
                     hint="Deixe em branco para manter a atual. Ao trocar, o funcionário precisa entrar de novo."

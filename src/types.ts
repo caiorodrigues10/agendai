@@ -217,6 +217,7 @@ export interface StaffMember {
   barbershopId?: string;
   emailVerified?: boolean;
   avatarUrl?: string | null;
+  phone?: string | null;
   permissions?: EmployeePermission[];
   /** Permissões internas do painel master (MASTER_ADMIN). Vazio = acesso total. */
   internalPermissions?: string[];

@@ -73,6 +73,7 @@ export function mapStaffFromApi(raw: Record<string, unknown>): StaffMember {
     barbershopId: raw.barbershopId ? String(raw.barbershopId) : undefined,
     avatarUrl: raw.avatarUrl ? String(raw.avatarUrl) : null,
     permissions,
+    phone: raw.phone ? String(raw.phone) : null,
   };
 }
 

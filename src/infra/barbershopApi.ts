@@ -68,6 +68,7 @@ type AddServicePayload = Omit<Service, 'id'>;
 type UpdateServicePayload = Partial<AddServicePayload>;
 
 interface UpdateStaffPayload {
+  phone?: string;
   name?: string;
   email?: string;
   cpf?: string;
@@ -76,6 +77,7 @@ interface UpdateStaffPayload {
 }
 
 interface StaffPayload {
+  phone?: string;
   name: string;
   email: string;
   password?: string;

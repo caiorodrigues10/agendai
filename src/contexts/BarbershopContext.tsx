@@ -395,6 +395,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
         JSON.stringify(old.permissions) !== JSON.stringify(member.permissions) ||
         old.name !== member.name ||
         old.email !== member.email ||
+        old.phone !== member.phone ||
         Boolean(extra.cpf) ||
         Boolean(member.password)
       );
@@ -410,6 +411,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
           name: member.name,
           email: member.email,
           password: member.password,
+          phone: member.phone ?? undefined,
           cpf: (member as StaffMember & { cpf?: string }).cpf,
           role: 'EMPLOYEE',
           barbershopId,
@@ -424,6 +426,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
           permissions: member.permissions,
           ...(old && old.name !== member.name ? { name: member.name } : {}),
           ...(old && old.email !== member.email ? { email: member.email } : {}),
+          ...(old && member.phone && old.phone !== member.phone ? { phone: member.phone } : {}),
           ...(extra.cpf ? { cpf: extra.cpf } : {}),
           ...(member.password ? { password: member.password } : {}),
         });
