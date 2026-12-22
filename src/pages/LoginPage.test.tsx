@@ -188,7 +188,7 @@ describe('LoginPage (usabilidade)', () => {
 
     renderWithProviders(<LoginPage />, { route: '/login' });
 
-    expect(screen.queryByText(/contas salvas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/acessos recentes/i)).not.toBeInTheDocument();
   });
 
   it('renderiza passo 1 do cadastro com campos de acesso', () => {
@@ -349,10 +349,51 @@ describe('LoginPage (sessão persistente)', () => {
 
     renderWithProviders(<LoginPage />, { route: '/login' });
 
-    await waitFor(() => expect(screen.getByText(/contas salvas/i)).toBeInTheDocument());
+    expect(await screen.findByText(/acessos recentes/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /caio@example\.com/i }));
 
     await waitFor(() => expect(loginWithSavedAccountMock).toHaveBeenCalledWith('user-9'));
     expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it('pede só a senha da conta escolhida e permite voltar aos outros acessos', async () => {
+    savedAccountsMock = [
+      { id: 'user-1', name: 'Ana', email: 'ana@example.com' },
+      { id: 'user-2', name: 'Bia', email: 'bia@example.com' },
+    ];
+    const message = 'Confirme sua senha para continuar.';
+    loginWithSavedAccountMock.mockImplementationOnce(async () => {
+      savedAccountsMock = savedAccountsMock.slice(0, 1);
+      return { ok: false, reauthenticate: true, message };
+    });
+    renderWithProviders(<LoginPage />, { route: '/login' });
+    fireEvent.click(screen.getByRole('button', { name: /bia@example\.com/i }));
+
+    expect(await screen.findByDisplayValue('bia@example.com')).toBeVisible();
+    expect(screen.getByText(message)).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const password = screen.getByPlaceholderText('••••••••');
+    expect(password).toHaveValue('');
+    expect(password).toHaveFocus();
+    expect(loginMock).not.toHaveBeenCalled();
+    fireEvent.change(password, { target: { value: 'senha-anterior' } });
+    fireEvent.click(screen.getByRole('button', { name: /voltar aos acessos recentes/i }));
+    expect(await screen.findByRole('button', { name: /ana@example\.com/i })).toBeInTheDocument();
+    expect(screen.queryByText('bia@example.com')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /usar outra conta/i }));
+    expect(await screen.findByPlaceholderText('seu@email.com')).toHaveValue('');
+    expect(screen.getByPlaceholderText('••••••••')).toHaveValue('');
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it('mantém o acesso recente disponível para nova tentativa em erro temporário', async () => {
+    savedAccountsMock = [{ id: 'user-1', name: 'Ana', email: 'ana@example.com' }];
+    loginWithSavedAccountMock.mockResolvedValueOnce({ ok: false, message: 'Servidor indisponível.' });
+    renderWithProviders(<LoginPage />, { route: '/login' });
+    fireEvent.click(screen.getByRole('button', { name: /ana@example\.com/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível.');
+    expect(screen.getByRole('button', { name: /ana@example\.com/i })).toBeEnabled();
+    expect(screen.queryByPlaceholderText('••••••••')).not.toBeInTheDocument();
   });
 });

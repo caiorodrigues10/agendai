@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { authApi, type AuthResponse, RegisterPayload, RegisterWithGooglePayload } from '../infra/authApi';
 import { authStorage, SwitchOrigin } from '../infra/authStorage';
 import { disconnectPushOnLogout, verifyDeviceAccount } from '../infra/pushDevice';
@@ -11,7 +11,7 @@ import { usersApi } from '../infra/usersApi';
 import { useBarbershopFilters } from './BarbershopFiltersContext';
 import { BLOCK_INFO_STORAGE_KEY } from '../utils/accessBlockedStorage';
 
-export type AuthResult = { ok: true; message?: string } | { ok: false; message: string };
+export type AuthResult = { ok: true; message?: string } | { ok: false; message: string; reauthenticate?: boolean };
 
 interface AuthContextValue {
   user: StaffMember | null;
@@ -85,6 +85,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return stored ? normalizeUser(stored) : null;
   });
   const [loading, setLoading] = useState(true);
+  // O logout apaga o cookie na resposta. O próximo login precisa ser enviado depois dela.
+  const pendingLogout = useRef<Promise<unknown> | null>(null);
   // Provider fica dentro de BarbershopFiltersProvider: dá para trocar o tenant
   // direto daqui (limpa e recarrega dados ligados ao barbershopId).
   const { setBarbershopId } = useBarbershopFilters();
@@ -210,6 +212,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const login = async (email: string, password: string, recaptchaToken?: string, rememberMe = true): Promise<AuthResult> => {
     try {
+      await pendingLogout.current;
       const resp = await authApi.login(email, password, recaptchaToken, rememberMe);
       persistSession(resp, rememberMe);
       return { ok: true };
@@ -223,20 +226,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const loginWithSavedAccount = async (userId: string): Promise<AuthResult> => {
     try {
+      await pendingLogout.current;
       const resp = await authApi.switchAccount(userId);
       persistSession(resp, true);
       return { ok: true };
     } catch (err) {
-      if (!isTemporaryAuthError(err)) {
-        authStorage.removeSavedAccount(userId);
-      }
       if (err instanceof ApiError && err.statusCode === 401) {
+        authStorage.removeSavedAccount(userId);
         return {
           ok: false,
-          message: 'Este acesso salvo expirou. Entre novamente com e-mail e senha.',
+          reauthenticate: true,
+          message: 'Entre novamente para confirmar seu acesso neste dispositivo.',
         };
       }
-      return { ok: false, message: getErrorMessage(err, 'Sessão expirada. Faça login novamente.') };
+      return { ok: false, message: getErrorMessage(err, 'Não foi possível acessar agora. Tente novamente.') };
     }
   };
 
@@ -247,6 +250,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const loginWithGoogle = async (idToken: string): Promise<AuthResult> => {
     try {
+      await pendingLogout.current;
       const resp = await authApi.googleLogin(idToken);
       persistSession(resp, true);
       return { ok: true };
@@ -267,6 +271,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const register = async (data: RegisterPayload & { recaptchaToken?: string }): Promise<AuthResult> => {
     try {
+      await pendingLogout.current;
       const resp = await authApi.register(data);
       persistSession(resp, true);
       return { ok: true };
@@ -284,6 +289,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     data: RegisterWithGooglePayload & { recaptchaToken?: string }
   ): Promise<AuthResult> => {
     try {
+      await pendingLogout.current;
       const resp = await authApi.registerWithGoogle(data);
       persistSession(resp, true);
       return { ok: true };
@@ -323,7 +329,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (token) {
       // A limpeza local não depende da rede, mas o backend deve receber a
       // tentativa para invalidar refresh tokens e encerrar a sessão de fato.
-      void authApi.logout(token).catch(() => undefined);
+      pendingLogout.current = authApi.logout(token).catch(() => undefined);
     }
     authStorage.clearTokens();
     authStorage.clearUser();

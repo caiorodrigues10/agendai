@@ -65,6 +65,29 @@ it('ao sair, revoga o push local sem depender da rede ou renovar o token encerra
   );
 });
 
+it('espera a resposta de sair antes de abrir uma conta salva no mesmo navegador', async () => {
+  const { result, logout } = await renderAuth();
+  let finishLogout!: () => void;
+  logout.mockReturnValueOnce(new Promise(resolve => {
+    finishLogout = () => resolve({ message: 'ok' });
+  }));
+  const switchAccount = vi.spyOn(authApi, 'switchAccount').mockResolvedValue({
+    user: { ...owner, id: 'u2' },
+    accessToken: 'next-login',
+  });
+  act(() => result.current.logout());
+  const next = result.current.loginWithSavedAccount('u2');
+  await Promise.resolve();
+  expect(result.current.user).toBeNull();
+  expect(switchAccount).not.toHaveBeenCalled();
+  await act(async () => {
+    finishLogout();
+    expect(await next).toEqual({ ok: true });
+  });
+  expect(result.current.user?.id).toBe('u2');
+  expect(authStorage.getAccessToken()).toBe('next-login');
+});
+
 it('revalida o vínculo ao trocar de unidade e revoga um dispositivo de outro salão', async () => {
   const api = vi.mocked(apiClient);
   api.mockResolvedValueOnce({ success: true, data: { enabled: true } })

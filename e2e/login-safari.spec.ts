@@ -4,10 +4,11 @@ import { test, expect, type Page } from '@playwright/test';
  * ITEM 1 — login em Safari/WebKit (sem `requestIdleCallback`):
  * 1) submit completo obtém o token e envia no corpo do POST /api/auth/login;
  * 2) script do reCAPTCHA bloqueado → erro claro, sem envio, e retry reinjeta o script;
- * 3) script do GIS bloqueado → nova tentativa após falha de rede.
+ * 3) script do GIS bloqueado → nova tentativa após falha de rede;
+ * 4) conta salva → recarga com cookie ou formulário preenchido após 401.
  *
- * Roda com `VITE_RECAPTCHA_SITE_KEY` no build (chave de teste do Google) e com
- * `requestIdleCallback` removido ANTES de qualquer script (estado do WebKit).
+ * Os casos do Google usam `VITE_RECAPTCHA_SITE_KEY` no build (chave de teste).
+ * Todos removem `requestIdleCallback` ANTES de qualquer script (estado do WebKit).
  */
 
 const RECAPTCHA_BLOCKED_MSG = 'Não foi possível validar a proteção antiabuso. Tente novamente.';
@@ -15,10 +16,12 @@ const RECAPTCHA_BLOCKED_MSG = 'Não foi possível validar a proteção antiabuso
 // Precisa da chave de teste do Google no BUILD (o e2e hermético serve o api.js
 // por route stub). Sem ela o getRecaptchaToken é inerte e os testes não provam
 // nada — igual a e2e/master/, que só roda com E2E_MASTER_*.
-test.skip(
-  !process.env.VITE_RECAPTCHA_SITE_KEY,
-  'build sem VITE_RECAPTCHA_SITE_KEY (chave de teste do Google)',
-);
+function requireGoogleBuild() {
+  test.skip(
+    !process.env.VITE_RECAPTCHA_SITE_KEY,
+    'build sem VITE_RECAPTCHA_SITE_KEY (chave de teste do Google)',
+  );
+}
 
 const RECAPTCHA_OK_JS =
   "window.grecaptcha = { execute: async (key, opts) => 'tok-e2e-' + (opts && opts.action) };";
@@ -42,7 +45,7 @@ const disableIdleApi = () => {
 };
 
 async function stubLoginCapture(page: Page) {
-  const bodies: Array<Record<string, unknown>> = [];
+  const bodies: Record<string, unknown>[] = [];
   await page.route('**/api/auth/login', async route => {
     bodies.push(JSON.parse(route.request().postData() || '{}'));
     // Shape real do backend: { user, accessToken } no top level (sem envelope).
@@ -89,6 +92,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('sem requestIdleCallback: login com reCAPTCHA envia o token no corpo e navega', async ({ page }) => {
+  requireGoogleBuild();
   await page.route('**/recaptcha/api.js*', route =>
     route.fulfill({ contentType: 'application/javascript', body: RECAPTCHA_OK_JS }),
   );
@@ -112,6 +116,7 @@ test('sem requestIdleCallback: login com reCAPTCHA envia o token no corpo e nave
 });
 
 test('api.js bloqueado: erro claro, sem envio, e o retry reinjeta o script', async ({ page }) => {
+  requireGoogleBuild();
   let blocked = true;
   await page.route('**/recaptcha/api.js*', async route => {
     if (blocked) return route.abort();
@@ -133,6 +138,7 @@ test('api.js bloqueado: erro claro, sem envio, e o retry reinjeta o script', asy
 });
 
 test('GIS bloqueado: nova tentativa após falha de rede', async ({ page }) => {
+  requireGoogleBuild();
   let blocked = true;
   await page.route('https://accounts.google.com/gsi/client*', async route => {
     if (blocked) return route.abort();
@@ -147,4 +153,95 @@ test('GIS bloqueado: nova tentativa após falha de rede', async ({ page }) => {
   blocked = false;
   await page.getByRole('button', { name: /tentar novamente/i }).click();
   await expect(googleBtn).toBeVisible();
+});
+
+test.describe('conta salva', () => {
+  const account = { id: 'owner-e2e', name: 'Ana Teste', email: 'ana@example.test' };
+  const user = {
+    ...account,
+    barbershopId: '11111111-1111-4111-8111-111111111111',
+    role: 'OWNER',
+    emailVerified: true,
+  };
+
+  test.beforeEach(async ({ page }) => {
+    // Só o atalho inicial. Na recarga, a sessão precisa vir do próprio app.
+    await page.addInitScript(saved => {
+      if (location.pathname === '/login' && !localStorage.getItem('barber_saved_accounts')) {
+        localStorage.setItem('barber_saved_accounts', JSON.stringify([saved]));
+      }
+    }, account);
+    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
+    await page.routeWebSocket('**/api/ws*', () => undefined);
+    await page.route('**/recaptcha/api.js*', route =>
+      route.fulfill({ contentType: 'application/javascript', body: RECAPTCHA_OK_JS }),
+    );
+    await page.route('https://accounts.google.com/gsi/client*', route =>
+      route.fulfill({ contentType: 'application/javascript', body: GIS_OK_JS }),
+    );
+    await page.route('**/api/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/auth/me') return route.fulfill({ json: { user } });
+      if (path === '/api/subscriptions/me') {
+        return route.fulfill({ json: { success: true, data: { subscription: { status: 'ACTIVE' } } } });
+      }
+      if (path === `/api/barbershops/${user.barbershopId}`) {
+        const data = { id: user.barbershopId, name: 'Salão de teste', active: true };
+        return route.fulfill({ json: { success: true, data } });
+      }
+      return route.fulfill({ status: 503, json: { message: 'API fora do cenário' } });
+    });
+  });
+
+  test('abre o painel e renova a sessão pelo cookie após recarregar', async ({ page, browserName }) => {
+    await page.route('**/api/auth/switch-account', route =>
+      route.fulfill({
+        headers: { 'Set-Cookie': 'refresh_token=fixture; HttpOnly; Path=/api/auth; SameSite=Lax' },
+        json: { user, accessToken: 'access-fixture' },
+      }),
+    );
+    await page.route('**/api/auth/refresh', async route => {
+      // O WebKit omite Cookie na interceptação. Consulte os cookies aplicáveis
+      // à URL real do refresh e, no Chromium, valide também o cabeçalho enviado.
+      const request = route.request();
+      const cookies = await page.context().cookies(request.url());
+      const hasCookie = cookies.some(
+        c => c.httpOnly && c.name === 'refresh_token' && c.value === 'fixture',
+      );
+      const sent = browserName === 'webkit'
+        || (await request.headerValue('cookie'))?.includes('refresh_token=fixture');
+      if (!hasCookie || !sent) return route.fulfill({ status: 401 });
+      return route.fulfill({ json: { user, accessToken: 'renewed-fixture' } });
+    });
+
+    await page.goto('/login');
+    const switching = page.waitForRequest('**/api/auth/switch-account');
+    await page.getByRole('button', { name: /ana@example\.test/ }).click();
+    expect((await switching).postDataJSON()).toEqual({ userId: account.id });
+    const nav = page.getByRole('navigation', { name: /Navegação (compacta )?do painel/ });
+    await expect(nav).toBeVisible({ timeout: 15_000 });
+
+    const refreshed = page.waitForResponse('**/api/auth/refresh');
+    await page.reload();
+    expect((await refreshed).status()).toBe(200);
+    await expect(nav).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/app\//);
+  });
+
+  test('401 pede nova autenticação com o e-mail preenchido e a senha vazia', async ({ page }) => {
+    await page.route('**/api/auth/switch-account', route =>
+      route.fulfill({ status: 401, json: { message: 'Conta não encontrada' } }),
+    );
+    await page.goto('/login');
+    await page.getByRole('button', { name: /ana@example\.test/ }).click();
+    await expect(page.getByRole('status').filter({ hasText: /confirmar seu acesso/i })).toBeVisible();
+    await expect(page.getByPlaceholder('seu@email.com')).toHaveValue(account.email);
+    const password = page.getByLabel('Senha', { exact: true });
+    await expect(password).toHaveValue('');
+    await expect(password).toBeFocused();
+    await expect(page.getByText(/Conta não encontrada|Este acesso salvo expirou/i)).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByPlaceholder('seu@email.com')).toBeVisible();
+    await expect(page.getByText('Acessos recentes')).toHaveCount(0);
+  });
 });

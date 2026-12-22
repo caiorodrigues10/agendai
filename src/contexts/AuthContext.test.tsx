@@ -234,9 +234,19 @@ describe('AuthContext sessão (manter conectado e contas salvas)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'usar conta salva' }));
 
     await waitFor(() => expect(screen.getByTestId('result')).toHaveTextContent(
-      'Este acesso salvo expirou. Entre novamente com e-mail e senha.'
+      '"reauthenticate":true'
     ));
     expect(authStorage.getSavedAccounts().some(account => account.id === 'u2')).toBe(false);
+  });
+
+  it.each([0, 403, 429, 503])('preserva o acesso salvo em caso de falha %i', async status => {
+    switchAccountApi.mockRejectedValueOnce(new ApiError('Tente novamente', status));
+    authStorage.upsertSavedAccount({ id: 'u2', name: 'Duda', email: 'duda@example.com' });
+    await renderBooted();
+    await userEvent.click(screen.getByRole('button', { name: 'usar conta salva' }));
+    await waitFor(() => expect(screen.getByTestId('result')).toHaveTextContent('"ok":false'));
+    expect(screen.getByTestId('result')).not.toHaveTextContent('reauthenticate');
+    expect(authStorage.getSavedAccounts().map(account => account.id)).toContain('u2');
   });
 });
 

@@ -195,7 +195,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   // Endereço completo, número, complemento e CNPJ são opcionais: ficam recolhidos.
   const [showAddressDetails, setShowAddressDetails] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState(authStorage.getSavedAccounts);
-  const [showManualLoginForm, setShowManualLoginForm] = useState(false);
+  const [manualLogin, setManualLogin] = useState<{ notice?: string } | null>(null);
   const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
   const [registerVerificationEmail, setRegisterVerificationEmail] = useState<string | null>(null);
   const [resendVerificationStatus, setResendVerificationStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
@@ -262,6 +262,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(LoginSchema),
   });
+  const { setFocus: setLoginFocus } = loginForm;
+  // AnimatePresence monta o formulário só após a saída da lista de contas.
+  const focusSelectedAccount = useCallback((form: HTMLFormElement | null) => {
+    if (form && manualLogin?.notice) setLoginFocus('password');
+  }, [manualLogin, setLoginFocus]);
+
+  const openManualLogin = (email = '', notice?: string) => {
+    loginForm.reset({ email, password: '' });
+    setShowPassword(false);
+    setToast(null);
+    setGoogleError(null);
+    setManualLogin({ notice });
+  };
 
   const registerForm = useForm<RegisterFormData>({
     resolver: zodResolver(RegisterSchema),
@@ -914,7 +927,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     </button>
                   </div>
                 </motion.div>
-              ) : tab === 'login' && !loading && !showManualLoginForm && savedAccounts.length > 0 && !authStorage.hasStoredSession() ? (
+              ) : tab === 'login' && !loading && !manualLogin && savedAccounts.length > 0 && !authStorage.hasStoredSession() ? (
                 <motion.div
                   key="account-switcher"
                   initial={{ opacity: 0, x: -16 }}
@@ -947,15 +960,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       >
                         <button
                           type="button"
-                          disabled={switchingAccountId !== null}
+                          disabled={switchingAccountId !== null || submitting}
                           onClick={async () => {
                             setPaywallDismissed(false);
                             setSwitchingAccountId(account.id);
                             const result = await loginWithSavedAccount(account.id);
                             setSwitchingAccountId(null);
-                            if (!result.ok) {
-                              showErrorToast(result.message);
-                              setSavedAccounts(authStorage.getSavedAccounts());
+                            if (result.ok === false) {
+                              if (result.reauthenticate) {
+                                setSavedAccounts(authStorage.getSavedAccounts());
+                                openManualLogin(account.email, result.message);
+                              } else {
+                                showErrorToast(result.message);
+                              }
                             }
                           }}
                           className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left"
@@ -972,6 +989,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         <button
                           type="button"
                           aria-label={`Remover conta salva de ${account.name}`}
+                          disabled={switchingAccountId !== null || submitting}
                           onClick={async () => {
                             await forgetSavedAccount(account.id);
                             setSavedAccounts(authStorage.getSavedAccounts());
@@ -985,7 +1003,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   </AnimatePresence>
                   <button
                     type="button"
-                    onClick={() => setShowManualLoginForm(true)}
+                    disabled={switchingAccountId !== null || submitting}
+                    onClick={() => openManualLogin()}
                     className="w-full min-h-11 rounded-xl border border-dashed border-border/80 text-xs font-semibold text-text-muted transition-colors hover:border-accent/40 hover:bg-accent/[0.03] hover:text-accent"
                   >
                     + Usar outra conta
@@ -994,6 +1013,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
               ) : tab === 'login' ? (
                 <motion.form
                   key="login"
+                  ref={focusSelectedAccount}
                   initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
@@ -1001,6 +1021,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   onSubmit={loginForm.handleSubmit(handleLogin)}
                   className="w-full space-y-4"
                 >
+                  {manualLogin?.notice && (
+                    <p id="login-notice" role="status" className="rounded-xl border border-accent/20 bg-accent/5 px-4 py-3 text-sm leading-relaxed text-text-secondary">
+                      {manualLogin.notice}
+                    </p>
+                  )}
                   <Field
                     label="E-mail"
                     icon={Mail}
@@ -1026,6 +1051,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     </label>
                     <PasswordInput
                       id="login-password"
+                      aria-describedby={manualLogin?.notice ? 'login-notice' : undefined}
                       showPassword={showPassword}
                       onToggleShow={() => setShowPassword(v => !v)}
                       error={loginForm.formState.errors.password?.message}
@@ -1066,6 +1092,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     )}
                   </button>
 
+                  {manualLogin && savedAccounts.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        loginForm.reset({ email: '', password: '' });
+                        setManualLogin(null);
+                        setToast(null);
+                        setGoogleError(null);
+                      }}
+                      className="min-h-11 w-full rounded-xl text-sm font-semibold text-accent hover:underline"
+                    >
+                      Voltar aos acessos recentes
+                    </button>
+                  )}
                   <RecaptchaNotice />
                 </motion.form>
               ) : (
@@ -1619,7 +1660,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   <div className="flex-1 h-px bg-border" />
                 </div>
                 <p className="mb-3 text-center text-[11px] font-medium text-text-muted">Ou entre com sua conta Google</p>
-                <GoogleButton clientId={googleClientId} disabled={submitting} mode="login" onCredential={handleGoogleCredential} />
+                <GoogleButton clientId={googleClientId} disabled={submitting || switchingAccountId !== null} mode="login" onCredential={handleGoogleCredential} />
                 {googleError && (
                   <p role="alert" className="mt-2 text-center text-sm font-medium text-danger">{googleError}</p>
                 )}

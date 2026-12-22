@@ -84,7 +84,9 @@ export const authApi = {
     apiClient<AuthResponse>('/api/auth/refresh', 'POST', { refreshToken }),
   me: (token: string) => apiClient<{ user: AuthUser }>('/api/auth/me', 'GET', undefined, token, { retried: true }),
   logout: (token: string) =>
-    apiClient<{ message: string }>('/api/auth/logout', 'POST', undefined, token),
+    apiClient<{ message: string }>('/api/auth/logout', 'POST', undefined, token, {
+      signal: AbortSignal.timeout?.(10_000),
+    }),
   googleLogin: (idToken: string) =>
     apiClient<AuthResponse>('/api/auth/google', 'POST', { idToken }),
   forgotPassword: (email: string, recaptchaToken?: string) =>
