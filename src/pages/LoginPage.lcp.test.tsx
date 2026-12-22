@@ -74,14 +74,12 @@ describe('caminho crítico de LCP (/login)', () => {
     expect(img.getAttribute('height')).toBe('145');
   });
 
-  it('não injeta o script do GIS no mount; carrega ao interagir com o botão Google', async () => {
+  it('injeta o script do GIS e mostra o estado de carregamento do botão Google', () => {
     renderWithProviders(<LoginPage />, { route: '/login' });
-    expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
-
-    fireEvent.pointerEnter(screen.getByRole('button', { name: /entrar com google/i }));
-    await waitFor(() => {
-      expect(document.querySelector('script[src*="accounts.google.com"]')).not.toBeNull();
-    });
+    // O GoogleButton carrega o GIS no mount (correção do login Google no
+    // 8b2879c); antes de o GIS renderizar o botão, o estado fica visível.
+    expect(document.querySelector('script[src*="accounts.google.com"]')).not.toBeNull();
+    expect(screen.getByText('Carregando Google…')).toBeInTheDocument();
   });
 
   it('não injeta o reCAPTCHA no mount; carrega na primeira interação', async () => {

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import {
@@ -188,8 +188,12 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
     [canAnalytics, showPets, showVehicles]
   );
 
+  const detailVersion = useRef(0);
+  const procedureVersion = useRef(0);
+  const [procedureError, setProcedureError] = useState(false);
   const loadDetail = useCallback(async () => {
     if (!clientId) return;
+    const version = ++detailVersion.current;
     setLoading(true);
     setError(null);
     try {
@@ -197,24 +201,32 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
         clientsApi.get(clientId),
         canAnalytics ? crmApi.profile(clientId, period ?? {}) : Promise.resolve(null),
       ]);
+      if (version !== detailVersion.current) return;
       setDetail(clientData);
       setCrmProfile(analytics);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (version === detailVersion.current) setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (version === detailVersion.current) setLoading(false);
     }
   }, [clientId, canAnalytics, period]);
 
   useEffect(() => {
+    setDetail(null);
+    setCrmProfile(null);
+    setProcedures([]);
+    setShowProcedureForm(false);
     if (!clientId) {
-      setDetail(null);
       setCrmProfile(null);
       setEditing(false);
       setTab('geral');
       return;
     }
     void loadDetail();
+    return () => {
+      detailVersion.current++;
+      procedureVersion.current++;
+    };
   }, [clientId, loadDetail]);
 
   useEffect(() => {
@@ -234,14 +246,16 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
 
   const loadProcedures = useCallback(async () => {
     if (!clientId) return;
+    const version = ++procedureVersion.current;
+    setProcedureError(false);
     setProceduresLoading(true);
     try {
       const data = await clientsApi.listProcedures(clientId);
-      setProcedures(data);
+      if (version === procedureVersion.current) setProcedures(data);
     } catch {
-      // silent
+      if (version === procedureVersion.current) setProcedureError(true);
     } finally {
-      setProceduresLoading(false);
+      if (version === procedureVersion.current) setProceduresLoading(false);
     }
   }, [clientId]);
 
@@ -427,8 +441,22 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
     expiresAt: row.expiresAt,
   });
 
-  const sortedAppointments = [...(detail?.appointments ?? [])].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  const visits = detail?.queueVisits ?? [];
+  const linked = new Set(visits.map(v => v.appointmentId));
+  const sortedAppointments = [
+    ...(detail?.appointments ?? []).filter(a => !linked.has(a.id)),
+    ...visits.map(v => ({
+      ...v,
+      date: v.completedAt,
+      time: new Date(v.completedAt).toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      status: 'COMPLETED',
+    })),
+  ].sort(
+    (a, b) =>
+      new Date(b.date).getTime() - new Date(a.date).getTime() || b.time.localeCompare(a.time)
   );
 
   const whatsappUrl = detail ? buildWhatsAppUrl(detail.whatsapp) : null;
@@ -824,9 +852,13 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
                     <div className="flex items-center justify-center py-4 text-text-muted">
                       <RiLoader4Line className="animate-spin" size={16} />
                     </div>
+                  ) : procedureError ? (
+                    <button type="button" onClick={() => void loadProcedures()}>
+                      Falha ao carregar as fichas. Tentar novamente
+                    </button>
                   ) : procedures.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-text-muted">
-                      Nenhum procedimento registrado.
+                      Nenhuma ficha técnica adicionada.
                     </p>
                   ) : (
                     <div className="relative space-y-0">
@@ -872,7 +904,9 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
                               <p className="mt-1 text-xs text-text-muted">{proc.details}</p>
                             )}
                             {proc.serviceName && (
-                              <p className="mt-1 text-2xs text-text-muted">Serviço: {proc.serviceName}</p>
+                              <p className="mt-1 text-2xs text-text-muted">
+                                Serviço: {proc.serviceName}
+                              </p>
                             )}
                             <p className="mt-1 flex items-center gap-1 text-2xs text-text-muted">
                               <Clock size={9} />
@@ -892,11 +926,11 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
                 {/* Appointments */}
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-text-muted">
-                    <RiHistoryLine size={12} /> Agendamentos
+                    <RiHistoryLine size={12} /> Atendimentos e agendamentos
                   </p>
                   {sortedAppointments.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-text-muted">
-                      Nenhum agendamento registrado.
+                      Nenhum atendimento ou agendamento registrado.
                     </p>
                   ) : (
                     <ul className="space-y-1.5 text-xs">
@@ -908,7 +942,12 @@ export const ClientProfileSheet: React.FC<ClientProfileSheetProps> = ({
                           <div>
                             <p className="font-medium text-text-primary">{a.serviceName}</p>
                             <p className="text-text-muted">
-                              {new Date(a.date).toLocaleDateString('pt-BR')} {a.time}
+                              {new Date(a.date).toLocaleDateString(
+                                'pt-BR',
+                                'appointmentId' in a ? {} : { timeZone: 'UTC' }
+                              )}{' '}
+                              {a.time}
+                              {a.paymentMethod === 'fiado' && ' · Lançado no fiado'}
                             </p>
                           </div>
                           <span

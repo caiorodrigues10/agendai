@@ -1,4 +1,5 @@
 import type { Invoice, InvoiceStatus } from '../../infra/invoicesApi';
+import { fiscalDocument } from './fiscalDocument';
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   DRAFT: 'Rascunho',
@@ -61,7 +62,7 @@ export const centsToReais = (cents: number): number => cents / 100;
 
 /** Máscara de documento para listagens: 123.***.***-45 */
 export function maskDocumentForList(raw: string | null | undefined): string {
-  const digits = (raw ?? '').replace(/\D/g, '');
+  const digits = fiscalDocument(raw ?? '');
   if (digits.length === 11) return `${digits.slice(0, 3)}.***.***-${digits.slice(9)}`;
   if (digits.length === 14) return `${digits.slice(0, 2)}.***.***/****-${digits.slice(12)}`;
   return 'Consumidor final';

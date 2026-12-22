@@ -332,14 +332,22 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
                 {group.modules.map((module) => (
                   <label
                     key={module.key}
-                    className="flex items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-1 text-xs text-text-primary"
+                    className={`flex min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-focus items-center rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
+                      modules.includes(module.key)
+                        ? 'border-accent bg-accent/10 text-text-primary'
+                        : 'border-border bg-bg text-text-secondary hover:border-accent/50 hover:text-text-primary'
+                    }`}
                   >
                     <input
                       type="checkbox"
                       checked={modules.includes(module.key)}
                       onChange={() => toggleModule(module.key)}
+                      className="sr-only"
                       data-testid={`export-module-${module.key}`}
                     />
+                    <span className={`mr-2 flex h-4 w-4 items-center justify-center rounded-md border text-[10px] ${modules.includes(module.key) ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong'}`} aria-hidden>
+                      {modules.includes(module.key) ? '✓' : ''}
+                    </span>
                     {module.label}
                   </label>
                 ))}
@@ -365,7 +373,7 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
               <option value="PDF">PDF (relatório)</option>
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm text-text-primary">
+          <label className={`flex min-h-12 cursor-pointer focus-within:ring-2 focus-within:ring-focus items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${anonymize ? 'border-accent bg-accent/10 text-text-primary' : 'border-border bg-bg text-text-secondary hover:border-accent/50'}`}>
             <input
               type="checkbox"
               checked={anonymize}
@@ -373,12 +381,14 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
                 setUserInteracted(true);
                 setAnonymize(event.target.checked);
               }}
+              className="sr-only"
               data-testid="export-anonymize"
             />
+            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${anonymize ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong'}`} aria-hidden>{anonymize ? '✓' : ''}</span>
             Anonimizar dados pessoais (relatório para contador)
           </label>
           {isLegal && (
-            <label className="flex items-center gap-2 text-sm text-text-primary">
+            <label className={`flex min-h-12 cursor-pointer focus-within:ring-2 focus-within:ring-focus items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${includeCase ? 'border-accent bg-accent/10 text-text-primary' : 'border-border bg-bg text-text-secondary hover:border-accent/50'}`}>
               <input
                 type="checkbox"
                 checked={includeCase}
@@ -386,8 +396,10 @@ export const DataExportWizard: React.FC<{ barbershopId: string; onNotify: (messa
                   setUserInteracted(true);
                   setIncludeCase(event.target.checked);
                 }}
+                className="sr-only"
                 data-testid="export-include-case"
               />
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${includeCase ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong'}`} aria-hidden>{includeCase ? '✓' : ''}</span>
               Incluir caso/processo (dados internos do escritório)
             </label>
           )}

@@ -74,14 +74,14 @@ export const SupportPanel: React.FC<SupportPanelProps> = ({ onNotify, view = 'li
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 animate-fade-in">
-      <header className="flex items-start gap-5 rounded-2xl border border-border bg-surface p-6 sm:p-8">
+      <header className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4 sm:gap-5 sm:p-8">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent">
           <LuLifeBuoy size={24} aria-hidden="true" />
         </span>
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-3">
             {view !== 'list' && (
-              <button type="button" onClick={openList} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-text-secondary hover:bg-bg hover:text-text-primary">
+              <button type="button" onClick={openList} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-text-secondary hover:bg-bg hover:text-text-primary">
                 <LuArrowLeft size={16} aria-hidden="true" /> Meus chamados
               </button>
             )}
@@ -102,7 +102,7 @@ export const SupportPanel: React.FC<SupportPanelProps> = ({ onNotify, view = 'li
       {(view === 'list' || legacyLayout) && (
         <>
           <div className="flex justify-end">
-            {!legacyLayout && <button type="button" onClick={() => onNavigate?.('/app/support/new')} className="min-h-11 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg hover:bg-accent-hover">Abrir chamado</button>}
+            {!legacyLayout && <button type="button" onClick={() => onNavigate?.('/app/support/new')} className="w-full sm:w-auto min-h-11 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg hover:bg-accent-hover">Abrir chamado</button>}
           </div>
           <SupportReportList
             reports={reports}

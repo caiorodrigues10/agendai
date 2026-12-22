@@ -98,6 +98,19 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     onDateChange(initialDate);
   }, [initialDate, onDateChange]);
 
+  // U03: a data inicial é a URL do painel. Mudança externa (link, voltar,
+  // recarga) reaplica o dia escolhido sem remontar o componente — assim os
+  // filtros (visão/profissional) sobrevivem à troca de dia. No painel, quem
+  // carrega os dados a partir da URL é o efeito do painel (uma vez por
+  // troca); a carga inicial disparada acima é absorvida por essa guarda.
+  const syncedInitialDateRef = useRef(initialDate);
+  useEffect(() => {
+    if (syncedInitialDateRef.current === initialDate) return;
+    syncedInitialDateRef.current = initialDate;
+    setChosenDate(initialDate);
+    if (initialDate) setCalendarMonth(localDate(initialDate));
+  }, [initialDate]);
+
   const chooseDate = (date: string) => {
     setChosenDate(date);
     setCalendarMonth(localDate(date));
@@ -185,6 +198,29 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     () => buildAppointmentGrid({ appointments, selectedDate, staff, view, selectedStaffId }),
     [appointments, selectedDate, staff, view, selectedStaffId]
   );
+  const timeGridRef = useRef<HTMLDivElement>(null);
+  const revealedAppointment = useRef<string | null>(null);
+
+  useEffect(() => {
+    revealedAppointment.current = null;
+  }, [selectedDate]);
+
+  useEffect(() => {
+    if (!chosenDate || appointmentCount !== 1) return;
+    const grid = timeGridRef.current;
+    const card = grid?.querySelector<HTMLElement>('[data-appointment-id]');
+    if (!grid || !card || grid.clientHeight === 0) return;
+
+    const key = `${selectedDate}:${card.dataset.appointmentId}`;
+    if (revealedAppointment.current === key) return;
+    revealedAppointment.current = key;
+
+    const viewport = grid.getBoundingClientRect();
+    const bounds = card.getBoundingClientRect();
+    if (bounds.top < viewport.top || bounds.bottom > viewport.bottom) {
+      grid.scrollTop += bounds.top - viewport.top - 12;
+    }
+  }, [appointmentCount, chosenDate, columns, selectedDate, timeSlots]);
 
   const navigateDate = (delta: number) => {
     chooseDate(formatDateISO(addDays(dateObj, delta)));
@@ -219,7 +255,18 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
         className={`scroll-mt-24 rounded-2xl border border-border bg-surface p-4 sm:p-6 ${chosenDate ? 'order-last' : ''}`}
         aria-label="Escolha o dia da agenda"
       >
-        <h4 className="mb-1 text-base font-bold text-text-primary">{chosenDate ? 'Ver outro dia' : 'Calendário'}</h4>
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <h4 className="text-base font-bold text-text-primary">{chosenDate ? 'Ver outro dia' : 'Calendário'}</h4>
+          {!chosenDate && (
+            <button
+              type="button"
+              onClick={() => chooseDate(formatDateISO(new Date()))}
+              className="min-h-11 shrink-0 rounded-full border border-border-strong px-4 text-sm font-bold text-text-primary transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              Hoje
+            </button>
+          )}
+        </div>
         <p className="mb-5 text-sm text-text-secondary">
           {chosenDate ? 'Toque em uma data para ver os agendamentos daquele dia.' : 'Escolha um dia para ver os agendamentos.'}
         </p>
@@ -359,7 +406,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
               className="flex min-h-11 items-center gap-1 text-sm font-bold text-text-secondary hover:text-accent"
             >
               <CalendarDays size={14} aria-hidden="true" />
-              Escolher outro dia
+              Trocar dia
             </button>
           </div>
         </div>
@@ -394,7 +441,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
             ))}
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto">
+          <div ref={timeGridRef} className="max-h-[420px] overflow-y-auto">
             {timeSlots.map(slot => (
               <div
                 key={slot}
@@ -419,6 +466,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                         return (
                           <button
                             key={appt.id}
+                            data-appointment-id={appt.id}
                             onClick={() => setSelectedAppt(appt)}
                             className="absolute inset-x-0.5 top-0.5 bg-selection border border-accent/30 rounded-lg p-1.5 text-left hover:bg-accent/10 transition-colors z-10 overflow-hidden"
                             style={{ minHeight: `${rows * 2.5}rem` }}
@@ -539,26 +587,20 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                   <CalendarClock size={14} /> Remarcar
                 </Button>
               )}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    setActionError('');
-                    setConfirmAction('checkin');
-                  }}
-                  className="flex-1 py-2.5 bg-accent/10 hover:bg-accent/20 text-accent border border-accent/30 rounded-xl text-xs font-bold flex items-center justify-center gap-1"
-                >
-                  <CheckCircle size={14} /> Check-in
-                </button>
-                <button
-                  aria-label="Cancelar agendamento"
-                  onClick={() => {
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button className="flex-1" onClick={() => {
+                  setActionError('');
+                  setConfirmAction('checkin');
+                }}>
+                  <CheckCircle size={16} aria-hidden="true" /> Check-in
+                </Button>
+                <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger"
+                  aria-label="Cancelar agendamento" onClick={() => {
                     setActionError('');
                     setConfirmAction('cancel');
-                  }}
-                  className="px-4 py-2.5 bg-danger/10 hover:bg-danger/20 text-danger border border-danger/30 rounded-xl text-xs font-bold"
-                >
-                  <Trash2 size={14} />
-                </button>
+                  }}>
+                  <Trash2 size={16} aria-hidden="true" /> Cancelar
+                </Button>
               </div>
               {selectedAppt.status === 'confirmed' && (
                 <Button

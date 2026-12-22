@@ -47,6 +47,7 @@ const isTemporaryAuthError = (err: unknown) =>
   err instanceof ApiError &&
   (err.statusCode === 0 ||
     err.code === 'NETWORK_ERROR' ||
+    err.code === 'AUTH_REFRESH_BLOCKED' ||
     err.statusCode === 429 ||
     err.statusCode >= 500);
 
@@ -228,6 +229,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch (err) {
       if (!isTemporaryAuthError(err)) {
         authStorage.removeSavedAccount(userId);
+      }
+      if (err instanceof ApiError && err.statusCode === 401) {
+        return {
+          ok: false,
+          message: 'Este acesso salvo expirou. Entre novamente com e-mail e senha.',
+        };
       }
       return { ok: false, message: getErrorMessage(err, 'Sessão expirada. Faça login novamente.') };
     }

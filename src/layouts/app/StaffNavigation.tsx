@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import FocusLock from 'react-focus-lock';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import { LuArrowUpRight, LuChevronDown, LuEllipsis, LuX } from 'react-icons/lu';
+import { LuArrowUpRight, LuEllipsis, LuX } from 'react-icons/lu';
 import {
   canAccessTab,
   canAccessTabByMode,
@@ -120,7 +120,6 @@ export function StaffNavigation({
 
   // Menu lateral do computador: ferramentas de uso menos frequente ficam
   // recolhidas em "Mais ferramentas" (abre sozinha se a aba atual for uma delas).
-  const [advancedOpen, setAdvancedOpen] = useState(false);
   const mainGroups = useMemo(
     () =>
       groups
@@ -132,7 +131,6 @@ export function StaffNavigation({
     () => groups.flatMap(group => group.tabs.filter(tab => tab.advanced)),
     [groups]
   );
-  const advancedVisible = advancedOpen || advancedTabs.some(tab => tab.id === activeTab);
 
   const primaryTabs = useMemo(() => {
     const tabsById = new Map(groups.flatMap(group => group.tabs).map(tab => [tab.id, tab]));
@@ -231,32 +229,19 @@ export function StaffNavigation({
             ))}
             {advancedTabs.length > 0 && (
               <section aria-label="Mais ferramentas">
-                <button
-                  type="button"
-                  aria-expanded={advancedVisible}
-                  aria-controls="desktop-nav-advanced"
-                  onClick={() => setAdvancedOpen(open => !open)}
-                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-2.5 text-left font-display text-sm font-semibold text-text-secondary transition-colors hover:bg-bg hover:text-text-primary"
-                >
+                <p className="mb-1.5 px-2 font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted">
                   Mais ferramentas
-                  <LuChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    className={`transition-transform ${advancedVisible ? 'rotate-180' : ''}`}
-                  />
-                </button>
-                {advancedVisible && (
-                  <div id="desktop-nav-advanced" className="mt-1 space-y-1">
-                    {advancedTabs.map(tab => (
-                      <DesktopNavigationItem
-                        key={tab.id}
-                        tab={tab}
-                        active={activeTab === tab.id}
-                        onNavigate={navigateTo}
-                      />
-                    ))}
-                  </div>
-                )}
+                </p>
+                <div id="desktop-nav-advanced" className="space-y-1">
+                  {advancedTabs.map(tab => (
+                    <DesktopNavigationItem
+                      key={tab.id}
+                      tab={tab}
+                      active={activeTab === tab.id}
+                      onNavigate={navigateTo}
+                    />
+                  ))}
+                </div>
               </section>
             )}
           </div>
@@ -265,10 +250,12 @@ export function StaffNavigation({
 
       <nav
         aria-label="Navegação compacta do painel"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-1 sm:px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden"
       >
-        {/* Barra flutuante só de ícones: o nome de cada destino vai em aria-label/title. */}
-        <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-[1.75rem] border border-border bg-surface/80 p-1.5 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
+        {/* Barra flutuante: ícone com rótulo visível (Hoje, Agenda, Clientes,
+            Serviços, Menu), alvo mínimo de 44px — cabe a 320px com rótulos
+            curtos em text-xs. O nome acessível segue em aria-label/title. */}
+        <div className="pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 rounded-[1.75rem] border border-border bg-surface/80 p-1.5 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
           {primaryTabs.map(tab => (
             <MobileNavigationItem
               key={tab.id}
@@ -280,15 +267,15 @@ export function StaffNavigation({
           ))}
           <motion.button
             type="button"
-            aria-label="Mais"
-            title="Mais"
+            aria-label="Menu"
+            title="Menu"
             aria-expanded={moreOpen}
             aria-controls="staff-navigation-more"
             aria-current={moreIsActive ? 'page' : undefined}
             onClick={() => setMoreOpen(open => !open)}
             whileTap={{ scale: TAP_SCALE }}
             transition={SPRING_TAP}
-            className={`relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-2xl transition-colors duration-200 ${pillOwner === 'more'
+            className={`relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 transition-colors duration-200 ${pillOwner === 'more'
               ? 'text-accent'
               : 'text-text-muted hover:text-text-primary'
               }`}
@@ -296,12 +283,15 @@ export function StaffNavigation({
             {pillOwner === 'more' && <ActivePill />}
             <motion.span
               aria-hidden="true"
-              className="relative flex h-6 w-6 items-center justify-center"
+              className="relative flex h-5 w-5 items-center justify-center"
               animate={{ rotate: moreOpen ? 90 : 0 }}
               transition={SPRING_SNAPPY}
             >
-              <LuEllipsis size={22} />
+              <LuEllipsis size={20} />
             </motion.span>
+            <span className="max-w-full break-words font-display text-xs font-semibold leading-tight">
+              Menu
+            </span>
           </motion.button>
         </div>
       </nav>
@@ -486,17 +476,20 @@ function MobileNavigationItem({
       aria-current={active ? 'page' : undefined}
       whileTap={{ scale: TAP_SCALE }}
       transition={SPRING_TAP}
-      className={`group relative flex h-12 min-w-0 flex-1 items-center justify-center rounded-2xl transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted hover:text-text-primary'
+      className={`group relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 transition-colors duration-200 ${highlighted ? 'text-accent' : 'text-text-muted hover:text-text-primary'
         }`}
     >
       {highlighted && <ActivePill />}
       <motion.span
-        className="relative flex h-6 w-6 items-center justify-center"
+        className="relative flex h-5 w-5 items-center justify-center"
         animate={{ scale: highlighted ? 1.12 : 1 }}
         transition={SPRING_SNAPPY}
       >
-        <TabIcon size={22} aria-hidden="true" />
+        <TabIcon size={20} aria-hidden="true" />
       </motion.span>
+      <span className="max-w-full break-words font-display text-xs font-semibold leading-tight">
+        {tab.label}
+      </span>
     </motion.button>
   );
 }

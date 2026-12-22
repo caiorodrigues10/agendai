@@ -1,150 +1,51 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { Suspense } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../layouts/app/AppLayout';
-import { AppointmentReportPanel } from '../features/finance/components/AppointmentReportPanel';
-import {
-  ClosedSalonJoinModal,
-  QueueCapacityBanner,
-  QueueItemCard,
-  ReturnToQueueModal,
-  SortableQueue,
-} from '../features/queue';
-import { AddCustomerForm, ClientsTab } from '../features/clients';
-import { ShopProfile } from '../features/shop';
-import { CatalogManager, ServiceManager } from '../features/catalog';
-import {
-  SettingsManager,
-  AccountPrivacyPanel,
-  DevicesPanel,
-  ProfileAvatarSection,
-  ProfileSettingsPanel,
-} from '../features/settings';
-import { SupportPanel } from '../features/support';
-import { TeamManager } from '../features/team';
-import { DemandAlertBanner } from '../features/finance';
-import { OwnerReferralsPanel } from '../features/referrals';
-import { PublicLinkPanel } from '../features/showcase';
-import { PageAppearancePanel } from '../features/appearance';
-import { StaffAppointmentsPanel } from '../features/appointments/StaffAppointmentsPanel';
 import { Toast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useBarbershop } from '../contexts/BarbershopContext';
 import { useScheduling } from '../contexts/SchedulingContext';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useBarbershopFilters } from '../contexts/BarbershopFiltersContext';
-import {
-  ALL_TAB_IDS,
-  LEGACY_TAB_REDIRECTS,
-  getDefaultTab,
-  canAccessTab,
-  canAccessTabByMode,
-  getPrimaryTabForMode,
-  DASHBOARD_GATED_TAB_IDS,
-} from '../config/tabRegistry';
-import { isPostsEnabled } from '../config/features';
-
-import { getErrorMessage } from '../utils/errorMessage';
-import { ApiError } from '../infra/apiClient';
 import { ListSkeleton } from '../components/patterns/skeletons';
-import { SectionError } from '../components/patterns/states/SectionError';
-import { EmptyState } from '../components/ui/EmptyState';
-import { QueueItem } from '../types';
-import { StaleBanner } from '../components/patterns/states/StaleBanner';
-import { supportsQueue } from '../utils/operationMode';
 import { usePermissions } from '../hooks/usePermissions';
-import { ActivationChecklist, OnboardingChecklist, FirstAccessGuides } from '../features/onboarding';
 import { useOnboardingStatus } from '../hooks/useOnboardingStatus';
-import { productsApi } from '../infra/productsApi';
-import { ErrorBoundary } from '../components/infra/ErrorBoundary';
-import { isModuleEnabled } from '../config/segmentGate';
-import { TodayConsole } from '../features/today/TodayConsole';
-
-/**
- * Painéis pesados de abas ficam em chunks próprios: importados de forma
- * síncrona eles levavam o bundle do dashboard a 588KB (auditoria R7, alvo
- * 500KB). Os arquivos são importados direto (e não pelo barrel) para o
- * barrel continuar enxuto no chunk inicial — ele só precisa do banner do
- * overview.
- */
-const CashPanel = lazy(() =>
-  import('../features/finance/components/CashPanel').then(m => ({ default: m.CashPanel })),
-);
-const FinancialDashboard = lazy(() =>
-  import('../features/finance/components/FinancialDashboard').then(m => ({ default: m.FinancialDashboard })),
-);
-const OwnerFinancialPanel = lazy(() =>
-  import('../features/finance/components/OwnerFinancialPanel').then(m => ({ default: m.OwnerFinancialPanel })),
-);
-const ProfitEnginePanel = lazy(() =>
-  import('../features/finance/components/ProfitEnginePanel').then(m => ({ default: m.ProfitEnginePanel })),
-);
-const OwnerSubscriptionPanel = lazy(() =>
-  import('../features/subscription/OwnerSubscriptionPanel').then(m => ({ default: m.OwnerSubscriptionPanel })),
-);
-const PostsManager = lazy(() =>
-  import('../features/posts/PostsManager').then(m => ({ default: m.PostsManager })),
-);
-const ProductsHub = lazy(() =>
-  import('../features/products/ProductsHub').then(m => ({ default: m.ProductsHub })),
-);
-const EquipmentPanel = lazy(() =>
-  import('../features/equipment/EquipmentPanel').then(m => ({ default: m.EquipmentPanel })),
-);
-const GoalsPanel = lazy(() => import('../features/goals/GoalsPanel').then(m => ({ default: m.GoalsPanel })));
-const RecommendationsPanel = lazy(() => import('../features/recommendations/RecommendationsPanel').then(m => ({ default: m.RecommendationsPanel })));
-const OrganizationsPanel = lazy(() => import('../features/organizations/OrganizationsPanel').then(m => ({ default: m.OrganizationsPanel })));
-const OffersManager = lazy(() => import('../features/offers/OffersManager').then(m => ({ default: m.OffersManager })));
-const InvoicesHub = lazy(() => import('../features/invoices/InvoicesHub').then(m => ({ default: m.InvoicesHub })));
+import {
+  useStaffDashboardFeedback,
+  useStaffDashboardQueueActions,
+} from './StaffDashboardActions';
+import { useStaffDashboardRouting } from './StaffDashboardRouting';
+import { StaffDashboardQueueList, StaffDashboardQueueModals } from './StaffDashboardQueueList';
+import { StaffDashboardOperationTabs } from './StaffDashboardOperationTabs';
+import { StaffDashboardManagementTabs } from './StaffDashboardManagementTabs';
+import { StaffDashboardFinanceTabs } from './StaffDashboardFinanceTabs';
+import { StaffDashboardGrowthTabs } from './StaffDashboardGrowthTabs';
+import { StaffDashboardAccountTabs } from './StaffDashboardAccountTabs';
+import type { StaffDashboardTabContext } from './StaffDashboardTabProps';
 
 export const StaffDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  function openPanelArea(destination: string) {
+  const openPanelArea = (destination: string) => {
     navigate(`/app/${destination}`);
     window.scrollTo(0, 0);
-  }
+  };
+  const navigateTab = (tab: string) => navigate(`/app/${tab}`);
   const { user, logout, updateUserAvatar, impersonationShop } = useAuth();
   const { hasPermission, isOwnerOrAdmin } = usePermissions();
   const { hasDashboard, accessState, loading: subscriptionLoading } = useSubscription();
   const {
-    services,
-    settings,
-    staff,
-    feed,
-    deletePost,
-    likePost,
-    setSettings,
-    addService,
-    editService,
-    deleteService,
-    updateTeam,
-    isShopOpen,
+    services, settings, staff, feed, deletePost, likePost, setSettings,
+    addService, editService, deleteService, updateTeam, isShopOpen,
   } = useBarbershop();
   const { barbershopId } = useBarbershopFilters();
   const {
-    queue,
-    queueState,
-    queueError,
-    queueStale,
-    availability,
-    joinQueue,
-    leaveQueue,
-    updateQueueStatus,
-    bookAppointment,
-    deleteHistoryItem,
-    clientId,
-    refreshQueue,
+    queue, queueState, queueError, queueStale, availability, joinQueue, leaveQueue,
+    updateQueueStatus, bookAppointment, deleteHistoryItem, clientId, refreshQueue,
   } = useScheduling();
-  const [joinedCount, setJoinedCount] = useState(0);
-  const [showClosedSalonModal, setShowClosedSalonModal] = useState(false);
-  const [pendingJoin, setPendingJoin] = useState<{
-    name: string;
-    whatsapp: string;
-    serviceId: string;
-    petId?: string;
-  } | null>(null);
-  const [joiningClosedSalon, setJoiningClosedSalon] = useState(false);
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const { toast, setToast, showToast, runDestructive } = useStaffDashboardFeedback();
+  const queueActions = useStaffDashboardQueueActions({
+    isShopOpen, joinQueue, updateQueueStatus, showToast,
+  });
   const isOnboardingRole = user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN';
   const {
     status: onboardingStatus,
@@ -152,285 +53,42 @@ export const StaffDashboard: React.FC = () => {
     completed: onboardingCompleted,
     refresh: refreshOnboarding,
   } = useOnboardingStatus(isOnboardingRole ? barbershopId : null);
-  const [dependentResponsible, setDependentResponsible] = useState<QueueItem | null>(null);
-  const [returnToQueueItem, setReturnToQueueItem] = useState<QueueItem | null>(null);
-  const [returningToQueue, setReturningToQueue] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'bot' | 'error' } | null>(
-    null
-  );
-
-  const rawTab = location.pathname.split('/')[2] || 'overview';
-  const supportView = rawTab === 'support' ? location.pathname.split('/')[3] : undefined;
-  const requestedFinanceView = new URLSearchParams(location.search).get('view') ?? 'summary';
-  // Abas do Financeiro: só Resumo, Caixa e Metas. Links antigos (sinal, lista de
-  // espera, pacotes, fidelidade) caem em Resumo.
-  const FINANCE_VIEWS = ['summary', 'cash', 'goals'];
-  const safeFinanceView = FINANCE_VIEWS.includes(requestedFinanceView) ? requestedFinanceView : 'summary';
-  const financeView = !isOwnerOrAdmin && safeFinanceView !== 'summary' ? 'summary' : safeFinanceView;
   const operationMode = settings?.operationMode ?? 'HYBRID';
   const businessSegment = settings?.businessSegment ?? null;
-  // Abas antigas (ex.: /app/gallery) caem na aba equivalente atual.
-  const requestedTab = LEGACY_TAB_REDIRECTS[rawTab] ?? rawTab;
-  // Feature flag do módulo de Posts: com o módulo desligado, a aba `posts`
-  // não existe — a rota cai na aba padrão e o chunk do editor NUNCA é
-  // montado (nem importado: o `lazy` só dispara ao renderizar).
-  const postsEnabled = isPostsEnabled();
-  const enabledTabIds = useMemo(
-    () => (postsEnabled ? ALL_TAB_IDS : ALL_TAB_IDS.filter(id => id !== 'posts')),
-    [postsEnabled]
-  );
-  const activeTab = enabledTabIds.includes(requestedTab)
-    ? requestedTab
-    : getDefaultTab(user?.role, operationMode);
-
-  const prevRawTab = useRef(rawTab);
-  useEffect(() => {
-    if (prevRawTab.current === 'onboarding' && rawTab !== 'onboarding') {
-      void refreshOnboarding();
-    }
-    prevRawTab.current = rawTab;
-  }, [rawTab, refreshOnboarding]);
-
-  const handleOnboardingCompleted = useCallback(() => {
-    void refreshOnboarding();
-  }, [refreshOnboarding]);
-
-  useEffect(() => {
-    if (
-      !user ||
-      !barbershopId ||
-      !isOnboardingRole ||
-      onboardingChecked ||
-      !onboardingLoaded ||
-      !onboardingStatus
-    )
-      return;
-    setOnboardingChecked(true);
-    if (onboardingStatus.completed && rawTab === 'onboarding') {
-      navigate('/app/overview', { replace: true });
-      return;
-    }
-    if (
-      !onboardingStatus.welcomeSeen &&
-      !onboardingStatus.dismissed &&
-      !onboardingStatus.completed &&
-      rawTab !== 'onboarding'
-    ) {
-      navigate('/app/onboarding', { replace: true });
-    }
-  }, [
-    user,
-    barbershopId,
-    isOnboardingRole,
-    onboardingChecked,
-    onboardingLoaded,
-    onboardingStatus,
-    rawTab,
-    navigate,
-  ]);
-
-  // Redirect invalid tabs
-  useEffect(() => {
-    if (rawTab !== activeTab) {
-      // A aba legada só redireciona se a aba de destino existir neste
-      // build (ex.: `gallery` → `posts`; com o módulo desligado, cai na
-      // aba padrão).
-      const legacyTarget = LEGACY_TAB_REDIRECTS[rawTab];
-      const target =
-        legacyTarget && enabledTabIds.includes(legacyTarget)
-          ? legacyTarget
-          : getDefaultTab(user?.role, operationMode, { segment: businessSegment });
-      navigate(`/app/${target}`, { replace: true });
-    }
-  }, [rawTab, activeTab, enabledTabIds, user?.role, operationMode, businessSegment, navigate]);
-
-  // Redirect if tab not accessible by role
-  useEffect(() => {
-    if (!user) return;
-    if (!canAccessTab(activeTab, user.role, { hasDashboard, permissions: user.permissions, segment: businessSegment })) {
-      navigate(`/app/${getDefaultTab(user.role, operationMode, { segment: businessSegment })}`, { replace: true });
-    }
-  }, [activeTab, user, hasDashboard, operationMode, businessSegment, navigate]);
-
-  // Redirect if tab not accessible by operation mode
-  useEffect(() => {
-    if (!canAccessTabByMode(activeTab, operationMode)) {
-      const preferred = getPrimaryTabForMode(operationMode);
-      const target = canAccessTab(preferred, user?.role, {
-        hasDashboard,
-        permissions: user?.permissions,
-      })
-        ? preferred
-        : getDefaultTab(user?.role, operationMode);
-      navigate(`/app/${target}`, { replace: true });
-    }
-  }, [activeTab, operationMode, user?.role, hasDashboard, businessSegment, navigate]);
-
-  // Re-check access including hasDashboard
-  useEffect(() => {
-    if (!user || subscriptionLoading) return;
-    if (DASHBOARD_GATED_TAB_IDS.includes(activeTab) && !hasDashboard) {
-      navigate(`/app/${getDefaultTab(user.role, operationMode)}`, { replace: true });
-    }
-  }, [activeTab, user, hasDashboard, operationMode, navigate]);
-
-  useEffect(() => {
-    if (subscriptionLoading) return;
-    if (accessState === 'blocked') {
-      navigate('/bloqueado', { replace: true });
-    }
-  }, [accessState, subscriptionLoading, navigate]);
-
-  const showToast = (msg: string, type: 'success' | 'bot' | 'error' = 'success') => {
-    setToast({ message: msg, type });
-  };
-
-  // Ações destrutivas: aguarda o mutador; falha de rede não confirma nada.
-  const runDestructive = async (
-    action: () => Promise<unknown>,
-    successMessage: string,
-    successType: 'success' | 'bot' = 'success'
-  ) => {
-    try {
-      await action();
-      showToast(successMessage, successType);
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'NETWORK_ERROR') {
-        showToast('Sem conexão. Nada foi alterado.', 'error');
-        return;
-      }
-      showToast(getErrorMessage(err, 'Ação não concluída.'), 'error');
-    }
-  };
-
-  const handleJoinQueue = async (
-    name: string,
-    whatsapp: string,
-    serviceId: string,
-    _isManualEntry?: boolean,
-    petId?: string
-  ) => {
-    if (!isShopOpen()) {
-      setPendingJoin({ name, whatsapp, serviceId, petId });
-      setShowClosedSalonModal(true);
-      return;
-    }
-    await addClientToQueue(name, whatsapp, serviceId, petId);
-  };
-
-  const addClientToQueue = async (
-    name: string,
-    whatsapp: string,
-    serviceId: string,
-    petId?: string
-  ) => {
-    await joinQueue(name, whatsapp, serviceId, petId ? { petId } : undefined);
-    setJoinedCount(count => count + 1);
-    showToast('Cliente adicionado!');
-  };
-
-  const handleAddWhileClosed = async () => {
-    if (!pendingJoin) return;
-    setJoiningClosedSalon(true);
-    try {
-      await addClientToQueue(
-        pendingJoin.name,
-        pendingJoin.whatsapp,
-        pendingJoin.serviceId,
-        pendingJoin.petId
-      );
-      setPendingJoin(null);
-      setShowClosedSalonModal(false);
-    } catch (error) {
-      showToast(getErrorMessage(error, 'Não foi possível adicionar o cliente.'), 'error');
-    } finally {
-      setJoiningClosedSalon(false);
-    }
-  };
-
-  const handleAddDependent = async (name: string, whatsapp: string, serviceId: string) => {
-    if (!dependentResponsible?.customerId) return;
-    await joinQueue(name, whatsapp, serviceId, {
-      additionalPerson: true,
-      responsibleSessionId: dependentResponsible.customerId,
+  const { supportView, financeView, activeTab, postsEnabled, handleOnboardingCompleted } =
+    useStaffDashboardRouting({
+      user, barbershopId, isOnboardingRole, onboardingStatus, onboardingLoaded,
+      refreshOnboarding, hasDashboard, subscriptionLoading, accessState,
+      operationMode, businessSegment, isOwnerOrAdmin,
     });
-    showToast(`${name} adicionado como dependente de ${dependentResponsible.customerName}.`);
-    setDependentResponsible(null);
-  };
-
-  const handleConfirmReturnToQueue = async (insertAt: number) => {
-    if (!returnToQueueItem) return;
-    setReturningToQueue(true);
-    try {
-      await updateQueueStatus(returnToQueueItem.id, 'waiting', { insertAt });
-      showToast(`${returnToQueueItem.customerName} voltou para a fila.`, 'bot');
-      setReturnToQueueItem(null);
-    } catch (err) {
-      showToast(getErrorMessage(err, 'Não foi possível devolver à fila.'), 'bot');
-    } finally {
-      setReturningToQueue(false);
-    }
-  };
 
   const activeQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
   const peopleWaiting = activeQueue.filter(q => q.status === 'waiting').length;
-
   const canManageQueue = isOwnerOrAdmin || hasPermission('QUEUE_MANAGE');
-  const queueList = (
-    <>
-      {queueStale && <StaleBanner onRefresh={() => void refreshQueue()} />}
-
-      <div className="space-y-4">
-        {queueState === 'loading' && activeQueue.length === 0 ? (
-          <ListSkeleton rows={4} hasIcon />
-        ) : queueState === 'error' && activeQueue.length === 0 ? (
-          <SectionError
-            message={queueError ?? 'Não foi possível carregar a fila.'}
-            onRetry={() => void refreshQueue()}
-          />
-        ) : queueState === 'ready' && activeQueue.length === 0 ? (
-          <EmptyState title="Nenhum cliente na fila." />
-        ) : (
-          <SortableQueue
-            items={activeQueue}
-            canReorder={canManageQueue}
-            onMove={async (id, insertAt) => {
-              await updateQueueStatus(id, 'waiting', { insertAt });
-              await refreshQueue();
-            }}
-            onError={err => {
-              showToast(getErrorMessage(err, 'Não foi possível mudar a ordem.'), 'error');
-              void refreshQueue();
-            }}
-            renderItem={(item, position) => (
-              <QueueItemCard
-                item={item}
-                service={services.find(s => s.id === item.serviceId)}
-                position={position}
-                isAdmin={canManageQueue}
-                shopName={settings?.shopName}
-                barbershopId={barbershopId || item.barbershopId}
-                staff={staff}
-                currentUserId={user?.id}
-                enableProductSales={
-                  hasDashboard && (isOwnerOrAdmin || hasPermission('RETAIL_SELL'))
-                }
-                canOverrideProductPrice={isOwnerOrAdmin || hasPermission('PRODUCTS_MANAGE')}
-                isCurrentUser={item.customerId === clientId}
-                onStatusChange={updateQueueStatus}
-                onReturnToQueue={setReturnToQueueItem}
-                onAddDependent={setDependentResponsible}
-                onNotify={showToast}
-                onLeaveQueue={id => {
-                  void runDestructive(() => leaveQueue(id), 'Cliente removido.', 'bot');
-                }}
-              />
-            )}
-          />
-        )}
-      </div>
-    </>
-  );
+  const dashboard: StaffDashboardTabContext = {
+    user, updateUserAvatar, services, settings, staff, feed,
+    addService, editService, deleteService, setSettings, updateTeam,
+    deletePost, likePost, queue, availability, bookAppointment, deleteHistoryItem,
+    barbershopId, hasDashboard, isOwnerOrAdmin, hasPermission,
+    businessSegment, operationMode, showToast, openPanelArea, navigateTab,
+    onJoinQueue: queueActions.handleJoinQueue,
+    onOnboardingCompleted: handleOnboardingCompleted,
+    queueList: (
+      <StaffDashboardQueueList
+        queueState={queueState} queueError={queueError} queueStale={queueStale}
+        activeQueue={activeQueue} refreshQueue={refreshQueue} canManageQueue={canManageQueue}
+        services={services} shopName={settings?.shopName} barbershopId={barbershopId}
+        staff={staff} currentUserId={user?.id} clientId={clientId}
+        hasDashboard={hasDashboard} isOwnerOrAdmin={isOwnerOrAdmin} hasPermission={hasPermission}
+        updateQueueStatus={updateQueueStatus} leaveQueue={leaveQueue}
+        showToast={showToast} runDestructive={runDestructive}
+        onReturnToQueue={queueActions.setReturnToQueueItem}
+        onAddDependent={queueActions.setDependentResponsible}
+      />
+    ),
+    joinedCount: queueActions.joinedCount,
+    peopleWaiting, financeView, supportView, postsEnabled,
+  };
 
   return (
     <>
@@ -462,368 +120,42 @@ export const StaffDashboard: React.FC = () => {
       >
         {/* Tab Content */}
         <Suspense fallback={<ListSkeleton rows={5} hasIcon />}>
-          {activeTab === 'overview' && (
-            <div className="space-y-4">
-              <TodayConsole
-                queueList={queueList}
-                resetKey={joinedCount}
-                onJoin={handleJoinQueue}
-                onOpen={openPanelArea}
-                onNotify={showToast}
-              />
-              {user?.role === 'OWNER' && barbershopId && settings && (
-                <FirstAccessGuides
-                  businessSegment={businessSegment}
-                  onNavigate={tab => navigate(`/app/${tab}`)}
-                  barbershopId={barbershopId}
-                  onConfigureWhatsApp={() => navigate('/app/settings?section=whatsapp')}
-                />
-              )}
-              {/* Avisos e sugestões ficam depois do que o dia exige (agenda/fila). */}
-              {supportsQueue(operationMode) && (
-                <QueueCapacityBanner
-                  barbershopId={barbershopId}
-                  waiting={peopleWaiting}
-                  onNavigate={tab => navigate(`/app/${tab}`)}
-                  canConfigure={user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN'}
-                />
-              )}
-              <DemandAlertBanner />
-              {hasDashboard && isOwnerOrAdmin && <LowStockBanner />}
-              {(user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN') &&
-                settings &&
-                barbershopId && (
-                  <ActivationChecklist
-                    barbershopId={barbershopId}
-                    onNavigate={tab => navigate(`/app/${tab}`)}
-                  />
-                )}
-            </div>
-          )}
-
-          {activeTab === 'onboarding' && user && barbershopId && (
-            <OnboardingChecklist
-              barbershopId={barbershopId}
-              shopName={settings?.shopName || ''}
-              onNavigate={tab => navigate(`/app/${tab}`)}
-              onCompleted={handleOnboardingCompleted}
-              onDone={() => navigate('/app/overview')}
-            />
-          )}
-
-          {activeTab === 'appointments' && <StaffAppointmentsPanel onNotify={showToast} />}
-
-          {activeTab === 'products' && hasDashboard && (
-            <ProductsHub
-              onNotify={(message, type) => showToast(message, type === 'error' ? 'error' : 'success')}
-            />
-          )}
-
-          {activeTab === 'clients' && !settings && (
-            <div className="text-center py-12 bg-surface rounded-xl border border-border border-dashed">
-              <p className="text-text-muted">Carregando configurações do estabelecimento...</p>
-            </div>
-          )}
-
-          {activeTab === 'clients' && settings && (
-            <ErrorBoundary variant="section">
-              <ClientsTab
-                services={services}
-                staff={staff}
-                settings={settings}
-                canAnalytics={hasDashboard && (isOwnerOrAdmin || hasPermission('CRM_ANALYTICS_VIEW'))}
-                canCampaigns={isOwnerOrAdmin || hasPermission('CRM_CAMPAIGNS_MANAGE')}
-                canCancelSale={user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER'}
-                showUpgradeHint={
-                  (user?.role === 'OWNER' || user?.role === 'MASTER_ADMIN') && !hasDashboard
-                }
-                availability={availability}
-                onBook={async d => {
-                  await bookAppointment(d);
-                  showToast('Agendamento confirmado');
-                }}
-                onNotify={showToast}
-              />
-            </ErrorBoundary>
-          )}
-
-          {activeTab === 'services' && (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && (
-            <div className="space-y-6">
-              <ServiceManager
-                services={services}
-                onAdd={addService}
-                onEdit={editService}
-                onDelete={deleteService}
-              />
-              <CatalogManager />
-            </div>
-          )}
-
-          {activeTab === 'offers' &&
-            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
-            isModuleEnabled(businessSegment, 'offers') && (
-              <div className="space-y-6">
-                <ErrorBoundary variant="section">
-                  <OffersManager />
-                </ErrorBoundary>
-              </div>
-            )}
-
-          {activeTab === 'invoices' &&
-            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
-            canAccessTab('invoices', user?.role, { hasDashboard, permissions: user?.permissions }) && (
-              <div className="space-y-6">
-                <ErrorBoundary variant="section">
-                  <InvoicesHub
-                    onNotify={(message, type) => showToast(message, type === 'error' ? 'error' : 'success')}
-                  />
-                </ErrorBoundary>
-              </div>
-            )}
-
-          {activeTab === 'team' &&
-            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
-            user && (
-              <TeamManager
-                staff={staff}
-                onUpdateTeam={async t => {
-                  await updateTeam(t);
-                  showToast('Equipe atualizada');
-                }}
-                currentAdminId={user.id}
-              />
-            )}
-
-          {activeTab === 'reports' && user && (
-            <ErrorBoundary variant="section">
-              <div className="space-y-6">
-                {businessSegment === 'BARBERSHOP' && barbershopId &&
-                  (user.role === 'OWNER' || user.role === 'MASTER_ADMIN') && (
-                    <AppointmentReportPanel key={barbershopId} barbershopId={barbershopId} />
-                  )}
-                <FinancialDashboard
-                  queueHistory={queue}
-                  services={services}
-                  currentUser={user}
-                  allStaff={staff}
-                  onDeleteHistoryItem={deleteHistoryItem}
-                />
-                <RecommendationsPanel />
-              </div>
-            </ErrorBoundary>
-          )}
-
-          {activeTab === 'finance' &&
-            canAccessTab('finance', user?.role, { hasDashboard, permissions: user?.permissions }) && (
-              <div className="space-y-6">
-                <nav aria-label="Tarefas financeiras" className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-3">
-                  {[
-                    ['summary', 'Resumo'],
-                    ['cash', 'Caixa'],
-                    ['goals', 'Metas'],
-                  ].filter(([view]) => view === 'summary' || isOwnerOrAdmin).map(([view, label]) => (
-                    <button
-                      key={view}
-                      type="button"
-                      onClick={() => navigate(`/app/finance?view=${view}`)}
-                      className={`min-h-10 rounded-xl px-3 text-sm font-semibold transition-colors ${financeView === view ? 'bg-accent/15 text-accent' : 'text-text-secondary hover:bg-bg hover:text-text-primary'
-                        }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </nav>
-                <ErrorBoundary variant="section">
-                  {financeView === 'summary' && <OwnerFinancialPanel />}
-                </ErrorBoundary>
-                {isOwnerOrAdmin && (
-                  <>
-                    {financeView === 'cash' && <ErrorBoundary variant="section"><CashPanel /></ErrorBoundary>}
-                    {financeView === 'goals' && <ErrorBoundary variant="section"><GoalsPanel /></ErrorBoundary>}
-                  </>
-                )}
-              </div>
-            )}
-
-          {activeTab === 'profit' &&
-            barbershopId &&
-            canAccessTab('profit', user?.role, { hasDashboard, permissions: user?.permissions }) && (
-              <ErrorBoundary variant="section">
-                <ProfitEnginePanel barbershopId={barbershopId} readOnly={!isOwnerOrAdmin} />
-              </ErrorBoundary>
-            )}
-
-          {activeTab === 'equipment' && (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && (
-            <EquipmentPanel />
-          )}
-
-          {activeTab === 'organizations' &&
-            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && (
-              <ErrorBoundary variant="section">
-                <OrganizationsPanel />
-              </ErrorBoundary>
-            )}
-
-          {activeTab === 'posts' &&
-            postsEnabled &&
-            canAccessTab('posts', user?.role, { hasDashboard, permissions: user?.permissions }) && (
-              <PostsManager
-                openNewPost={new URLSearchParams(location.search).get('novo') === '1'}
-                onCloseNewPost={() => navigate('/app/posts', { replace: true })}
-              />
-            )}
-
-          {activeTab === 'link' &&
-            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') &&
-            barbershopId && (
-              <div className="space-y-6">
-                <PublicLinkPanel
-                  barbershopId={barbershopId}
-                  operationMode={settings?.operationMode}
-                  shopName={settings?.shopName}
-                />
-                <PageAppearancePanel
-                  barbershopId={barbershopId}
-                  shopName={settings?.shopName}
-                  settings={settings}
-                  onNotify={showToast}
-                />
-              </div>
-            )}
-
-          {activeTab === 'referrals' && (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && (
-            <OwnerReferralsPanel onNotify={showToast} />
-          )}
-
-          {activeTab === 'subscription' &&
-            (user?.role === 'MASTER_ADMIN' || user?.role === 'OWNER') && <OwnerSubscriptionPanel />}
-
-          {activeTab === 'settings' && user && (
-            <>
-              {(user.role === 'MASTER_ADMIN' || user.role === 'OWNER') && settings ? (
-                <SettingsManager
-                  settings={settings}
-                  barbershopId={barbershopId || undefined}
-                  onSave={async s => {
-                    await setSettings(s);
-                    showToast('Salvo!');
-                  }}
-                  onNotify={showToast}
-                  showNotifications={user.role === 'OWNER'}
-                  accountSection={
-                    <div className="space-y-6">
-                      <ProfileAvatarSection
-                        userId={user.id}
-                        userName={user.name}
-                        avatarUrl={user.avatarUrl}
-                        onAvatarUpdated={url => updateUserAvatar(url)}
-                        onNotify={showToast}
-                      />
-                      <ProfileSettingsPanel onNotify={showToast} />
-                      <DevicesPanel />
-                    </div>
-                  }
-                />
-              ) : (
-                <div className="space-y-8 animate-fade-in">
-                  <section className="space-y-4">
-                    <h2 className="text-lg font-bold text-text-primary">Conta</h2>
-                    <ProfileAvatarSection
-                      userId={user.id}
-                      userName={user.name}
-                      avatarUrl={user.avatarUrl}
-                      onAvatarUpdated={url => updateUserAvatar(url)}
-                      onNotify={showToast}
-                    />
-                    <ProfileSettingsPanel onNotify={showToast} />
-                    <DevicesPanel />
-                  </section>
-                  {user.role === 'EMPLOYEE' && (
-                    <section className="space-y-4">
-                      <h2 className="text-lg font-bold text-text-primary">Privacidade e dados</h2>
-                      <AccountPrivacyPanel onNotify={showToast} />
-                    </section>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          {activeTab === 'support' && (
-            <SupportPanel
-              view={supportView === 'new' ? 'new' : supportView ? 'detail' : 'list'}
-              reportId={supportView && supportView !== 'new' ? supportView : null}
-              onNavigate={destination => navigate(destination)}
-            />
-          )}
-
-          {activeTab === 'profile' && settings && (
-            <div className="@container">
-              <ShopProfile
-                settings={settings}
-                posts={feed}
-                currentUser={user}
-                audience="staff"
-                onDeletePost={deletePost}
-                onLikePost={likePost}
-                onNotify={showToast}
-              />
-            </div>
-          )}
+          <StaffDashboardOperationTabs activeTab={activeTab} dashboard={dashboard} />
+          <StaffDashboardManagementTabs activeTab={activeTab} dashboard={dashboard} />
+          <StaffDashboardFinanceTabs activeTab={activeTab} dashboard={dashboard} />
+          <StaffDashboardGrowthTabs activeTab={activeTab} dashboard={dashboard} />
+          <StaffDashboardAccountTabs activeTab={activeTab} dashboard={dashboard} />
         </Suspense>
       </AppLayout>
 
-      <ClosedSalonJoinModal
-        open={showClosedSalonModal}
+      <StaffDashboardQueueModals
+        closedOpen={queueActions.showClosedSalonModal}
         schedule={settings?.schedule || []}
-        submitting={joiningClosedSalon}
-        onAddAnyway={() => void handleAddWhileClosed()}
+        joiningClosedSalon={queueActions.joiningClosedSalon}
+        onAddWhileClosed={() => void queueActions.handleAddWhileClosed()}
         onOpenSettings={() => {
-          setShowClosedSalonModal(false);
-          setPendingJoin(null);
+          queueActions.setShowClosedSalonModal(false);
+          queueActions.setPendingJoin(null);
           navigate('/app/settings');
         }}
-        onClose={() => {
-          if (!joiningClosedSalon) setShowClosedSalonModal(false);
+        onCloseClosed={() => {
+          if (!queueActions.joiningClosedSalon) queueActions.setShowClosedSalonModal(false);
+        }}
+        dependentResponsible={queueActions.dependentResponsible}
+        services={services}
+        onAddDependent={queueActions.handleAddDependent}
+        onCancelDependent={() => queueActions.setDependentResponsible(null)}
+        returnToQueueItem={queueActions.returnToQueueItem}
+        waitingQueue={queue.filter(
+          q => q.status === 'waiting' && q.id !== queueActions.returnToQueueItem?.id
+        )}
+        returningToQueue={queueActions.returningToQueue}
+        onConfirmReturnToQueue={queueActions.handleConfirmReturnToQueue}
+        onCloseReturn={() => {
+          if (!queueActions.returningToQueue) queueActions.setReturnToQueueItem(null);
         }}
       />
-      {dependentResponsible && (
-        <AddCustomerForm
-          services={services}
-          onJoin={handleAddDependent}
-          onCancel={() => setDependentResponsible(null)}
-          isAdditionalPerson
-        />
-      )}
-      {returnToQueueItem && (
-        <ReturnToQueueModal
-          item={returnToQueueItem}
-          waiting={queue.filter(q => q.status === 'waiting' && q.id !== returnToQueueItem.id)}
-          services={services}
-          submitting={returningToQueue}
-          onConfirm={handleConfirmReturnToQueue}
-          onClose={() => {
-            if (!returningToQueue) setReturnToQueueItem(null);
-          }}
-        />
-      )}
     </>
-  );
-};
-
-const LowStockBanner: React.FC = () => {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    productsApi
-      .listProducts({ lowStock: 'true', limit: 1, page: 1 })
-      .then(res => setCount(res.meta.total))
-      .catch(() => undefined);
-  }, []);
-  if (!count) return null;
-  return (
-    <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-text-primary">
-      {count} produto(s) abaixo do estoque mínimo. A venda continua liberada.
-    </div>
   );
 };
 

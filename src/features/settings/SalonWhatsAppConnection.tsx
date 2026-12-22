@@ -16,6 +16,9 @@ import {
 
 const WA_POLL_MS = 2000;
 const WA_POLL_TIMEOUT_MS = 90_000;
+const QR_REFRESH_MS = 20_000;
+const QR_MAX_REFRESHES = 9;
+const WA_CHANGED = 'salon-whatsapp-changed';
 
 function platformWhatsAppUnavailable(err: unknown): boolean {
   return (
@@ -27,12 +30,15 @@ function platformWhatsAppUnavailable(err: unknown): boolean {
 export const SalonWhatsAppConnection: React.FC<{
   barbershopId: string;
   whatsapp: string;
-}> = ({ barbershopId, whatsapp }) => {
+  /** Versão dentro de outro cartão: sem título nem bloco recolhível, abre no QR Code. */
+  embedded?: boolean;
+  onConnectedChange?: (connected: boolean) => void;
+}> = ({ barbershopId, whatsapp, embedded = false, onConnectedChange }) => {
   const [data, setData] = useState<ShopWhatsAppStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [method, setMethod] = useState<'qr' | 'pairing_code'>('pairing_code');
+  const [method, setMethod] = useState<'qr' | 'pairing_code'>(embedded ? 'qr' : 'pairing_code');
   const [phoneNumber, setPhoneNumber] = useState(() => maskPhone(whatsapp));
   const [copied, setCopied] = useState(false);
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
@@ -128,6 +134,22 @@ export const SalonWhatsAppConnection: React.FC<{
     }
   }, [barbershopId, data?.connected]);
 
+  // A tela tem dois blocos de conexão: quando um muda, o outro consulta de novo.
+  const lastConnected = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    onConnectedChange?.(data.connected);
+    const changed = lastConnected.current !== null && lastConnected.current !== data.connected;
+    lastConnected.current = data.connected;
+    if (changed) window.dispatchEvent(new Event(WA_CHANGED));
+  }, [data?.connected]);
+
+  useEffect(() => {
+    const reload = () => void loadStatus();
+    window.addEventListener(WA_CHANGED, reload);
+    return () => window.removeEventListener(WA_CHANGED, reload);
+  }, [loadStatus]);
+
   const handleConnect = async (selectedMethod: 'qr' | 'pairing_code' = method) => {
     if (busy) return;
     setBusy(true);
@@ -158,6 +180,42 @@ export const SalonWhatsAppConnection: React.FC<{
     }
   };
 
+  // O WhatsApp troca o QR em menos de um minuto: busca o atual enquanto ele está na tela.
+  const showingQr = method === 'qr' && Boolean(data?.qrcodeBase64) && !data?.connected;
+  useEffect(() => {
+    if (!showingQr) return;
+    let refreshes = 0;
+    let running = false;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      if (running) return;
+      if (refreshes >= QR_MAX_REFRESHES) {
+        // Depois de uns 3 minutos, tira o QR vencido e deixa o botão de gerar outro.
+        stopPoll();
+        pendingCredentialsRef.current = { pairingCode: null, qrcodeBase64: null, method: null };
+        setData(prev => (prev ? { ...prev, qrcodeBase64: null } : prev));
+        return;
+      }
+      refreshes += 1;
+      running = true;
+      try {
+        const next = await barbershopApi.connectWhatsApp(barbershopId, { method: 'qr' });
+        if (!cancelled) {
+          applyStatus(next, 'action');
+          if (!next.connected) startPoll();
+        }
+      } catch {
+        // Mantém o QR atual e tenta de novo na próxima volta.
+      } finally {
+        running = false;
+      }
+    }, QR_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [showingQr, barbershopId, applyStatus, startPoll, stopPoll]);
+
   const handleDisconnect = async () => {
     setBusy(true);
     setError(null);
@@ -187,20 +245,8 @@ export const SalonWhatsAppConnection: React.FC<{
   const pairingCode = data?.pairingCode;
   const platformDown = error === 'WhatsApp da plataforma indisponível.';
 
-  return (
-    <div className="bg-surface border border-border rounded-xl p-5">
-      <h3 className="text-lg font-bold text-text-primary mb-1">WhatsApp</h3>
-
-      <details className="border border-border rounded-xl p-5 mb-4">
-        <summary className="cursor-pointer text-sm font-bold text-text-primary">
-          Opcional: enviar lembretes pelo número do salão
-        </summary>
-        <p className="mt-2 text-xs text-text-muted mb-2">Você não precisa disso para usar o robô.</p>
-        <p className="text-sm text-text-secondary mb-4">
-          Este é o número que <span className="font-semibold text-text-primary">envia</span> as
-          mensagens (fila, lembretes, posts).
-        </p>
-
+  const content = (
+    <>
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-text-muted">
           <Loader2 size={16} className="animate-spin" /> Consultando sessão...
@@ -231,8 +277,8 @@ export const SalonWhatsAppConnection: React.FC<{
           </div>
           {method === 'pairing_code' && (
             <div className="space-y-3">
-              <Field label="Número do WhatsApp que será conectado" hint="Usado somente para gerar o código de pareamento.">
-                <input id="whatsapp-pairing-phone" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(maskPhone(e.target.value))} placeholder="(11) 99999-9999" className={FIELD_CONTROL} />
+              <Field label="Número do WhatsApp que será conectado" hint="Usado para conectar o WhatsApp. Você pode editar o número antes de gerar o código.">
+                <input id={embedded ? 'bot-pairing-phone' : 'whatsapp-pairing-phone'} type="tel" value={phoneNumber} onChange={e => setPhoneNumber(maskPhone(e.target.value))} placeholder="(11) 99999-9999" className={FIELD_CONTROL} />
               </Field>
             </div>
           )}
@@ -280,12 +326,34 @@ export const SalonWhatsAppConnection: React.FC<{
           {error}
         </p>
       )}
+    </>
+  );
+
+  return (
+    <div className={embedded ? '' : 'bg-surface border border-border rounded-xl p-5'}>
+      {embedded ? content : (
+        <>
+      <h3 className="text-lg font-bold text-text-primary mb-1">WhatsApp</h3>
+
+      <details className="border border-border rounded-xl p-5 mb-4">
+        <summary className="cursor-pointer text-sm font-bold text-text-primary">
+          Opcional: enviar lembretes pelo número do salão
+        </summary>
+        <p className="mt-2 text-xs text-text-muted mb-2">Você não precisa disso para usar o robô.</p>
+        <p className="text-sm text-text-secondary mb-4">
+          Este é o número que <span className="font-semibold text-text-primary">envia</span> as
+          mensagens (fila, lembretes, posts).
+        </p>
+
+      {content}
       </details>
+        </>
+      )}
 
       <ModalShell
         open={showDisconnectModal}
         title="Desconectar WhatsApp?"
-        titleId="disconnect-whatsapp-title"
+        titleId={embedded ? 'bot-disconnect-title' : 'disconnect-whatsapp-title'}
         role="alertdialog"
         loading={busy}
         onClose={() => setShowDisconnectModal(false)}

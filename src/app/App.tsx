@@ -58,6 +58,7 @@ const SegmentsPage = lazy(() => import('../pages/master-admin/SegmentsPage'));
 const AccountDetailPage = lazy(() => import('../pages/master-admin/AccountDetailPage'));
 const OperationsPage = lazy(() => import('../pages/master-admin/OperationsPage'));
 const AuditPage = lazy(() => import('../pages/master-admin/AuditPage'));
+const FiscalHealthPage = lazy(() => import('../pages/master-admin/FiscalHealthPanel'));
 const BillingPage = lazy(() => import('../pages/master-admin/BillingPage'));
 const ReferralsPage = lazy(() => import('../pages/master-admin/ReferralsPage'));
 const CrmMaintenancePage = lazy(() => import('../pages/master-admin/CrmMaintenancePage'));
@@ -166,6 +167,7 @@ const App: React.FC = () => {
             <Route path="operations" element={<OperationsPage />} />
             <Route path="audit" element={<AuditPage />} />
             <Route path="billing" element={<BillingPage />} />
+            <Route path="fiscal" element={<FiscalHealthPage />} />
             <Route path="referrals" element={<ReferralsPage />} />
             <Route path="crm" element={<CrmMaintenancePage />} />
             <Route path="engagement" element={<EngagementPage />} />

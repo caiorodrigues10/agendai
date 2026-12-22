@@ -42,7 +42,7 @@ const ReportBody: React.FC<{ detail: SupportReportDetailData }> = ({ detail }) =
       </div>
       <div className="divide-y divide-border/50 max-h-64 overflow-y-auto">
         {(detail.comments ?? []).length === 0 ? (
-          <p className="px-4 py-5 text-center text-xs text-text-muted">
+          <p className="px-4 py-5 text-center text-sm text-text-secondary">
             Nenhum comentário ainda. A equipe responderá por aqui.
           </p>
         ) : (
@@ -52,7 +52,7 @@ const ReportBody: React.FC<{ detail: SupportReportDetailData }> = ({ detail }) =
                 <div className="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-accent text-2xs font-bold">
                   {comment.author.name.charAt(0).toUpperCase()}
                 </div>
-                <span className="text-xs font-medium text-text-primary">
+                <span className="text-sm font-medium text-text-primary">
                   {comment.author.name}
                 </span>
                 <span className="text-2xs text-text-muted">
@@ -76,7 +76,7 @@ const HeaderInfo: React.FC<{
 }> = ({ detail, loading }) => (
   <div className="flex-1 min-w-0">
     <div className="flex flex-wrap items-center gap-2">
-      <span className="font-mono text-xs text-text-muted">
+      <span className="font-mono text-sm text-text-secondary">
         {detail?.protocol ?? (loading ? '...' : '')}
       </span>
       {detail && (
@@ -103,7 +103,7 @@ const HeaderInfo: React.FC<{
       {detail?.title ?? 'Carregando relatório...'}
     </h2>
     {detail && (
-      <p className="mt-1 flex items-center gap-1 text-xs text-text-muted">
+      <p className="mt-1 flex items-center gap-1 text-sm text-text-secondary">
         <LuClock size={12} aria-hidden="true" />
         {new Date(detail.createdAt).toLocaleString('pt-BR')}
       </p>
