@@ -16,6 +16,8 @@ import {
 
 const WA_POLL_MS = 2000;
 const WA_POLL_TIMEOUT_MS = 90_000;
+const QR_REFRESH_MS = 20_000;
+const QR_MAX_REFRESHES = 9;
 const WA_CHANGED = 'salon-whatsapp-changed';
 
 function platformWhatsAppUnavailable(err: unknown): boolean {
@@ -177,6 +179,42 @@ export const SalonWhatsAppConnection: React.FC<{
       setBusy(false);
     }
   };
+
+  // O WhatsApp troca o QR em menos de um minuto: busca o atual enquanto ele está na tela.
+  const showingQr = method === 'qr' && Boolean(data?.qrcodeBase64) && !data?.connected;
+  useEffect(() => {
+    if (!showingQr) return;
+    let refreshes = 0;
+    let running = false;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      if (running) return;
+      if (refreshes >= QR_MAX_REFRESHES) {
+        // Depois de uns 3 minutos, tira o QR vencido e deixa o botão de gerar outro.
+        stopPoll();
+        pendingCredentialsRef.current = { pairingCode: null, qrcodeBase64: null, method: null };
+        setData(prev => (prev ? { ...prev, qrcodeBase64: null } : prev));
+        return;
+      }
+      refreshes += 1;
+      running = true;
+      try {
+        const next = await barbershopApi.connectWhatsApp(barbershopId, { method: 'qr' });
+        if (!cancelled) {
+          applyStatus(next, 'action');
+          if (!next.connected) startPoll();
+        }
+      } catch {
+        // Mantém o QR atual e tenta de novo na próxima volta.
+      } finally {
+        running = false;
+      }
+    }, QR_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [showingQr, barbershopId, applyStatus, startPoll, stopPoll]);
 
   const handleDisconnect = async () => {
     setBusy(true);
