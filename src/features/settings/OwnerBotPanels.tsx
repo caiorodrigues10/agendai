@@ -152,11 +152,16 @@ export const PreferencesPanel: React.FC<{
   onSave: () => void;
   disabled?: boolean;
 }> = ({ prefs, onPatch, onSave, disabled }) => {
+  // Nenhum salvo = todos ligados (regra do back-end).
+  const chosen = OWNER_BOT_ALERT_TYPES.filter(t => prefs.alertTypes.includes(t));
+  const activeTypes = chosen.length > 0 ? chosen : OWNER_BOT_ALERT_TYPES;
   const toggleAlertType = (type: OwnerBotAlertType) => {
-    const next = prefs.alertTypes.includes(type)
-      ? prefs.alertTypes.filter(t => t !== type)
-      : [...prefs.alertTypes, type];
-    onPatch({ alertTypes: next });
+    const next = activeTypes.includes(type)
+      ? activeTypes.filter(t => t !== type)
+      : [...activeTypes, type];
+    // Para desligar tudo existe a chave "Alertas proativos".
+    if (next.length === 0) return;
+    onPatch({ alertTypes: next.length === OWNER_BOT_ALERT_TYPES.length ? [] : next });
   };
   const timeField = (label: string, value: string, onChange: (value: string) => void) => (
     <label className="flex items-center gap-2 text-sm text-text-secondary">
@@ -207,7 +212,7 @@ export const PreferencesPanel: React.FC<{
       >
         <div className="flex flex-wrap gap-2" data-testid="owner-bot-alert-types">
           {OWNER_BOT_ALERT_TYPES.map(type => {
-            const on = prefs.alertTypes.includes(type);
+            const on = activeTypes.includes(type);
             return (
               <button
                 key={type}
