@@ -4,7 +4,7 @@ import { QueueCapacityBanner } from '../features/queue';
 import { ClientsTab } from '../features/clients';
 import { DemandAlertBanner } from '../features/finance';
 import { StaffAppointmentsPanel } from '../features/appointments/StaffAppointmentsPanel';
-import { ActivationChecklist, OnboardingChecklist, WhatsAppSetupGuide } from '../features/onboarding';
+import { ActivationChecklist, FirstAccessGuides, OnboardingChecklist } from '../features/onboarding';
 import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import { supportsQueue } from '../utils/operationMode';
 import { productsApi } from '../infra/productsApi';
@@ -52,10 +52,12 @@ const StaffDashboardOverviewTab: React.FC<StaffDashboardTabGroupProps> = ({
         onOpen={openPanelArea}
         onNotify={showToast}
       />
-      {user?.role === 'OWNER' && barbershopId && (
-        <WhatsAppSetupGuide
+      {user?.role === 'OWNER' && barbershopId && settings && (
+        <FirstAccessGuides
           barbershopId={barbershopId}
-          onConfigure={() => navigate('/app/settings?section=whatsapp')}
+          businessSegment={settings?.businessSegment ?? null}
+          onNavigate={navigateTab}
+          onConfigureWhatsApp={() => navigate('/app/settings?section=whatsapp')}
         />
       )}
       {/* Avisos e sugestões ficam depois do que o dia exige (agenda/fila). */}

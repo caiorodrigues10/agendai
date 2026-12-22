@@ -3,7 +3,7 @@ import { LuMessageCircle as MessageCircle } from 'react-icons/lu';
 import { ModalShell } from '../../components/patterns/ModalShell';
 import { ownerBotApi } from '../../infra/ownerBotApi';
 
-const ANIMATIONS = `
+export const ANIMATIONS = `
 @media (prefers-reduced-motion: no-preference) {
   .wg-item { animation: wg-in 6s ease-out infinite both; }
   .wg-item-2 { animation-delay: .9s; }
