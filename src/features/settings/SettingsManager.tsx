@@ -289,7 +289,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
                 <div className="space-y-4">
                   <WhatsAppGuideCard />
                   <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={whatsapp} />
-                  <SalonBotSection barbershopId={barbershopId} />
+                  <SalonBotSection barbershopId={barbershopId} whatsapp={whatsapp} />
                 </div>
               ) : (
                 <div className="bg-surface border border-border rounded-xl p-5">
