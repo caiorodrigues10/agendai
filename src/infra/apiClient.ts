@@ -20,6 +20,14 @@ const isAbortError = (err: unknown): boolean =>
  */
 export const API_BASE = import.meta.env?.VITE_API_URL ?? '';
 
+// Ativar somente quando o servidor do frontend encaminhar /api/auth/* à API.
+function requestUrl(path: string) {
+  if (import.meta.env.VITE_SAME_ORIGIN_AUTH === 'true' && path.startsWith('/api/auth/')) {
+    return path;
+  }
+  return API_BASE + path;
+}
+
 const RATE_LIMIT_MAX = 500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 let calls: number[] = [];
@@ -122,7 +130,7 @@ async function doRefreshAccessToken(): Promise<string | null> {
     // O refresh token atual fica em cookie HTTP-only. Versões antigas também
     // podem tê-lo no storage, então mantemos esse valor apenas como compatibilidade.
     const refreshToken = authStorage.getRefreshToken();
-    const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+    const res = await fetch(requestUrl('/api/auth/refresh'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(refreshToken ? { refreshToken } : {}),
@@ -305,7 +313,7 @@ export const apiClient = async <T>(
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${url}`, {
+    res = await fetch(requestUrl(url), {
       method,
       headers,
       body: hasJsonBody ? JSON.stringify(sanitize(body)) : undefined,
@@ -418,7 +426,7 @@ export const apiFetch = async (
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
 
   try {
-    const response = await fetch(`${API_BASE}${url}`, {
+    const response = await fetch(requestUrl(url), {
       ...init,
       headers,
       credentials: init.credentials ?? 'include',

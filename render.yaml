@@ -1,5 +1,5 @@
 services:
-  - type: static_site
+  - type: web
     name: agendai-frontend
     runtime: static
     buildCommand: npm install && npm run build
@@ -7,7 +7,12 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
+      - key: VITE_SAME_ORIGIN_AUTH
+        value: "true"
     routes:
+      - type: rewrite
+        source: /api/auth/*
+        destination: https://agendai-back-end-6l32.onrender.com/api/auth/*
       # Compartilhamento de perfil: /s/salon/:id precisa cair na API, que serve o
       # HTML com as meta tags Open Graph (GET /s/salon/:id, fora do /api).
       # Mantenha COMENTADA até a URL pública do backend estar confirmada; para
