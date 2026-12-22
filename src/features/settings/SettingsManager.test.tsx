@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { SettingsManager } from './SettingsManager';
 import type { ShopSettings } from '../../types';
 
@@ -24,21 +24,9 @@ const settings: ShopSettings = {
 
 const tab = (label: string) => screen.getByRole('tab', { name: label });
 
-function HistoryControls() {
-  const { search } = useLocation();
-  const navigate = useNavigate();
-  return (
-    <>
-      <output data-testid="query">{search}</output>
-      <button type="button" onClick={() => navigate(-1)}>Voltar</button>
-    </>
-  );
-}
-
 function renderSettings(query = '', showNotifications = false) {
   return render(
     <MemoryRouter initialEntries={[`/app/settings${query}`]}>
-      <HistoryControls />
       <SettingsManager
         settings={settings}
         barbershopId="shop-1"
@@ -51,16 +39,6 @@ function renderSettings(query = '', showNotifications = false) {
 }
 
 describe('SettingsManager — atalho ?section=', () => {
-  it('restaura a seção ao voltar e preserva os demais parâmetros', () => {
-    renderSettings('?section=whatsapp&origem=perfil');
-    expect(tab('WhatsApp')).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(tab('Importar dados'));
-    expect(screen.getByTestId('query')).toHaveTextContent('?section=import&origem=perfil');
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(tab('WhatsApp')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('query')).toHaveTextContent('?section=whatsapp&origem=perfil');
-  });
-
   it('abre o painel do dono pelo link da notificação de teste', () => {
     renderSettings('?section=notifications', true);
     expect(screen.getByRole('heading', { name: 'Notificações no dispositivo' })).toBeInTheDocument();

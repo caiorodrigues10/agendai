@@ -20,14 +20,6 @@ const isAbortError = (err: unknown): boolean =>
  */
 export const API_BASE = import.meta.env?.VITE_API_URL ?? '';
 
-// Ativar somente quando o servidor do frontend encaminhar /api/auth/* à API.
-function requestUrl(path: string) {
-  if (import.meta.env.VITE_SAME_ORIGIN_AUTH === 'true' && path.startsWith('/api/auth/')) {
-    return path;
-  }
-  return API_BASE + path;
-}
-
 const RATE_LIMIT_MAX = 500;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 let calls: number[] = [];
@@ -130,21 +122,15 @@ async function doRefreshAccessToken(): Promise<string | null> {
     // O refresh token atual fica em cookie HTTP-only. Versões antigas também
     // podem tê-lo no storage, então mantemos esse valor apenas como compatibilidade.
     const refreshToken = authStorage.getRefreshToken();
-    const res = await fetch(requestUrl('/api/auth/refresh'), {
+    const res = await fetch(`${API_BASE}/api/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       credentials: 'include',
     });
     if (!res.ok) {
-      // O endpoint rejeita sessões inválidas com 401. Um 403 pode vir de
-      // uma camada intermediária e não comprova que a sessão expirou.
-      if (res.status !== 401) {
-        throw new ApiError(
-          'Não foi possível renovar a sessão agora. Tente novamente.',
-          res.status,
-          res.status === 403 ? 'AUTH_REFRESH_BLOCKED' : undefined
-        );
+      if (res.status !== 401 && res.status !== 403) {
+        throw new ApiError('Não foi possível renovar a sessão agora. Tente novamente.', res.status);
       }
       if (revision !== authStorage.getRevision()) return null;
       authStorage.clearTokens();
@@ -313,7 +299,7 @@ export const apiClient = async <T>(
 
   let res: Response;
   try {
-    res = await fetch(requestUrl(url), {
+    res = await fetch(`${API_BASE}${url}`, {
       method,
       headers,
       body: hasJsonBody ? JSON.stringify(sanitize(body)) : undefined,
@@ -426,7 +412,7 @@ export const apiFetch = async (
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
 
   try {
-    const response = await fetch(requestUrl(url), {
+    const response = await fetch(`${API_BASE}${url}`, {
       ...init,
       headers,
       credentials: init.credentials ?? 'include',

@@ -134,6 +134,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
   const [activeTab, setActiveTab] = useState<ProfitSection>('overview');
   const [showSettings, setShowSettings] = useState(false);
   const [taxRate, setTaxRate] = useState('');
+  const [commission, setCommission] = useState('');
 
   const loadData = useCallback(async () => {
     try {
@@ -152,6 +153,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
       setByService(svc);
       setByStaff(stf);
       setTaxRate(String(s.defaultTaxRate));
+      setCommission(String(s.defaultCommission));
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Erro ao carregar dados';
       setError(msg);
@@ -185,11 +187,11 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
       setNotice(null);
       await profitApi.updateSettings(barbershopId, {
         defaultTaxRate: parseFloat(taxRate) || 0,
-        defaultCommission: settings?.defaultCommission ?? 0,
+        defaultCommission: parseFloat(commission) || 0,
       });
       setShowSettings(false);
       await loadData();
-      setNotice('Imposto salvo. Clique em “Atualizar números” para aplicar no mês.');
+      setNotice('Porcentagens salvas. Clique em “Atualizar números” para aplicar no mês.');
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Erro ao salvar configurações';
       setError(msg);
@@ -283,7 +285,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-bg px-3 text-sm font-semibold text-text-secondary transition hover:bg-surface-2 hover:text-text-primary"
                 >
                   <Settings size={16} aria-hidden />
-                  Imposto e comissões
+                  Impostos e comissão
                 </button>
                 <button
                   type="button"
@@ -317,7 +319,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
             </li>
             {!readOnly && (
               <li>
-                <strong className="text-text-primary">Informe o imposto sobre vendas</strong> (só
+                <strong className="text-text-primary">Informe seus impostos e comissão</strong> (só
                 uma vez). Se não souber o imposto, pergunte ao seu contador ou deixe 0.
               </li>
             )}
@@ -340,9 +342,9 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
 
         {showSettings && !readOnly && (
           <div className="m-5 rounded-2xl border border-border bg-bg p-4">
-            <h3 className="font-bold text-text-primary">Imposto e comissões</h3>
+            <h3 className="font-bold text-text-primary">Impostos e comissão</h3>
             <p className="mt-1 text-sm text-text-secondary">
-              Ao atualizar um mês, usamos o imposto configurado e as comissões lançadas naquele período.
+              Essas porcentagens entram na conta do lucro de todos os meses.
             </p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <div>
@@ -366,10 +368,26 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
                 </p>
               </div>
               <div>
-                <h4 className="text-sm font-semibold text-text-primary">Comissões por atendimento</h4>
-                <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-                  Configure o percentual no cadastro de cada serviço. O lucro desconta os valores
-                  registrados nos atendimentos, incluindo a divisão entre profissionais.
+                <label
+                  htmlFor="profit-commission"
+                  className="text-sm font-medium text-text-primary"
+                >
+                  Comissão da equipe (%)
+                </label>
+                <input
+                  type="number"
+                  id="profit-commission"
+                  aria-describedby="profit-commission-help"
+                  value={commission}
+                  onChange={e => setCommission(e.target.value)}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text-primary outline-none focus:border-accent"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                />
+                <p id="profit-commission-help" className="mt-1 text-xs text-text-muted">
+                  Quanto do valor do serviço fica com o profissional. Exemplo: 40 significa R$ 40 a
+                  cada R$ 100 atendidos.
                 </p>
               </div>
             </div>
@@ -386,7 +404,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
                 onClick={handleSaveSettings}
                 className="min-h-11 rounded-xl bg-accent px-4 text-sm font-bold text-accent-fg transition hover:bg-accent-hover"
               >
-                Salvar imposto
+                Salvar porcentagens
               </button>
             </div>
           </div>
@@ -515,9 +533,9 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
                   </div>
                 </div>
                 <div className={cardClass}>
-                  <h3 className="font-bold text-text-primary">Imposto, comissões e margem</h3>
+                  <h3 className="font-bold text-text-primary">Porcentagens usadas na conta</h3>
                   <p className="mb-3 mt-1 text-xs text-text-muted">
-                    O imposto exibido é o atual. Atualize o mês para aplicar alterações.
+                    Estes são os valores que você definiu em “Impostos e comissão”.
                   </p>
                   <div className="space-y-3 text-sm">
                     <div className="flex items-start justify-between gap-4">
@@ -532,10 +550,10 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <div className="text-text-primary">Comissão da equipe</div>
-                        <div className="text-xs text-text-muted">Total registrado no período calculado.</div>
+                        <div className="text-xs text-text-muted">Parte do serviço que fica com o profissional.</div>
                       </div>
                       <span className="shrink-0 font-bold text-text-primary">
-                        {brl(periodData.totals.commissionAmt)}
+                        {settings ? `${settings.defaultCommission}%` : '-'}
                       </span>
                     </div>
                     <div className="flex items-start justify-between gap-4 border-t border-border pt-3">
@@ -556,7 +574,7 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
                       onClick={() => setShowSettings(true)}
                       className="mt-4 min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-text-secondary transition hover:bg-surface-2 hover:text-text-primary"
                     >
-                      Mudar imposto
+                      Mudar porcentagens
                     </button>
                   )}
                 </div>

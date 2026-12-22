@@ -78,7 +78,7 @@ export const EmailHistoryPanel: React.FC<EmailHistoryPanelProps> = ({ barbershop
           <h3 className="font-bold text-text-primary flex items-center gap-2">
             <Mail size={16} className="text-accent" aria-hidden /> Histórico de e-mails
           </h3>
-          <p className="mt-1 text-sm font-medium text-text-secondary">
+          <p className="text-xs text-text-muted mt-0.5">
             O que foi enviado da sua conta. Mostra tentativas e falhas sem revelar conteúdo dos e-mails.
           </p>
         </div>
@@ -105,7 +105,7 @@ export const EmailHistoryPanel: React.FC<EmailHistoryPanelProps> = ({ barbershop
           <p className="mt-3 text-sm font-semibold text-text-secondary">
             Nenhum e-mail enviado ainda.
           </p>
-          <p className="mt-1 text-sm text-text-secondary">
+          <p className="text-xs text-text-muted mt-1">
             A história será preenchida conforme você usar a plataforma.
           </p>
         </div>

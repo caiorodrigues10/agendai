@@ -22,10 +22,7 @@ const invoice: Invoice = {
 
 it('mostra "Cancelando" (não "Emitida") quando a nota tem cancelamento pendente', () => {
   render(
-    <InvoiceList
-      invoices={[{ ...invoice, id: 'inv-cancel', cancelPending: true }, invoice]}
-      onOpen={vi.fn()}
-    />
+    <InvoiceList invoices={[{ ...invoice, cancelPending: true }, invoice]} onOpen={vi.fn()} />
   );
 
   // Mobile (cards) + desktop (tabela): os dois layouts renderizam no DOM.

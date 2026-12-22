@@ -160,7 +160,36 @@ const getPanelPathForRole = (role?: StaffMember['role'] | string | null) => {
     : '/app/queue';
 };
 
-import { GoogleButton } from './GoogleButton';
+/**
+ * Carrega o GIS (Google Identity Services) sob demanda — hover/foco/clique no
+ * botão Google — em vez de no mount, para não disputar banda com o LCP.
+ * Módulo compartilhado: a promessa evita múltiplas injeções entre montagens.
+ */
+let gsiPromise: Promise<void> | null = null;
+const ensureGis = (): Promise<void> => {
+  if (gsiPromise) return gsiPromise;
+  gsiPromise = new Promise<void>((resolve, reject) => {
+    const w = window as Window & { google?: { accounts?: { id?: unknown } } };
+    if (w.google?.accounts?.id) {
+      resolve();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      // Reseta para permitir retry: antes, a promessa rejeitada ficava presa e
+      // todo clique seguinte falhava sem chance de recarregar o script.
+      gsiPromise = null;
+      script.remove();
+      reject(new Error('Falha ao carregar script do Google.'));
+    };
+    document.head.appendChild(script);
+  });
+  return gsiPromise;
+};
 
 export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const navigate = useNavigate();
@@ -228,8 +257,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const googleRenderedRef = useRef(false);
   const [googleRegisterError, setGoogleRegisterError] = useState<string | null>(null);
   const [googleEmailLocked, setGoogleEmailLocked] = useState(false);
+  const googleAuthModeRef = useRef<Tab>(mode);
+  const handleGoogleRegisterCredentialRef = useRef<(idToken: string) => void>(() => undefined);
 
   const handleGoogleCredential = async (idToken: string) => {
     setGoogleError(null);
@@ -242,6 +274,66 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
     }
   };
 
+  const initializeGoogle = () => {
+    if (!googleClientId || googleRenderedRef.current) return;
+    try {
+      const google = (window as unknown as { google: { accounts: { id: { initialize: (opts: Record<string, unknown>) => void } } } }).google;
+      google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: ({ credential }: { credential?: string }) => {
+          if (!credential) return;
+          if (googleAuthModeRef.current === 'register') {
+            handleGoogleRegisterCredentialRef.current(credential);
+          } else {
+            handleGoogleCredential(credential);
+          }
+        },
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+      googleRenderedRef.current = true;
+    } catch {
+      setGoogleError('Erro ao inicializar botão Google.');
+    }
+  };
+
+  /** Pré-carrega o GIS quando o usuário demonstra intenção (hover/foco no botão). */
+  const prefetchGoogle = () => {
+    if (!googleClientId) return;
+    void ensureGis()
+      .then(initializeGoogle)
+      .catch(() => undefined);
+  };
+
+  const handleGoogleClick = async () => {
+    if (!googleClientId) return;
+    try {
+      await ensureGis();
+    } catch {
+      setGoogleError('Falha ao carregar script do Google.');
+      return;
+    }
+    // Garante initialize antes do prompt mesmo que o prefetch ainda não tenha resolvido.
+    initializeGoogle();
+    const w = window as unknown as { google?: { accounts?: { id?: { prompt: (cb: (notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean }) => void) => void } } } };
+    if (!w.google?.accounts?.id) {
+      // Retorno silencioso confundia o usuário (clique "não fazia nada").
+      const message = 'Não foi possível carregar o Google. Tente novamente.';
+      if (googleAuthModeRef.current === 'register') setGoogleRegisterError(message);
+      else setGoogleError(message);
+      return;
+    }
+    w.google.accounts.id.prompt(notification => {
+      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+        const message = 'Não foi possível continuar com o Google. Tente novamente.';
+        if (googleAuthModeRef.current === 'register') {
+          setGoogleRegisterError(message);
+        } else {
+          setGoogleError(message);
+        }
+      }
+    });
+  };
 
   useEffect(() => {
     setTab(mode);
@@ -365,6 +457,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       registerForm.setValue('ownerName', ownerName, { shouldValidate: true });
     }
   };
+
+  useEffect(() => {
+    handleGoogleRegisterCredentialRef.current = handleGoogleRegisterCredential;
+  });
+
+  useEffect(() => {
+    googleAuthModeRef.current = tab;
+  }, [tab]);
 
   const handleLogoClick = () => {
     if (!user) {
@@ -923,17 +1023,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   transition={{ duration: 0.2 }}
                   className="w-full space-y-3"
                 >
-                  <div className="flex items-end justify-between gap-3 px-1">
-                    <div>
-                      <p className="text-[11px] font-black uppercase tracking-[0.18em] text-text-primary">
-                        Acessos recentes
-                      </p>
-                      <p className="mt-1 text-xs text-text-muted">Continue de onde parou</p>
-                    </div>
-                    <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-1 text-[10px] font-bold text-accent">
-                      {savedAccounts.length} {savedAccounts.length === 1 ? 'conta' : 'contas'}
-                    </span>
-                  </div>
+                  <p className="text-2xs font-bold uppercase tracking-wider text-text-secondary">
+                    Contas salvas
+                  </p>
                   <AnimatePresence>
                     {savedAccounts.map(account => (
                       <motion.div
@@ -943,7 +1035,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, x: -16 }}
                         transition={{ duration: 0.2 }}
-                        className="group flex items-stretch gap-1 rounded-2xl border border-border/80 bg-bg/70 p-1 shadow-sm transition-all hover:border-accent/50 hover:bg-accent/[0.03]"
+                        className="group flex items-stretch gap-1 rounded-xl border border-border bg-bg transition-all hover:border-accent/40"
                       >
                         <button
                           type="button"
@@ -958,7 +1050,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                               setSavedAccounts(authStorage.getSavedAccounts());
                             }
                           }}
-                          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left"
+                          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl p-3 text-left"
                         >
                           <Avatar name={account.name} src={account.avatarUrl} size="sm" />
                           <div className="min-w-0 flex-1">
@@ -986,7 +1078,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   <button
                     type="button"
                     onClick={() => setShowManualLoginForm(true)}
-                    className="w-full min-h-11 rounded-xl border border-dashed border-border/80 text-xs font-semibold text-text-muted transition-colors hover:border-accent/40 hover:bg-accent/[0.03] hover:text-accent"
+                    className="w-full min-h-11 text-xs text-text-muted hover:text-accent transition-colors py-2"
                   >
                     + Usar outra conta
                   </button>
@@ -1545,7 +1637,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                           )}
                         </div>
                         {!Object.values(scheduleDays).some(d => d.isOpen) && (
-                          <p role="alert" className="text-sm text-danger">Selecione pelo menos 1 dia</p>
+                          <p className="text-2xs text-danger">Selecione pelo menos 1 dia</p>
                         )}
                       </div>
 
@@ -1592,9 +1684,42 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   <span className="text-2xs text-text-muted uppercase">ou</span>
                   <div className="flex-1 h-px bg-border" />
                 </div>
-                <GoogleButton clientId={googleClientId} disabled={submitting} mode="register" onCredential={handleGoogleRegisterCredential} />
+                <button
+                  type="button"
+                  onClick={handleGoogleClick}
+                  onPointerDown={prefetchGoogle}
+                  onPointerEnter={prefetchGoogle}
+                  onFocus={prefetchGoogle}
+                  disabled={submitting}
+                  className="w-full min-h-12 max-sm:min-h-14 py-3 rounded-xl border border-border bg-bg hover:bg-surface hover:border-border-strong text-text-primary text-xs max-sm:text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 cursor-pointer"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                      fill="#4285F4"
+                    />
+                    <path
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      fill="#34A853"
+                    />
+                    <path
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                      fill="#FBBC05"
+                    />
+                    <path
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                      fill="#EA4335"
+                    />
+                  </svg>
+                  Cadastrar com Google
+                </button>
                 {googleRegisterError && (
-                  <p role="alert" className="mt-2 text-center text-sm font-medium text-danger">{googleRegisterError}</p>
+                  <p className="text-2xs text-center text-danger mt-2">{googleRegisterError}</p>
                 )}
                 {googleRegisterMode && (
                   <button
@@ -1603,7 +1728,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       resetGoogleRegisterMode();
                       setRegisterFieldsUnlocked(false);
                     }}
-                    className="w-full min-h-11 mt-2 text-sm text-text-secondary hover:text-accent transition-colors py-1"
+                    className="w-full mt-2 text-2xs text-text-muted hover:text-accent transition-colors py-1"
                   >
                     Usar e-mail e senha
                   </button>
@@ -1612,16 +1737,48 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             )}
 
             {tab === 'login' && googleClientId && (
-              <div className="mt-5 w-full rounded-2xl border border-border/70 bg-bg/40 px-3 py-3">
+              <div className="w-full mt-4">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex-1 h-px bg-border" />
                   <span className="text-2xs text-text-muted uppercase">ou</span>
                   <div className="flex-1 h-px bg-border" />
                 </div>
-                <p className="mb-3 text-center text-[11px] font-medium text-text-muted">Ou entre com sua conta Google</p>
-                <GoogleButton clientId={googleClientId} disabled={submitting} mode="login" onCredential={handleGoogleCredential} />
+                <button
+                  type="button"
+                  onClick={handleGoogleClick}
+                  onPointerDown={prefetchGoogle}
+                  onPointerEnter={prefetchGoogle}
+                  onFocus={prefetchGoogle}
+                  disabled={submitting}
+                  className="w-full min-h-12 max-sm:min-h-14 py-3 rounded-xl border border-border bg-bg hover:bg-surface hover:border-border-strong text-text-primary text-xs max-sm:text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-200 disabled:opacity-60 cursor-pointer"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                      fill="#4285F4"
+                    />
+                    <path
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                      fill="#34A853"
+                    />
+                    <path
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                      fill="#FBBC05"
+                    />
+                    <path
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                      fill="#EA4335"
+                    />
+                  </svg>
+                  Entrar com Google
+                </button>
                 {googleError && (
-                  <p role="alert" className="mt-2 text-center text-sm font-medium text-danger">{googleError}</p>
+                  <p className="text-2xs text-center text-danger mt-2">{googleError}</p>
                 )}
               </div>
             )}

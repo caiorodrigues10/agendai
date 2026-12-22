@@ -7,9 +7,8 @@ vi.mock('../../infra/invoicesApi', () => ({
   invoicesApi: { list: vi.fn() },
 }));
 
-let shopId = 'shop-1';
 vi.mock('../../contexts/BarbershopFiltersContext', () => ({
-  useBarbershopFilters: () => ({ barbershopId: shopId }),
+  useBarbershopFilters: () => ({ barbershopId: 'shop-1' }),
 }));
 
 vi.mock('./useInvoicesRealtime', () => ({ useInvoicesRealtime: () => false }));
@@ -25,7 +24,6 @@ const emptyResult: InvoiceListResult = {
 };
 
 beforeEach(() => {
-  shopId = 'shop-1';
   vi.clearAllMocks();
   list.mockResolvedValue(emptyResult);
 });
@@ -34,7 +32,9 @@ it('chip "Cancelamento pendente" filtra a lista com o pseudo-status CANCEL_PENDI
   const user = userEvent.setup();
   render(<InvoicesHub />);
 
-  await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ status: '' })));
+  await waitFor(() =>
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ status: '' }))
+  );
 
   await user.click(screen.getByRole('button', { name: 'Cancelamento pendente' }));
 
@@ -47,18 +47,4 @@ it('chip "Cancelamento pendente" filtra a lista com o pseudo-status CANCEL_PENDI
     'aria-pressed',
     'true'
   );
-});
-
-it('cancela a busca do salão anterior ao trocar de contexto e ao sair', async () => {
-  list.mockImplementationOnce(() => new Promise<InvoiceListResult>(() => undefined));
-  const view = render(<InvoicesHub />);
-  await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
-  const first = list.mock.calls[0][0]?.signal;
-  expect(first?.aborted).toBe(false);
-  shopId = 'shop-2';
-  view.rerender(<InvoicesHub />);
-  await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-  expect(first?.aborted).toBe(true);
-  view.unmount();
-  expect(list.mock.calls[1][0]?.signal?.aborted).toBe(true);
 });

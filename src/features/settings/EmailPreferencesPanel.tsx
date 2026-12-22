@@ -120,12 +120,12 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
           <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
             <Mail size={18} className="text-accent" aria-hidden /> Notificações por e-mail
           </h3>
-          <p className="mt-1 text-sm font-medium text-text-secondary">
+          <p className="text-sm text-text-secondary mt-1">
             Escolha quais e-mails você quer receber no endereço da sua conta.
           </p>
         </div>
         {error ? (
-          <span className="flex items-center gap-1.5 text-sm text-danger">
+          <span className="flex items-center gap-1.5 text-xs text-danger">
             <AlertTriangle size={14} aria-hidden /> Erro ao carregar
           </span>
         ) : null}
@@ -147,17 +147,17 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
                   : 'border-border bg-surface'
               }`}
             >
-              <div className="flex items-start justify-between gap-3 p-5">
+              <div className="flex items-start justify-between gap-3 p-4">
                 <div className="flex items-start gap-3">
                   <div className={`rounded-lg p-2 shrink-0 ${enabled ? 'bg-accent/10 text-accent' : 'bg-bg text-text-muted'}`}>
                     <Icon size={18} aria-hidden />
                   </div>
                   <div className="min-w-0">
                     <h4 className="font-bold text-text-primary">{label}</h4>
-                    <p className="mt-1 text-sm font-medium leading-relaxed text-text-secondary">{description}</p>
-                    <ul className="mt-3 space-y-1.5">
+                    <p className="text-xs text-text-secondary mt-1 leading-relaxed">{description}</p>
+                    <ul className="mt-2 space-y-1">
                       {examples.map(ex => (
-                        <li key={ex} className="text-sm text-text-secondary">
+                        <li key={ex} className="text-xs text-text-muted">
                           • {ex}
                         </li>
                       ))}
@@ -168,7 +168,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
                 {/* Toggle */}
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                   {disabledByPolicy ? (
-                    <span className="rounded-full border border-border bg-bg px-3 py-1 text-sm font-bold text-text-muted">
+                    <span className="rounded-full border border-border bg-bg px-3 py-1 text-xs font-bold text-text-muted">
                       Obrigatório
                     </span>
                   ) : (
@@ -207,7 +207,7 @@ export const EmailPreferencesPanel: React.FC<EmailPreferencesPanelProps> = ({
           <button
             type="button"
             onClick={() => void handleAllOff()}
-            className="min-h-11 rounded-xl border border-border px-3 text-sm font-bold text-text-secondary hover:border-danger/40 hover:text-danger"
+            className="min-h-10 rounded-xl border border-border px-3 text-xs font-bold text-text-secondary hover:border-danger/40 hover:text-danger"
           >
             Desativar opcionais
           </button>

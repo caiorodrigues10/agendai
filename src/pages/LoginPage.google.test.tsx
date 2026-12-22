@@ -1,6 +1,20 @@
 /// <reference types="vitest/globals" />
-
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+/**
+ * Auditoria Google Auth — LoginPage (não altera produção).
+ *
+ * Cobre o item 1b/2f da verificação:
+ * - sem VITE_GOOGLE_CLIENT_ID o botão some em silêncio (sem erro no console/UI);
+ * - com Client ID o botão aparece no login e na etapa 1 do cadastro;
+ * - clique injeta o GIS; falha de carga vira mensagem de erro (retry possível);
+ * - prompt não exibido → mensagem de erro (não é clique "mudo");
+ * - callback do GIS chama loginWithGoogle e a falha vira mensagem visível;
+ * - o GIS é inicializado uma única vez por montagem;
+ * - no cadastro o callback preenche/trava o e-mail (authMethod=google).
+ *
+ * Ordem importa: `gsiPromise` é estado de módulo do LoginPage. Os testes que
+ * injetam o script rodam antes dos que já partem com `window.google` pronto.
+ */
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { LoginPage } from './LoginPage';
 import { renderWithProviders } from '../tests/testUtils';
 
@@ -72,25 +86,31 @@ function removeGisScripts() {
   gisScripts().forEach(s => s.remove());
 }
 
+/** Instala um GIS falso no window (initialize/prompt controlados pelo teste). */
 function installFakeGis() {
   const initialize = vi.fn();
-  const renderButton = vi.fn();
+  const prompt = vi.fn();
   (window as unknown as { google?: unknown }).google = {
-    accounts: { id: { initialize, renderButton } },
+    accounts: { id: { initialize, prompt } },
   };
-  return { initialize, renderButton };
+  return { initialize, prompt };
 }
 
 function lastInitOptions(): GisInitOptions {
-  const { initialize } = (
-    window as unknown as { google: { accounts: { id: { initialize: ReturnType<typeof vi.fn> } } } }
-  ).google.accounts.id;
+  const { initialize } = (window as unknown as { google: { accounts: { id: { initialize: ReturnType<typeof vi.fn> } } } })
+    .google.accounts.id;
   expect(initialize).toHaveBeenCalled();
   return initialize.mock.calls[initialize.mock.calls.length - 1][0] as GisInitOptions;
 }
 
 function makeCredential(payload: Record<string, unknown>) {
   return ['header', btoa(JSON.stringify(payload)), 'signature'].join('.');
+}
+
+async function clickGoogleButton(name: RegExp) {
+  fireEvent.click(screen.getByRole('button', { name }));
+  await waitFor(() => expect(gisScripts().length).toBeGreaterThan(0));
+  return gisScripts()[gisScripts().length - 1];
 }
 
 beforeEach(() => {
@@ -125,76 +145,77 @@ describe('LoginPage — botão Google (item 1b/2f)', () => {
     expect(screen.queryByRole('button', { name: /cadastrar com google/i })).toBeNull();
   });
 
-  it.each(['login', 'register'] as const)('usa botão oficial em %s', async mode => {
-    const { renderButton } = installFakeGis();
-    renderWithProviders(<LoginPage mode={mode} />, {
-      route: mode === 'login' ? '/login' : '/cadastro',
-    });
-    await waitFor(() =>
-      expect(renderButton).toHaveBeenCalledWith(
-        expect.any(HTMLElement),
-        expect.objectContaining({ text: mode === 'login' ? 'signin_with' : 'signup_with' })
-      )
-    );
+  it('com Client ID os dois botões aparecem', () => {
+    const { unmount } = renderWithProviders(<LoginPage />, { route: '/login' });
+    expect(screen.getByRole('button', { name: /entrar com google/i })).toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<LoginPage mode="register" />, { route: '/cadastro' });
+    expect(screen.getByRole('button', { name: /cadastrar com google/i })).toBeInTheDocument();
   });
 
-  it('permite tentar novamente após falha de rede', async () => {
+  it('o script do GIS só é injetado na interação, nunca no mount', () => {
     renderWithProviders(<LoginPage />, { route: '/login' });
-    const [script] = gisScripts();
+    expect(gisScripts()).toHaveLength(0);
+  });
+});
+
+describe('LoginPage — carregamento do GIS', () => {
+  it('clique injeta o script e a falha de carga vira mensagem de erro', async () => {
+    renderWithProviders(<LoginPage />, { route: '/login' });
+
+    const script = await clickGoogleButton(/entrar com google/i);
+
     script.onerror?.(new Event('error'));
 
-    fireEvent.click(await screen.findByRole('button', { name: /tentar novamente/i }));
-    const [retry] = gisScripts();
-    expect(retry).not.toBe(script);
-    const { renderButton } = installFakeGis();
-    retry.onload?.(new Event('load'));
-    await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByText('Falha ao carregar script do Google.')).toBeInTheDocument()
+    );
     expect(loginWithGoogleMock).not.toHaveBeenCalled();
   });
 
   it('GIS carregado: initialize usa o client_id e o callback chama loginWithGoogle', async () => {
     renderWithProviders(<LoginPage />, { route: '/login' });
 
-    const [script] = gisScripts();
+    const script = await clickGoogleButton(/entrar com google/i);
     const { initialize } = installFakeGis();
     script.onload?.(new Event('load'));
 
     await waitFor(() => expect(initialize).toHaveBeenCalledTimes(1));
     expect(lastInitOptions().client_id).toBe(GOOGLE_CLIENT_ID);
 
-    act(() => {
-      lastInitOptions().callback?.({ credential: 'fake-google-credential' });
-    });
+    lastInitOptions().callback?.({ credential: 'fake-google-credential' });
     await waitFor(() => expect(loginWithGoogleMock).toHaveBeenCalledWith('fake-google-credential'));
   });
 });
 
-describe('LoginPage — renderButton e erros do login Google', () => {
-  it('ignora respostas após sair do login', async () => {
-    const { initialize } = installFakeGis();
-    const { unmount } = renderWithProviders(<LoginPage />, { route: '/login' });
-    await waitFor(() => expect(initialize).toHaveBeenCalled());
-    unmount();
-    act(() => {
-      lastInitOptions().callback?.({ credential: 'old' });
-    });
-    expect(loginWithGoogleMock).not.toHaveBeenCalled();
+describe('LoginPage — prompt e erros do login Google', () => {
+  it('prompt não exibido mostra mensagem de erro (clique não fica mudo)', async () => {
+    const { prompt } = installFakeGis();
+    prompt.mockImplementation(cb => cb({ isNotDisplayed: () => true, isSkippedMoment: () => false }));
+    renderWithProviders(<LoginPage />, { route: '/login' });
+
+    fireEvent.click(screen.getByRole('button', { name: /entrar com google/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Não foi possível continuar com o Google. Tente novamente.')).toBeInTheDocument()
+    );
   });
 
   it('falha do loginWithGoogle exibe a mensagem devolvida pelo AuthContext', async () => {
-    const { initialize } = installFakeGis();
-
+    const { initialize, prompt } = installFakeGis();
+    prompt.mockImplementation(cb => cb({ isNotDisplayed: () => false, isSkippedMoment: () => false }));
     loginWithGoogleMock.mockResolvedValue({
       ok: false,
       message: 'Conta não encontrada. Cadastre-se normalmente com e-mail e senha.',
     });
     renderWithProviders(<LoginPage />, { route: '/login' });
 
+    fireEvent.click(screen.getByRole('button', { name: /entrar com google/i }));
+
     await waitFor(() => expect(initialize).toHaveBeenCalled());
     const { callback } = lastInitOptions();
-    act(() => {
-      callback?.({ credential: 'fake-google-credential' });
-    });
+    callback?.({ credential: 'fake-google-credential' });
 
     await waitFor(() =>
       expect(
@@ -205,10 +226,15 @@ describe('LoginPage — renderButton e erros do login Google', () => {
   });
 
   it('sem google.accounts.id no window a mensagem de erro é explícita', async () => {
+    // Estado anômalo: a promessa do script já resolveu mas a API não está no
+    // window (rede/firewall). O clique antigo falhava em silêncio.
     renderWithProviders(<LoginPage />, { route: '/login' });
 
-    gisScripts()[0].onload?.(new Event('load'));
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /entrar com google/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Não foi possível carregar o Google. Tente novamente.')).toBeInTheDocument()
+    );
     expect(loginWithGoogleMock).not.toHaveBeenCalled();
   });
 
@@ -216,21 +242,24 @@ describe('LoginPage — renderButton e erros do login Google', () => {
     const { initialize } = installFakeGis();
     renderWithProviders(<LoginPage />, { route: '/login' });
 
+    fireEvent.click(screen.getByRole('button', { name: /entrar com google/i }));
+    fireEvent.click(screen.getByRole('button', { name: /entrar com google/i }));
+
     await waitFor(() => expect(initialize).toHaveBeenCalledTimes(1));
   });
 });
 
 describe('LoginPage — cadastro com Google', () => {
   it('callback no cadastro preenche o e-mail e entra no modo Google', async () => {
-    const { initialize } = installFakeGis();
-
+    const { initialize, prompt } = installFakeGis();
+    prompt.mockImplementation(cb => cb({ isNotDisplayed: () => false, isSkippedMoment: () => false }));
     renderWithProviders(<LoginPage mode="register" />, { route: '/cadastro' });
+
+    fireEvent.click(screen.getByRole('button', { name: /cadastrar com google/i }));
 
     await waitFor(() => expect(initialize).toHaveBeenCalled());
     const { callback } = lastInitOptions();
-    act(() => {
-      callback?.({ credential: makeCredential({ email: 'dono@salao.com', name: 'Dono Teste' }) });
-    });
+    callback?.({ credential: makeCredential({ email: 'dono@salao.com', name: 'Dono Teste' }) });
 
     await waitFor(() =>
       expect(screen.getByPlaceholderText('seu@email.com')).toHaveValue('dono@salao.com')

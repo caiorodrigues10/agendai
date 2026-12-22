@@ -321,15 +321,14 @@ describe('Cadastro em 3 etapas (wizard)', () => {
     expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
   });
 
-  it('a seção do Google só existe na etapa 1', async () => {
+  it('o botão do Google só existe na etapa 1', async () => {
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-google-client-id');
     renderWithProviders(<LoginPage mode="register" />, { route: '/cadastro' });
 
-    // O GoogleButton monta o GIS na etapa 1 e mostra o estado de carregamento.
-    expect(screen.getByText('Carregando Google…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cadastrar com google/i })).toBeInTheDocument();
 
     await goToStep2();
-    expect(screen.queryByText('Carregando Google…')).toBeNull();
+    expect(screen.queryByRole('button', { name: /cadastrar com google/i })).toBeNull();
   });
 
   it('erro de campo na etapa 3 leva o foco para o primeiro campo inválido', async () => {

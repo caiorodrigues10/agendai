@@ -98,7 +98,7 @@ export const TAB_GROUPS: TabGroup[] = [
     id: 'operacao',
     label: 'Atendimento',
     tabs: [
-      { id: 'overview', label: 'Hoje', icon: 'LuCalendarDays' },
+      { id: 'overview', label: 'Agendamentos', icon: 'LuCalendarDays' },
       {
         id: 'onboarding',
         label: 'Configuração inicial',
@@ -217,16 +217,12 @@ export const TAB_GROUPS: TabGroup[] = [
   },
 ];
 
-/**
- * Primary destinations kept visible in the compact bottom navigation, in
- * order: Hoje (overview), Agenda (appointments), Clientes (clients) and
- * Serviços (services) — plus the "Menu" button that opens the rest.
- */
+/** Primary destinations kept visible in the compact bottom navigation. */
 export const MOBILE_PRIMARY_TAB_IDS = [
   'overview',
-  'appointments',
-  'clients',
   'services',
+  'offers',
+  'link',
 ] as const;
 
 /** Flat lookup of all tab IDs */
@@ -238,7 +234,7 @@ export const ALL_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id));
  */
 export const LEGACY_TAB_REDIRECTS: Record<string, string> = {
   gallery: 'posts',
-  // A fila agora fica dentro de "Hoje".
+  // A fila agora fica dentro de "Agendamentos".
   queue: 'overview',
 };
 

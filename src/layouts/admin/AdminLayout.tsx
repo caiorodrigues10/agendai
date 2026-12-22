@@ -26,7 +26,6 @@ const NAV_ITEMS: {
   { to: '/master/segments', icon: LuLayers, label: 'Segmentos', permission: INTERNAL_PERMISSIONS.DASHBOARD_READ },
   { to: '/master/operations', icon: LuActivity, label: 'Operação', permission: INTERNAL_PERMISSIONS.OPERATIONS_READ },
   { to: '/master/audit', icon: LuShield, label: 'Auditoria', permission: INTERNAL_PERMISSIONS.AUDIT_READ },
-  { to: '/master/fiscal', icon: LuCreditCard, label: 'Saúde fiscal', permission: INTERNAL_PERMISSIONS.FINANCE_READ },
   { to: '/master/billing', icon: LuCreditCard, label: 'Faturamento', permission: INTERNAL_PERMISSIONS.FINANCE_READ },
   { to: '/master/referrals', icon: LuGift, label: 'Indicações', permission: INTERNAL_PERMISSIONS.REFERRALS_READ },
   { to: '/master/crm', icon: LuRefreshCcw, label: 'Manutenção do CRM', permission: INTERNAL_PERMISSIONS.DASHBOARD_READ },

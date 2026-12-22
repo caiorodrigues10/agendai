@@ -27,39 +27,22 @@ export function useInvoicesRealtime(
     if (!barbershopId || !enabled || typeof WebSocket === 'undefined') return;
 
     let stopped = false;
-    let disposed = false;
     let socket: WebSocket | null = null;
     let reconnectTimer: number | undefined;
     let coalesceTimer: number | undefined;
     let attempt = 0;
 
-    const clearCoalesce = () => {
-      window.clearTimeout(coalesceTimer);
-      coalesceTimer = undefined;
-    };
-
     const scheduleChange = () => {
-      if (stopped || coalesceTimer !== undefined) return;
+      if (coalesceTimer !== undefined) return;
       coalesceTimer = window.setTimeout(() => {
         coalesceTimer = undefined;
-        if (!stopped) onChangeRef.current();
+        onChangeRef.current();
       }, COALESCE_MS);
-    };
-
-    const scheduleReconnect = () => {
-      if (stopped || reconnectTimer !== undefined || document.visibilityState !== 'visible') return;
-      const delay = Math.min(1000 * 2 ** attempt, WS_RECONNECT_MAX_MS);
-      attempt += 1;
-      reconnectTimer = window.setTimeout(() => {
-        reconnectTimer = undefined;
-        connect();
-      }, delay);
     };
 
     const disconnect = () => {
       window.clearTimeout(reconnectTimer);
       reconnectTimer = undefined;
-      clearCoalesce();
       if (socket) {
         socket.onopen = null;
         socket.onmessage = null;
@@ -68,31 +51,21 @@ export function useInvoicesRealtime(
         socket.close();
         socket = null;
       }
-      if (!disposed) setConnected(false);
+      setConnected(false);
     };
 
     const connect = () => {
       if (stopped || document.visibilityState !== 'visible') return;
       disconnect();
-      let next: WebSocket;
-      try {
-        next = new WebSocket(realtimeWsUrl(barbershopId));
-      } catch {
-        // Falha síncrona (ex.: URL inválida): reagenda com backoff em vez de quebrar o efeito.
-        scheduleReconnect();
-        return;
-      }
+      const next = new WebSocket(realtimeWsUrl(barbershopId));
       socket = next;
-      const isCurrent = () => !stopped && socket === next;
       next.onopen = () => {
-        if (!isCurrent()) return;
         attempt = 0;
         setConnected(true);
         // Eventos podem ter passado enquanto o socket estava fora: reconcilia ao conectar.
         scheduleChange();
       };
       next.onmessage = event => {
-        if (!isCurrent()) return;
         if (typeof event.data !== 'string' || event.data === 'pong') return;
         try {
           const msg = JSON.parse(event.data) as { type?: string };
@@ -102,26 +75,20 @@ export function useInvoicesRealtime(
         }
       };
       next.onclose = () => {
-        if (socket !== next) return;
-        if (!disposed) setConnected(false);
-        scheduleReconnect();
+        setConnected(false);
+        if (stopped || document.visibilityState !== 'visible') return;
+        const delay = Math.min(1000 * 2 ** attempt, WS_RECONNECT_MAX_MS);
+        attempt += 1;
+        reconnectTimer = window.setTimeout(connect, delay);
       };
-      next.onerror = () => {
-        if (!isCurrent()) return;
-        try {
-          next.close();
-        } catch {
-          scheduleReconnect();
-        }
-      };
+      next.onerror = () => next.close();
     };
 
     const handleVisibility = () => {
-      if (disposed) return;
       if (document.visibilityState === 'visible') {
-        // A recarga de reconciliação acontece no onopen do novo socket; disparar aqui também duplicaria.
         stopped = false;
         if (!socket) connect();
+        scheduleChange();
       } else {
         stopped = true;
         disconnect();
@@ -132,9 +99,8 @@ export function useInvoicesRealtime(
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      disposed = true;
       stopped = true;
-      clearCoalesce();
+      window.clearTimeout(coalesceTimer);
       document.removeEventListener('visibilitychange', handleVisibility);
       disconnect();
     };

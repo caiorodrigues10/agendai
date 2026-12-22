@@ -2,50 +2,37 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { StaffNavigation, StaffResourceDirectory } from './StaffNavigation';
 
 describe('StaffNavigation', () => {
-  it('mantém Hoje, Agenda, Clientes e Serviços com rótulos visíveis na barra compacta', () => {
+  it('mantém somente os destinos operacionais na barra compacta', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    const buttons = within(nav).getAllByRole('button');
-    expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
-      'Hoje',
-      'Agenda',
-      'Clientes',
+    // Barra só de ícones: o nome de cada destino fica no aria-label.
+    expect(within(nav).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual([
+      'Agendamentos',
       'Serviços',
-      'Menu',
+      'Promoções',
+      'Minha página',
+      'Mais',
     ]);
-    // Rótulos visíveis (não só aria-label), em alvos de toque de 44px.
-    expect(buttons.map(button => button.textContent)).toEqual([
-      'Hoje',
-      'Agenda',
-      'Clientes',
-      'Serviços',
-      'Menu',
-    ]);
-    expect(buttons.every(button => button.className.includes('min-h-11'))).toBe(true);
-    // Os demais destinos saíram da barra, mas seguem acessíveis pelo Menu.
-    expect(within(nav).queryByRole('button', { name: 'Promoções' })).not.toBeInTheDocument();
-    expect(within(nav).queryByRole('button', { name: 'Minha página' })).not.toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getAllByRole('button').every(button => button.textContent === '')).toBe(true);
+    expect(within(nav).queryByRole('button', { name: 'Clientes' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Hoje' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Agendamentos' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('abre as demais áreas no menu Menu', () => {
+  it('abre as demais áreas no menu Mais', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'Mais' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(moreMenu).getByRole('button', { name: 'Configurações' })).toBeInTheDocument();
-    // Promoções e Minha página saíram da barra, mas ficam no Menu.
-    expect(within(moreMenu).getByRole('button', { name: 'Promoções' })).toBeInTheDocument();
-    expect(within(moreMenu).getByRole('button', { name: 'Minha página' })).toBeInTheDocument();
-    // Agenda e Clientes já estão na barra: não se repetem na folha.
-    expect(within(moreMenu).queryByRole('button', { name: 'Clientes' })).not.toBeInTheDocument();
-    expect(within(moreMenu).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Clientes' })).toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Agenda' })).toBeInTheDocument();
   });
 
-  it('agrupa o menu Menu por assunto e mantém a conta fixa no rodapé', () => {
+  it('agrupa o menu Mais por assunto e mantém a conta fixa no rodapé', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'Mais' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     const money = within(moreMenu).getByRole('region', { name: 'Dinheiro' });
     expect(within(money).getByRole('button', { name: 'Financeiro' })).toBeInTheDocument();
@@ -58,12 +45,10 @@ describe('StaffNavigation', () => {
     }
   });
 
-  it('esconde a Agenda da barra e do menu Menu quando o modo é só fila', () => {
+  it('esconde a Agenda do menu Mais quando o modo é só fila', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" operationMode="QUEUE_ONLY" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    // visibleTabs preservado: sem Agenda no modo só fila, nem na barra.
-    expect(within(nav).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
-    fireEvent.click(within(nav).getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'Mais' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(moreMenu).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
   });
@@ -75,7 +60,7 @@ describe('StaffNavigation', () => {
     expect(within(sidebar).queryByRole('button', { name: 'Financeiro' })).not.toBeInTheDocument();
 
     const compact = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    fireEvent.click(within(compact).getByRole('button', { name: 'Menu' }));
+    fireEvent.click(within(compact).getByRole('button', { name: 'Mais' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(moreMenu).queryByRole('button', { name: 'Relatórios' })).not.toBeInTheDocument();
     expect(within(moreMenu).queryByRole('button', { name: 'Financeiro' })).not.toBeInTheDocument();

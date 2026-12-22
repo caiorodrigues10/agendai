@@ -317,6 +317,7 @@ export const ClientsTab: React.FC<ClientsTabProps> = ({
         settings={settings}
         canCancelSale={canCancelSale}
         canAnalytics={canAnalytics}
+        period={period}
         onUpdated={() => setListRefreshSignal(n => n + 1)}
         onBook={onBook}
         availability={availability}

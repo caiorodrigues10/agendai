@@ -1,4 +1,3 @@
-import { Button } from '../../components/ui/Button';
 import React, { useEffect, useState } from 'react';
 import { QueueItem, Service, StaffMember } from '../../types';
 import { DynamicIcon } from '../../components/ui/DynamicIcon';
@@ -9,6 +8,7 @@ import {
   LuBell as Bell,
   LuClock as Clock,
   LuUndo2 as Undo2,
+  LuLoaderCircle as Loader2,
   LuCreditCard as CreditCard,
   LuBanknote as Banknote,
   LuSmartphone as Smartphone,
@@ -215,8 +215,8 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
   const handleFinalize = async (paymentMethod: QueueItem['paymentMethod']) => {
     setSubmittingFinalization(true);
     try {
-      const procedure = procedureTitle.trim() || procedureFormula.trim() || procedureDetails.trim() ? {
-        title: procedureTitle.trim() || service?.name || 'Atendimento',
+      const procedure = procedureTitle.trim() ? {
+        title: procedureTitle.trim(),
         professionalName: staff.find(s => s.id === currentUserId)?.name || 'Profissional',
         formula: procedureFormula.trim() || undefined,
         details: procedureDetails.trim() || undefined,
@@ -341,42 +341,68 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
         </div>
       </div>
 
-      {isAdmin && (item.status === 'waiting' || item.status === 'in_chair') && (
-        <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap sm:justify-end">
-          {item.status === 'waiting' ? (
-            <Button onClick={() => void handleCall()} disabled={sending !== null} loading={sending === 'called'}>
-              {sending !== 'called' && <Bell size={16} aria-hidden="true" />}
-              {sending === 'called' ? 'Avisando…' : 'Chamar'}
-            </Button>
-          ) : (
-            <Button onClick={() => setShowPaymentPicker(true)}>
-              <CheckCircle size={16} aria-hidden="true" /> Finalizar serviço
-            </Button>
+      {isAdmin && item.status !== 'completed' && (
+        <div
+          className={`mt-4 pt-3 border-t border-border gap-2 ${item.status === 'waiting'
+            ? 'grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end'
+            : 'flex flex-wrap justify-end'
+            }`}
+        >
+          {item.status === 'waiting' && (
+            <>
+              {hasValidPhone && whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="order-2 col-span-2 min-h-11 px-3 py-1.5 text-sm font-semibold text-text-primary bg-surface-2 border border-border hover:border-border-strong hover:bg-surface rounded flex items-center justify-center gap-1.5 transition-colors sm:order-2 sm:col-span-1 sm:min-h-0 sm:text-xs"
+                  aria-label={`Abrir conversa com ${item.customerName} no WhatsApp`}
+                >
+                  <WhatsAppIcon size={16} className="text-[#25D366]" aria-hidden="true" /> WhatsApp
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmCancel(true)}
+                className="order-3 col-span-2 min-h-11 px-3 py-1.5 text-sm font-semibold text-danger hover:bg-danger/10 rounded flex items-center justify-center gap-1.5 transition-colors cursor-pointer sm:order-1 sm:col-span-1 sm:mr-3 sm:min-h-0 sm:text-xs"
+                aria-label={`Cancelar atendimento de ${item.customerName}`}
+              >
+                <Trash2 size={14} aria-hidden="true" /> Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCall()}
+                disabled={sending !== null}
+                className="order-1 col-span-2 min-h-12 px-4 py-2 text-base sm:order-3 sm:col-span-1 sm:min-h-0 sm:py-1.5 sm:text-xs font-bold text-accent-fg bg-accent hover:bg-accent-hover rounded shadow-lg shadow-accent/20 flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {sending === 'called' ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Bell size={16} />
+                )}
+                {sending === 'called' ? 'Avisando…' : 'Chamar'}
+              </button>
+            </>
           )}
-          {hasValidPhone && whatsappUrl && (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 px-4 text-sm font-bold text-text-primary transition-colors hover:border-border-strong hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus"
-              aria-label={`Abrir conversa com ${item.customerName} no WhatsApp`}
-            >
-              <WhatsAppIcon size={16} className="text-success" aria-hidden="true" /> WhatsApp
-            </a>
-          )}
-          {item.status === 'waiting' ? (
-            <Button
-              variant="ghost"
-              className="text-danger hover:bg-danger/10 hover:text-danger"
-              onClick={() => setConfirmCancel(true)}
-              aria-label={`Cancelar atendimento de ${item.customerName}`}
-            >
-              <Trash2 size={16} aria-hidden="true" /> Cancelar
-            </Button>
-          ) : onReturnToQueue && (
-            <Button variant="secondary" onClick={() => onReturnToQueue(item)}>
-              <Undo2 size={16} aria-hidden="true" /> Voltar para a fila
-            </Button>
+          {item.status === 'in_chair' && (
+            <div className="flex flex-col sm:flex-row gap-2 w-full">
+              {onReturnToQueue && (
+                <button
+                  type="button"
+                  onClick={() => onReturnToQueue(item)}
+                  className="px-4 py-1.5 text-xs font-bold text-text-primary bg-surface-2 border border-border hover:bg-surface hover:border-border-strong rounded flex items-center justify-center gap-1 transition-colors cursor-pointer sm:flex-1"
+                >
+                  <Undo2 size={14} /> Voltar para a fila
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowPaymentPicker(true)}
+                className="px-4 py-1.5 text-xs font-bold text-text-primary bg-success hover:bg-success/80 rounded shadow-md flex items-center justify-center gap-1 transition-colors cursor-pointer sm:flex-1"
+              >
+                <CheckCircle size={14} /> Finalizar Serviço
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -398,7 +424,6 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                 <input
                   type="text"
                   placeholder="Título (ex: Coloração, Luzes, Degradê)"
-                  maxLength={200}
                   value={procedureTitle}
                   onChange={e => setProcedureTitle(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"
@@ -406,7 +431,6 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                 <input
                   type="text"
                   placeholder="Fórmula / Produto (ex: Wella 7.1 + 20 vol)"
-                  maxLength={500}
                   value={procedureFormula}
                   onChange={e => setProcedureFormula(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"
@@ -414,7 +438,6 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
                 <input
                   type="text"
                   placeholder="Detalhes (tempo, técnica, observações)"
-                  maxLength={2000}
                   value={procedureDetails}
                   onChange={e => setProcedureDetails(e.target.value)}
                   className="mt-2 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted"

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { WhatsAppAiSection } from './WhatsAppAiSection';
 import { apiClient } from '../../infra/apiClient';
 import { authStorage } from '../../infra/authStorage';
-import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
 
 interface SalonBot {
   enabled: boolean;
@@ -20,8 +19,7 @@ const ANIMATION = `
 @keyframes sb-in { 0% { opacity: 0; transform: translateY(10px) } 8%, 80% { opacity: 1; transform: none } 90%, 100% { opacity: 0 } }
 `;
 
-export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string }> = ({ barbershopId, whatsapp = '' }) => {
-  const [live, setLive] = useState<boolean | null>(null);
+export const SalonBotSection: React.FC<{ barbershopId: string }> = ({ barbershopId }) => {
   const [data, setData] = useState<SalonBot | null>(null);
   const [message, setMessage] = useState('');
   const [aiMessage, setAiMessage] = useState('');
@@ -66,9 +64,6 @@ export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string
     </label>
   );
 
-  const connected = live ?? data?.connected ?? false;
-  const hasNumber = Boolean(data?.ownerPhone.trim() || data?.guestPhone.trim());
-
   return (
     <>
     <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
@@ -85,25 +80,23 @@ export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string
         <p className="sb-msg self-end rounded-2xl bg-accent px-3 py-2 text-accent-fg">agenda de hoje</p>
       </div>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-text-secondary">
-        <li>Conecte o WhatsApp do salão (QR Code ou código), logo abaixo.</li>
-        <li>Cadastre ao menos um número: o do dono ou o de outra pessoa.</li>
+        <li>Conecte o WhatsApp do salão (QR Code ou código), logo acima.</li>
+        <li>Cadastre o seu número pessoal e, se quiser, o de mais uma pessoa.</li>
         <li>Ligue o bot e, do número cadastrado, mande "menu" para o salão.</li>
       </ol>
       <p className="text-xs text-text-muted">
         O dono pode usar o próprio número conectado: é só escrever "menu" na conversa consigo mesmo.
         Os clientes continuam sendo atendidos como antes.
       </p>
-      <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={whatsapp} embedded onConnectedChange={setLive} />
       {data && (
         <>
           {field('ownerPhone', 'Número do dono', 'Acesso completo, como no bot do AgendaJá.')}
           {field('guestPhone', 'Mais um número (não é dono)', 'Opcional. Só vê e marca a agenda.')}
-          {!connected && <p className="text-sm text-text-secondary">Conecte o WhatsApp do salão para ligar o bot.</p>}
-          {!hasNumber && <p className="text-sm text-text-secondary">Informe ao menos um número para ligar o bot.</p>}
+          {!data.connected && <p className="text-sm text-text-secondary">Conecte o WhatsApp do salão para ligar o bot.</p>}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={saving || !hasNumber || !connected}
+              disabled={saving || !data.ownerPhone || !data.connected}
               onClick={() => save(true)}
               className="rounded-xl bg-accent px-4 py-2 font-bold text-accent-fg disabled:opacity-50"
             >

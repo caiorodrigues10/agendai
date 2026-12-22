@@ -66,7 +66,6 @@ describe('App route table (contrato)', () => {
         "operations",
         "audit",
         "billing",
-        "fiscal",
         "referrals",
         "crm",
         "engagement",

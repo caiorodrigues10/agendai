@@ -5,13 +5,6 @@ import { maskDocumentForList } from './invoiceStatus';
 const validItem = { description: 'Corte de cabelo', quantity: 1, unitAmount: 50 };
 
 describe('issueInvoiceSchema', () => {
-  it('preserva letras do CNPJ no cálculo e na máscara fiscal', () => {
-    const input = { customerName: 'Cliente', items: [validItem] };
-    const valid = 'ab.123.456/7800-26';
-    expect(issueInvoiceSchema.safeParse({ ...input, customerDocument: valid }).success).toBe(true);
-    expect(maskDocumentForList(valid)).toBe('AB.***.***/****-26');
-    expect(issueInvoiceSchema.safeParse({ ...input, customerDocument: 'AB123456780027' }).success).toBe(false);
-  });
   it('aceita consumidor final (sem documento)', () => {
     const r = issueInvoiceSchema.safeParse({ customerName: 'Maria', items: [validItem] });
     expect(r.success).toBe(true);

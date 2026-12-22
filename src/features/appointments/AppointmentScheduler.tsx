@@ -31,8 +31,7 @@ import { usePricingQuote } from '../offers/usePricingQuote';
 import { ReferenceImageUploader } from './ReferenceImageUploader';
 import { BookingConfirmation } from './BookingConfirmation';
 import type { ReferenceImagesSelection } from '../../infra/referenceImagesApi';
-import { getErrorMessage, isNetworkError } from '../../utils/errorMessage';
-import { ApiError } from '../../infra/apiClient';
+import { getErrorMessage } from '../../utils/errorMessage';
 
 interface AppointmentSchedulerProps {
   services: Service[];
@@ -73,12 +72,6 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 }) => {
   const [bookingComplete, setBookingComplete] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  // U04: o resultado da criação é separado do erro tipado. `uncertain` =
-  // falha de rede pode ter perdido a resposta depois da gravação — nesse
-  // estado nada é reenviado (nem sozinho, nem ao reconectar) até a pessoa
-  // confirmar que verificou a reserva. Não há retry automático aqui.
-  const [submitKind, setSubmitKind] = useState<'conflict' | 'validation' | 'uncertain' | null>(null);
-  const submitInFlightRef = useRef(false);
   const [manageToken, setManageToken] = useState<string | null>(null);
   const [reservedProducts, setReservedProducts] = useState<Record<string, number>>({});
   // Segmento com publicidade restrita não divulga preços, combos nem cupons.
@@ -375,12 +368,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   };
 
   const onSubmit = async (data: AppointmentFormData) => {
-    // Toque duplo / envio concorrente gera uma única reserva; um envio com
-    // confirmação incerta só volta depois da verificação manual (abaixo).
-    if (submitInFlightRef.current || submitKind === 'uncertain') return;
-    submitInFlightRef.current = true;
     setSubmitError('');
-    setSubmitKind(null);
     try {
       const created = (await onBook({
         ...data,
@@ -395,41 +383,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
         referenceImageIds: referenceImages.ids.length > 0 ? referenceImages.ids : undefined,
         referenceImageUploadSessionId: referenceImages.uploadSessionId,
       })) as { manageToken?: string } | undefined;
-      // Criação resolvida define o resultado; atualizar a disponibilidade é
-      // responsabilidade de quem cria (o contexto não propaga essa falha).
       setManageToken(created?.manageToken ?? null);
       setBookingComplete(true);
     } catch (error) {
-      if (isNetworkError(error)) {
-        setSubmitKind('uncertain');
-        setSubmitError(
-          'Não conseguimos confirmar se o agendamento foi registrado — a conexão falhou durante o envio. ' +
-            'Antes de enviar de novo, verifique se a reserva já existe (por exemplo, conferindo com o salão). ' +
-            'Seus dados continuam preenchidos.'
-        );
-      } else if (error instanceof ApiError && error.statusCode === 409) {
-        setSubmitKind('conflict');
-        setSubmitError(
-          'Esse horário não está mais disponível. Escolha outro horário para continuar — seus dados continuam preenchidos.'
-        );
-        // Só a disponibilidade é atualizada; a reserva não é reenviada sozinha.
-        onDateChangeRef.current?.(
-          data.date,
-          data.staffId && data.staffId !== 'any' ? data.staffId : undefined,
-          data.serviceId || undefined
-        );
-      } else {
-        setSubmitKind(
-          error instanceof ApiError && (error.statusCode === 400 || error.statusCode === 422)
-            ? 'validation'
-            : null
-        );
-        setSubmitError(
-          getErrorMessage(error, 'Não foi possível concluir o agendamento. Tente novamente.')
-        );
-      }
-    } finally {
-      submitInFlightRef.current = false;
+      setSubmitError(getErrorMessage(error, 'Não foi possível concluir o agendamento. Tente novamente.'));
     }
   };
 
@@ -573,10 +530,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     <div className="rounded-3xl border border-border bg-surface shadow-xl animate-fade-in">
       <div className="px-4 py-6 @min-[640px]:px-8 @min-[640px]:py-8">
         <form
-          onSubmit={handleSubmit(onSubmit, () => {
-            setSubmitKind('validation');
-            setSubmitError('Confira os campos do agendamento e tente novamente.');
-          })}
+          onSubmit={handleSubmit(onSubmit, () =>
+            setSubmitError('Confira os campos do agendamento e tente novamente.')
+          )}
           className="mx-auto max-w-[34rem] space-y-9"
         >
           {/* Dia escolhido */}
@@ -1032,33 +988,13 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
           )}
 
           {submitError && (
-            <div
+            <p
               role="alert"
               className="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger"
             >
               <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <div className="space-y-3">
-                <span>{submitError}</span>
-                {submitKind === 'uncertain' && (
-                  <>
-                    <p className="text-sm">
-                      Se a reserva já existe, não envie de novo. Só libere uma nova tentativa
-                      se o estabelecimento confirmar que o horário não foi reservado.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSubmitKind(null);
-                        setSubmitError('');
-                      }}
-                      className="min-h-11 rounded-full border border-danger/50 px-4 text-sm font-bold text-danger transition-colors hover:bg-danger/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-                    >
-                      Confirmei que a reserva não existe
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
+              <span>{submitError}</span>
+            </p>
           )}
 
           {/* Barra de confirmação sempre à vista */}
@@ -1084,14 +1020,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               )}
               <button
                 type="submit"
-                disabled={isSubmitting || submitKind === 'uncertain'}
+                disabled={isSubmitting}
                 className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-accent-active-border bg-accent-active-bg py-3.5 text-base font-extrabold text-accent-active-fg transition-colors hover:bg-accent-action-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-70"
               >
-                {isSubmitting
-                  ? 'Confirmando agendamento…'
-                  : submitKind === 'uncertain'
-                    ? 'Verifique a reserva antes de reenviar'
-                    : 'Confirmar Agendamento'}
+                {isSubmitting ? 'Confirmando agendamento…' : 'Confirmar Agendamento'}
               </button>
             </div>
           </div>

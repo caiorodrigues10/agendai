@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ListSkeleton } from '../../components/patterns/skeletons';
 import { SectionError } from '../../components/patterns/states/SectionError';
@@ -37,36 +37,14 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
     refreshAppointments,
     loadAvailability,
   } = useScheduling();
-  // U03: sem `date` válido na URL, a agenda abre no calendário (mês + Hoje),
-  // sem forçar o dia atual nem disparar carga. Data inválida é ignorada.
-  const urlDate = parseLocalDay(params.get('date'));
-  // A URL é a fonte da verdade da data: trocar o dia só a atualiza (preservando
-  // `novo=1` e os demais parâmetros); a carga acontece uma única vez por troca,
-  // no efeito abaixo — inclusive em link direto, recarga e voltar/avançar.
+  const initialDate = parseLocalDay(params.get('date')) ?? formatDateISO(new Date());
   const handleDateChange = useCallback(
     (date: string) => {
-      if (date === urlDate) return;
-      setParams(prev => {
-        if (prev.get('date') === date) return prev;
-        const next = new URLSearchParams(prev);
-        next.set('date', date);
-        return next;
-      });
+      void refreshAppointments(date);
+      void loadAvailability(date);
     },
-    [setParams, urlDate]
+    [refreshAppointments, loadAvailability]
   );
-  const loadedDateKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!urlDate) {
-      loadedDateKeyRef.current = null;
-      return;
-    }
-    const key = `${barbershopId ?? ''}:${urlDate}`;
-    if (loadedDateKeyRef.current === key) return;
-    loadedDateKeyRef.current = key;
-    void refreshAppointments(urlDate);
-    void loadAvailability(urlDate);
-  }, [urlDate, barbershopId, refreshAppointments, loadAvailability]);
 
   if (!settings) {
     return (
@@ -92,8 +70,8 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
       )}
       <div hidden={failed}>
         <AppointmentCalendar
-          key={String(barbershopId)}
-          initialDate={urlDate}
+          key={`${barbershopId}:${initialDate}`}
+          initialDate={initialDate}
           appointments={appointments}
           services={services}
           staff={staff}

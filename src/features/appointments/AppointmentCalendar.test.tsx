@@ -57,57 +57,6 @@ function renderAgenda(
   return onDateChange;
 }
 
-it('sem data, exibe só o mês com botão Hoje e abre a grade ao tocar nele', () => {
-  const onDateChange = renderAgenda();
-  expect(screen.getByRole('region', { name: 'Escolha o dia da agenda' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: /Cliente de teste/ })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-  expect(onDateChange.mock.calls).toEqual([[formatDateISO(new Date())]]);
-  expect(screen.getByRole('button', { name: /Cliente de teste/ })).toBeVisible();
-});
-
-it('sincroniza a grade quando a data inicial muda (link/voltar) sem redisparar a carga', () => {
-  const onDateChange = vi.fn();
-  const dated = [{ ...appointment, date: '2026-12-31' }];
-  const tree = (initialDate?: string) => (
-    <AppointmentCalendar
-      initialDate={initialDate}
-      onDateChange={onDateChange}
-      appointments={dated}
-      services={services}
-      staff={staff}
-      settings={{ ...settings, schedule: settings.schedule.map(day => ({ ...day, isOpen: true })) }}
-      occupancy={[]}
-      onBook={vi.fn()}
-      onCancel={vi.fn()}
-      onCheckIn={vi.fn()}
-      onNoShow={vi.fn()}
-    />
-  );
-  const { rerender } = render(tree());
-  expect(screen.queryByRole('button', { name: /Cliente de teste/ })).not.toBeInTheDocument();
-  rerender(tree('2026-12-31'));
-  expect(screen.getByRole('button', { name: /Cliente de teste/ })).toBeVisible();
-  // A primeira data válida dispara no máximo a carga inicial já existente.
-  expect(onDateChange.mock.calls).toEqual([['2026-12-31']]);
-});
-
-it('mantém o filtro por profissional ao trocar de dia', () => {
-  renderAgenda();
-  chooseToday();
-  fireEvent.click(screen.getByRole('button', { name: 'Por profissional' }));
-  fireEvent.click(screen.getByRole('button', { name: /Qualquer profissional/ }));
-  fireEvent.click(screen.getByRole('button', { name: /Ana Souza/ }));
-  expect(screen.getByRole('button', { name: /Ana Souza/ })).toHaveTextContent('Ana Souza');
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
-  // A visão por profissional continua ativa no dia seguinte (sem remontar).
-  expect(screen.getByRole('button', { name: 'Por profissional' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  );
-  expect(screen.getByText('Visão por profissional')).toBeInTheDocument();
-});
-
 it('consulta hoje novamente ao voltar de amanhã', () => {
   const onDateChange = renderAgenda();
   const today = new Date();
@@ -130,7 +79,7 @@ it('abre a grade na data inicial e acompanha a virada do ano ao avançar um dia'
   fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
   expect(onDateChange).toHaveBeenLastCalledWith('2027-01-01');
   expect(screen.getByRole('grid', { name: /janeiro 2027/i })).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Trocar dia' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher outro dia' }));
   expect(screen.getByRole('region', { name: 'Escolha o dia da agenda' })).toHaveFocus();
   expect(screen.getAllByRole('grid')).toHaveLength(1);
   expect(onDateChange).toHaveBeenCalledTimes(2);
