@@ -2,6 +2,7 @@ import type { AppointmentFormData } from '../../schemas';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuBot as Bot,
+  LuCalendarClock as CalendarClock,
   LuCalendarDays as CalendarDays,
   LuCircleCheck as CheckCircle,
   LuChevronDown as ChevronDown,
@@ -34,6 +35,7 @@ import {
 import { AppointmentBookingModal } from './AppointmentBookingModal';
 import { AppointmentCancelDialog } from './AppointmentCancelDialog';
 import { AppointmentReferenceGallery } from './AppointmentReferenceGallery';
+import { AppointmentRescheduleDialog } from './AppointmentRescheduleDialog';
 import { buildAppointmentGrid, type AgendaView } from './appointmentGrid';
 import { ImportDataShortcut } from '../dataImport';
 
@@ -49,6 +51,8 @@ interface AppointmentCalendarProps {
   currentUserId?: string;
   currentUserRole?: StaffMember['role'];
   occupancy: AvailabilitySlot[];
+  /** Exibe a ação "Remarcar" (exige permissão de gerenciar agendamentos). */
+  canReschedule?: boolean;
   /** Id do salão — habilita combos, cupom e cotação de preço no modal. */
   barbershopId?: string | null;
   onBook: (data: AppointmentFormData) => Promise<void>;
@@ -71,6 +75,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   currentUserId,
   currentUserRole,
   occupancy,
+  canReschedule,
   barbershopId,
   onBook,
   onCancel,
@@ -125,6 +130,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
   );
   const [showBooking, setShowBooking] = useState(false);
   const [selectedAppt, setSelectedAppt] = useState<Appointment | null>(null);
+  const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
   const [confirmAction, setConfirmAction] = useState<'checkin' | 'cancel' | 'noshow' | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -568,6 +574,19 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
                   label={settings.referenceImages?.label ?? 'Imagens de referência'}
                 />
               )}
+              {canReschedule && selectedAppt.status === 'confirmed' && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full py-2.5"
+                  onClick={() => {
+                    setRescheduling(selectedAppt);
+                    setSelectedAppt(null);
+                  }}
+                >
+                  <CalendarClock size={14} /> Remarcar
+                </Button>
+              )}
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button className="flex-1" onClick={() => {
                   setActionError('');
@@ -598,6 +617,15 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
               )}
             </div>
           }
+        />
+      )}
+
+      {rescheduling && (
+        <AppointmentRescheduleDialog
+          appointment={rescheduling}
+          staff={staff}
+          onClose={() => setRescheduling(null)}
+          onDone={chooseDate}
         />
       )}
 

@@ -86,6 +86,10 @@ interface SchedulingContextValue {
   bookAppointmentPublic: (data: AppointmentFormData) => Promise<unknown>;
   /** Cancela pelo painel (motivo opcional) e avisa o cliente por WhatsApp. */
   cancelAppointment: (id: string, reason?: string) => Promise<void>;
+  rescheduleAppointment: (
+    id: string,
+    change: { date: string; time: string; staffId?: string }
+  ) => Promise<void>;
   markAppointmentNoShow: (id: string) => Promise<void>;
   checkInAppointment: (appt: Appointment) => Promise<void>;
   refreshQueue: () => Promise<void>;
@@ -514,6 +518,29 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     setAppointments(prev => prev.filter(a => a.id !== id));
   };
 
+  const rescheduleAppointment = async (
+    id: string,
+    change: { date: string; time: string; staffId?: string }
+  ) => {
+    await schedulingApi.updateAppointment(id, change);
+    setAppointments(prev =>
+      prev.map(item =>
+        item.id === id
+          ? {
+              ...item,
+              date: change.date,
+              time: change.time,
+              staffId: change.staffId ?? item.staffId,
+              // O nome antigo não vale se o profissional mudou.
+              staffName:
+                change.staffId && change.staffId !== item.staffId ? undefined : item.staffName,
+            }
+          : item
+      )
+    );
+    void refreshAppointments(undefined, { silent: true });
+  };
+
   const markAppointmentNoShow = async (id: string) => {
     await schedulingApi.updateAppointment(id, { status: 'NO_SHOW' });
     setAppointments(prev =>
@@ -557,6 +584,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
       deleteHistoryItem,
       bookAppointment,
       cancelAppointment,
+      rescheduleAppointment,
       markAppointmentNoShow,
       checkInAppointment,
       refreshQueue,

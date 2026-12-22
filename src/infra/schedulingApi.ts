@@ -180,6 +180,25 @@ export const schedulingApi = {
       unwrap<{ time: string; staffId: string | null; durationMinutes: number }[]>(res)
     );
   },
+  getRescheduleSlots: (appointmentId: string, date: string, staffId?: string) => {
+    const token = authStorage.getAccessToken() || '';
+    const qs = buildQuery({ date, staffId });
+    return apiClient<{ success: boolean; data: { time: string }[] }>(
+      `/api/appointments/${appointmentId}/slots${qs}`,
+      'GET',
+      undefined,
+      token
+    ).then(res => unwrap<{ time: string }[]>(res));
+  },
+  getPublicRescheduleSlots: (sessionToken: string, date: string) => {
+    const qs = buildQuery({ date });
+    return apiClient<{ success: boolean; data: { time: string; staffId: string | null }[] }>(
+      `/api/appointments/public/slots${qs}`,
+      'GET',
+      undefined,
+      sessionToken
+    ).then(res => unwrap<{ time: string; staffId: string | null }[]>(res));
+  },
   bookAppointment: async (payload: unknown) => {
     // Backend exige staff autenticado para criar agendamento
     const token = authStorage.getAccessToken() || undefined;

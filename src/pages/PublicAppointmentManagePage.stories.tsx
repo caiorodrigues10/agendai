@@ -35,7 +35,15 @@ const slotsHandler = http.get('/api/appointments/slots', () =>
   ])
 );
 
-const mswHandlers = [sessionHandler, slotsHandler];
+/** Horários que o próprio cliente pode escolher na remarcação pública. */
+const publicSlotsHandler = http.get('/api/appointments/public/slots', () =>
+  json([
+    { time: '14:30', staffId: 'staff-1' },
+    { time: '15:15', staffId: 'staff-1' },
+  ])
+);
+
+const mswHandlers = [sessionHandler, slotsHandler, publicSlotsHandler];
 
 /**
  * A página lê o token direto de `window.location.hash` no mount, então o
@@ -78,7 +86,7 @@ export const Erro: Story = {
 
 /**
  * Link válido: `POST /api/appointments/public/session` devolve o agendamento e
- * a sessão; `GET /api/appointments/slots` devolve os horários da data do
+ * a sessão; `GET /api/appointments/public/slots` devolve os horários da data do
  * agendamento (status CONFIRMED → card de dados + remarcar/cancelar).
  */
 export const Default: Story = {

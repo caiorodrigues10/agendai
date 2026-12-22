@@ -110,6 +110,7 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
             setParams(next, { replace: true });
           }}
           occupancy={availability}
+          canReschedule={isOwnerOrAdmin || hasPermission('APPOINTMENTS_MANAGE')}
           barbershopId={barbershopId}
           onBook={async d => {
             await bookAppointment(d);

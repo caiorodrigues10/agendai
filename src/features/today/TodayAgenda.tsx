@@ -13,6 +13,7 @@ import { getErrorMessage } from '../../utils/errorMessage';
 import { calendarDateKey, getServiceName } from '../../utils/schedulingUtils';
 import { buildWhatsAppUrl } from '../../utils/whatsappUtils';
 import { AppointmentCancelDialog } from '../appointments/AppointmentCancelDialog';
+import { AppointmentRescheduleDialog } from '../appointments/AppointmentRescheduleDialog';
 
 interface TodayAgendaProps {
   onOpenAgenda: () => void;
@@ -35,6 +36,7 @@ export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
   const canManage = isOwnerOrAdmin || hasPermission('APPOINTMENTS_MANAGE');
   const canCancel = isOwnerOrAdmin || hasPermission('APPOINTMENTS_CANCEL');
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
+  const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
   const [noShow, setNoShow] = useState<Appointment | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -117,6 +119,7 @@ export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
                         >
                           Chegou
                         </Button>
+                        <Button variant="secondary" size="sm" onClick={() => setRescheduling(appt)}>Remarcar</Button>
                         <Button variant="ghost" size="sm" onClick={() => setNoShow(appt)}>Faltou</Button>
                       </>
                     )}
@@ -130,6 +133,13 @@ export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
           );
         })}
       </ul>
+      {rescheduling && (
+        <AppointmentRescheduleDialog
+          appointment={rescheduling}
+          staff={staff}
+          onClose={() => setRescheduling(null)}
+        />
+      )}
       <AppointmentCancelDialog
         open={cancelling !== null}
         appointment={cancelling}
