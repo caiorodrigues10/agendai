@@ -12,6 +12,8 @@ import { ShopCityField } from './ShopCityField';
 import { WeatherForecastCard } from './WeatherForecastCard';
 import { AppointmentPolicySection } from './AppointmentPolicySection';
 import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
+import { SalonBotSection } from './SalonBotSection';
+import { WhatsAppGuideCard } from './WhatsAppGuideCard';
 import { OwnerBotSection } from './OwnerBotSection';
 import { BusinessSegmentSection } from './BusinessSegmentSection';
 import { OperationModeSection } from './OperationModeSection';
@@ -284,7 +286,11 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
                 />
               )}
               {barbershopId ? (
-                <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={whatsapp} />
+                <div className="space-y-4">
+                  <WhatsAppGuideCard />
+                  <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={whatsapp} />
+                  <SalonBotSection barbershopId={barbershopId} />
+                </div>
               ) : (
                 <div className="bg-surface border border-border rounded-xl p-5">
                   <h3 className="text-lg font-bold text-text-primary mb-1">WhatsApp</h3>

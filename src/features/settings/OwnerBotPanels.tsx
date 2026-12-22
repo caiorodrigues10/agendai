@@ -43,22 +43,62 @@ export const CapabilitiesList: React.FC<{ highlights: string[] }> = ({ highlight
 
 export const RecentActionsList: React.FC<{ actions: OwnerBotStatus['recentActions'] }> = ({
   actions,
-}) => (
-  <div>
-    <p className="text-sm font-bold text-text-primary mb-2">Últimas ações pelo assistente</p>
-    <ul className="space-y-1" data-testid="owner-bot-history">
-      {actions.slice(0, 5).map(action => (
-        <li
-          key={action.id}
-          className="text-xs text-text-secondary flex justify-between gap-3"
-        >
-          <span>{ownerBotActionLabel(action.action)}</span>
-          <span className="text-text-muted">{formatDateTime(action.createdAt)}</span>
-        </li>
-      ))}
-    </ul>
-  </div>
-);
+}) => {
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+  const days = new Map<string, typeof actions>();
+  actions.slice(0, 5).forEach(action => {
+    const date = new Date(action.createdAt);
+    const key = date.toDateString();
+    const label =
+      key === today.toDateString()
+        ? 'Hoje'
+        : key === yesterday.toDateString()
+          ? 'Ontem'
+          : date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+    days.set(label, [...(days.get(label) ?? []), action]);
+  });
+
+  return (
+    <div>
+      <p className="text-sm font-bold text-text-primary mb-3">Últimas ações pelo assistente</p>
+      <div className="space-y-4" data-testid="owner-bot-history">
+        {Array.from(days).map(([day, items]) => (
+          <div key={day}>
+            <p className="mb-1.5 text-xs font-semibold text-text-muted">{day}</p>
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {items.map(action => {
+                const failed = ['BLOCKED', 'FAILED', 'ERROR'].includes(action.status);
+                return (
+                  <li key={action.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                        failed ? 'bg-border text-text-secondary' : 'bg-accent/10 text-success'
+                      }`}
+                    >
+                      {failed ? '!' : <Check size={14} />}
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm text-text-primary">
+                      {ownerBotActionLabel(action.action)}
+                      {failed && <span className="block text-xs text-text-muted">Não concluída</span>}
+                    </span>
+                    <time dateTime={action.createdAt} className="text-xs tabular-nums text-text-muted">
+                      {new Date(action.createdAt).toLocaleTimeString('pt-BR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </time>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const PANEL_ANIMATION = `
 @media (prefers-reduced-motion: no-preference) {

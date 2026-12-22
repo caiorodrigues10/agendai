@@ -28,6 +28,8 @@ export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: (
 }) => {
   const key = `whatsapp-guide-dismissed:${barbershopId}`;
   const [pending, setPending] = useState(false);
+  const newsKey = `salon-bot-news:${barbershopId}`;
+  const [news, setNews] = useState(false);
   const [dismissed, setDismissed] = useState(() => readDismissed(key));
 
   useEffect(() => {
@@ -37,7 +39,9 @@ export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: (
     Promise.resolve()
       .then(() => ownerBotApi.getStatus(barbershopId))
       .then(status => {
-        if (alive) setPending(Boolean(status?.botPhone) && !status.linked);
+        if (!alive) return;
+        setPending(Boolean(status?.botPhone) && !status.linked);
+        setNews(Boolean(status?.linked) && !readDismissed(newsKey));
       })
       // Sem status (assistente desligado ou sem rede) não há o que guiar.
       .catch(() => undefined);
@@ -45,6 +49,33 @@ export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: (
       alive = false;
     };
   }, [barbershopId, key]);
+
+  if (news) {
+    const close = () => {
+      try {
+        localStorage.setItem(newsKey, '1');
+      } catch {
+        /* sem armazenamento, o aviso volta na próxima visita */
+      }
+      setNews(false);
+    };
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border border-accent/40 bg-surface p-4">
+        <p className="text-sm text-text-primary">
+          <strong>Novo: bot no número do seu salão.</strong> Ligue na aba WhatsApp e mande "menu", até pelo
+          próprio número conectado.
+        </p>
+        <div className="flex gap-3">
+          <button type="button" onClick={onConfigure} className="rounded-xl bg-accent px-4 py-2 font-bold text-accent-fg">
+            Ver como funciona
+          </button>
+          <button type="button" onClick={close} className="text-sm font-semibold text-text-muted">
+            Entendi
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!pending) return null;
 
@@ -91,6 +122,11 @@ export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: (
           ))}
         </ol>
       </div>
+      <p className="mb-4 rounded-xl border border-border bg-surface p-3 text-sm text-text-secondary">
+        <strong className="text-text-primary">Quer o bot no seu próprio número?</strong> Na aba WhatsApp, conecte o
+        número do salão, cadastre o número do dono e mais um (que só vê a agenda) e toque em "Ligar bot". Depois,
+        mande "menu" desses números para o salão.
+      </p>
       <button type="button" onClick={onConfigure} className={`${button} w-full`}>
         <MessageCircle size={20} /> Configurar WhatsApp
       </button>
