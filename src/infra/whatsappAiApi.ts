@@ -217,6 +217,14 @@ export const whatsappAiApi = {
       token()
     ).then(res => unwrap<AiConversation>(res)),
 
+  returnToBot: (barbershopId: string, conversationId: string) =>
+    apiClient<{ success: boolean; data: AiConversation }>(
+      `/api/barbershops/${barbershopId}/ai/conversations/${conversationId}/return-to-bot`,
+      'POST',
+      undefined,
+      token()
+    ).then(res => unwrap<AiConversation>(res)),
+
   /** Simula uma mensagem do cliente (não envia nada ao WhatsApp). */
   processIncoming: (barbershopId: string, phone: string, content: string) =>
     apiClient<{ success: boolean; data: AiProcessResult }>(

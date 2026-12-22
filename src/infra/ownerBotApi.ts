@@ -87,8 +87,16 @@ export type OwnerBotAlertType =
   | 'PAYMENT_DUE'
   | 'INSTANCE_OFFLINE';
 
-/** Só os alertas que o back-end de fato envia. */
-export const OWNER_BOT_ALERT_TYPES: OwnerBotAlertType[] = ['CLIENT_LATE', 'CANCELLATION'];
+/** Alertas que o back-end envia. */
+export const OWNER_BOT_ALERT_TYPES: OwnerBotAlertType[] = [
+  'CLIENT_LATE',
+  'FREE_SLOT',
+  'CANCELLATION',
+  'LOW_STOCK',
+  'GOAL_RISK',
+  'PAYMENT_DUE',
+  'INSTANCE_OFFLINE',
+];
 
 export const OWNER_BOT_ALERT_LABELS: Record<OwnerBotAlertType, string> = {
   CLIENT_LATE: 'cliente atrasado',

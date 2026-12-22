@@ -64,6 +64,7 @@ export const WhatsAppAiSection: React.FC<{
     sendTestMessage,
     toggleEnabled,
     transferToHuman,
+    returnToBot,
     totalPages,
   } = ai;
 
@@ -239,6 +240,18 @@ export const WhatsAppAiSection: React.FC<{
                   onClick={() => void transferToHuman(detail.id)}
                 >
                   <UserCheck size={14} /> Transferir para humano
+                </Button>
+              )}
+
+              {detail.status === 'TRANSFERRED_TO_HUMAN' && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={busy}
+                  onClick={() => void returnToBot(detail.id)}
+                >
+                  <Bot size={14} /> Devolver ao bot
                 </Button>
               )}
 

@@ -148,6 +148,23 @@ export function useWhatsAppAiSection(
     }
   };
 
+  const returnToBot = async (conversationId: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await whatsappAiApi.returnToBot(barbershopId, conversationId);
+      setDetail(prev => (prev ? { ...prev, status: 'ACTIVE' } : prev));
+      setConversations(prev =>
+        prev.map(c => (c.id === conversationId ? { ...c, status: 'ACTIVE' } : c))
+      );
+      onNotify('O atendimento automático voltou nesta conversa.', 'success');
+    } catch (err) {
+      onNotify(getErrorMessage(err, 'Não foi possível devolver a conversa ao bot.'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const sendTestMessage = async () => {
     if (busy) return;
     if (!testPhone.trim() || !testContent.trim()) {
@@ -199,6 +216,7 @@ export function useWhatsAppAiSection(
     sendTestMessage,
     toggleEnabled,
     transferToHuman,
+    returnToBot,
     totalPages,
   };
 }
