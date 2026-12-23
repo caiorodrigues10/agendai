@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   LuBot as Bot,
-  LuLoaderCircle as Loader2,
   LuRefreshCw as RefreshCw,
 } from 'react-icons/lu';
 import {
@@ -14,6 +13,7 @@ import {
 } from './OwnerBotPanels';
 import { ExtraNumbersPanel } from './ExtraNumbersPanel';
 import { AssistantConnectPanel } from './AssistantConnectPanel';
+import { AssistantLoading } from './AssistantLoading';
 import { useOwnerBotSection } from './useOwnerBotSection';
 
 /**
@@ -64,9 +64,7 @@ export const OwnerBotSection: React.FC<{
       </p>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-text-muted">
-          <Loader2 size={16} className="animate-spin" /> Consultando o assistente...
-        </div>
+        <AssistantLoading />
       ) : (
         <>
           <AssistantConnectPanel
