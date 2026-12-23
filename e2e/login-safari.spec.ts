@@ -193,13 +193,66 @@ test.describe('conta salva', () => {
     });
   });
 
-  test('abre o painel e renova a sessão pelo cookie após recarregar', async ({ page, browserName }) => {
+  for (const path of ['/cadastro', '/login']) {
+    test(`sessão restaurada em ${path} não exibe o formulário enquanto aguarda a API`, async ({ page }) => {
+      await page.addInitScript(cached => {
+        localStorage.setItem('barber_user', JSON.stringify(cached));
+        localStorage.setItem('barber_remember_me', 'true');
+        // Detecta até um formulário montado e removido entre duas asserções.
+        const selector = '#login-password, input[name="ownerName"]';
+        new MutationObserver(records => {
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) {
+                sessionStorage.setItem('formularioExibido', 'sim');
+              }
+            }
+          }
+        }).observe(document, { childList: true, subtree: true });
+      }, user);
+
+      let releaseSession!: () => void;
+      let releaseSubscription!: () => void;
+      const session = new Promise<void>(resolve => { releaseSession = resolve; });
+      const subscription = new Promise<void>(resolve => { releaseSubscription = resolve; });
+      let checks = 0;
+      await page.route('**/api/auth/refresh', async route => {
+        await session;
+        await route.fulfill({ json: { user, accessToken: 'restored-session' } });
+      });
+      await page.route('**/api/subscriptions/me', async route => {
+        checks++;
+        await subscription;
+        await route.fulfill({ json: { success: true, data: { subscription: { status: 'ACTIVE' } } } });
+      });
+      const loading = page.getByRole('status', { name: 'Carregando', exact: true });
+      try {
+        await page.goto(path);
+        await expect(loading).toBeVisible();
+        expect(checks).toBe(0);
+        releaseSession();
+        await expect.poll(() => checks).toBe(1);
+        await expect(loading).toBeVisible();
+      } finally {
+        releaseSession();
+        releaseSubscription();
+      }
+      await expect(page.getByRole('navigation', { name: /Navegação (compacta )?do painel/ }))
+        .toBeVisible({ timeout: 15_000 });
+      await expect(page).toHaveURL(/\/app\//);
+      expect(await page.evaluate(() => sessionStorage.getItem('formularioExibido'))).toBeNull();
+      expect(checks).toBe(1);
+    });
+  }
+
+  test('recarrega o painel só com o cookie e se recupera de uma falha temporária', async ({ page, browserName }) => {
     await page.route('**/api/auth/switch-account', route =>
       route.fulfill({
         headers: { 'Set-Cookie': 'refresh_token=fixture; HttpOnly; Path=/api/auth; SameSite=Lax' },
         json: { user, accessToken: 'access-fixture' },
       }),
     );
+    let attempts = 0;
     await page.route('**/api/auth/refresh', async route => {
       // O WebKit omite Cookie na interceptação. Consulte os cookies aplicáveis
       // à URL real do refresh e, no Chromium, valide também o cabeçalho enviado.
@@ -211,6 +264,7 @@ test.describe('conta salva', () => {
       const sent = browserName === 'webkit'
         || (await request.headerValue('cookie'))?.includes('refresh_token=fixture');
       if (!hasCookie || !sent) return route.fulfill({ status: 401 });
+      if (++attempts === 1) return route.fulfill({ status: 503 });
       return route.fulfill({ json: { user, accessToken: 'renewed-fixture' } });
     });
 
@@ -221,11 +275,15 @@ test.describe('conta salva', () => {
     const nav = page.getByRole('navigation', { name: /Navegação (compacta )?do painel/ });
     await expect(nav).toBeVisible({ timeout: 15_000 });
 
-    const refreshed = page.waitForResponse('**/api/auth/refresh');
+    await page.evaluate(() => {
+      localStorage.removeItem('barber_user');
+      localStorage.removeItem('barber_remember_me');
+      sessionStorage.removeItem('barber_user_session');
+    });
     await page.reload();
-    expect((await refreshed).status()).toBe(200);
     await expect(nav).toBeVisible({ timeout: 15_000 });
     await expect(page).toHaveURL(/\/app\//);
+    expect(attempts).toBe(2);
   });
 
   test('401 pede nova autenticação com o e-mail preenchido e a senha vazia', async ({ page }) => {

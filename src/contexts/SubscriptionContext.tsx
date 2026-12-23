@@ -54,7 +54,7 @@ const deriveAccessState = (data: MySubscription | null): AccessState => {
 };
 
 export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, loading: restoringSession } = useAuth();
   const [data, setData] = useState<MySubscription | null>(null);
   const [blockInfo, setBlockInfo] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
@@ -73,6 +73,8 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
   const shopId = user?.barbershopId;
 
   const refresh = useCallback(async () => {
+    // O usuário em cache pode chegar antes do token de acesso.
+    if (restoringSession) return;
     // MASTER_ADMIN não tem barbearia — isento de assinatura
     if (!userId || !shopId) {
       setData(null);
@@ -81,7 +83,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     }
     setLoading(true);
     try {
-      const result = await subscriptionsApi.me();
+      const result = await subscriptionsApi.me({ sharePending: true });
       setData(result);
       setBlockInfo(null);
     } catch (err) {
@@ -93,7 +95,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     } finally {
       setLoading(false);
     }
-  }, [userId, shopId]);
+  }, [restoringSession, userId, shopId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

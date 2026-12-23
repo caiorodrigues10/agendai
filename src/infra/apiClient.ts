@@ -116,16 +116,26 @@ let refreshInFlight: Promise<string | null> | null = null;
 
 const REFRESH_LOCK = 'agendai-auth-refresh';
 
-function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
-  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  if (locks?.request) {
-    return locks.request(REFRESH_LOCK, task);
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  let started = false;
+  try {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (locks?.request) {
+      return await locks.request(REFRESH_LOCK, () => {
+        started = true;
+        return task();
+      });
+    }
+  } catch (err) {
+    // Alguns navegadores expõem a API mas negam a obtenção do lock.
+    // Se a requisição já começou, nunca a repita por causa do erro da própria API.
+    if (started) throw err;
   }
   return task();
 }
 
-async function doRefreshAccessToken(): Promise<string | null> {
-  const revision = authStorage.getRevision();
+async function doRefreshAccessToken(revision: number): Promise<string | null> {
+  if (revision !== authStorage.getRevision() || authStorage.wasSignedOut()) return null;
   try {
     // O refresh token atual fica em cookie HTTP-only. Versões antigas também
     // podem tê-lo no storage, então mantemos esse valor apenas como compatibilidade.
@@ -135,6 +145,10 @@ async function doRefreshAccessToken(): Promise<string | null> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       credentials: 'include',
+      // Permite que o navegador receba o cookie rotacionado mesmo durante uma recarga.
+      keepalive: true,
+      cache: 'no-store',
+      signal: AbortSignal.timeout?.(20_000),
     });
     if (!res.ok) {
       // O endpoint rejeita sessões inválidas com 401. Um 403 pode vir de
@@ -146,7 +160,7 @@ async function doRefreshAccessToken(): Promise<string | null> {
           res.status === 403 ? 'AUTH_REFRESH_BLOCKED' : undefined
         );
       }
-      if (revision !== authStorage.getRevision()) return null;
+      if (revision !== authStorage.getRevision() || authStorage.wasSignedOut()) return null;
       authStorage.clearTokens();
       authStorage.clearUser();
       window.dispatchEvent(new Event('agendai:session-expired'));
@@ -166,7 +180,7 @@ async function doRefreshAccessToken(): Promise<string | null> {
     if (!accessToken) {
       throw new ApiError('Resposta de sessão incompleta.', 502);
     }
-    if (revision !== authStorage.getRevision()) return null;
+    if (revision !== authStorage.getRevision() || authStorage.wasSignedOut()) return null;
     const rememberMe = authStorage.isPersistent();
     authStorage.setTokens(accessToken, typeof data.refreshToken === 'string' ? data.refreshToken : undefined, rememberMe);
     if (data.user && typeof data.user === 'object') {
@@ -174,7 +188,7 @@ async function doRefreshAccessToken(): Promise<string | null> {
       // os campos que o /auth/me já carregou em vez de sobrescrever o usuário
       const incoming = data.user as Record<string, unknown>;
       const previous = authStorage.getUser();
-      authStorage.setUser(previous ? { ...previous, ...incoming } : incoming, rememberMe);
+      authStorage.setUser(previous?.id === incoming.id ? { ...previous, ...incoming } : incoming, rememberMe);
     }
     return accessToken;
   } catch (error) {
@@ -191,7 +205,8 @@ async function doRefreshAccessToken(): Promise<string | null> {
 export async function refreshAccessToken(): Promise<string | null> {
   if (refreshInFlight) return refreshInFlight;
 
-  refreshInFlight = withRefreshLock(doRefreshAccessToken).finally(() => {
+  const revision = authStorage.getRevision();
+  refreshInFlight = withRefreshLock(() => doRefreshAccessToken(revision)).finally(() => {
     refreshInFlight = null;
   });
 

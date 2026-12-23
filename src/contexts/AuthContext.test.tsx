@@ -7,7 +7,7 @@ import { BarbershopFiltersProvider, useBarbershopFilters } from './BarbershopFil
 import { authApi } from '@/infra/authApi';
 import { authStorage } from '@/infra/authStorage';
 import { organizationsApi } from '@/infra/organizationsApi';
-import { ApiError } from '@/infra/apiClient';
+import { ApiError, refreshAccessToken } from '@/infra/apiClient';
 
 vi.mock('@/infra/authApi', () => ({
   authApi: {
@@ -188,6 +188,45 @@ describe('AuthContext.switchShop', () => {
 });
 
 describe('AuthContext sessão (manter conectado e contas salvas)', () => {
+  it('restaura o painel com o cookie mesmo sem perfil salvo no navegador', async () => {
+    window.history.replaceState(null, '', '/app/queue');
+    authStorage.clearTokens();
+    authStorage.clearUser();
+    vi.mocked(refreshAccessToken).mockImplementationOnce(async () => {
+      authStorage.setTokens('renovado');
+      authStorage.setUser(ownerUser);
+      return 'renovado';
+    });
+    try {
+      await renderBooted();
+      expect(refreshAccessToken).toHaveBeenCalledOnce();
+      expect(screen.getByTestId('user-shop')).toHaveTextContent('b0');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('preserva o perfil se a renovação falhar por indisponibilidade', async () => {
+    authStorage.clearAccessToken();
+    vi.mocked(refreshAccessToken).mockRejectedValueOnce(new ApiError('indisponível', 503));
+    await renderBooted();
+    expect(authStorage.getUser()).toEqual(ownerUser);
+    expect(screen.getByTestId('user-shop')).toHaveTextContent('none');
+  });
+
+  it('respeita a saída voluntária mesmo ao abrir uma rota do painel', async () => {
+    window.history.replaceState(null, '', '/app/queue');
+    authStorage.clearTokens();
+    authStorage.clearUser();
+    authStorage.markSignedOut();
+    try {
+      await renderBooted();
+      expect(refreshAccessToken).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('login com "manter conectado" desmarcado grava a preferência e não deixa token em storage', async () => {
     loginApi.mockResolvedValue({ user: ownerUser, accessToken: 'access-9' });
     await renderBooted();

@@ -3,6 +3,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   ReactNode,
 } from 'react';
@@ -76,6 +77,12 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   const [settings, setSettingsState] = useState<ShopSettings | null>(null);
   const [feed, setFeed] = useState<FeedPost[]>([]);
   const [feedError, setFeedError] = useState<string | null>(null);
+  const shopRevision = useRef(0);
+  useEffect(() => {
+    // Invalida também as gravações pendentes ao sair da unidade ou trocar de conta.
+    return () => { shopRevision.current += 1; };
+  }, [barbershopId, user?.id, user?.barbershopId]);
+
   // Owner/employee always bind to their own tenant — never pick the first public shop.
   useEffect(() => {
     if (authLoading) return;
@@ -92,35 +99,31 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
   }, [user, authLoading, barbershopId, setBarbershopId]);
 
   useEffect(() => {
+    // A resposta de uma unidade anterior não pode substituir os dados da conta atual.
+    let active = true;
     const load = async () => {
       if (authLoading) {
         setLoading(true);
         return;
       }
 
-      // Staff user still waiting for tenant sync
-      if (!barbershopId && user?.barbershopId && isShopStaffRole(user.role)) {
-        setLoading(true);
-        return;
-      }
-
-      if (!barbershopId) {
-        setServices([]);
-        setStaff([]);
-        setFeed([]);
-        setFeedError(null);
-        setSettingsState(null);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      // Avoid flashing the previous tenant while switching shops
+      // Limpa a unidade anterior antes de aguardar a sincronização ou carregar a nova.
       setSettingsState(null);
       setServices([]);
       setStaff([]);
       setFeed([]);
       setFeedError(null);
+      if (user?.barbershopId && isShopStaffRole(user.role) && user.barbershopId !== barbershopId) {
+        setLoading(true);
+        return;
+      }
+
+      if (!barbershopId) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
 
       try {
         const settle = <T,>(promise: Promise<T>, message: string, fallback: T): Promise<T> =>
@@ -131,7 +134,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
 
         const feedRequest = barbershopApi.listFeed(barbershopId).catch(error => {
           logger.error('Falha ao carregar feed', error);
-          setFeedError('Não foi possível carregar as publicações do feed.');
+          if (active) setFeedError('Não foi possível carregar as publicações do feed.');
           return [];
         });
 
@@ -181,6 +184,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
           ),
         ]);
 
+        if (!active) return;
         setServices(Array.isArray(servicesData) ? (servicesData as Service[]) : []);
         setStaff(
           Array.isArray(staffData)
@@ -222,6 +226,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
           setSettingsState(null);
         }
       } catch (e) {
+        if (!active) return;
         logger.error('Falha ao carregar dados do salão', e);
         setServices([]);
         setStaff([]);
@@ -231,11 +236,13 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
 
       setLoading(false);
     };
-    load();
+    void load();
+    return () => { active = false; };
   }, [barbershopId, authLoading, user]);
 
   const setSettings = async (newSettings: ShopSettings) => {
     if (!barbershopId) return;
+    const revision = shopRevision.current;
     const shopPayload: Record<string, string | number | null | undefined | string[]> = {
       name: newSettings.shopName,
       whatsapp: newSettings.whatsapp,
@@ -264,8 +271,10 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
     }
     const updated = await barbershopApi.updateBarbershop(barbershopId, shopPayload);
     await barbershopApi.updateSchedule(barbershopId, newSettings.schedule);
+    if (revision !== shopRevision.current) return;
     setSettingsState({
       ...newSettings,
+      whatsapp: updated.whatsapp ?? newSettings.whatsapp,
       // O backend normaliza o par (PETSHOP zera o público): o estado local
       // espelha o que voltou, não o que foi enviado.
       targetAudience: updated.targetAudience ?? null,
@@ -382,6 +391,7 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
 
   const updateTeam = async (team: StaffMember[]) => {
     if (!barbershopId) return;
+    const revision = shopRevision.current;
     const currentIds = new Set(staff.map(member => member.id));
     const newIds = new Set(team.map(member => member.id));
     const toAdd = team.filter(member => !currentIds.has(member.id));
@@ -433,7 +443,9 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
       }),
     ]);
     if (orderChanged) await barbershopApi.reorderStaff(keptOrder);
+    if (revision !== shopRevision.current) return;
     const staffData = await barbershopApi.listStaff(barbershopId);
+    if (revision !== shopRevision.current) return;
     setStaff(
       Array.isArray(staffData) ? (staffData as Record<string, unknown>[]).map(mapStaffFromApi) : []
     );

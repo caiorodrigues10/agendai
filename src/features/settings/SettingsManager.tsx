@@ -2,14 +2,18 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ShopSettings, DaySchedule } from '../../types';
 import { barbershopApi } from '../../infra/barbershopApi';
-import { isValidPhoneBR, maskPhone, normalizePhoneBR } from '../../utils/documentUtils';
+import { maskPhone, normalizePhoneBR } from '../../utils/documentUtils';
+import { registeredPhone } from '../../utils/phoneDisplay';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { AccountPrivacyPanel } from './AccountPrivacyPanel';
 import { SupportPanel } from '../support/SupportPanel';
 import { OwnerNotificationsPanel, PushNotificationsPanel } from '../notifications';
+import { QueueAlertSettings } from './QueueAlertSettings';
 import { ShopCityField } from './ShopCityField';
 import { WeatherForecastCard } from './WeatherForecastCard';
 import { AppointmentPolicySection } from './AppointmentPolicySection';
+import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
+import { SalonBotSection } from './SalonBotSection';
 import { WhatsAppGuideCard } from './WhatsAppGuideCard';
 import { OwnerBotSection } from './OwnerBotSection';
 import { BusinessSegmentSection } from './BusinessSegmentSection';
@@ -41,7 +45,11 @@ interface SettingsManagerProps {
   accountSection?: React.ReactNode;
 }
 
-export const SettingsManager: React.FC<SettingsManagerProps> = ({
+export const SettingsManager: React.FC<SettingsManagerProps> = props => (
+  <ShopSettingsForm key={props.barbershopId} {...props} />
+);
+
+const ShopSettingsForm: React.FC<SettingsManagerProps> = ({
   settings,
   barbershopId,
   onSave,
@@ -63,7 +71,9 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
     setSearchParams(next, { preventScrollReset: true });
   };
   const [shopName, setShopName] = useState(settings.shopName);
-  const [whatsapp, setWhatsapp] = useState(() => maskPhone(settings.whatsapp || ''));
+  const [phoneDraft, setPhoneDraft] = useState<string>();
+  const savedPhone = registeredPhone(settings.whatsapp);
+  const whatsapp = phoneDraft ?? savedPhone;
   const [schedule, setSchedule] = useState<DaySchedule[]>(settings.schedule || []);
   const [logoUrl, setLogoUrl] = useState<string | undefined>(settings.logoUrl);
   const [logoUploading, setLogoUploading] = useState(false);
@@ -111,7 +121,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
       }
     }
     const phone = normalizePhoneBR(whatsapp);
-    if (phone && phone !== normalizePhoneBR(settings.whatsapp || '') && !isValidPhoneBR(phone)) {
+    if (activeSection === 'shop' && !registeredPhone(phone)) {
       onNotify('Telefone do salão incompleto. Informe o DDD e o número.', 'error');
       return;
     }
@@ -119,17 +129,18 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
     try {
       const changes = activeSection === 'operation'
         ? { schedule }
-        : activeSection === 'whatsapp'
-          ? { whatsapp: normalizePhoneBR(whatsapp) }
-          : {
-              shopName,
-              address,
-              city,
-              logoUrl,
-              googleReviewUrl: googleReviewUrl.trim() || null,
-              whatsapp: normalizePhoneBR(whatsapp),
-            };
+        : {
+            shopName,
+            address,
+            city,
+            logoUrl,
+            googleReviewUrl: googleReviewUrl.trim() || null,
+            whatsapp: phone,
+          };
       await onSave({ ...settings, ...changes });
+      if (activeSection === 'shop') {
+        setPhoneDraft(current => current === phoneDraft ? undefined : current);
+      }
     } catch (err) {
       onNotify(getErrorMessage(err, 'Não foi possível salvar as configurações.'), 'error');
     } finally {
@@ -146,7 +157,6 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
     >
       {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
       {saving ? 'Salvando…' : activeSection === 'operation' ? 'Salvar horários'
-        : activeSection === 'whatsapp' ? 'Salvar número de avisos'
         : logoUploading ? 'Enviando logo…' : 'Salvar estabelecimento'}
     </button>
   );
@@ -229,7 +239,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
                       <input
                         type="tel"
                         value={whatsapp}
-                        onChange={e => setWhatsapp(maskPhone(e.target.value))}
+                        onChange={e => setPhoneDraft(maskPhone(e.target.value))}
                         className={FIELD_CONTROL}
                         placeholder="(11) 99999-9999"
                       />
@@ -285,6 +295,8 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
               {barbershopId ? (
                 <div className="space-y-4">
                   <WhatsAppGuideCard />
+                  <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={savedPhone} />
+                  <SalonBotSection barbershopId={barbershopId} whatsapp={savedPhone} />
                 </div>
               ) : (
                 <div className="bg-surface border border-border rounded-xl p-5">
@@ -296,7 +308,9 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
               )}
               {showNotifications && barbershopId && <OwnerNotificationsPanel onNotify={onNotify} />}
               {showNotifications && barbershopId && <PushNotificationsPanel onNotify={onNotify} />}
-              {saveButton}
+              {showNotifications && barbershopId && (
+                <QueueAlertSettings barbershopId={barbershopId} whatsapp={savedPhone} onNotify={onNotify} />
+              )}
             </div>
           )}
 

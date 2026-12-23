@@ -35,16 +35,22 @@ import {
 } from '../../schemas';
 import { EmployeePermission, StaffMember } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { registeredPhone } from '../../utils/phoneDisplay';
 import { useDragReorder } from './useDragReorder';
 
 interface TeamManagerProps {
   staff: StaffMember[];
+  shopWhatsApp?: string | null;
   onUpdateTeam: (newTeam: StaffMember[]) => Promise<void> | void;
   currentAdminId: string;
 }
 
+// Números antigos podem não seguir a máscara atual. Não descarte nenhum dígito.
+const memberPhone = (phone?: string | null) => registeredPhone(phone) || phone || '';
+
 export const TeamManager: React.FC<TeamManagerProps> = ({
   staff,
+  shopWhatsApp,
   onUpdateTeam,
   currentAdminId,
 }) => {
@@ -85,7 +91,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
     editForm.reset({
       name: member.name,
       email: member.email,
-      phone: member.phone ?? '',
+      phone: memberPhone(member.phone),
       cpf: '',
       password: '',
     });
@@ -103,7 +109,9 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                 ...m,
                 name: data.name,
                 email: data.email,
-                ...(data.phone ? { phone: data.phone } : {}),
+                ...(data.phone && memberPhone(data.phone) !== memberPhone(m.phone)
+                  ? { phone: data.phone }
+                  : {}),
                 ...(data.cpf ? { cpf: data.cpf } : {}),
                 ...(data.password ? { password: data.password } : {}),
               } as StaffMember)
@@ -320,6 +328,9 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
       <div className="space-y-2">
         {orderedStaff.map(member => {
           const isEmployee = member.role === 'EMPLOYEE';
+          const personalPhone = memberPhone(member.phone);
+          const isCurrentOwner = member.role === 'OWNER' && member.id === currentAdminId;
+          const phone = personalPhone || (isCurrentOwner ? registeredPhone(shopWhatsApp) : '');
           const isPermissionsExpanded = editingPermissionsId === member.id;
           const isOwnerRowExpanded = expandedMemberId === member.id;
           const memberPerms = member.permissions ?? [];
@@ -391,6 +402,12 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                             : 'Funcionário'}
                       </span>
                     </p>
+                    {phone && (
+                      <p className="mt-1 flex flex-wrap gap-x-1 text-xs text-text-secondary">
+                        <span>{personalPhone ? 'WhatsApp' : 'WhatsApp do estabelecimento'}</span>
+                        <span className="whitespace-nowrap">{phone}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -482,7 +499,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                     </Link>
                     {member.role === 'OWNER' && (
                       <Link
-                        to="/app/settings"
+                        to="/app/settings?section=shop"
                         className="inline-flex min-h-9 items-center rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-bold text-accent hover:bg-accent/15"
                       >
                         Configurações do salão

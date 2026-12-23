@@ -3,9 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { SubscriptionProvider, useSubscription } from './SubscriptionContext';
 import { subscriptionsApi } from '../infra/subscriptionsApi';
 
-vi.mock('./AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'owner-1', barbershopId: 'shop-1' } }),
-}));
+const auth = vi.hoisted(() => ({ user: { id: 'owner-1', barbershopId: 'shop-1' }, loading: false }));
+vi.mock('./AuthContext', () => ({ useAuth: () => auth }));
 
 vi.mock('../infra/subscriptionsApi', () => ({
   subscriptionsApi: { me: vi.fn() },
@@ -18,6 +17,18 @@ const SubscriptionProbe: React.FC = () => {
 
 describe('SubscriptionContext admin plan grants', () => {
   afterEach(() => vi.clearAllMocks());
+
+  it('aguarda a sessão antes de buscar a assinatura do usuário em cache', async () => {
+    auth.loading = true;
+    vi.mocked(subscriptionsApi.me).mockResolvedValue({ subscription: null });
+    const view = <SubscriptionProvider><SubscriptionProbe /></SubscriptionProvider>;
+    const { rerender } = render(view);
+    expect(subscriptionsApi.me).not.toHaveBeenCalled();
+    auth.loading = false;
+    rerender(<SubscriptionProvider><SubscriptionProbe /></SubscriptionProvider>);
+    expect(subscriptionsApi.me).toHaveBeenCalledTimes(1);
+    await screen.findByText('unknown:true');
+  });
 
   it('grants access but respects the dashboard capability of the courtesy plan', async () => {
     vi.mocked(subscriptionsApi.me).mockResolvedValue({

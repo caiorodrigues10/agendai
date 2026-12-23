@@ -54,7 +54,9 @@ export const StaffDashboardManagementTabs: React.FC<StaffDashboardTabGroupProps>
 
       {activeTab === 'team' && isOwner && user && (
         <TeamManager
+          key={dashboard.barbershopId}
           staff={staff}
+          shopWhatsApp={dashboard.settings?.whatsapp}
           onUpdateTeam={async t => {
             await updateTeam(t);
             showToast('Equipe atualizada');

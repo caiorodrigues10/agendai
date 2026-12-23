@@ -40,3 +40,46 @@ it('envia os cookies ao sair e reabrir uma conta pelo domínio do aplicativo', a
     credentials: 'include', method: 'POST', body: JSON.stringify({ userId: 'u1' }),
   }));
 });
+
+it('renova uma única vez quando o navegador recusa Web Locks antes de iniciar a consulta', async () => {
+  const lock = vi.fn().mockRejectedValue(new DOMException('acesso negado', 'SecurityError'));
+  vi.stubGlobal('navigator', { locks: { request: lock } });
+  const request = vi.fn().mockResolvedValue(Response.json({ accessToken: 'novo', user: { id: 'u1' } }));
+  vi.stubGlobal('fetch', request);
+  const { refreshAccessToken } = await import('./apiClient');
+  await expect(Promise.all([refreshAccessToken(), refreshAccessToken()])).resolves.toEqual(['novo', 'novo']);
+  expect(lock).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledWith(expect.stringMatching(/\/api\/auth\/refresh$/), expect.objectContaining({
+    method: 'POST', credentials: 'include', keepalive: true, cache: 'no-store',
+  }));
+});
+
+it('não repete a consulta por fora do Web Lock quando a API falha dentro dele', async () => {
+  const lock = vi.fn((_key: string, run: () => Promise<unknown>) => run());
+  vi.stubGlobal('navigator', { locks: { request: lock } });
+  const request = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
+  vi.stubGlobal('fetch', request);
+  const { refreshAccessToken } = await import('./apiClient');
+  await expect(refreshAccessToken()).rejects.toMatchObject({ statusCode: 503 });
+  expect(lock).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it('ignora o 401 atrasado da sessão anterior depois de entrar com outra conta', async () => {
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>(resolve => { finish = resolve; });
+  const request = vi.fn().mockReturnValue(pending);
+  vi.stubGlobal('fetch', request);
+  const { authStorage } = await import('./authStorage');
+  const { refreshAccessToken } = await import('./apiClient');
+  const previous = refreshAccessToken();
+  expect(request).toHaveBeenCalledOnce();
+  authStorage.startSession();
+  authStorage.setTokens('atual');
+  authStorage.setUser({ id: 'u2' });
+  finish(new Response(null, { status: 401 }));
+  await expect(previous).resolves.toBeNull();
+  expect(authStorage.getUser()).toEqual({ id: 'u2' });
+  expect(authStorage.getAccessToken()).toBe('atual');
+});

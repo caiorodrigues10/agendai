@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { LoginPage } from './LoginPage';
 import { renderWithProviders } from '../tests/testUtils';
 import type { StaffMember } from '../types';
@@ -182,13 +182,71 @@ describe('LoginPage (usabilidade)', () => {
     expect(navigateMock).not.toHaveBeenCalledWith('/master/tickets', { replace: true });
   });
 
-  it('aguarda restauracao antes de mostrar contas salvas', () => {
+  it.each(['login', 'register'] as const)('oculta %s até resolver sessão e assinatura', async mode => {
     authState = { user: null, loading: true };
     savedAccountsMock = [{ id: 'user-1', name: 'Caio', email: 'caio@example.com' }];
+    let finish!: () => void;
+    subscriptionsMeMock.mockReturnValueOnce(new Promise(resolve => {
+      finish = () => resolve({ subscription: { status: 'ACTIVE' } });
+    }));
+    const { rerender, container } = renderWithProviders(<LoginPage mode={mode} />, {
+      route: mode === 'login' ? '/login' : '/cadastro',
+    });
+    const expectPending = () => {
+      expect(screen.getByRole('status', { name: 'Carregando' })).toBeInTheDocument();
+      expect(container.querySelector('form')).toBeNull();
+      expect(screen.queryByText(/acessos recentes|comece pelo seu acesso|bem-vindo de volta/i)).toBeNull();
+    };
+    expectPending();
+    authState.user = { ...savedAccountsMock[0], role: 'OWNER' } as StaffMember;
+    rerender(<LoginPage mode={mode} />);
+    expectPending();
+    expect(subscriptionsMeMock).not.toHaveBeenCalled();
 
-    renderWithProviders(<LoginPage />, { route: '/login' });
+    authState.loading = false;
+    rerender(<LoginPage mode={mode} />);
+    expectPending();
+    expect(subscriptionsMeMock).toHaveBeenCalledTimes(1);
+    expect(navigateMock).not.toHaveBeenCalled();
+    await act(async () => { finish(); });
+    expect(navigateMock).toHaveBeenCalledWith('/app/queue', { replace: true });
+    expectPending();
+  });
 
-    expect(screen.queryByText(/acessos recentes/i)).not.toBeInTheDocument();
+  it('libera o cadastro assim que a restauração termina sem usuário', () => {
+    authState.loading = true;
+    const { rerender } = renderWithProviders(<LoginPage mode="register" />, { route: '/cadastro' });
+    expect(screen.queryByPlaceholderText('João Silva')).toBeNull();
+    authState.loading = false;
+    rerender(<LoginPage mode="register" />);
+    expect(screen.getByPlaceholderText('João Silva')).toBeVisible();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('mostra os planos sem montar o cadastro quando o período de teste terminou', async () => {
+    authState.user = { id: 'owner', role: 'OWNER' } as StaffMember;
+    subscriptionsMeMock.mockResolvedValueOnce({
+      trial: { isExpired: true },
+      plans: [{ id: 'plan', name: 'Plano', price: 10, billingCycle: 'MONTHLY' }],
+    });
+    const { container } = renderWithProviders(<LoginPage mode="register" />, { route: '/cadastro' });
+    expect(await screen.findByRole('dialog', { name: /período de teste encerrado/i })).toBeVisible();
+    expect(container.querySelector('form')).toBeNull();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('ignora a assinatura que chega depois de a sessão terminar', async () => {
+    authState.user = { id: 'owner', role: 'OWNER' } as StaffMember;
+    let finish!: () => void;
+    subscriptionsMeMock.mockReturnValueOnce(new Promise(resolve => {
+      finish = () => resolve({ subscription: { status: 'ACTIVE' } });
+    }));
+    const { rerender } = renderWithProviders(<LoginPage />, { route: '/login' });
+    authState.user = null;
+    rerender(<LoginPage />);
+    await act(async () => { finish(); });
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText('seu@email.com')).toBeInTheDocument();
   });
 
   it('renderiza passo 1 do cadastro com campos de acesso', () => {

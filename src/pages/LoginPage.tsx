@@ -42,6 +42,8 @@ import {
 } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 import { Avatar } from '../components/ui/Avatar';
+import { Loader } from '../components/ui/Loader';
+import { SessionRecovery } from '../components/infra/SessionRecovery';
 import {
   normalizeDocument,
   maskCpf,
@@ -166,7 +168,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { user, loading, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register: registerUser, registerWithGoogle } = useAuth();
+  const { user, loading, restoreFailed, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register: registerUser, registerWithGoogle } = useAuth();
   const [tab, setTab] = useState<Tab>(mode);
   const [registerStep, setRegisterStep] = useState<RegisterStep>(1);
   const [showPassword, setShowPassword] = useState(false);
@@ -199,7 +201,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
   const [registerVerificationEmail, setRegisterVerificationEmail] = useState<string | null>(null);
   const [resendVerificationStatus, setResendVerificationStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
-  useRecaptchaPreload();
+  const resolvingDestination = Boolean(user && !restoreFailed && !registerVerificationEmail && !paywallDismissed);
+  useRecaptchaPreload(!loading && !restoreFailed && !resolvingDestination && !registerVerificationEmail);
 
   const showErrorToast = (message: string) => {
     setToast({ message, type: 'error' });
@@ -387,7 +390,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
     navigate(getPanelPathForRole(user.role));
   };
 
-  const navigateAfterAuth = useCallback(async (authUser: StaffMember | null = user) => {
+  const navigateAfterAuth = useCallback(async (authUser: StaffMember, signal: AbortSignal) => {
     const planId = searchParams.get('planId');
     if (planId) {
       const billing = searchParams.get('billing') === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
@@ -423,39 +426,35 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       navigate(allowedFrom, { replace: true });
       return;
     }
-    if (authUser) {
-      const panelPath = getPanelPathForRole(authUser.role);
-      if (panelPath === '/master/work') {
-        navigate(panelPath, { replace: true });
-        return;
-      }
+    const panelPath = getPanelPathForRole(authUser.role);
+    if (panelPath === '/master/work') {
+      navigate(panelPath, { replace: true });
+      return;
     }
 
     try {
-      const me = await subscriptionsApi.me();
+      const me = await subscriptionsApi.me({ sharePending: true });
+      if (signal.aborted) return;
       if (needsPaywallAfterAuth(me)) {
-        if (me.plans && me.plans.length > 0) {
-          setPaywallPlans(me.plans);
-        } else {
-          try {
-            setPaywallPlans(await plansApi.list());
-          } catch {
-            setPaywallPlans([]);
-          }
-        }
+        const plans = me.plans?.length ? me.plans : await plansApi.list().catch(() => []);
+        if (signal.aborted) return;
+        setPaywallPlans(plans);
         setPaywallOpen(true);
         return;
       }
     } catch {
       // GET /subscriptions/me falhou: entra no painel; 402 global manda a /bloqueado
     }
-    navigate(allowedFrom ?? getPanelPathForRole(authUser?.role), { replace: true });
-  }, [navigate, searchParams, location.state, user]);
+    if (!signal.aborted) navigate(allowedFrom ?? panelPath, { replace: true });
+  }, [navigate, searchParams, location.state]);
 
   useEffect(() => {
-    if (loading || !user || paywallOpen || paywallDismissed || registerVerificationEmail) return;
-    void navigateAfterAuth(user);
-  }, [loading, navigateAfterAuth, paywallDismissed, paywallOpen, user, registerVerificationEmail]);
+    if (loading || !user || !resolvingDestination || paywallOpen) return;
+    // Uma resposta atrasada não pode redirecionar quem já saiu ou mudou de conta.
+    const controller = new AbortController();
+    void navigateAfterAuth(user, controller.signal);
+    return () => controller.abort();
+  }, [loading, navigateAfterAuth, paywallOpen, resolvingDestination, user]);
 
   const handleLogin = async (data: LoginFormData) => {
     setPaywallDismissed(false);
@@ -756,6 +755,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
     prevRegisterStepRef.current = registerStep;
   }, [registerStep, tab]);
 
+  // Mantenha o mesmo carregamento da rota até decidir o destino. O formulário
+  // só pode aparecer após a restauração, inclusive se a assinatura demorar.
+  if (loading || (resolvingDestination && !paywallOpen)) return <Loader />;
+  if (restoreFailed) return <SessionRecovery />;
+
+  if (paywallOpen) {
+    return (
+      <div className="min-h-dvh bg-bg">
+        <TrialExpiredPaywallModal
+          open
+          plans={paywallPlans}
+          isOwner={user?.role === 'OWNER'}
+          onClose={() => {
+            setPaywallDismissed(true);
+            setPaywallOpen(false);
+          }}
+        />
+      </div>
+    );
+  }
+
   const primaryBtn =
     'relative w-full min-h-12 max-sm:min-h-14 px-5 bg-accent text-accent-fg hover:bg-accent-hover shadow-[0_8px_24px_color-mix(in_srgb,var(--ag-accent)_12%,transparent)] rounded-xl font-black text-xs max-sm:text-sm uppercase tracking-[0.16em] flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-60 overflow-hidden group/btn active:scale-[0.98] cursor-pointer';
 
@@ -927,7 +947,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     </button>
                   </div>
                 </motion.div>
-              ) : tab === 'login' && !loading && !manualLogin && savedAccounts.length > 0 && !authStorage.hasStoredSession() ? (
+              ) : tab === 'login' && !manualLogin && savedAccounts.length > 0 && !authStorage.hasStoredSession() ? (
                 <motion.div
                   key="account-switcher"
                   initial={{ opacity: 0, x: -16 }}
@@ -1675,15 +1695,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
           </div>
         </motion.div>
       </div>
-      <TrialExpiredPaywallModal
-        open={paywallOpen}
-        plans={paywallPlans}
-        isOwner={(authStorage.getUser()?.role ?? '').toUpperCase() === 'OWNER'}
-        onClose={() => {
-          setPaywallDismissed(true);
-          setPaywallOpen(false);
-        }}
-      />
     </div>
   );
 };

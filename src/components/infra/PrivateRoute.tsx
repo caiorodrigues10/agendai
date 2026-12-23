@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { LuLoaderCircle as Loader2 } from 'react-icons/lu';
+import { Loader } from '../ui/Loader';
+import { SessionRecovery } from './SessionRecovery';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface PrivateRouteProps {
@@ -11,15 +12,10 @@ interface PrivateRouteProps {
 }
 
 export const PrivateRoute: React.FC<PrivateRouteProps> = ({ roles, children, fallback }) => {
-  const { user, loading, hasRole } = useAuth();
+  const { user, loading, hasRole, restoreFailed } = useAuth();
   const location = useLocation();
-  if (loading) {
-    return (
-      <div className="min-h-dvh bg-bg flex items-center justify-center text-accent">
-        <Loader2 className="animate-spin" size={40} />
-      </div>
-    );
-  }
+  if (loading) return <Loader />;
+  if (restoreFailed) return <SessionRecovery />;
   if (!user || (roles && !hasRole(roles))) {
     return <>{fallback ?? <Navigate to="/login" replace state={{ from: location }} />}</>;
   }

@@ -6,6 +6,7 @@ const REFRESH_TOKEN_SESSION_KEY = 'barber_refresh_token_session';
 const USER_KEY = 'barber_user';
 const USER_SESSION_KEY = 'barber_user_session';
 const REMEMBER_ME_KEY = 'barber_remember_me';
+const SIGNED_OUT_KEY = 'barber_signed_out';
 const SAVED_ACCOUNTS_KEY = 'barber_saved_accounts';
 const SWITCH_ORIGIN_KEY = 'barber_switch_origin';
 let revision = 0;
@@ -55,6 +56,13 @@ function getRefreshToken(): string | null {
 
 export const authStorage = {
   getRevision: () => revision,
+  // Um logout local também precisa valer se a rede cair antes de apagar o cookie.
+  wasSignedOut: () => localStorage.getItem(SIGNED_OUT_KEY) === 'true',
+  markSignedOut: () => localStorage.setItem(SIGNED_OUT_KEY, 'true'),
+  startSession: () => {
+    revision++;
+    localStorage.removeItem(SIGNED_OUT_KEY);
+  },
   // Durante um impersonation o token de impersonation tem prioridade sobre o
   // token da sessão atual (ambos só em memória).
   getAccessToken: () =>

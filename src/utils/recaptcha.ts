@@ -102,9 +102,9 @@ export async function getRecaptchaToken(action: string): Promise<string> {
  * O idle usa `runWhenIdle` (src/utils/idle.ts): `requestIdleCallback` onde
  * existe e `setTimeout(3000)` no Safari/WebKit, que não implementa a API.
  */
-export function useRecaptchaPreload(): void {
+export function useRecaptchaPreload(enabled = true): void {
   useEffect(() => {
-    if (!RECAPTCHA_SITE_KEY) return;
+    if (!enabled || !RECAPTCHA_SITE_KEY) return;
     let cancelled = false;
     let started = false;
     let idleTask: { cancel: () => void } | null = null;
@@ -139,5 +139,5 @@ export function useRecaptchaPreload(): void {
       document.removeEventListener('focusin', onInteraction, true);
       window.removeEventListener('load', onIdleFallback);
     };
-  }, []);
+  }, [enabled]);
 }

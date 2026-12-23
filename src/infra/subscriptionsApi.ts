@@ -154,14 +154,30 @@ interface CancelResponse {
 
 const token = () => authStorage.getAccessToken() || '';
 
+// Login e SubscriptionProvider podem pedir a assinatura no mesmo render.
+// Compartilha apenas a requisição em andamento para a mesma sessão.
+let pendingSubscription: { accessToken: string; request: Promise<MySubscription> } | undefined;
+
 export const subscriptionsApi = {
-  me: () =>
-    apiClient<{ success: boolean; data: MySubscription }>(
+  me: ({ sharePending = false } = {}) => {
+    const accessToken = token();
+    if (sharePending && accessToken && pendingSubscription?.accessToken === accessToken) {
+      return pendingSubscription.request;
+    }
+    const request = apiClient<{ success: boolean; data: MySubscription }>(
       '/api/subscriptions/me',
       'GET',
       undefined,
-      token()
-    ).then(res => unwrap<MySubscription>(res)),
+      accessToken,
+      { signal: sharePending ? AbortSignal.timeout?.(10_000) : undefined }
+    ).then(res => unwrap<MySubscription>(res));
+    if (!sharePending || !accessToken) return request;
+    const shared = request.finally(() => {
+      if (pendingSubscription?.request === shared) pendingSubscription = undefined;
+    });
+    pendingSubscription = { accessToken, request: shared };
+    return shared;
+  },
   subscribe: (payload: SubscribePayload, idempotencyKey = crypto.randomUUID()) =>
     apiClient<{ success: boolean; data: Subscription }>(
       '/api/subscriptions',

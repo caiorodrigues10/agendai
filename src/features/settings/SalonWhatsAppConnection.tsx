@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { barbershopApi, ShopWhatsAppStatus } from '../../infra/barbershopApi';
 import { ApiError } from '../../infra/apiClient';
 import { maskPhone, normalizePhoneBR } from '../../utils/documentUtils';
+import { registeredPhone } from '../../utils/phoneDisplay';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
 import { ModalShell } from '../../components/patterns/ModalShell';
@@ -39,7 +40,8 @@ export const SalonWhatsAppConnection: React.FC<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<'qr' | 'pairing_code'>(embedded ? 'qr' : 'pairing_code');
-  const [phoneNumber, setPhoneNumber] = useState(() => maskPhone(whatsapp));
+  const [phoneDraft, setPhoneNumber] = useState<string>();
+  const phoneNumber = phoneDraft ?? registeredPhone(whatsapp);
   const [copied, setCopied] = useState(false);
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -135,14 +137,15 @@ export const SalonWhatsAppConnection: React.FC<{
   }, [barbershopId, data?.connected]);
 
   // A tela tem dois blocos de conexão: quando um muda, o outro consulta de novo.
+  const connected = data?.connected;
   const lastConnected = useRef<boolean | null>(null);
   useEffect(() => {
-    if (!data) return;
-    onConnectedChange?.(data.connected);
-    const changed = lastConnected.current !== null && lastConnected.current !== data.connected;
-    lastConnected.current = data.connected;
+    if (connected === undefined) return;
+    onConnectedChange?.(connected);
+    const changed = lastConnected.current !== null && lastConnected.current !== connected;
+    lastConnected.current = connected;
     if (changed) window.dispatchEvent(new Event(WA_CHANGED));
-  }, [data?.connected]);
+  }, [connected, onConnectedChange]);
 
   useEffect(() => {
     const reload = () => void loadStatus();
@@ -157,8 +160,8 @@ export const SalonWhatsAppConnection: React.FC<{
     pendingCredentialsRef.current = { pairingCode: null, qrcodeBase64: null, method: selectedMethod };
     setData(prev => (prev ? { ...prev, qrcodeBase64: null, pairingCode: null, method: selectedMethod } : prev));
     try {
-      if (selectedMethod === 'pairing_code' && !phoneNumber.trim()) {
-        setError('Informe o número do WhatsApp que será conectado.');
+      if (selectedMethod === 'pairing_code' && !registeredPhone(phoneNumber)) {
+        setError('Informe o número do WhatsApp com DDD para conectar.');
         return;
       }
       const next = await barbershopApi.connectWhatsApp(
@@ -240,7 +243,6 @@ export const SalonWhatsAppConnection: React.FC<{
     }
   };
 
-  const connected = Boolean(data?.connected);
   const qr = data?.qrcodeBase64;
   const pairingCode = data?.pairingCode;
   const platformDown = error === 'WhatsApp da plataforma indisponível.';

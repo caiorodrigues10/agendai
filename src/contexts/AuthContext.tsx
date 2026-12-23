@@ -16,6 +16,8 @@ export type AuthResult = { ok: true; message?: string } | { ok: false; message: 
 interface AuthContextValue {
   user: StaffMember | null;
   loading: boolean;
+  restoreFailed: boolean;
+  retrySession: () => void;
   login: (email: string, password: string, recaptchaToken?: string, rememberMe?: boolean) => Promise<AuthResult>;
   loginWithGoogle: (idToken: string) => Promise<AuthResult>;
   loginWithSavedAccount: (userId: string) => Promise<AuthResult>;
@@ -81,10 +83,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const [user, setUser] = useState<StaffMember | null>(() => {
-    const stored = authStorage.getUser();
+    const stored = authStorage.getAccessToken() && authStorage.getUser();
     return stored ? normalizeUser(stored) : null;
   });
   const [loading, setLoading] = useState(true);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retrySession = useCallback(() => {
+    setRestoreFailed(false);
+    setLoading(true);
+    setAttempt(current => current + 1);
+  }, []);
+  useEffect(() => {
+    if (!restoreFailed) return;
+    window.addEventListener('online', retrySession);
+    const timer = attempt === 0 ? window.setTimeout(retrySession, 1500) : undefined;
+    return () => {
+      window.removeEventListener('online', retrySession);
+      window.clearTimeout(timer);
+    };
+  }, [attempt, restoreFailed, retrySession]);
   // O logout apaga o cookie na resposta. O próximo login precisa ser enviado depois dela.
   const pendingLogout = useRef<Promise<unknown> | null>(null);
   // Provider fica dentro de BarbershopFiltersProvider: dá para trocar o tenant
@@ -124,35 +142,31 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
       }
 
-      if (!success) {
-        const refreshToken = authStorage.getRefreshToken();
-        if (refreshToken || cachedUser || authStorage.getRememberMe()) {
-          try {
-            const refreshed = await withAuthBootTimeout(refreshAccessToken());
-            if (!isCurrent()) return;
-            const refreshedUser = authStorage.getUser();
-            setUser(refreshed && refreshedUser ? normalizeUser(refreshedUser) : null);
-          } catch (err) {
-            if (!isCurrent()) return;
-            if (
-              isTemporaryAuthError(err) && cachedUser
-            ) {
-              // Rede indisponível: mantém sessão local; o próximo request
-              // tentará refresh novamente.
-              setUser(normalizeUser(cachedUser));
-            } else {
-              authStorage.clearTokens();
-              authStorage.clearUser();
-              setUser(null);
-            }
-          }
-        } else {
-          authStorage.clearTokens();
-          authStorage.clearUser();
-          setUser(null);
-        }
+      if (success) return;
+
+      // Uma nova aba ou a limpeza parcial dos dados locais pode deixar só
+      // o cookie HttpOnly. Só o servidor pode validar essa sessão.
+      const privateRoute = /^\/(app|master|checkout)(?:\/|$)/.test(window.location.pathname);
+      const hasSessionHint = Boolean(token || authStorage.getRefreshToken() || cachedUser || authStorage.getRememberMe());
+      if (authStorage.wasSignedOut() || (!hasSessionHint && !privateRoute)) {
+        setUser(null);
+        return;
       }
-      setLoading(false);
+      try {
+        const refreshed = await refreshAccessToken();
+        if (!isCurrent()) return;
+        const refreshedUser = authStorage.getUser();
+        if (refreshed && !refreshedUser) {
+          setRestoreFailed(true);
+          return;
+        }
+        setUser(refreshed && refreshedUser ? normalizeUser(refreshedUser) : null);
+      } catch {
+        if (!isCurrent()) return;
+        // O 401 definitivo já é tratado pelo apiClient. Falha de transporte
+        // não apaga o perfil nem libera uma página privada só com dados locais.
+        setRestoreFailed(true);
+      }
     };
     void init().finally(() => { if (!cancelled) setLoading(false); });
 
@@ -170,8 +184,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Escuta evento disparado pelo apiClient quando refresh falha
     const onSessionExpired = () => {
       void disconnectPushOnLogout(null).catch(() => undefined);
-      authStorage.clearTokens();
-      authStorage.clearUser();
+      setRestoreFailed(false);
       setUser(null);
     };
     window.addEventListener('agendai:session-expired', onSessionExpired);
@@ -180,7 +193,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       window.removeEventListener('agendai:session-expired', onSessionExpired);
       clearInterval(periodicRefresh);
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (loading || !user?.id || impersonationShop) return;
@@ -192,6 +205,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const persistSession = (resp: AuthResponse, rememberMe?: boolean) => {
     const effectiveRememberMe = rememberMe ?? authStorage.getRememberMe();
+    authStorage.startSession();
+    setRestoreFailed(false);
     authStorage.setTokens(resp.accessToken, resp.refreshToken, effectiveRememberMe);
     authStorage.setUser(resp.user, effectiveRememberMe);
     authStorage.setRememberMe(effectiveRememberMe);
@@ -331,6 +346,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // tentativa para invalidar refresh tokens e encerrar a sessão de fato.
       pendingLogout.current = authApi.logout(token).catch(() => undefined);
     }
+    authStorage.markSignedOut();
     authStorage.clearTokens();
     authStorage.clearUser();
     sessionStorage.removeItem(BLOCK_INFO_STORAGE_KEY);
@@ -424,8 +440,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [switchShop]);
 
   const value = useMemo(
-    () => ({ user, loading, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register, registerWithGoogle, logout, hasRole, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation }),
-    [user, loading, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation]
+    () => ({ user, loading, restoreFailed, retrySession, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register, registerWithGoogle, logout, hasRole, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation }),
+    [user, loading, restoreFailed, retrySession, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
