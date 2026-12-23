@@ -1789,7 +1789,7 @@ export const LandingPage: React.FC = () => {
                   detail: 'Pague 10 meses, use o ano inteiro. Economia clara.',
                 },
                 {
-                  value: 14,
+                  value: 15,
                   prefix: 'R$ ',
                   suffix: '',
                   unit: '/mês',
@@ -2085,7 +2085,7 @@ export const LandingPage: React.FC = () => {
                     </h3>
                   </div>
                   <span className="rounded-full border border-white/10 bg-white/4 px-3 py-1 text-2xs font-bold uppercase tracking-wider text-neutral-400">
-                    R$ 14
+                    R$ 15
                   </span>
                 </div>
 
@@ -2093,12 +2093,12 @@ export const LandingPage: React.FC = () => {
                   <div className="flex items-end gap-2">
                     <span className="mb-2 text-base font-bold text-neutral-500">R$</span>
                     <span className="text-5xl font-black tracking-[-0.06em] text-white sm:text-6xl md:text-7xl">
-                      14
+                      15
                     </span>
                     <span className="mb-3 text-sm text-neutral-500">/mês</span>
                   </div>
                   <p className="mt-3 text-sm font-medium text-neutral-400">
-                    Anual R$ 140 · 2 meses grátis
+                    Anual R$ 150 · 2 meses grátis
                   </p>
                   <p className="mt-4 text-sm font-medium leading-relaxed text-neutral-500">
                     Fila, agenda e equipe ilimitada — o salão rodando sem taxa por cadeira.

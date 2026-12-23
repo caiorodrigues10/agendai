@@ -68,7 +68,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'Feito para operação, não só para vitrine',
     proofBody:
-      `A ${BRAND_NAME} já cobre fila, agenda, clientes, financeiro e produtos no painel. O teste de 30 dias é o Pro completo, sem cartão. Essencial fica R$ 14/mês; Pro, R$ 20/mês.`,
+      `A ${BRAND_NAME} já cobre fila, agenda, clientes, financeiro e produtos no painel. O teste de 30 dias é o Pro completo, sem cartão. Essencial fica R$ 15/mês; Pro, R$ 20/mês.`,
     faqs: [
       {
         question: 'Serve para salão feminino e unissex?',
@@ -139,7 +139,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'Barbearia não precisa de ERP pesado',
     proofBody:
-      `A ${BRAND_NAME} é mobile-first: o barbeiro opera no celular. Trial de 30 dias no Pro, sem cartão. Planos a partir de R$ 14/mês.`,
+      `A ${BRAND_NAME} é mobile-first: o barbeiro opera no celular. Trial de 30 dias no Pro, sem cartão. Planos a partir de R$ 15/mês.`,
     faqs: [
       {
         question: 'Funciona se a barbearia só atende por ordem de chegada?',
@@ -229,7 +229,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
       },
       {
         question: 'Quanto custa depois do teste?',
-        answer: 'Essencial a R$ 14/mês e Pro a R$ 20/mês. O trial de 30 dias é o Pro completo.',
+        answer: 'Essencial a R$ 15/mês e Pro a R$ 20/mês. O trial de 30 dias é o Pro completo.',
       },
     ],
     related: [
@@ -352,7 +352,7 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
     ],
     proofTitle: 'Feito para salão, não para escritório',
     proofBody:
-      'A Agenda Já cobre fila, agenda, clientes, financeiro e produtos. 30 dias de Pro completo, sem cartão. Essencial fica R$ 14/mês; Pro, R$ 20/mês.',
+      'A Agenda Já cobre fila, agenda, clientes, financeiro e produtos. 30 dias de Pro completo, sem cartão. Essencial fica R$ 15/mês; Pro, R$ 20/mês.',
     faqs: [
       {
         question: 'Precisa instalar alguma coisa?',

@@ -50,7 +50,7 @@ const objections = [
   },
   {
     q: 'E se eu só quiser fila e agenda?',
-    a: 'Escolha o Essencial: nos 30 dias você testa o Pro e vê se o dashboard faz sentido para o seu negócio; depois o plano desce para Essencial a R$ 14/mês — sem taxa por cadeira.',
+    a: 'Escolha o Essencial: nos 30 dias você testa o Pro e vê se o dashboard faz sentido para o seu negócio; depois o plano desce para Essencial a R$ 15/mês — sem taxa por cadeira.',
   },
   {
     q: 'Posso cancelar quando quiser?',
@@ -211,7 +211,7 @@ export const PlansPage: React.FC = () => {
     <MarketingLayout
       wrapperClassName="dark min-h-dvh overflow-x-hidden bg-bg font-sans text-text-primary selection:bg-accent/30"
       title="Planos e preços — Essencial e Pro | Agenda Já"
-      description="Fila digital, agenda online e equipe ilimitada a partir de R$ 14/mês. 30 dias de Pro grátis, sem cartão. Anual com 2 meses grátis."
+      description="Fila digital, agenda online e equipe ilimitada a partir de R$ 15/mês. 30 dias de Pro grátis, sem cartão. Anual com 2 meses grátis."
       path="/planos"
       jsonLd={softwareApplicationLd('/planos')}
       background={

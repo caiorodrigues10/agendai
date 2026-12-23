@@ -41,7 +41,7 @@ vi.mock('../infra/plansApi', () => ({
         id: 'p1',
         name: 'Essencial',
         description: 'Plano básico',
-        price: 14,
+        price: 15,
         billingCycle: 'MONTHLY',
         maxEmployees: 0,
         hasDashboard: false,
@@ -110,14 +110,14 @@ describe('PlansPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<PlansPage />, { route: '/planos' });
 
-    expect(await screen.findByTestId('plan-price-essential')).toHaveTextContent('11,67');
+    expect(await screen.findByTestId('plan-price-essential')).toHaveTextContent('12,50');
     expect(screen.getByTestId('plan-price-pro')).toHaveTextContent('16,67');
-    expect(screen.getByTestId('plan-billed-essential')).toHaveTextContent('140,00');
+    expect(screen.getByTestId('plan-billed-essential')).toHaveTextContent('150,00');
     expect(screen.getByTestId('plan-billed-pro')).toHaveTextContent('200,00');
 
     await user.click(screen.getByRole('button', { name: /^mensal$/i }));
 
-    expect(screen.getByTestId('plan-price-essential')).toHaveTextContent('14,00');
+    expect(screen.getByTestId('plan-price-essential')).toHaveTextContent('15,00');
     expect(screen.getByTestId('plan-price-pro')).toHaveTextContent('20,00');
     expect(screen.queryByTestId('plan-billed-essential')).not.toBeInTheDocument();
     expect(screen.queryByTestId('plan-billed-pro')).not.toBeInTheDocument();
