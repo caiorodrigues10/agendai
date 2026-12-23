@@ -248,11 +248,8 @@ export const LEGACY_TAB_REDIRECTS: Record<string, string> = {
  * tratado no `TabGuard` e reforçado no `StaffDashboard`.
  */
 export const DASHBOARD_GATED_TAB_IDS: string[] = [
-  'reports',
-  'finance',
   'invoices',
   'products',
-  'profit',
   'equipment',
   'organizations',
 ];

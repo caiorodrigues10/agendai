@@ -88,7 +88,7 @@ describe('TabGuard', () => {
   });
 
   it('OWNER sem plano Pro também redireciona em outras abas com paywall', () => {
-    renderTab('reports', { role: 'OWNER', hasDashboard: false });
+    renderTab('invoices', { role: 'OWNER', hasDashboard: false });
 
     expect(screen.queryByText('Acesso negado')).not.toBeInTheDocument();
     expect(screen.getByTestId('path')).toHaveTextContent('/app/overview');

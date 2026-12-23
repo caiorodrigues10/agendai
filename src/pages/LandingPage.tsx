@@ -68,7 +68,7 @@ const processSteps = [
   {
     number: '03',
     title: 'Você acompanha',
-    copy: 'No Pro, relatórios e financeiro transformam o movimento do estabelecimento em decisões objetivas.',
+    copy: 'Relatórios e financeiro transformam o movimento do estabelecimento em decisões objetivas.',
     icon: TrendingUp,
     meta: 'Visão de negócio',
     accent: 'amber',
@@ -104,13 +104,14 @@ const planFeatures = {
     'Fila digital e agenda online',
     'Funcionários ilimitados',
     'Serviços, perfil e feed',
+    'Relatórios, financeiro e lucro',
     'Suporte por e-mail',
   ],
   pro: [
     'Tudo do Essencial',
-    'Dashboard e relatórios',
-    'Financeiro, despesas e fiado',
-    'Insights de movimento',
+    'Produtos e estoque',
+    'Notas fiscais e promoções',
+    'Equipamentos e várias unidades',
   ],
 };
 
@@ -1673,7 +1674,7 @@ export const LandingPage: React.FC = () => {
                         128 atendimentos
                       </p>
                       <p className="mt-2 text-base text-emerald-950/55 md:text-lg">
-                        Visão ilustrativa do dashboard Pro
+                        Visão ilustrativa do dashboard
                       </p>
                     </div>
                     <p className="shrink-0 pb-1 text-left text-sm font-semibold tabular-nums text-emerald-700 sm:text-right">
@@ -2170,7 +2171,7 @@ export const LandingPage: React.FC = () => {
                     Anual R$ 200 · economize R$ 40
                   </p>
                   <p className="mt-4 text-sm font-medium leading-relaxed text-neutral-300">
-                    Tudo do Essencial + dashboard, financeiro, fiado e insights. R$ 6 a mais que o
+                    Tudo do Essencial + produtos, notas fiscais e promoções. R$ 5 a mais que o
                     Essencial.
                   </p>
                 </div>

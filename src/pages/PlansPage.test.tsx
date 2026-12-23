@@ -130,7 +130,7 @@ describe('PlansPage', () => {
       expect(essential).not.toBeNull();
       expect(
         within(essential as HTMLElement).getByRole('listitem', {
-          name: /não inclui dashboard e relatórios/i,
+          name: /não inclui produtos e estoque/i,
         })
       ).toBeInTheDocument();
     });

@@ -556,7 +556,7 @@ export function StaffResourceDirectory({ onNavigate, ...access }: NavigationAcce
             <p className="text-xs font-bold uppercase tracking-widest text-accent">Plano Pro</p>
             <h3 className="mt-2 font-display text-lg font-bold text-text-primary">Mais recursos para crescer</h3>
             <p className="mt-1 text-sm text-text-secondary">
-              Relatórios, financeiro e outras ferramentas avançadas ficam disponíveis no Pro.
+              Produtos, notas fiscais, promoções e outras ferramentas avançadas ficam disponíveis no Pro.
             </p>
             <button
               type="button"

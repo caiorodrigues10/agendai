@@ -68,17 +68,17 @@ describe('StaffNavigation', () => {
     expect(within(moreMenu).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
   });
 
-  it('oculta recursos do Pro no menu lateral e compacto quando o plano não libera dashboard', () => {
+  it('mantém Relatórios e Financeiro no plano Essencial', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" hasDashboard={false} onNavigate={vi.fn()} />);
     const sidebar = screen.getByRole('navigation', { name: 'Navegação do painel' });
-    expect(within(sidebar).queryByRole('button', { name: 'Relatórios' })).not.toBeInTheDocument();
-    expect(within(sidebar).queryByRole('button', { name: 'Financeiro' })).not.toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: 'Relatórios' })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: 'Financeiro' })).toBeInTheDocument();
 
     const compact = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
     fireEvent.click(within(compact).getByRole('button', { name: 'Menu' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
-    expect(within(moreMenu).queryByRole('button', { name: 'Relatórios' })).not.toBeInTheDocument();
-    expect(within(moreMenu).queryByRole('button', { name: 'Financeiro' })).not.toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Relatórios' })).toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Financeiro' })).toBeInTheDocument();
   });
 
   it('preserva o menu lateral e seu scroll ao mudar de área', () => {
@@ -106,8 +106,8 @@ describe('StaffResourceDirectory', () => {
     const onNavigate = vi.fn();
     const { rerender } = render(<StaffResourceDirectory userRole="OWNER" hasDashboard={false} onNavigate={onNavigate} />);
     expect(screen.queryByRole('button', { name: /^Produtos/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Relatórios/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Financeiro/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Relatórios/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Financeiro/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Conhecer o Pro' }));
     expect(onNavigate).toHaveBeenCalledWith('subscription');
     expect(screen.getByRole('button', { name: /^Configuração inicial/ })).toBeInTheDocument();

@@ -68,9 +68,9 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
     () => [
       { feature: 'Fila + agenda', essential: 100, pro: 100 },
       { feature: 'Equipe ∞', essential: 100, pro: 100 },
-      { feature: 'Relatórios', essential: 0, pro: 100 },
-      { feature: 'Financeiro', essential: 0, pro: 100 },
-      { feature: 'Insights', essential: 10, pro: 100 },
+      { feature: 'Relatórios', essential: 100, pro: 100 },
+      { feature: 'Financeiro', essential: 100, pro: 100 },
+      { feature: 'Insights', essential: 100, pro: 100 },
     ],
     []
   );
@@ -303,7 +303,7 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
               isDark ? 'text-accent' : 'text-accent'
             }`}
           >
-            {trialCampaign.body} Se não precisar do dashboard, fique no Essencial depois.
+            {trialCampaign.body} Se não precisar dos recursos do Pro, fique no Essencial depois.
           </p>
         </motion.div>
       </div>

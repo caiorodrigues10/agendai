@@ -37,10 +37,13 @@ const matrix = [
   { label: 'Fila digital + agenda online', essential: true, pro: true },
   { label: 'Funcionários ilimitados', essential: true, pro: true },
   { label: 'Link público do salão', essential: true, pro: true },
-  { label: 'Dashboard e relatórios', essential: false, pro: true },
-  { label: 'Financeiro, despesas e fiado', essential: false, pro: true },
-  { label: 'Insights de movimento', essential: false, pro: true },
-  { label: 'IA preditiva (Pro)', essential: false, pro: true },
+  { label: 'Relatórios e insights de movimento', essential: true, pro: true },
+  { label: 'Financeiro, despesas e fiado', essential: true, pro: true },
+  { label: 'Lucro', essential: true, pro: true },
+  { label: 'Produtos e estoque', essential: false, pro: true },
+  { label: 'Notas fiscais', essential: false, pro: true },
+  { label: 'Promoções', essential: false, pro: true },
+  { label: 'Equipamentos e várias unidades', essential: false, pro: true },
 ];
 
 const objections = [
@@ -50,7 +53,7 @@ const objections = [
   },
   {
     q: 'E se eu só quiser fila e agenda?',
-    a: 'Escolha o Essencial: nos 30 dias você testa o Pro e vê se o dashboard faz sentido para o seu negócio; depois o plano desce para Essencial a R$ 15/mês — sem taxa por cadeira.',
+    a: 'Escolha o Essencial: nos 30 dias você testa o Pro e vê se os recursos extras fazem sentido para o seu negócio; depois o plano desce para Essencial a R$ 15/mês — sem taxa por cadeira.',
   },
   {
     q: 'Posso cancelar quando quiser?',
@@ -435,7 +438,7 @@ export const PlansPage: React.FC = () => {
                     </div>
                   </div>
                   <p className="mt-3 text-sm font-medium leading-relaxed text-text-secondary">
-                    Para quem quer enxergar o caixa: dashboard, financeiro, fiado e insights.
+                    Para quem quer tudo: produtos, notas fiscais e promoções.
                   </p>
                   <div className="mt-5">
                     {proPrice.struck != null && (
