@@ -102,6 +102,7 @@ const App: React.FC = () => {
           <Route path="/queue/:id" element={<PublicShopRoute />} />
           <Route path="/queue/:id/produtos/:productId" element={<PublicProductPage />} />
           <Route path="/agendamento/gerenciar" element={<PublicAppointmentManagePage />} />
+          <Route path="/g" element={<PublicAppointmentManagePage />} />
           <Route path="/avaliar" element={<PublicReviewPage />} />
           <Route path="/nps/:surveyId" element={<PublicNpsPage />} />
           {/* Post público: rota existe só com o módulo de Posts ligado.

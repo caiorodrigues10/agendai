@@ -23,6 +23,7 @@ describe('App route table (contrato)', () => {
         "/queue/:id",
         "/queue/:id/produtos/:productId",
         "/agendamento/gerenciar",
+        "/g",
         "/avaliar",
         "/nps/:surveyId",
         "/saloes/:salonId/posts/:postId",

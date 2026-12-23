@@ -21,9 +21,10 @@ const PublicAppointmentManagePage: React.FC = () => {
   const [message, setMessage] = React.useState<string | null>(null); const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    const token = window.location.hash.replace(/^#token=/, '');
+    // `/g#código` (atual), `#token=` (site) e `?token=` (mensagens já enviadas).
+    const token = window.location.hash.replace(/^#(token=)?/, '') || new URLSearchParams(window.location.search).get('token');
     if (!token) { setError('Link de gerenciamento ausente ou inválido.'); setLoading(false); return; }
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    window.history.replaceState(null, '', window.location.pathname);
     schedulingApi.exchangePublicAppointmentToken(token).then(result => { const data = result.appointment as Appointment; setAppointment(data); setSessionToken(result.sessionToken); setDate(isoDate(data.date)); setTime(data.time); }).catch(err => setError(getErrorMessage(err, 'Não foi possível abrir este agendamento.'))).finally(() => setLoading(false));
   }, []);
 
