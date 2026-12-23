@@ -5,6 +5,7 @@ import { apiFetch } from '../../infra/apiClient';
 import { authApi } from '../../infra/authApi';
 import { usersApi } from '../../infra/usersApi';
 import { getErrorMessage } from '../../utils/errorMessage';
+import { DeleteAccountCard } from './DeleteAccountCard';
 import {
   LuDownload as Download,
   LuTrash2 as Trash2,
@@ -228,24 +229,7 @@ export const AccountPrivacyPanel: React.FC<AccountPrivacyPanelProps> = ({ onNoti
         </div>
       </div>
 
-      <div className="bg-surface border border-danger/30 rounded-xl p-5">
-        <h3 className="text-lg font-bold text-text-primary mb-1 flex items-center gap-2">
-          <AlertTriangle className="text-danger" size={18} />
-          Excluir conta
-        </h3>
-        <p className="text-xs text-text-muted mb-4">
-          Envie uma solicitação para análise. Dados que precisem ser mantidos por obrigação legal serão preservados pelo prazo aplicável.
-        </p>
-        <button
-          type="button"
-          onClick={() => void handleDeletionRequest()}
-          disabled={requestingDeletion || deletionRequested}
-          className="px-3 py-2 text-xs font-bold rounded-lg bg-danger/10 border border-danger/30 text-danger hover:bg-danger/20 disabled:opacity-50 flex items-center gap-1.5"
-        >
-          {requestingDeletion ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-          {deletionRequested ? 'Solicitação em análise' : 'Solicitar exclusão'}
-        </button>
-      </div>
+      <DeleteAccountCard onNotify={onNotify} />
     </div>
   );
 };

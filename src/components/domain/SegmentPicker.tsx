@@ -111,6 +111,8 @@ export const SegmentPicker: React.FC<{
   legend?: string;
   /** Quando o segmento ainda não foi escolhido, ainda assim mostra o controle? */
   showAudienceBeforeChoice?: boolean;
+  /** Oculta a pergunta de público; o valor sugerido do segmento continua valendo. */
+  hideAudience?: boolean;
 }> = ({
   value,
   audience,
@@ -121,6 +123,7 @@ export const SegmentPicker: React.FC<{
   error,
   legend = 'Qual é o tipo do seu negócio?',
   showAudienceBeforeChoice = false,
+  hideAudience = false,
 }) => {
   const groupId = useId();
   const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -128,9 +131,8 @@ export const SegmentPicker: React.FC<{
   const [query, setQuery] = useState('');
 
   const config = getSegmentConfig(value);
-  const showAudience = value
-    ? audienceAppliesTo(value)
-    : showAudienceBeforeChoice;
+  const showAudience =
+    !hideAudience && (value ? audienceAppliesTo(value) : showAudienceBeforeChoice);
   const showOtherField = value === 'OTHER';
 
   const needle = query.trim().toLowerCase();

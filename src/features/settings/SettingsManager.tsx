@@ -7,12 +7,9 @@ import { getErrorMessage } from '../../utils/errorMessage';
 import { AccountPrivacyPanel } from './AccountPrivacyPanel';
 import { SupportPanel } from '../support/SupportPanel';
 import { OwnerNotificationsPanel, PushNotificationsPanel } from '../notifications';
-import { QueueAlertSettings } from './QueueAlertSettings';
 import { ShopCityField } from './ShopCityField';
 import { WeatherForecastCard } from './WeatherForecastCard';
 import { AppointmentPolicySection } from './AppointmentPolicySection';
-import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
-import { SalonBotSection } from './SalonBotSection';
 import { WhatsAppGuideCard } from './WhatsAppGuideCard';
 import { OwnerBotSection } from './OwnerBotSection';
 import { BusinessSegmentSection } from './BusinessSegmentSection';
@@ -288,8 +285,6 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
               {barbershopId ? (
                 <div className="space-y-4">
                   <WhatsAppGuideCard />
-                  <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={whatsapp} />
-                  <SalonBotSection barbershopId={barbershopId} whatsapp={whatsapp} />
                 </div>
               ) : (
                 <div className="bg-surface border border-border rounded-xl p-5">
@@ -301,9 +296,6 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
               )}
               {showNotifications && barbershopId && <OwnerNotificationsPanel onNotify={onNotify} />}
               {showNotifications && barbershopId && <PushNotificationsPanel onNotify={onNotify} />}
-              {showNotifications && barbershopId && (
-                <QueueAlertSettings barbershopId={barbershopId} onNotify={onNotify} />
-              )}
               {saveButton}
             </div>
           )}

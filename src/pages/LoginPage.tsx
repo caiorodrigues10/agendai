@@ -1295,6 +1295,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         value={registerForm.watch('businessSegment')}
                         audience={registerForm.watch('targetAudience')}
                         otherText={registerForm.watch('businessSegmentOther')}
+                        hideAudience={registerForm.watch('businessSegment') === 'BARBERSHOP'}
                         onChange={segment =>
                           registerForm.setValue('businessSegment', segment, {
                             shouldValidate: true,

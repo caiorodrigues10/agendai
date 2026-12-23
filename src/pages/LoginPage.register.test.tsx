@@ -214,8 +214,11 @@ describe('Cadastro em 3 etapas (wizard)', () => {
     renderWithProviders(<LoginPage mode="register" />, { route: '/cadastro' });
     await goToStep2();
 
-    // BARBERSHOP tem público.
+    // BARBERSHOP não pergunta no cadastro (segue com o público sugerido).
     fireEvent.click(screen.getByRole('radio', { name: /barbearia/i }));
+    expect(screen.queryByRole('radio', { name: /masculino/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: /salão de cabelo/i }));
     expect(screen.getByRole('radio', { name: /masculino/i })).toBeInTheDocument();
 
     // PETSHOP não tem (ficha/vocabulário de pet, sem público).
@@ -240,6 +243,7 @@ describe('Cadastro em 3 etapas (wizard)', () => {
       barbershopName: 'Barbearia Teste',
       whatsapp: '11999999999',
       businessSegment: 'BARBERSHOP',
+      targetAudience: 'MASCULINO',
       city: 'São Paulo',
       termsAccepted: true,
       lgpdConsent: true,
