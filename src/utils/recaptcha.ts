@@ -55,6 +55,19 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   });
 }
 
+type Grecaptcha = {
+  ready?: (callback: () => void) => void;
+  execute?: (siteKey: string, options: { action: string }) => Promise<string>;
+};
+
+function waitUntilReady(): Promise<void> {
+  const grecaptcha = (window as { grecaptcha?: Grecaptcha }).grecaptcha;
+  return new Promise(resolve => {
+    if (typeof grecaptcha?.ready === 'function') grecaptcha.ready(() => resolve());
+    else resolve();
+  });
+}
+
 /**
  * Obtém o token do reCAPTCHA v3 para a ação informada.
  *
@@ -68,7 +81,10 @@ export async function getRecaptchaToken(action: string): Promise<string> {
   if (!RECAPTCHA_SITE_KEY) return '';
   try {
     await loadScript();
-    const grecaptcha = (window as { grecaptcha?: { execute?: unknown } }).grecaptcha;
+    // O `onload` do api.js chega antes de o Google terminar de iniciar: nesse
+    // intervalo `execute` ainda não existe e o primeiro clique falhava.
+    await withTimeout(waitUntilReady(), EXECUTE_TIMEOUT_MS, 'timeout em grecaptcha.ready');
+    const grecaptcha = (window as { grecaptcha?: Grecaptcha }).grecaptcha;
     if (!grecaptcha || typeof grecaptcha.execute !== 'function') {
       throw new Error('grecaptcha indisponível');
     }
