@@ -6,7 +6,6 @@ import { card, input, primary, secondary, type TabProps } from './shared';
 export function NewCampaign({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
   const [preview, setPreview] = useState({ of: '', text: '' });
 
   useEffect(() => {
@@ -22,11 +21,9 @@ export function NewCampaign({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
 
   const save = () =>
     run(async () => {
-      const image = imageUrl.trim();
-      await api.create({ name, message, ...(image ? { imageUrl: image } : {}) });
+      await api.create({ name, message });
       setName('');
       setMessage('');
-      setImageUrl('');
     }, 'Rascunho salvo. Agora é só iniciar na lista abaixo.');
 
   return (
@@ -41,12 +38,12 @@ export function NewCampaign({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
             <button key={token} type="button" className={secondary} onClick={() => setMessage((m) => `${m}${m && !m.endsWith(' ') ? ' ' : ''}${token}`)}>{label}</button>
           ))}
         </div>
-        <input className={input} type="url" aria-label="Imagem" placeholder="Link da imagem (https), opcional" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
+        <p className="text-xs text-text-muted">A imagem de apresentação vai anexada automaticamente.</p>
         <button type="button" className={primary} disabled={busy || name.trim().length < 3 || message.trim().length < 20} onClick={save}>Salvar rascunho</button>
       </div>
       <div className="flex min-h-64 flex-col justify-end gap-2 rounded-3xl bg-surface-2 p-4">
         <p className="text-center text-xs text-text-muted">Como chega para a Maria</p>
-        {imageUrl.startsWith('https://') && <img src={imageUrl} alt="Imagem da campanha" className="max-h-48 self-end rounded-2xl object-cover" />}
+        <img src="/divulgacao/apresentacao.png" alt="Imagem da campanha" className="max-h-48 self-end rounded-2xl object-cover" />
         <p className="max-w-[90%] self-end whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-accent p-3 text-sm text-accent-fg">
           {!message.trim() && 'Sua mensagem aparece aqui.'}
           {message.trim() && (preview.of === message ? preview.text : 'Atualizando…')}
