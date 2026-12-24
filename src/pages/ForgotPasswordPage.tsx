@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authApi } from '../infra/authApi';
+import { authApi, type RecoveryNumber } from '../infra/authApi';
 import { getRecaptchaToken } from '../utils/recaptcha';
 import { getErrorMessage } from '../utils/errorMessage';
 import { Logo } from '../components/ui/Logo';
@@ -13,7 +13,19 @@ import {
   LuMail as Mail,
   LuLoaderCircle as Loader2,
   LuCircleCheck as CheckCircle,
+  LuMessageCircle as MessageCircle,
 } from 'react-icons/lu';
+
+const KIND_LABEL: Record<RecoveryNumber['kind'], string> = {
+  account: 'Seu número',
+  main: 'Principal do salão',
+  extra: 'Número extra do bot',
+};
+
+const METHODS = [
+  { id: 'email', label: 'E-mail', Icon: Mail },
+  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle },
+] as const;
 
 const inputClass = (hasError: boolean) =>
   `w-full min-h-12 bg-bg border rounded-xl py-3 pl-10 pr-4 text-text-primary text-sm
@@ -67,6 +79,11 @@ export const ForgotPasswordPage: React.FC = () => {
   const [codeStep, setCodeStep] = useState(false);
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(0);
+  const [method, setMethod] = useState<'email' | 'whatsapp'>('email');
+  /** `null` = ainda não buscou os números deste e-mail. */
+  const [numbers, setNumbers] = useState<RecoveryNumber[] | null>(null);
+  const [numberId, setNumberId] = useState('');
+  const chosen = numbers?.find(n => n.id === numberId);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -86,10 +103,25 @@ export const ForgotPasswordPage: React.FC = () => {
     }
   };
 
+  const changeEmail = (value: string) => {
+    setEmail(value);
+    setNumbers(null);
+    setNumberId('');
+    setError(null);
+  };
+
+  const findNumbers = () =>
+    run(async () => {
+      const token = await getRecaptchaToken('forgot_password');
+      const { numbers: found } = await authApi.recoveryNumbers(email.trim(), token);
+      setNumbers(found);
+      setNumberId(found[0]?.id ?? '');
+    }, 'Não foi possível buscar os números. Tente novamente.');
+
   const sendCode = () =>
     run(async () => {
       const token = await getRecaptchaToken('forgot_password');
-      await authApi.forgotPasswordWhatsApp(email.trim(), token);
+      await authApi.forgotPasswordWhatsApp(email.trim(), token, numberId);
       setCode('');
       setCodeStep(true);
       setWait(60);
@@ -106,7 +138,11 @@ export const ForgotPasswordPage: React.FC = () => {
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedEmail = email.trim();
-    if (!isValidEmail) return;
+    if (!isValidEmail || submitting) return;
+    if (method === 'whatsapp') {
+      void (numberId ? sendCode() : findNumbers());
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -134,8 +170,8 @@ export const ForgotPasswordPage: React.FC = () => {
           </div>
           <h1 className="text-lg font-bold text-text-primary">Digite o código</h1>
           <p className="text-sm text-text-muted leading-relaxed break-words">
-            Se a conta de <strong className="text-text-secondary break-all">{email}</strong> tiver WhatsApp cadastrado,
-            o bot do Agenda Já enviou um código de 6 números. Ele vale por 10 minutos.
+            O bot do Agenda Já está enviando um código de 6 números para o WhatsApp{' '}
+            <strong className="text-text-secondary whitespace-nowrap">{chosen?.masked}</strong>. Ele vale por 10 minutos.
           </p>
           {error && <SectionError message={error} className="w-full" />}
           <input
@@ -162,6 +198,13 @@ export const ForgotPasswordPage: React.FC = () => {
           <button
             type="button"
             onClick={() => { setCodeStep(false); setError(null); }}
+            className="block w-full min-h-11 text-sm text-text-muted hover:text-accent"
+          >
+            Trocar número
+          </button>
+          <button
+            type="button"
+            onClick={() => { setCodeStep(false); setMethod('email'); setError(null); }}
             className="block w-full min-h-11 text-sm text-text-muted hover:text-accent"
           >
             Recuperar por e-mail
@@ -234,6 +277,23 @@ export const ForgotPasswordPage: React.FC = () => {
             </div>
           </div>
 
+          <div role="group" aria-label="Como recuperar" className="mb-4 grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-bg p-1">
+            {METHODS.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={method === id}
+                onClick={() => { setMethod(id); setError(null); }}
+                className={`flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-bold transition-colors ${
+                  method === id ? 'bg-accent text-accent-fg' : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+
           {error && <SectionError message={error} className="w-full mb-4" />}
 
           <form
@@ -243,7 +303,9 @@ export const ForgotPasswordPage: React.FC = () => {
           >
             <div className="space-y-4">
               <p className="text-xs sm:text-2xs text-text-muted text-center leading-relaxed">
-                Informe o e-mail associado à sua conta para recuperar sua senha.
+                {method === 'email'
+                  ? 'Informe o e-mail da sua conta. Você recebe um link para criar outra senha.'
+                  : 'Informe o e-mail da sua conta e escolha o número que vai receber o código do bot.'}
               </p>
               <div className="space-y-1">
                 <label
@@ -272,11 +334,44 @@ export const ForgotPasswordPage: React.FC = () => {
                     spellCheck={false}
                     enterKeyHint="send"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
+                    onChange={e => changeEmail(e.target.value)}
                   />
                 </div>
               </div>
             </div>
+
+            {method === 'whatsapp' && numbers && numbers.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-semibold text-text-primary">Enviar o código para</legend>
+                {numbers.map(n => (
+                  <label
+                    key={n.id}
+                    className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 transition-colors ${
+                      n.id === numberId ? 'border-accent bg-accent/10' : 'border-border hover:border-border-strong'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="recovery-number"
+                      value={n.id}
+                      checked={n.id === numberId}
+                      onChange={() => setNumberId(n.id)}
+                      className="h-4 w-4 accent-accent"
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-sm font-bold tabular-nums text-text-primary">{n.masked}</span>
+                      <span className="text-xs text-text-muted">{KIND_LABEL[n.kind]}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+
+            {method === 'whatsapp' && numbers?.length === 0 && (
+              <p role="status" className="text-center text-sm leading-relaxed text-text-muted">
+                Não há número de WhatsApp disponível para este e-mail. Confira o e-mail ou recupere pela opção E-mail.
+              </p>
+            )}
 
             <button
               type="submit"
@@ -287,18 +382,10 @@ export const ForgotPasswordPage: React.FC = () => {
                 <Loader2 size={14} className="animate-spin" />
               ) : (
                 <>
-                  Enviar instruções <ArrowRight size={14} />
+                  {method === 'email' ? 'Enviar instruções' : numberId ? 'Enviar código' : 'Ver meus números'}{' '}
+                  <ArrowRight size={14} />
                 </>
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void sendCode()}
-              disabled={!isValidEmail || submitting}
-              className="w-full min-h-12 rounded-xl border border-accent/50 text-sm font-bold text-accent hover:bg-accent/10 disabled:opacity-60"
-            >
-              Receber código pelo WhatsApp
             </button>
 
             <RecaptchaNotice />

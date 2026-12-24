@@ -68,6 +68,13 @@ export interface MySession {
   current: boolean;
 }
 
+/** Número que pode receber o código de senha; o servidor só entrega mascarado. */
+export interface RecoveryNumber {
+  id: string;
+  masked: string;
+  kind: 'account' | 'main' | 'extra';
+}
+
 export const authApi = {
   login: (email: string, password: string, recaptchaToken?: string, rememberMe = true) =>
     apiClient<AuthResponse>('/api/auth/login', 'POST', { email, password, recaptchaToken, rememberMe }),
@@ -91,8 +98,10 @@ export const authApi = {
     apiClient<AuthResponse>('/api/auth/google', 'POST', { idToken }),
   forgotPassword: (email: string, recaptchaToken?: string) =>
     apiClient<{ message: string }>('/api/auth/forgot-password', 'POST', { email, recaptchaToken }),
-  forgotPasswordWhatsApp: (email: string, recaptchaToken?: string) =>
-    apiClient<{ message: string }>('/api/auth/forgot-password/whatsapp', 'POST', { email, recaptchaToken }),
+  recoveryNumbers: (email: string, recaptchaToken?: string) =>
+    apiClient<{ numbers: RecoveryNumber[] }>('/api/auth/forgot-password/whatsapp/numbers', 'POST', { email, recaptchaToken }),
+  forgotPasswordWhatsApp: (email: string, recaptchaToken?: string, numberId?: string) =>
+    apiClient<{ message: string }>('/api/auth/forgot-password/whatsapp', 'POST', { email, recaptchaToken, numberId }),
   confirmRecoveryCode: (email: string, code: string) =>
     apiClient<{ resetToken: string }>('/api/auth/forgot-password/whatsapp/confirm', 'POST', { email, code }),
   resetPassword: (token: string, newPassword: string) =>
