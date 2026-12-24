@@ -9,7 +9,10 @@ const clean = (value: string) => value.replace(/[;,\t\r\n]+/g, ' ').trim();
 /** Linhas de planilha -> "nome;telefone". Usa o cabeçalho quando existe. */
 function fromRows(rows: string[][]): string[] {
   const header = (rows[0] ?? []).map((cell) => cell.toLowerCase());
-  const phoneColumn = header.findIndex((h) => /tel|fone|celular|whats|phone|n[uú]mero/.test(h));
+  const strongColumn = header.findIndex((h) => /tel|fone|celular|whats|phone/.test(h));
+  // "Número" sozinho pode ser o do endereço: só vale se não houver coluna de telefone.
+  const phoneColumn = strongColumn >= 0 ? strongColumn : header.findIndex((h) => /n[uú]mero/.test(h));
+  const dddColumn = header.findIndex((h) => h.trim() === 'ddd');
   const nameColumn = header.findIndex((h) => /nome|name|cliente|contato/.test(h) && !/tel|fone|n[uú]mero/.test(h));
   const body = phoneColumn >= 0 ? rows.slice(1) : rows;
 
@@ -19,8 +22,10 @@ function fromRows(rows: string[][]): string[] {
       cells.find((c) => isValidPhone(c)) ||
       cells.find((c) => digits(c).length >= 10);
     if (!phone) return [];
+    const ddd = dddColumn >= 0 && digits(phone).length <= 9 ? digits(cells[dddColumn] ?? '') : '';
     const name = (nameColumn >= 0 ? cells[nameColumn] : undefined) || cells.find((c) => c !== phone && hasLetters(c)) || '';
-    return [`${clean(name)};${clean(phone)}`];
+    // O back-end aceita nomes de até 160 caracteres.
+    return [`${clean(name).slice(0, 160)};${ddd}${clean(phone)}`];
   });
 }
 

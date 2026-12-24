@@ -25,45 +25,58 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
     });
 
   const [fileNote, setFileNote] = useState('');
-  const readFiles = async (files: File[]) => {
-    setFileNote('Lendo arquivos…');
-    const notes: string[] = [];
-    for (const file of files) {
-      try {
-        const lines = await readContacts(file);
-        setList((current) => [current, ...lines].filter(Boolean).join('\n'));
-        notes.push(`${file.name}: ${lines.length} contatos lidos.`);
-      } catch (e) {
-        notes.push(`${file.name}: ${e instanceof Error ? e.message : 'não foi possível ler.'}`);
-      }
+
+  // O back-end aceita até 2.000 por envio. O que não for salvo continua na caixa de texto.
+  const saveRows = async (all: ReturnType<typeof parseList>) => {
+    const good = all.filter((r) => r.valid);
+    const total = { imported: 0, alreadyExisted: 0, optedOutIgnored: 0, invalid: 0 };
+    setList(all.map((r) => r.line).join('\n'));
+    for (let i = 0; i < good.length; i += 2000) {
+      setResult(`Salvando ${i} de ${good.length}…`);
+      const r = await api.importLeads(good.slice(i, i + 2000).map((v) => `${v.name};${v.phone}`).join('\n'), source.trim());
+      total.imported += r.imported;
+      total.alreadyExisted += r.alreadyExisted;
+      total.optedOutIgnored += r.optedOutIgnored;
+      total.invalid += r.invalid;
     }
-    setFileNote(notes.join(' '));
+    const bad = all.filter((r) => !r.valid);
+    setList(bad.map((r) => r.line).join('\n'));
+    const summary = `${total.imported} adicionados, ${total.alreadyExisted} já existiam, ${total.optedOutIgnored} tinham saído, ${total.invalid + bad.length} inválidos.`;
+    setResult(summary);
+    const next = await afterSave().catch(() => 'Os contatos foram salvos, mas o envio não ligou. Confira a aba Enviar.');
+    setResult(`${summary}${next}`);
   };
 
-  // O back-end aceita até 2.000 por envio.
-  const saveAll = () =>
-    run(async () => {
-      const total = { imported: 0, alreadyExisted: 0, optedOutIgnored: 0, invalid: 0 };
-      for (let i = 0; i < valid.length; i += 2000) {
-        setResult(`Salvando ${i} de ${valid.length}…`);
-        const r = await api.importLeads(valid.slice(i, i + 2000).map((v) => `${v.name};${v.phone}`).join('\n'), source.trim());
-        total.imported += r.imported;
-        total.alreadyExisted += r.alreadyExisted;
-        total.optedOutIgnored += r.optedOutIgnored;
-        total.invalid += r.invalid;
+  /** Planilha escolhida = contatos cadastrados, sem outro clique. */
+  const importFiles = (files: File[]) => {
+    if (busy || files.length === 0) return;
+    void run(async () => {
+      setResult('');
+      setFileNote('Lendo arquivos…');
+      const notes: string[] = [];
+      const lines: string[] = [];
+      for (const file of files) {
+        try {
+          const found = await readContacts(file);
+          found.forEach((line) => lines.push(line));
+          notes.push(`${file.name}: ${found.length} contatos lidos.`);
+        } catch (e) {
+          notes.push(`${file.name}: ${e instanceof Error ? e.message : 'não foi possível ler.'}`);
+        }
       }
-      setList('');
-      setFileNote('');
-      const next = await afterSave();
-      setResult(`${total.imported} adicionados, ${total.alreadyExisted} já existiam, ${total.optedOutIgnored} tinham saído, ${total.invalid} inválidos.${next}`);
+      setFileNote(notes.join(' '));
+      if (lines.length > 0) await saveRows(parseList([list, ...lines].filter(Boolean).join('\n')));
     });
+  };
+
+  const saveAll = () => run(() => saveRows(rows));
 
   return (
     <div className={card}>
       <h2 className="text-lg font-bold">Adicionar contatos</h2>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-        Começar a enviar a mensagem pronta assim que eu salvar
+        Começar a enviar a mensagem pronta assim que os contatos forem salvos
       </label>
       <input className={input} maxLength={120} aria-label="Origem" placeholder="De onde vieram? Ex.: indicações (opcional)" value={source} onChange={(e) => setSource(e.target.value)} />
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void save(`${name.replace(/[;,]/g, ' ')};${phone.replace(/[;,]/g, '')}`, () => { setName(''); setPhone(''); }); }}>
@@ -76,11 +89,11 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
       <label
         className="block cursor-pointer rounded-2xl border-2 border-dashed border-border p-6 text-center text-sm hover:border-accent"
         onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); void readFiles(Array.from(e.dataTransfer.files)); }}
+        onDrop={(e) => { e.preventDefault(); importFiles(Array.from(e.dataTransfer.files)); }}
       >
-        <strong className="block">Arraste planilhas e contatos aqui, ou clique para escolher</strong>
+        <strong className="block">Arraste planilhas aqui, ou clique para escolher: o cadastro é automático</strong>
         <span className="text-text-muted">Excel (.xlsx), CSV, TXT ou contatos do celular (.vcf). Vários arquivos de uma vez.</span>
-        <input type="file" multiple accept={ACCEPTED_FILES} className="sr-only" onChange={(e) => { void readFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+        <input type="file" multiple accept={ACCEPTED_FILES} disabled={busy} className="sr-only" onChange={(e) => { importFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
       </label>
       {fileNote && <p role="status" className="text-sm">{fileNote}</p>}
       <textarea className={input} rows={3} aria-label="Colar lista" placeholder="Ou cole a lista, um contato por linha" value={list} onChange={(e) => setList(e.target.value)} />
