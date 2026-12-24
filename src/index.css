@@ -18,3 +18,38 @@
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
+
+/* Senha redefinida: círculo, check e um leve "pulo". Sem movimento para quem o desativa. */
+@media (prefers-reduced-motion: no-preference) {
+  .success-check {
+    animation: success-pop 0.35s ease-out 0.85s;
+  }
+  .success-check__ring,
+  .success-check__mark {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: success-draw 0.55s ease-out forwards;
+  }
+  .success-check__mark {
+    animation-duration: 0.35s;
+    animation-delay: 0.5s;
+  }
+  .success-check__fill {
+    animation: success-fade 0.4s ease-out 0.5s backwards;
+  }
+}
+@keyframes success-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes success-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes success-pop {
+  50% {
+    transform: scale(1.08);
+  }
+}
