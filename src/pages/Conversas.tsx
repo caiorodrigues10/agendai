@@ -1,5 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
+import {
+  LuCalendarDays,
+  LuPackage,
+  LuScissors,
+  LuSettings,
+  LuStar,
+  LuStore,
+  LuUsers,
+  LuWallet,
+} from 'react-icons/lu';
 
 interface Msg { t: string; meu?: boolean; foto?: string; opcoes?: string[] }
 // "meu" é quem segura o celular: aparece à direita, em verde.
@@ -82,12 +92,37 @@ const Celular = ({ titulo, nome, avatar, msgs }: (typeof conversas)[number]) => 
   );
 };
 
+// Recursos e frases tirados do catálogo de comandos do bot (backend: whatsappOwnerBot/commands)
+const grupos = [
+  { Icone: LuCalendarDays, nome: 'Agenda e fila', itens: ['Agenda do dia e da semana', 'Horários livres', 'Marcar, remarcar e cancelar', 'Check-in, falta e próximo da fila', 'Lista de espera', 'Reenviar lembrete'] },
+  { Icone: LuWallet, nome: 'Financeiro', itens: ['Faturamento e ticket médio', 'Caixa do dia e fechamento', 'Despesas, lucro e margem', 'Comissões e metas', 'Fiado: cobrar e receber', 'Pacotes, vouchers e cupons'] },
+  { Icone: LuUsers, nome: 'Clientes', itens: ['Buscar e cadastrar', 'Histórico e última visita', 'Melhores clientes', 'Pacotes e créditos', 'Enviar mensagem', 'Atualizar nome e telefone'] },
+  { Icone: LuStore, nome: 'Loja', itens: ['Abrir e fechar a loja', 'Pausar fila e agendamentos', 'Mudar o horário de hoje', 'Avisar os clientes do dia', 'Encerrar o que ficou aberto'] },
+  { Icone: LuScissors, nome: 'Equipe e serviços', itens: ['Quem está trabalhando', 'Ranking e comissão', 'Folgas e ausências', 'Preço e duração dos serviços', 'Criar, ativar e desativar serviço', 'Combos e pacotes'] },
+  { Icone: LuPackage, nome: 'Estoque e notas', itens: ['Consultar estoque', 'Itens acabando', 'Produtos mais vendidos', 'Emitir e cancelar NFS-e', 'Reenviar nota ao cliente'] },
+  { Icone: LuStar, nome: 'Reputação', itens: ['Nota média e avaliações', 'Pedir avaliação', 'Campanha para clientes sumidos'] },
+  { Icone: LuSettings, nome: 'Conta', itens: ['Menu e passo a passo', 'Status do plano', 'Histórico de ações', 'Alertas e preferências', 'Trocar de unidade', 'Bloquear ou desvincular o número'] },
+];
+
 export const Conversas: React.FC = () => (
-  <section className="mt-40">
+  <section id="whatsapp" className="mt-40 scroll-mt-28">
     <h2 className="text-3xl font-bold">Tudo conversa pelo WhatsApp</h2>
     <p className="mt-2 text-neutral-400">Conversas ilustrativas.</p>
     <div className="mt-12 grid gap-12 lg:grid-cols-3 lg:gap-6">
       {conversas.map((c) => <Celular key={c.nome} {...c} />)}
     </div>
+
+    <h3 className="mt-24 text-3xl font-bold">Tudo que você faz por mensagem</h3>
+    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {grupos.map((x, i) => (
+        <motion.article key={x.nome} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 4) * 0.1 }} whileHover={{ y: -6 }}
+          className="rounded-3xl border border-white/10 bg-gradient-to-b from-white/10 to-transparent p-5">
+          <x.Icone aria-hidden className="h-7 w-7 text-emerald-400" />
+          <h4 className="mt-2 font-bold">{x.nome}</h4>
+          <ul className="mt-3 space-y-2 text-sm text-neutral-400">{x.itens.map((t) => <li key={t}><span className="text-emerald-400">✓ </span>{t}</li>)}</ul>
+        </motion.article>
+      ))}
+    </div>
+    <p className="mt-6 text-sm text-neutral-500">Os recursos disponíveis variam conforme o plano, o tipo de negócio e a permissão de quem envia.</p>
   </section>
 );

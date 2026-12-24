@@ -107,11 +107,6 @@ export const HomePage: React.FC = () => {
 
         <Negocios categorias={categorias} atual={cat} escolher={setCat} />
 
-        <Link to="/whatsapp" className="mt-16 flex items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-emerald-500 to-emerald-300 p-6 text-black transition hover:scale-[1.02]">
-          <span className="text-xl font-bold sm:text-2xl">Controle seu salão pelo WhatsApp</span>
-          <span aria-hidden className="text-3xl">→</span>
-        </Link>
-
         <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
 
         <PerfilSalao />

@@ -17,7 +17,6 @@ import { PublicShopRoute } from './PublicShopRoute';
 import { isPostsEnabled } from '../config/features';
 
 import HomeAlternada from './HomeAlternada';
-const WhatsAppPage = lazy(() => import('../pages/WhatsAppPage'));
 const FeaturesPage = lazy(() => import('../pages/marketing/FeaturesPage'));
 const AiPredictivePage = lazy(() => import('../pages/marketing/AiPredictivePage'));
 const SchedulingPage = lazy(() => import('../pages/marketing/SchedulingPage'));
@@ -92,7 +91,7 @@ const App: React.FC = () => {
         <Suspense fallback={<Loader />}>
           <Routes>
           <Route path="/" element={<HomeAlternada />} />
-          <Route path="/whatsapp" element={<WhatsAppPage />} />
+          <Route path="/whatsapp" element={<Navigate to="/#whatsapp" replace />} />
           <Route path="/funcionalidades" element={<FeaturesPage />} />
           <Route path="/ia-preditiva" element={<AiPredictivePage />} />
           <Route path="/agendamento" element={<SchedulingPage />} />
