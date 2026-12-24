@@ -134,7 +134,7 @@ export const MarketingFooter: React.FC = () => {
             <span className="hidden text-neutral-700 sm:inline" aria-hidden>
               |
             </span>
-            <span>Sede: Bebedouro-SP</span>
+            <span>Sedes: Bebedouro-SP e Diadema-SP</span>
             <span className="hidden text-neutral-700 sm:inline" aria-hidden>
               |
             </span>
