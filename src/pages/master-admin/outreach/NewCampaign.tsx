@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api } from '../../../infra/adminOutreachApi';
+import { READY_MESSAGE } from './ReadyKit';
 import { card, input, primary, secondary, type TabProps } from './shared';
 
 export function NewCampaign({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
@@ -32,6 +33,7 @@ export function NewCampaign({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
     <div className={`${card} grid gap-5 space-y-0 lg:grid-cols-2`}>
       <div className="space-y-3">
         <h2 className="text-lg font-bold">Nova campanha</h2>
+        <button type="button" className={secondary} onClick={() => { setMessage(READY_MESSAGE); if (!name.trim()) setName('Apresentação do AgendaJá'); }}>Usar mensagem pronta</button>
         <input className={input} maxLength={160} aria-label="Nome da campanha" placeholder="Nome da campanha" value={name} onChange={(e) => setName(e.target.value)} />
         <textarea className={input} rows={6} maxLength={1000} aria-label="Mensagem" placeholder="Escreva a mensagem (mínimo de 20 caracteres)" value={message} onChange={(e) => setMessage(e.target.value)} />
         <div className="flex flex-wrap gap-2">

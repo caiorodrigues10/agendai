@@ -10,10 +10,11 @@ import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
 import { NewCampaign } from './outreach/NewCampaign';
+import { Guide, type Step } from './outreach/Guide';
+import { ReadyKit } from './outreach/ReadyKit';
 import type { Confirm, TabProps } from './outreach/shared';
 
 interface Data { overview: OutreachOverview; leads: Paged<OutreachLead>; campaigns: Paged<OutreachCampaign> }
-type Step = 'connect' | 'contacts' | 'campaigns';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Não foi possível concluir.');
 
@@ -100,6 +101,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <h1 className="text-2xl font-bold">Divulgação</h1>
         <p className="text-sm text-text-muted">Envios das {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h, um de cada vez, com opção de “SAIR”.</p>
       </header>
+      <Guide overview={overview} onGo={setStep} />
       <Steps step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
       {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{notice}</p>}
@@ -111,6 +113,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
       </div>
       <div hidden={step !== 'campaigns'} className="space-y-4">
         {canManage && <NewCampaign busy={busy} run={run} />}
+        <ReadyKit />
         <CampaignList campaigns={campaigns} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
       </div>
 
