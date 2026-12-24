@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { MarketingLayout, MARKETING_WRAPPER } from '../layouts/marketing/MarketingLayout';
 import { BRAND_NAME } from '../config/brand';
 import { trialCampaign } from '../marketing/trialCampaign';
 import { softwareApplicationLd } from '../marketing/softwareApplicationLd';
 import { Vitrine, banner } from './Vitrine';
 import { Produtos } from './Produtos';
+import { PainelReal } from './PainelReal';
+import { Recursos } from './Recursos';
+import { Chamada } from './Chamada';
 import { PerfilSalao } from './PerfilSalao';
 import { Negocios } from './Negocios';
 import { Simulador } from './Simulador';
@@ -46,7 +49,6 @@ const botao = 'rounded-full px-6 py-3 text-sm font-semibold transition focus-vis
 export const HomePage: React.FC = () => {
   const parado = useReducedMotion();
   const [cat, setCat] = useState(0);
-  const [aba, setAba] = useState(0);
   const { hash } = useLocation();
   const { scrollYProgress } = useScroll();
   const giroX = useMotionValue(0);
@@ -66,8 +68,6 @@ export const HomePage: React.FC = () => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
   }, [hash]);
 
-  const recurso = recursos[aba];
-  const entra = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -12 } };
 
   return (
     <MarketingLayout
@@ -120,41 +120,11 @@ export const HomePage: React.FC = () => {
 
         <Financeiro />
 
-        <section id="recursos" className="mt-20 scroll-mt-24">
-          <h2 className="text-3xl font-bold">Veja cada função em um exemplo</h2>
-          <div className="mt-8 grid gap-8 md:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              {recursos.map((r, i) => (
-                <button key={r.nome} type="button" aria-pressed={i === aba} onClick={() => setAba(i)}
-                  className={`rounded-2xl px-5 py-4 text-left transition ${i === aba ? 'bg-white text-black' : 'bg-white/5 hover:bg-white/10'}`}>
-                  <span className="block font-semibold">{r.nome}</span>
-                  {i === aba && <span className="mt-1 block text-sm text-neutral-600">{r.texto}</span>}
-                </button>
-              ))}
-            </div>
-            <div className="self-center rounded-3xl border border-white/10 bg-neutral-900 p-5" aria-live="polite">
-              <AnimatePresence mode="wait">
-                <motion.ul key={recurso.nome} className="space-y-3" {...entra}>
-                  {recurso.linhas.map(([a, b], i) => (
-                    <motion.li key={a + b} className="flex justify-between gap-4 rounded-2xl bg-white/5 p-4 text-sm"
-                      initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.25 }}>
-                      <span className="font-medium">{a}</span>
-                      <span className="text-right text-emerald-300">{b}</span>
-                    </motion.li>
-                  ))}
-                </motion.ul>
-              </AnimatePresence>
-              <p className="mt-4 text-xs text-neutral-500">Dados de demonstração.</p>
-            </div>
-          </div>
-        </section>
+        <PainelReal />
 
-        <section id="precos" className="mt-24 scroll-mt-24 rounded-[2rem] bg-white px-6 py-14 text-center text-black">
-          <h2 className="text-3xl font-bold">Comece hoje</h2>
-          <p className="mx-auto mt-3 max-w-md text-neutral-600">{trialCampaign.body}</p>
-          <Link to="/cadastro" className={`${botao} mt-6 inline-block bg-black text-white hover:scale-105`}>{trialCampaign.cta}</Link>
-          <p className="mt-4"><Link to="/planos" className="text-sm font-semibold underline">Ver planos e preços</Link></p>
-        </section>
+        <Recursos recursos={recursos} />
+
+        <Chamada />
       </main>
     </MarketingLayout>
   );
