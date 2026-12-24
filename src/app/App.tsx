@@ -16,7 +16,7 @@ import { QueueIndexRoute } from './QueueIndexRoute';
 import { PublicShopRoute } from './PublicShopRoute';
 import { isPostsEnabled } from '../config/features';
 
-const LandingPage = lazy(() => import('../pages/LandingPage'));
+const HomePage = lazy(() => import('../pages/HomePage'));
 const FeaturesPage = lazy(() => import('../pages/marketing/FeaturesPage'));
 const AiPredictivePage = lazy(() => import('../pages/marketing/AiPredictivePage'));
 const SchedulingPage = lazy(() => import('../pages/marketing/SchedulingPage'));
@@ -89,7 +89,7 @@ const App: React.FC = () => {
       <ErrorBoundary>
         <Suspense fallback={<Loader />}>
           <Routes>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/funcionalidades" element={<FeaturesPage />} />
           <Route path="/ia-preditiva" element={<AiPredictivePage />} />
           <Route path="/agendamento" element={<SchedulingPage />} />
