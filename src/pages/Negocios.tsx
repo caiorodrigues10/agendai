@@ -19,8 +19,8 @@ export const Negocios: React.FC<{ categorias: readonly Categoria[]; atual: numbe
   const [slug, nome, servico] = categorias[ativo];
   return (
     <section ref={ref} id="produto" className="relative mt-24 scroll-mt-24">
-      <h2 className="text-center text-3xl font-bold sm:text-5xl">Feito para o seu tipo de negócio</h2>
-      <p className="mt-3 text-center text-neutral-400">Escolha o seu e veja o painel com os seus serviços.</p>
+      <h2 className="text-center text-3xl font-bold sm:text-5xl">Seu negócio tem um jeito. O painel acompanha.</h2>
+      <p className="mt-3 text-center text-neutral-400">Toque no seu ramo e veja como fica a agenda com os seus serviços.</p>
       <div className="mt-10 grid items-start gap-5 lg:grid-cols-[16rem_1fr]">
         <div role="group" aria-label="Tipos de negócio" className="flex gap-2 overflow-x-auto pb-2 lg:max-h-[36rem] lg:flex-col lg:overflow-y-auto lg:pr-2">
           {categorias.map(([s, n], i) => (

@@ -72,7 +72,7 @@ export const HomePage: React.FC = () => {
           <FundoHero />
           <div>
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-              {'Sua agenda cheia, sua fila em ordem'.split(' ').map((palavra, i) => (
+              {'Seu cliente marca sozinho. Você só atende.'.split(' ').map((palavra, i) => (
                 <React.Fragment key={i}>
                   <motion.span className="inline-block" initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: i * 0.08 }}>
                     {palavra}
@@ -81,7 +81,7 @@ export const HomePage: React.FC = () => {
               ))}
             </h1>
             <p className="mt-5 max-w-md text-lg text-neutral-400">
-              O cliente marca pelo celular e você acompanha tudo em uma tela.
+              Ele escolhe o serviço e o horário pelo celular. Agenda, fila e caixa aparecem na sua tela.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/cadastro" className={`${botao} bg-white text-black hover:scale-105`}>{trialCampaign.cta}</Link>

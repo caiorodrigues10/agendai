@@ -105,7 +105,7 @@ export const MarketingFooter: React.FC = () => {
 
               <div className="mt-8 space-y-4 md:mt-10">
                 <p className="max-w-[22ch] text-[clamp(1.35rem,2.4vw,1.75rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-white">
-                  Fila, agenda e caixa no ritmo do seu salão.
+                  Menos tempo no celular, mais tempo na cadeira.
                 </p>
                 <p className="max-w-sm text-[13px] font-light leading-relaxed text-text-muted md:text-sm">
                   Para salões de beleza, barbearias e studios — atendimento feminino, masculino ou

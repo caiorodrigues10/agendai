@@ -8,8 +8,8 @@ export const Produtos: React.FC = () => {
   const [aba, setAba] = useState(0);
   return (
     <section className="mt-32">
-      <h2 className="text-3xl font-bold">Venda produtos na página do seu negócio</h2>
-      <p className="mt-2 text-neutral-400">Exemplos de vitrine por categoria.</p>
+      <h2 className="text-3xl font-bold">O corte acaba, a venda continua</h2>
+      <p className="mt-2 text-neutral-400">O cliente reserva o produto pela sua página e retira no balcão.</p>
       <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
         {catalogo.map(([nome], i) => (
           <button key={nome} type="button" aria-pressed={i === aba} onClick={() => setAba(i)}

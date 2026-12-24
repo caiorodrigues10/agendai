@@ -23,8 +23,8 @@ export const Chamada: React.FC = () => {
       <motion.div aria-hidden style={{ y: sobe }} className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-emerald-400/40 blur-3xl" />
       <motion.div aria-hidden style={{ y: desce }} className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-teal-300/30 blur-3xl" />
       <div className="relative">
-        <h2 className="text-4xl font-extrabold sm:text-6xl">Comece hoje</h2>
-        <p className="mx-auto mt-4 max-w-md text-emerald-100/80">{trialCampaign.body}</p>
+        <h2 className="text-4xl font-extrabold sm:text-6xl">Comece hoje. Amanhã o cliente já marca sozinho.</h2>
+        <p className="mx-auto mt-4 max-w-md text-emerald-100/80">Teste tudo do Pro por 30 dias, sem cartão. Depois, escolha o plano que cabe no seu caixa.</p>
 
         {/* cada cartão inteiro é um link para a página de planos */}
         <div className="mx-auto mt-10 grid max-w-2xl gap-4 text-left sm:grid-cols-2">

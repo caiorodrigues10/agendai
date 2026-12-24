@@ -18,7 +18,7 @@ export const Vitrine: React.FC<{ slugs: readonly (readonly [string, string])[] }
       <Conversas />
 
       <section className="mt-32">
-        <h2 className="text-3xl font-bold">Sua marca em destaque</h2>
+        <h2 className="text-3xl font-bold">Sua logo na frente do cliente</h2>
         <p className="mt-2 text-neutral-400">Exemplos de logo para cada tipo de negócio.</p>
         <div className="mt-8 space-y-4 overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
           {fileiras.map((fileira, f) => (

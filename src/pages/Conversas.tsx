@@ -229,7 +229,7 @@ const grupos = [
 
 export const Conversas: React.FC = () => (
   <section id="whatsapp" className="mt-40 scroll-mt-28">
-    <h2 className="text-3xl font-bold">Tudo conversa pelo WhatsApp</h2>
+    <h2 className="text-3xl font-bold">Seu negócio resolve pelo WhatsApp</h2>
     <p className="mt-2 text-neutral-400">Conversas ilustrativas.</p>
     <Passeio />
     <div className="mt-12 space-y-20 lg:hidden">
@@ -244,7 +244,7 @@ export const Conversas: React.FC = () => (
 
     <PainelReal />
 
-    <h3 className="mt-24 text-3xl font-bold">Tudo que você faz por mensagem</h3>
+    <h3 className="mt-24 text-3xl font-bold">Mandou mensagem, está feito</h3>
     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {grupos.map((x, i) => (
         <motion.article key={x.nome} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (i % 4) * 0.1 }} whileHover={{ y: -6 }}

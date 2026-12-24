@@ -32,8 +32,8 @@ export const PerfilSalao: React.FC = () => {
   return (
     <section ref={ref} className="mt-24 grid items-center gap-10 lg:grid-cols-2">
       <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-        <h2 className="text-3xl font-bold sm:text-5xl">A página do seu salão, com a sua cara</h2>
-        <p className="mt-3 text-neutral-400">Escolha cores, banner e logo. Toque para experimentar.</p>
+        <h2 className="text-3xl font-bold sm:text-5xl">Um link seu, com a cara do seu salão</h2>
+        <p className="mt-3 text-neutral-400">Troque cor, banner e logo e veja na hora como o cliente enxerga.</p>
         <p className="mt-7 text-sm font-semibold">Cor do tema</p>
         <div className="mt-3 flex flex-wrap gap-3">
           {cores.map(([n, c], i) => (

@@ -55,7 +55,7 @@ export const Plataforma: React.FC = () => {
 
   return (
     <section ref={ref} className="mt-24">
-      <h2 className="text-center text-3xl font-bold sm:text-5xl">Por dentro da plataforma</h2>
+      <h2 className="text-center text-3xl font-bold sm:text-5xl">O dia inteiro em uma tela</h2>
       <p aria-live="off" className="mt-3 text-center text-neutral-400">{tela.texto}</p>
       <div className="mt-10">
         <Janela endereco="agendaja.dev.br/app">

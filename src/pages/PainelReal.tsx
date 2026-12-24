@@ -26,8 +26,8 @@ export const PainelReal: React.FC = () => {
 
   return (
     <section ref={ref} className="mt-32">
-      <h2 className="text-center text-3xl font-bold sm:text-5xl">O painel de verdade</h2>
-      <p className="mt-3 text-center text-neutral-400">A fila ao vivo, como ela aparece para o dono. Dados de demonstração.</p>
+      <h2 className="text-center text-3xl font-bold sm:text-5xl">Quem chegou, quem espera, quem é o próximo</h2>
+      <p className="mt-3 text-center text-neutral-400">A fila anda na tela enquanto você atende. Dados de demonstração.</p>
       <div className="mt-10">
         <Janela endereco="agendaja.dev.br/app">
           <div className="flex items-center justify-end gap-3 border-b border-white/10 px-4 py-3 text-xs">

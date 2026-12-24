@@ -130,9 +130,9 @@ const Movimento = () => (
 );
 
 const telas = [
-  { nome: 'Financeiro', Tela: Resumo, texto: 'Despesas, fiado, caixa do dia e vendas num só lugar.' },
-  { nome: 'Relatórios', Tela: Relatorios, texto: 'Faturamento, lucro, ticket médio e os dias de maior movimento.' },
-  { nome: 'Movimento', Tela: Movimento, texto: 'Quantos atendimentos teve em cada dia e os horários mais procurados.' },
+  { nome: 'Financeiro', Tela: Resumo, texto: 'O que entrou, o que saiu e quem ficou devendo.' },
+  { nome: 'Relatórios', Tela: Relatorios, texto: 'Descubra quanto sobrou de verdade e quais dias rendem mais.' },
+  { nome: 'Movimento', Tela: Movimento, texto: 'Veja quando a casa enche e onde sobra horário para vender.' },
 ];
 const SEGUNDOS = 7;
 
@@ -152,7 +152,7 @@ export const Financeiro: React.FC = () => {
 
   return (
     <section ref={ref} id="financeiro" className="mt-24 scroll-mt-24">
-      <h2 className="text-3xl font-bold">O dinheiro do dia, sem fazer conta</h2>
+      <h2 className="text-3xl font-bold">Feche o caixa sem abrir a calculadora</h2>
       <p className="mt-2 text-neutral-400">{texto}</p>
 
       <div role="group" aria-label="Telas do financeiro" className="mt-6 flex flex-wrap gap-2">
