@@ -1,7 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'framer-motion';
 import {
   LuCalendarDays,
+  LuChevronLeft,
+  LuPaperclip,
+  LuPhone,
+  LuSendHorizontal,
+  LuSmile,
+  LuVideo,
   LuPackage,
   LuScissors,
   LuSettings,
@@ -46,7 +60,7 @@ const conversas: { titulo: string; msgs: Msg[] }[] = [
   ] },
 ];
 
-const Celular = ({ titulo, msgs }: (typeof conversas)[number]) => {
+const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   const visivel = useInView(ref, { amount: 0.4 });
   const parado = useReducedMotion();
@@ -55,46 +69,147 @@ const Celular = ({ titulo, msgs }: (typeof conversas)[number]) => {
 
   useEffect(() => {
     if (parado || !visivel) return;
-    const t = window.setTimeout(() => setN((v) => (v >= msgs.length ? 1 : v + 1)), n >= msgs.length ? 4000 : 1500);
+    const t = window.setTimeout(
+      () => setN(v => (v >= msgs.length ? 1 : v + 1)),
+      n >= msgs.length ? 4000 : 1300
+    );
     return () => window.clearTimeout(t);
   }, [n, visivel, parado, msgs.length]);
 
   return (
-    <div ref={ref} className="mx-auto w-full max-w-[300px]">
-      <div className="rounded-[2.8rem] border border-white/20 bg-neutral-800 p-2 shadow-2xl shadow-emerald-500/10">
-        <div className="flex h-[560px] flex-col overflow-hidden rounded-[2.3rem] bg-[#0b141a] text-[13px] text-neutral-100">
-          <div className="z-10 flex items-center gap-3 bg-[#202c33] px-4 pb-3 pt-5">
-            <img src="/bot-agendaja.webp" alt="" className="h-9 w-9 rounded-full object-cover" />
-            <div>
-              <p className="font-semibold">Bot AgendaJá</p>
-              <p className="text-[11px] text-emerald-400">{digitando ? 'digitando…' : 'online'}</p>
+    <div ref={ref} className="relative mx-auto w-full max-w-[310px]">
+      <span aria-hidden className="absolute -left-[3px] top-24 h-12 w-[3px] rounded-l bg-neutral-600" />
+      <span aria-hidden className="absolute -right-[3px] top-32 h-16 w-[3px] rounded-r bg-neutral-600" />
+      <div className="rounded-[3rem] border border-white/25 bg-gradient-to-b from-neutral-700 to-neutral-900 p-[7px] shadow-2xl shadow-emerald-500/20">
+        <div className={`relative flex flex-col overflow-hidden rounded-[2.6rem] bg-[#0b141a] text-[13px] text-neutral-100 ${altura}`}>
+          <span aria-hidden className="absolute left-1/2 top-2 z-20 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
+          <div className="z-10 bg-[#202c33]">
+            <p aria-hidden className="flex justify-between px-7 pt-2.5 text-[10px] font-semibold">
+              <span>9:41</span>
+              <span>5G</span>
+            </p>
+            <div className="flex items-center gap-2 px-3 pb-2.5 pt-2">
+              <LuChevronLeft aria-hidden className="h-5 w-5 text-sky-400" />
+              <img src="/bot-agendaja.webp" alt="" className="h-9 w-9 rounded-full object-cover" />
+              <div className="flex-1">
+                <p className="font-semibold leading-tight">Bot AgendaJá</p>
+                <p className="text-[11px] text-emerald-400">{digitando ? 'digitando…' : 'online'}</p>
+              </div>
+              <LuVideo aria-hidden className="h-5 w-5 text-sky-400" />
+              <LuPhone aria-hidden className="mr-2 h-4 w-4 text-sky-400" />
             </div>
           </div>
           <div className="flex flex-1 flex-col justify-end gap-2 overflow-hidden bg-[radial-gradient(rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[length:14px_14px] p-3">
             {msgs.slice(0, parado ? msgs.length : n).map((m, i) => (
-              <motion.div layout key={m.t} initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                className={`max-w-[85%] shrink-0 overflow-hidden rounded-xl shadow ${m.meu ? 'self-end rounded-tr-none bg-[#005c4b]' : 'self-start rounded-tl-none bg-[#202c33]'}`}>
-                {m.foto && <img src={`/categorias/${m.foto}-banner.webp`} alt="" className="aspect-video w-full object-cover" />}
+              <motion.div
+                layout
+                key={m.t}
+                initial={{ opacity: 0, y: 16, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                className={`max-w-[85%] shrink-0 overflow-hidden rounded-2xl shadow ${m.meu ? 'self-end rounded-tr-sm bg-[#005c4b]' : 'self-start rounded-tl-sm bg-[#202c33]'}`}
+              >
+                {m.foto && (
+                  <img src={`/categorias/${m.foto}-banner.webp`} alt="" className="aspect-video w-full object-cover" />
+                )}
                 <p className="whitespace-pre-line px-3 pt-2 leading-snug">{m.t}</p>
                 <p className="px-2 pb-1 text-right text-[10px] text-neutral-400">
                   14:{10 + i} {m.meu && <span className="text-sky-400">✓✓</span>}
                 </p>
-                {m.opcoes?.map((o) => <p key={o} className="border-t border-white/10 py-2 text-center font-medium text-sky-400">{o}</p>)}
+                {m.opcoes?.map(o => (
+                  <p key={o} className="border-t border-white/10 py-2 text-center font-medium text-sky-400">
+                    {o}
+                  </p>
+                ))}
               </motion.div>
             ))}
             {digitando && (
-              <div className="flex shrink-0 gap-1 self-start rounded-xl bg-[#202c33] px-3 py-3" aria-hidden>
-                {[0, 1, 2].map((d) => <motion.span key={d} className="h-2 w-2 rounded-full bg-neutral-400" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: d * 0.15 }} />)}
+              <div className="flex shrink-0 gap-1 self-start rounded-2xl bg-[#202c33] px-3 py-3" aria-hidden>
+                {[0, 1, 2].map(d => (
+                  <motion.span key={d} className="h-2 w-2 rounded-full bg-neutral-400" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: d * 0.15 }} />
+                ))}
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2 bg-[#0b141a] px-3 pb-4 pt-2" aria-hidden>
-            <span className="flex-1 rounded-full bg-[#202c33] px-4 py-2 text-neutral-500">Mensagem</span>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 text-black">➤</span>
+          <div className="flex items-center gap-2 px-3 pb-2 pt-2" aria-hidden>
+            <span className="flex flex-1 items-center gap-2 rounded-full bg-[#202c33] px-3 py-2 text-neutral-500">
+              <LuSmile className="h-4 w-4" />
+              <span className="flex-1">Mensagem</span>
+              <LuPaperclip className="h-4 w-4" />
+            </span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 text-black">
+              <LuSendHorizontal className="h-4 w-4" />
+            </span>
           </div>
+          <span aria-hidden className="mx-auto mb-2 h-1 w-24 shrink-0 rounded-full bg-white/60" />
         </div>
       </div>
-      <p className="mt-4 text-center font-semibold">{titulo}</p>
+    </div>
+  );
+};
+
+const explicacoes = [
+  'Escreva o nome, o dia e o serviço. O bot monta o horário, pede sua confirmação e avisa o cliente.',
+  'O cliente toca em Remarcar e escolhe outro horário na própria conversa.',
+  'Mande "agenda" ou "fila" e acompanhe o dia sem abrir o painel.',
+  'O lembrete chega antes do horário. O cliente confirma e depois avalia o atendimento.',
+];
+
+// No computador, a tela fica presa e a rolagem troca de celular
+const Passeio = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const [ativo, setAtivo] = useState(0);
+  const parado = useReducedMotion();
+  const fundo = useTransform(scrollYProgress, [0, 1], [120, -120]);
+  const frente = useTransform(scrollYProgress, [0, 1], [-70, 90]);
+
+  useMotionValueEvent(scrollYProgress, 'change', v =>
+    setAtivo(Math.max(0, Math.min(conversas.length - 1, Math.floor(v * conversas.length))))
+  );
+
+  const irPara = (i: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const percurso = el.offsetHeight - window.innerHeight;
+    const topo = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: topo + (percurso * (i + 0.5)) / conversas.length, behavior: 'smooth' });
+  };
+
+  return (
+    <div ref={ref} className="hidden h-[360vh] lg:block">
+      <div className="sticky top-16 grid h-[calc(100svh-4rem)] grid-cols-2 items-center gap-10">
+        <ol className="space-y-2">
+          {conversas.map((c, i) => (
+            <li key={c.titulo}>
+              <button
+                type="button"
+                aria-current={i === ativo}
+                onClick={() => irPara(i)}
+                className={`w-full border-l-2 py-2 pl-5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${i === ativo ? 'border-emerald-400 text-white' : 'border-white/10 text-neutral-500 hover:text-neutral-300'}`}
+              >
+                <span className={`block font-bold transition-all ${i === ativo ? 'text-2xl' : 'text-lg'}`}>{c.titulo}</span>
+                {i === ativo && <span className="mt-1 block max-w-sm text-neutral-400">{explicacoes[i]}</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="relative">
+          <motion.div aria-hidden style={{ y: parado ? 0 : fundo }} className="absolute left-1/2 top-1/2 -ml-48 -mt-48 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
+          <motion.div aria-hidden style={{ y: parado ? 0 : frente }} className="absolute left-1/2 top-1/2 -ml-[13rem] -mt-[13rem] h-[26rem] w-[26rem] rounded-full border border-emerald-400/20" />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={ativo}
+              initial={{ opacity: 0, y: 80, rotate: 4, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -80, rotate: -4, scale: 0.94 }}
+              transition={{ duration: 0.3 }}
+              className="relative"
+            >
+              <Celular msgs={conversas[ativo].msgs} altura="h-[min(600px,calc(100svh-7rem))]" />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
     </div>
   );
 };
@@ -115,8 +230,15 @@ export const Conversas: React.FC = () => (
   <section id="whatsapp" className="mt-40 scroll-mt-28">
     <h2 className="text-3xl font-bold">Tudo conversa pelo WhatsApp</h2>
     <p className="mt-2 text-neutral-400">Conversas ilustrativas.</p>
-    <div className="mt-12 grid gap-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-      {conversas.map((c) => <Celular key={c.titulo} {...c} />)}
+    <Passeio />
+    <div className="mt-12 space-y-20 lg:hidden">
+      {conversas.map((c, i) => (
+        <motion.div key={c.titulo} initial={{ opacity: 0, y: 60 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }}>
+          <p className="text-center text-xl font-bold">{c.titulo}</p>
+          <p className="mx-auto mb-6 mt-1 max-w-xs text-center text-neutral-400">{explicacoes[i]}</p>
+          <Celular msgs={c.msgs} altura="h-[540px]" />
+        </motion.div>
+      ))}
     </div>
 
     <h3 className="mt-24 text-3xl font-bold">Tudo que você faz por mensagem</h3>
