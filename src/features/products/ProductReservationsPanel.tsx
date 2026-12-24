@@ -14,6 +14,8 @@ interface Props {
   loadError: string | null;
   onNotify?: (message: string, type?: 'success' | 'error') => void;
   onReload: () => void;
+  /** Sobe quando as reservas mudam em outro lugar (site ou WhatsApp). */
+  liveVersion?: number;
 }
 
 const PAGE_SIZE = 20;
@@ -108,7 +110,12 @@ function ReservationRow({
   );
 }
 
-export const ProductReservationsPanel: React.FC<Props> = ({ loadError, onNotify, onReload }) => {
+export const ProductReservationsPanel: React.FC<Props> = ({
+  loadError,
+  onNotify,
+  onReload,
+  liveVersion = 0,
+}) => {
   const [rows, setRows] = useState<ProductReservation[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -137,7 +144,7 @@ export const ProductReservationsPanel: React.FC<Props> = ({ loadError, onNotify,
     return () => {
       alive = false;
     };
-  }, [status, page, refreshKey, onNotify]);
+  }, [status, page, refreshKey, liveVersion, onNotify]);
 
   if (loadError) return <p className="text-sm text-danger">{loadError}</p>;
 

@@ -13,7 +13,8 @@ const COALESCE_MS = 300;
 export function useInvoicesRealtime(
   barbershopId: string | null,
   enabled: boolean,
-  onChange: () => void
+  onChange: () => void,
+  eventType = 'invoices:changed'
 ): boolean {
   const [connected, setConnected] = useState(false);
   const onChangeRef = useRef(onChange);
@@ -96,7 +97,7 @@ export function useInvoicesRealtime(
         if (typeof event.data !== 'string' || event.data === 'pong') return;
         try {
           const msg = JSON.parse(event.data) as { type?: string };
-          if (msg.type === 'invoices:changed') scheduleChange();
+          if (msg.type === eventType) scheduleChange();
         } catch {
           /* mensagem inválida: ignora */
         }
@@ -138,7 +139,7 @@ export function useInvoicesRealtime(
       document.removeEventListener('visibilitychange', handleVisibility);
       disconnect();
     };
-  }, [barbershopId, enabled]);
+  }, [barbershopId, enabled, eventType]);
 
   return active && connected;
 }

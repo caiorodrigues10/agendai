@@ -49,6 +49,8 @@ interface Props {
   onReload: () => void;
   /** Atalho "Ver todas" → aba Reservas do ProductsHub. */
   onGoReservations?: () => void;
+  /** Sobe quando as reservas mudam: recarrega a primeira página. */
+  liveVersion?: number;
 }
 
 export const ProductCatalogPanel: React.FC<Props> = ({
@@ -59,6 +61,7 @@ export const ProductCatalogPanel: React.FC<Props> = ({
   onNotify,
   onReload,
   onGoReservations,
+  liveVersion = 0,
 }) => {
   const [catalogPurpose, setCatalogPurpose] = useState<CatalogPurpose>('sale');
   const [products, setProducts] = useState<Product[]>([]);
@@ -86,10 +89,10 @@ export const ProductCatalogPanel: React.FC<Props> = ({
     return () => clearTimeout(t);
   }, [search]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!canView && !canManage) return;
     const myRequest = ++requestId.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const [list, cats] = await Promise.all([
         productsApi.listProducts({
@@ -124,6 +127,13 @@ export const ProductCatalogPanel: React.FC<Props> = ({
   useEffect(() => {
     void load();
   }, [load]);
+  const seenVersion = useRef(liveVersion);
+  useEffect(() => {
+    if (seenVersion.current === liveVersion) return;
+    seenVersion.current = liveVersion;
+    // Além da primeira página, recarregar duplicaria itens.
+    if (page === 1) void load(true);
+  }, [liveVersion, page, load]);
   useEffect(() => {
     setPage(1);
   }, [searchDebounced, catalogPurpose, showInactive]);

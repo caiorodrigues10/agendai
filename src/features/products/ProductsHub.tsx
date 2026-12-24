@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '../../components/patterns';
+import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { productsApi } from '../../infra/productsApi';
 import { addDaysISO, todayISO } from '../../utils/dateRanges';
@@ -9,6 +10,7 @@ import { ProductReportsPanel } from './ProductReportsPanel';
 import { ProductReservationsPanel } from './ProductReservationsPanel';
 import { ProductSalesPanel } from './ProductSalesPanel';
 import { ProductStockPanel } from './ProductStockPanel';
+import { useReservationsRealtime } from './useReservationsRealtime';
 
 type HubTab = 'catalog' | 'stock' | 'sales' | 'reports' | 'reservations';
 
@@ -45,6 +47,8 @@ export const ProductsHub: React.FC<{
   const [expiredCount, setExpiredCount] = useState(0);
   const [expiringCount, setExpiringCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { barbershopId } = useBarbershopFilters();
+  const reservationsVersion = useReservationsRealtime(barbershopId);
 
   const probe = useCallback(async () => {
     try {
@@ -161,13 +165,19 @@ export const ProductsHub: React.FC<{
             onNotify={onNotify}
             onReload={reload}
             onGoReservations={() => setTab('reservations')}
+            liveVersion={reservationsVersion}
           />
         )}
         {activeTab === 'stock' && canInventory && (
           <ProductStockPanel loadError={error} onNotify={onNotify} onReload={reload} />
         )}
         {activeTab === 'reservations' && (canView || canManage) && (
-          <ProductReservationsPanel loadError={error} onNotify={onNotify} onReload={reload} />
+          <ProductReservationsPanel
+            loadError={error}
+            onNotify={onNotify}
+            onReload={reload}
+            liveVersion={reservationsVersion}
+          />
         )}
         {activeTab === 'sales' && canSell && (
           <ProductSalesPanel
