@@ -1,7 +1,14 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { LuArrowRight, LuCheck, LuPointer } from 'react-icons/lu';
 import { trialCampaign } from '../marketing/trialCampaign';
+
+// Mesmos valores e recursos da página /planos
+const planos = [
+  { nome: 'Essencial', preco: 15, itens: ['Fila digital e agenda online', 'Funcionários ilimitados', 'Financeiro e relatórios'] },
+  { nome: 'Pro', preco: 20, destaque: true, itens: ['Tudo do Essencial', 'Produtos e estoque', 'Notas fiscais e promoções'] },
+];
 
 export const Chamada: React.FC = () => {
   const ref = useRef<HTMLElement>(null);
@@ -9,17 +16,49 @@ export const Chamada: React.FC = () => {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
   const sobe = useTransform(scrollYProgress, [0, 1], parado ? [0, 0] : [100, -30]);
   const desce = useTransform(scrollYProgress, [0, 1], parado ? [0, 0] : [-80, 40]);
-  const escala = useTransform(scrollYProgress, [0, 1], parado ? [1, 1] : [0.85, 1]);
+  const escala = useTransform(scrollYProgress, [0, 1], parado ? [1, 1] : [0.9, 1]);
 
   return (
-    <motion.section ref={ref} id="precos" style={{ scale: escala }} className="relative mt-28 scroll-mt-24 overflow-hidden rounded-[2.5rem] border border-emerald-400/30 bg-emerald-950 px-6 py-20 text-center">
+    <motion.section ref={ref} id="precos" style={{ scale: escala }} className="relative mt-28 scroll-mt-24 overflow-hidden rounded-[2.5rem] border border-emerald-400/30 bg-emerald-950 px-5 py-14 text-center sm:px-10 sm:py-20">
       <motion.div aria-hidden style={{ y: sobe }} className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-emerald-400/40 blur-3xl" />
       <motion.div aria-hidden style={{ y: desce }} className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-teal-300/30 blur-3xl" />
       <div className="relative">
         <h2 className="text-4xl font-extrabold sm:text-6xl">Comece hoje</h2>
         <p className="mx-auto mt-4 max-w-md text-emerald-100/80">{trialCampaign.body}</p>
-        <Link to="/cadastro" className="mt-8 inline-block rounded-full bg-white px-8 py-4 font-bold text-black shadow-xl shadow-emerald-400/30 transition hover:scale-105">{trialCampaign.cta} →</Link>
-        <p className="mt-5"><Link to="/planos" className="text-sm font-semibold underline">Ver planos e preços</Link></p>
+
+        {/* cada cartão inteiro é um link para a página de planos */}
+        <div className="mx-auto mt-10 grid max-w-2xl gap-4 text-left sm:grid-cols-2">
+          {planos.map((p) => (
+            <Link key={p.nome} to="/planos"
+              className={`group relative flex flex-col rounded-3xl border p-6 backdrop-blur transition duration-300 hover:-translate-y-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${p.destaque ? 'border-emerald-300 bg-emerald-400/15 shadow-2xl shadow-emerald-400/20' : 'border-white/15 bg-black/25 hover:border-emerald-300/60'}`}>
+              {p.destaque && <span className="absolute -top-3 right-5 rounded-full bg-emerald-300 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-950">Mais escolhido</span>}
+              <span className="text-sm font-bold uppercase tracking-widest text-emerald-200">{p.nome}</span>
+              <span className="mt-2"><span className="text-4xl font-extrabold">R$ {p.preco}</span><span className="text-sm text-emerald-100/70">/mês</span></span>
+              <span className="mt-4 flex flex-1 flex-col gap-2 text-sm text-emerald-50/90">
+                {p.itens.map((item) => <span key={item} className="flex items-center gap-2"><LuCheck aria-hidden className="h-4 w-4 shrink-0 text-emerald-300" />{item}</span>)}
+              </span>
+              <span className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-sm font-bold">
+                Ver detalhes do {p.nome}
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-black transition group-hover:translate-x-1"><LuArrowRight aria-hidden /></span>
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-10">
+          <span className="relative inline-block">
+            {!parado && <motion.span aria-hidden className="absolute inset-0 rounded-full border-2 border-white" animate={{ scale: [1, 1.18], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity }} />}
+            <Link to="/planos" className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-white px-9 py-4 text-lg font-bold text-black shadow-xl shadow-emerald-400/30 transition hover:scale-105">
+              {!parado && <motion.span aria-hidden className="absolute inset-y-0 w-16 -skew-x-12 bg-emerald-300/50 blur-md" initial={{ left: '-30%' }} animate={{ left: '130%' }} transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 1.6 }} />}
+              <span className="relative">Ver planos e preços</span>
+              <LuArrowRight aria-hidden className="relative h-5 w-5 transition group-hover:translate-x-1" />
+            </Link>
+            <motion.span aria-hidden className="pointer-events-none absolute -bottom-6 right-4" animate={parado ? {} : { y: [8, -2, 8], x: [6, 0, 6] }} transition={{ duration: 1.6, repeat: Infinity }}>
+              <LuPointer className="h-9 w-9 fill-emerald-950 text-white drop-shadow-lg" />
+            </motion.span>
+          </span>
+        </div>
+        <p className="mt-9"><Link to="/cadastro" className="text-sm font-semibold underline underline-offset-4">{trialCampaign.cta}</Link></p>
       </div>
     </motion.section>
   );
