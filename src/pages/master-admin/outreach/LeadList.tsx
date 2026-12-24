@@ -1,0 +1,49 @@
+import React, { useState } from 'react';
+import { adminOutreachApi as api, type OutreachLead, type OutreachOverview, type Paged } from '../../../infra/adminOutreachApi';
+import { Badge, card, input, LABEL, Pager, secondary, type TabProps } from './shared';
+
+export interface LeadFilter { page: number; status: string; search: string }
+
+interface Props extends Pick<TabProps, 'canManage' | 'ask'> {
+  leads: Paged<OutreachLead>;
+  counts: OutreachOverview['leads'];
+  filter: LeadFilter;
+  onFilter: (filter: LeadFilter) => void;
+}
+
+export function LeadList({ leads, counts, filter, onFilter, canManage, ask }: Props) {
+  const [typed, setTyped] = useState(filter.search);
+  return (
+    <div className={card}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {(['NEW', 'SENT', 'REPLIED', 'OPTED_OUT', 'INVALID'] as const).map((s) => (
+          <button key={s} type="button" aria-pressed={filter.status === s} className={`rounded-xl border p-3 text-left ${filter.status === s ? 'border-accent bg-surface-2' : 'border-border'}`} onClick={() => onFilter({ ...filter, page: 1, status: filter.status === s ? '' : s })}>
+            <strong className="block text-2xl">{counts[s] ?? 0}</strong>
+            <span className="text-xs text-text-muted">{LABEL[s]}</span>
+          </button>
+        ))}
+      </div>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onFilter({ ...filter, page: 1, search: typed.trim() }); }}>
+        <input className={input} maxLength={80} aria-label="Buscar contato" placeholder="Buscar por nome ou telefone" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <button type="submit" className={secondary}>Buscar</button>
+      </form>
+      {leads.data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Nenhum contato aqui ainda.</p>}
+      <ul className="divide-y divide-border">
+        {leads.data.map((lead) => (
+          <li key={lead.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 font-bold">{(lead.name || '?').charAt(0).toUpperCase()}</span>
+            <span className="min-w-0 flex-1">
+              <strong className="block truncate">{lead.name || 'Sem nome'}</strong>
+              <span className="text-text-muted">{lead.phone}{lead.source ? `, ${lead.source}` : ''}</span>
+            </span>
+            <Badge status={lead.status} />
+            {canManage && lead.status !== 'OPTED_OUT' && (
+              <button type="button" className={secondary} onClick={() => ask({ title: 'Bloquear contato', message: `${lead.name || lead.phone} não receberá mais mensagens.`, run: () => api.optOut(lead.id) })}>Bloquear</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Pager meta={leads.meta} onPage={(page) => onFilter({ ...filter, page })} />
+    </div>
+  );
+}
