@@ -66,7 +66,7 @@ export const adminOutreachApi = {
     data<ImportResult>('/leads/import', 'POST', source ? { text, source } : { text }),
   optOut: (id: string) => data(`/leads/${id}/opt-out`, 'POST'),
   campaigns: (page: number) => call<Paged<OutreachCampaign>>(`/campaigns?page=${page}&limit=10`),
-  create: (body: { name: string; message: string; imageUrl?: string }) => data('/campaigns', 'POST', body),
+  create: (body: { name: string; message: string; imageUrl?: string }) => data<{ id: string }>('/campaigns', 'POST', body),
   preview: (message: string) => data<{ text: string }>('/campaigns/preview', 'POST', { message, name: 'Maria' }),
   action: (id: string, action: 'start' | 'pause' | 'resume' | 'cancel', body: object = {}) =>
     data(`/campaigns/${id}/${action}`, 'POST', body),

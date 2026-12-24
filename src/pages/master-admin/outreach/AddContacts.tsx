@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { adminOutreachApi as api } from '../../../infra/adminOutreachApi';
+import { autoSend } from './autoSend';
 import { isValidPhone, parseList } from './phone';
 import { ACCEPTED_FILES, readContacts } from './readContacts';
 import { card, input, primary, secondary, type TabProps } from './shared';
@@ -10,6 +11,8 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   const [list, setList] = useState('');
   const [source, setSource] = useState('');
   const [result, setResult] = useState('');
+  const [auto, setAuto] = useState(true);
+  const afterSave = async () => (auto ? ` ${await autoSend()}` : '');
   const rows = parseList(list);
   const valid = rows.filter((r) => r.valid);
 
@@ -17,7 +20,8 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
     run(async () => {
       const r = await api.importLeads(text, source.trim());
       clear();
-      setResult(`${r.imported} adicionados, ${r.alreadyExisted} já existiam, ${r.optedOutIgnored} tinham saído, ${r.invalid} inválidos.`);
+      const next = await afterSave();
+      setResult(`${r.imported} adicionados, ${r.alreadyExisted} já existiam, ${r.optedOutIgnored} tinham saído, ${r.invalid} inválidos.${next}`);
     });
 
   const [fileNote, setFileNote] = useState('');
@@ -50,17 +54,22 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
       }
       setList('');
       setFileNote('');
-      setResult(`${total.imported} adicionados, ${total.alreadyExisted} já existiam, ${total.optedOutIgnored} tinham saído, ${total.invalid} inválidos.`);
+      const next = await afterSave();
+      setResult(`${total.imported} adicionados, ${total.alreadyExisted} já existiam, ${total.optedOutIgnored} tinham saído, ${total.invalid} inválidos.${next}`);
     });
 
   return (
     <div className={card}>
       <h2 className="text-lg font-bold">Adicionar contatos</h2>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+        Começar a enviar a mensagem pronta assim que eu salvar
+      </label>
       <input className={input} maxLength={120} aria-label="Origem" placeholder="De onde vieram? Ex.: indicações (opcional)" value={source} onChange={(e) => setSource(e.target.value)} />
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void save(`${name.replace(/[;,]/g, ' ')};${phone.replace(/[;,]/g, '')}`, () => { setName(''); setPhone(''); }); }}>
         <input className={`${input} flex-1 basis-40`} aria-label="Nome" placeholder="Nome" value={name} onChange={(e) => setName(e.target.value)} />
         <input className={`${input} flex-1 basis-40`} inputMode="tel" aria-label="Telefone" placeholder="(11) 91234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <button type="submit" className={primary} disabled={busy || !isValidPhone(phone)}>Adicionar</button>
+        <button type="submit" className={primary} disabled={busy || !isValidPhone(phone)}>{auto ? 'Adicionar e enviar' : 'Adicionar'}</button>
       </form>
       {phone.replace(/\D/g, '').length >= 10 && !isValidPhone(phone) && <p className="text-sm text-danger">Confira o DDD e o número do celular.</p>}
 
@@ -88,7 +97,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>Salvar {valid.length} contatos</button>
+            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>{auto ? 'Salvar e enviar para' : 'Salvar'} {valid.length} contatos</button>
             <button type="button" className={secondary} onClick={() => setList('')}>Limpar</button>
           </div>
         </>

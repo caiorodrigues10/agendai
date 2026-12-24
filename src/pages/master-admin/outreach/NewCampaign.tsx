@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api } from '../../../infra/adminOutreachApi';
-import { READY_MESSAGE } from './ReadyKit';
+import { READY_MESSAGE } from './readyMessage';
 import { card, input, primary, secondary, type TabProps } from './shared';
 
 export function NewCampaign({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {

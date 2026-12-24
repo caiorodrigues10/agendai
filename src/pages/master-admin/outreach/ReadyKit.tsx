@@ -2,9 +2,6 @@ import React from 'react';
 import { card } from './shared';
 
 // Textos e imagens que o back-end envia sozinho (módulo outreach). Se mudarem lá, atualize aqui.
-export const READY_MESSAGE =
-  '{Olá|Oi} {{nome}}! Aqui é do AgendaJá, um app de agendamento e gestão para salões e barbearias. Seus clientes marcam pelo link e você acompanha a agenda pelo celular. O primeiro mês é grátis. Quer conhecer? {{link}}';
-
 const images = (numbers: number[]) => (
   <div className="flex gap-2 overflow-x-auto">
     {numbers.map((n) => (
