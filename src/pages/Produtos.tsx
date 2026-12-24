@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ReservaDemo } from './ReservaDemo';
 
 const catalogo: [string, [string, string][]][] = [["Barbearia", [["Balm para barba", "/produtos/barber-1.webp"], ["Óleo para barba", "/produtos/barber-2.webp"], ["Pomada modeladora", "/produtos/barber-3.webp"], ["Shampoo masculino", "/produtos/barber-4.webp"]]], ["Cílios", [["Escova de cílios", "/produtos/eyelash-1.webp"], ["Escovinha de cílios", "/produtos/eyelash-2.webp"], ["Removedor de cílios", "/produtos/eyelash-3.webp"], ["Sérum para cílios", "/produtos/eyelash-4.webp"]]], ["Manicure", [["Lixa e palito", "/produtos/nails-2.webp"], ["Kit de manutenção", "/produtos/nails-3.webp"], ["Óleo para cutículas", "/produtos/nails-4.webp"]]], ["Maquiagem", [["Máscara de cílios", "/produtos/makeup-1.webp"], ["Primer facial", "/produtos/makeup-2.webp"], ["Batom líquido", "/produtos/makeup-3.webp"], ["Paleta de sombras", "/produtos/makeup-4.webp"]]], ["Spa", [["Óleo corporal", "/produtos/spa-1.webp"], ["Kit de relaxamento", "/produtos/spa-2.webp"], ["Óleo de lavanda", "/produtos/spa-3.webp"], ["Vela aromática", "/produtos/spa-4.webp"]]], ["Pet shop", [["Antipulgas", "/produtos/petshop-1.webp"], ["Condicionador pet", "/produtos/petshop-2.webp"], ["Cortador de unhas", "/produtos/petshop-3.webp"], ["Escova desembaraçadora", "/produtos/petshop-4.webp"], ["Perfume pet", "/produtos/petshop-5.webp"], ["Shampoo pet", "/produtos/petshop-6.webp"]]], ["Lava jato", [["Cera líquida", "/produtos/jet-wash-1.webp"], ["Kit de limpeza interna", "/produtos/jet-wash-2.webp"], ["Pasta de pneu", "/produtos/jet-wash-3.webp"], ["Perfume automotivo", "/produtos/jet-wash-4.webp"]]], ["Mecânica", [["Filtro de ar", "/produtos/mechanics-1.webp"], ["Fluido de freio", "/produtos/mechanics-2.webp"], ["Óleo 5W30", "/produtos/mechanics-3.webp"], ["Limpador de bicos", "/produtos/mechanics-4.webp"]]], ["Tattoo", [["Piercing de titânio", "/produtos/tattoo-1.webp"], ["Pomada cicatrizante", "/produtos/tattoo-2.webp"], ["Protetor solar", "/produtos/tattoo-3.webp"], ["Sabonete líquido", "/produtos/tattoo-4.webp"]]]];
 
@@ -28,6 +29,7 @@ export const Produtos: React.FC = () => {
           ))}
         </motion.ul>
       </AnimatePresence>
+      <ReservaDemo />
     </section>
   );
 };
