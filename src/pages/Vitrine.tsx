@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Conversas } from './Conversas';
-import { Plataforma } from './Plataforma';
 
 export const banner = (slug: string) => `/categorias/${slug}-banner.webp`;
 export const logo = (slug: string) => `/categorias/${slug}-logo.webp`;
@@ -13,7 +12,6 @@ export const Vitrine: React.FC<{ slugs: readonly (readonly [string, string])[] }
 
   return (
     <>
-      <Plataforma />
 
       <Conversas />
 
