@@ -12,6 +12,9 @@ const extras: Record<string, [string, string]> = {
   tatuagem: ['Piercing', 'Orçamento'], diarista: ['Faxina pesada', 'Passar roupa'], domiciliar: ['Instalação', 'Pintura'], advocacia: ['Retorno', 'Análise de contrato'],
 };
 const nomes = ['Lucas Costa', 'Ana Martins', 'Bianca Souza', 'Pedro Lima'];
+// nestas categorias aparecem só nomes femininos, de clientes e profissionais
+const femininas = ['cilios', 'manicure', 'maquiagem'];
+const clientesMulheres = ['Ana Martins', 'Bianca Souza', 'Carla Mendes'];
 const horarios = ['09:00', '10:30', '14:00', '15:30', '16:00', '17:30'];
 // duração (ms) de cada tela: painel, serviço, profissional, data, horário, dados, confirmar, confirmado, painel
 const tempos = [2200, 1600, 1300, 1400, 1400, 2400, 1700, 2000, 2800];
@@ -35,7 +38,11 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   const [{ c, p }, setEstado] = useState({ c: inicio, p: parado ? 8 : 0 });
   const [rolagem, setRolagem] = useState(0);
   const [slug, nome, servico] = categorias[c];
-  const cliente = nomes[c % nomes.length];
+  const feminina = femininas.includes(slug);
+  const lista = feminina ? clientesMulheres : nomes;
+  const cliente = lista[c % lista.length];
+  const equipe = feminina ? ['Camila', 'Júlia'] : ['Rafael', 'Júlia'];
+  const agenda = ['11:00 · Marina Alves', feminina ? '13:00 · Paula Reis' : '13:00 · João Reis'];
   const hora = horarios[c % horarios.length];
   const painel = p === 0 || p === 8;
 
@@ -93,10 +100,10 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
                   {p === 8 && (
                     <motion.div initial={{ opacity: 0, x: 80, scale: 0.8 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ ...mola, delay: 0.5 }} className="rounded-xl border-l-4 border-[#2fbf8f] bg-[#2fbf8f]/15 p-3">
                       <p className="flex justify-between font-bold"><span>{hora} · {cliente}</span><span className="text-[#2fbf8f]">Novo</span></p>
-                      <p className="text-neutral-400">{servico} · Rafael</p>
+                      <p className="text-neutral-400">{servico} · {equipe[0]}</p>
                     </motion.div>
                   )}
-                  {['11:00 · Marina Alves', '13:00 · João Reis'].map((h, i) => (
+                  {agenda.map((h, i) => (
                     <motion.p key={h} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.15 }} className="rounded-xl bg-white/5 p-3">{h}</motion.p>
                   ))}
                 </motion.div>
@@ -115,7 +122,7 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
                 <motion.div key={`form${c}`} className="absolute inset-0" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ opacity: 0 }} transition={mola}>
                   <motion.div ref={corpo} className="relative p-3 pb-72" initial={false} animate={{ y: -rolagem }} transition={mola}>
                     {bloco(1, 'Serviço', [servico, ...(extras[slug] ?? [])].map((s, i) => opcao(s, i === 0, 1, `R$ ${70 - i * 15}`)))}
-                    {bloco(2, 'Profissional', ['Rafael', 'Júlia'].map((n, i) => opcao(n, i === 0, 2, i ? '' : 'Opcional')))}
+                    {bloco(2, 'Profissional', equipe.map((n, i) => opcao(n, i === 0, 2, i ? '' : 'Opcional')))}
                     {bloco(3, 'Data', <div className="grid grid-cols-4 gap-1.5 text-center">{['Qua 23', 'Qui 24', 'Sex 25', 'Sáb 26'].map((d, i) => opcao(d, i === 1, 3))}</div>)}
                     {bloco(4, 'Horário', <div className="grid grid-cols-3 gap-1.5 text-center">{horarios.map((h) => opcao(h, h === hora, 4))}</div>)}
                     {bloco(5, 'Seus dados', [['Nome', cliente], ['WhatsApp', '(11) 99999-0000']].map(([r, v]) => (
@@ -123,7 +130,7 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
                     )))}
                     <section data-passo={6} className="space-y-2">
                       <p className="font-bold">Resumo do agendamento</p>
-                      <p className="rounded-xl bg-white/5 p-3 text-neutral-300">{servico}<br />Qui 24 · {hora} · Rafael<br /><b className="text-white">R$ 70</b></p>
+                      <p className="rounded-xl bg-white/5 p-3 text-neutral-300">{servico}<br />Qui 24 · {hora} · {equipe[0]}<br /><b className="text-white">R$ 70</b></p>
                       <motion.p animate={{ scale: p === 6 ? [1, 1, 0.93, 1] : 1 }} transition={{ duration: 0.9 }} className="relative rounded-xl bg-[#2fbf8f] py-3 text-center font-bold text-black">
                         Confirmar Agendamento{p === 6 && <Toque />}
                       </motion.p>
