@@ -12,6 +12,7 @@ import { Recursos } from './Recursos';
 import { Chamada } from './Chamada';
 import { PerfilSalao } from './PerfilSalao';
 import { Negocios } from './Negocios';
+import { FundoHero } from './FundoHero';
 import { Simulador } from './Simulador';
 import { Financeiro } from './Financeiro';
 
@@ -79,7 +80,8 @@ export const HomePage: React.FC = () => {
     >
       <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-1 origin-left bg-emerald-400" style={{ scaleX: scrollYProgress }} />
       <main className="mx-auto max-w-6xl px-5 pb-24 pt-28">
-        <section className="grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
+        <section className="relative isolate grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
+          <FundoHero />
           <div>
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
               {'Sua agenda cheia, sua fila em ordem'.split(' ').map((palavra, i) => (
