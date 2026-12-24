@@ -52,6 +52,29 @@ const conversas: { titulo: string; msgs: Msg[] }[] = [
     { t: 'Chamar próximo', meu: true },
     { t: 'Pronto, Lucas foi chamado.' },
   ] },
+  // Comandos e respostas do bot (backend: whatsappOwnerBot/commands/financialCommands.ts), com valores fictícios
+  { titulo: 'O dono cuida das finanças', msgs: [
+    { t: 'faturamento de hoje', meu: true },
+    { t: 'Faturamento de hoje:\n• Dinheiro: R$\u00a0180,00\n• Pix: R$\u00a0320,00\n• Cartão: R$\u00a0250,00\n• Atendimentos concluídos: 12\n• Ticket médio: R$\u00a062,50' },
+    { t: 'gastei R$\u00a080 de produto', meu: true },
+    { t: 'Registro: Lançar despesa de R$\u00a080,00 — produto\n\nConfirma? Responda 1-Sim ou 2-Não.' },
+    { t: '1', meu: true },
+    { t: 'Despesa lançada: produto — R$\u00a080,00.' },
+    { t: 'a Maria pagou 50 do fiado', meu: true },
+    { t: 'Como Maria Souza pagou? Responda: Pix, Dinheiro, Crédito ou Débito.' },
+    { t: 'pix', meu: true },
+    { t: 'Registro: Registrar pagamento de R$\u00a050,00 (Pix) do fiado de Maria Souza\n\nConfirma? Responda 1-Sim ou 2-Não.' },
+    { t: '1', meu: true },
+    { t: 'Pagamento de R$\u00a050,00 registrado. Maria Souza ainda deve R$\u00a030,00.' },
+    { t: 'fechar o caixa de hoje', meu: true },
+    { t: 'Com quanto em dinheiro o caixa começou hoje (troco)? Se começou vazio, responda 0.' },
+    { t: '100', meu: true },
+    { t: 'Conte o dinheiro da gaveta agora, com o troco. Quanto tem?' },
+    { t: '280', meu: true },
+    { t: 'Registro: Fechar o caixa de hoje\n• Deveria ter na gaveta: R$\u00a0280,00\n• Você contou: R$\u00a0280,00\n• Diferença: nenhuma ✅\n\n⚠️ Esta ação é sensível. Para confirmar, digite CONFIRMAR.' },
+    { t: 'CONFIRMAR', meu: true },
+    { t: 'Caixa de hoje fechado.\n• Contado: R$\u00a0280,00\n• Diferença: nenhuma ✅' },
+  ] },
   { titulo: 'O cliente recebe o lembrete', msgs: [
     { t: 'Oi, Ana! Sua massagem é amanhã às 10h30.', foto: 'spa', opcoes: ['Confirmar', 'Remarcar'] },
     { t: 'Confirmar', meu: true },
@@ -72,10 +95,10 @@ const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
     if (parado || !visivel) return;
     const t = window.setTimeout(
       () => setN(v => (v >= msgs.length ? 1 : v + 1)),
-      n >= msgs.length ? 4000 : 1300
+      n >= msgs.length ? 4000 : msgs[n - 1].t.length > 90 ? 2800 : 1300
     );
     return () => window.clearTimeout(t);
-  }, [n, visivel, parado, msgs.length]);
+  }, [n, visivel, parado, msgs]);
 
   return (
     <div ref={ref} className="relative mx-auto w-full max-w-[310px]">
@@ -104,7 +127,7 @@ const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
             {msgs.slice(0, parado ? msgs.length : n).map((m, i) => (
               <motion.div
                 layout
-                key={m.t}
+                key={i}
                 initial={{ opacity: 0, y: 16, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 className={`max-w-[85%] shrink-0 overflow-hidden rounded-2xl shadow ${m.meu ? 'self-end rounded-tr-sm bg-[#005c4b]' : 'self-start rounded-tl-sm bg-[#202c33]'}`}
@@ -152,6 +175,7 @@ const explicacoes = [
   'Escreva o nome, o dia e o serviço. O bot monta o horário, pede sua confirmação e avisa o cliente.',
   'O cliente toca em Remarcar e escolhe outro horário na própria conversa.',
   'Mande "agenda" ou "fila" e acompanhe o dia sem abrir o painel.',
+  'Consulte o faturamento, lance despesas, receba fiado e feche o caixa conversando. O bot pede confirmação antes de gravar.',
   'O lembrete chega antes do horário. O cliente confirma e depois avalia o atendimento.',
 ];
 
@@ -177,7 +201,7 @@ const Passeio = () => {
   };
 
   return (
-    <div ref={ref} className="hidden h-[360vh] lg:block">
+    <div ref={ref} className="hidden h-[450vh] lg:block">
       <div className="sticky top-16 grid h-[calc(100svh-4rem)] grid-cols-2 items-center gap-10">
         <ol className="space-y-2">
           {conversas.map((c, i) => (
