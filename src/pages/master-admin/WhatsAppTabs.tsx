@@ -9,6 +9,7 @@ const tabs = [
   { to: '/master/whatsapp/instances', label: 'Instâncias' },
   { to: '/master/whatsapp/failures', label: 'Falhas' },
   { to: '/master/whatsapp/owner-logs', label: 'Logs assistente' },
+  { to: '/master/whatsapp/outreach', label: 'Divulgação' },
 ];
 
 export const WhatsAppTabs: React.FC = () => (

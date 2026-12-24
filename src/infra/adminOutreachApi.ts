@@ -1,0 +1,75 @@
+import { apiClient, type HttpMethod } from './apiClient';
+import { authStorage } from './authStorage';
+
+export type LeadStatus = 'NEW' | 'SENT' | 'REPLIED' | 'OPTED_OUT' | 'INVALID';
+export type CampaignStatus = 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CANCELED';
+
+export interface OutreachOverview {
+  instance: { configured: boolean; instanceName: string | null; state: 'open' | 'connecting' | 'close' | 'unreachable' };
+  limits: { dailyLimit: number; windowStartHour: number; windowEndHour: number };
+  sentToday: number;
+  leads: Partial<Record<LeadStatus, number>>;
+}
+export interface OutreachLead {
+  id: string;
+  phone: string;
+  name: string | null;
+  source: string | null;
+  status: LeadStatus;
+}
+export interface OutreachCampaign {
+  id: string;
+  name: string;
+  status: CampaignStatus;
+  pauseReason: string | null;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  skippedCount: number;
+}
+export interface OutreachRecipient {
+  id: string;
+  status: string;
+  error: string | null;
+  lead: { name: string | null; phone: string };
+}
+export interface ImportResult {
+  imported: number;
+  alreadyExisted: number;
+  optedOutIgnored: number;
+  invalid: number;
+}
+export interface Paged<T> {
+  data: T[];
+  meta: { page: number; limit: number; total: number };
+}
+
+const call = <T>(path: string, method: HttpMethod = 'GET', body?: unknown) =>
+  apiClient<T>(`/api/admin/outreach${path}`, method, body, authStorage.getAccessToken() || '');
+const data = <T>(path: string, method?: HttpMethod, body?: unknown) =>
+  call<{ data: T }>(path, method, body).then((r) => r.data);
+
+export const adminOutreachApi = {
+  overview: () => data<OutreachOverview>('/overview'),
+  provision: (phoneNumber?: string) =>
+    data<{ qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean }>(
+      '/instance/provision', 'POST', phoneNumber ? { phoneNumber } : {},
+    ),
+  logout: () => data('/instance/logout', 'POST'),
+  leads: (page: number, status: string, search: string) => {
+    const qs = new URLSearchParams({ page: String(page), limit: '20' });
+    if (status) qs.set('status', status);
+    if (search) qs.set('search', search);
+    return call<Paged<OutreachLead>>(`/leads?${qs}`);
+  },
+  importLeads: (text: string, source: string) =>
+    data<ImportResult>('/leads/import', 'POST', source ? { text, source } : { text }),
+  optOut: (id: string) => data(`/leads/${id}/opt-out`, 'POST'),
+  campaigns: (page: number) => call<Paged<OutreachCampaign>>(`/campaigns?page=${page}&limit=10`),
+  create: (body: { name: string; message: string; imageUrl?: string }) => data('/campaigns', 'POST', body),
+  preview: (message: string) => data<{ text: string }>('/campaigns/preview', 'POST', { message, name: 'Maria' }),
+  action: (id: string, action: 'start' | 'pause' | 'resume' | 'cancel', body: object = {}) =>
+    data(`/campaigns/${id}/${action}`, 'POST', body),
+  recipients: (id: string, page: number) =>
+    call<Paged<OutreachRecipient>>(`/campaigns/${id}/recipients?page=${page}&limit=20`),
+};

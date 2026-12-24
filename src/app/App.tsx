@@ -71,6 +71,7 @@ const WhatsAppConversationsPage = lazy(() => import('../pages/master-admin/Whats
 const WhatsAppInstancesPage = lazy(() => import('../pages/master-admin/WhatsAppInstancesPage'));
 const WhatsAppFailuresPage = lazy(() => import('../pages/master-admin/WhatsAppFailuresPage'));
 const WhatsAppOwnerLogsPage = lazy(() => import('../pages/master-admin/WhatsAppOwnerLogsPage'));
+const WhatsAppOutreachPage = lazy(() => import('../pages/master-admin/WhatsAppOutreachPage'));
 const StaffDashboard = lazy(() => import('../pages/StaffDashboard'));
 const ClientPortalPage = lazy(() => import('../pages/ClientPortalPage'));
 const ShowcasePage = lazy(() => import('../pages/ShowcasePage'));
@@ -181,6 +182,7 @@ const App: React.FC = () => {
             <Route path="whatsapp/instances" element={<WhatsAppInstancesPage />} />
             <Route path="whatsapp/failures" element={<WhatsAppFailuresPage />} />
             <Route path="whatsapp/owner-logs" element={<WhatsAppOwnerLogsPage />} />
+            <Route path="whatsapp/outreach" element={<WhatsAppOutreachPage />} />
           </Route>
           <Route path="/app/account" element={<Navigate to="/app/settings" replace />} />
           <Route
