@@ -8,7 +8,6 @@ import { softwareApplicationLd } from '../marketing/softwareApplicationLd';
 import { Vitrine, banner } from './Vitrine';
 import { Produtos } from './Produtos';
 import { PainelReal } from './PainelReal';
-import { Recursos } from './Recursos';
 import { Chamada } from './Chamada';
 import { PerfilSalao } from './PerfilSalao';
 import { Negocios } from './Negocios';
@@ -34,16 +33,6 @@ const categorias = [
   ['domiciliar', 'Serviços domiciliares', 'Pequenos reparos'],
   ['advocacia', 'Advocacia', 'Consulta inicial'],
 ] as const;
-
-type Linha = [string, string];
-const recursos: { nome: string; texto: string; linhas: Linha[] }[] = [
-  { nome: 'Fila digital', texto: 'O cliente entra pelo celular e acompanha a vez dele.', linhas: [['Ana Martins', 'em atendimento'], ['Lucas Costa', 'espera 18 min'], ['Bianca Souza', 'espera 32 min']] },
-  { nome: 'Agenda online', texto: 'Horários marcados a qualquer hora, por profissional.', linhas: [['09:00  Rafael', 'confirmado'], ['10:30  Júlia', 'sinal pago'], ['14:00  Marcos', 'aguardando']] },
-  { nome: 'Assistente no WhatsApp', texto: 'O dono pergunta e dá ordens por mensagem.', linhas: [['Você', 'agenda'], ['Robô', 'Hoje: 3 horários marcados'], ['Você', 'fila']] },
-  { nome: 'Financeiro', texto: 'Entradas, comissões e caixa do dia no mesmo lugar.', linhas: [['Entradas de hoje', 'R$ 840,00'], ['Comissões', 'R$ 336,00'], ['Saldo do salão', 'R$ 504,00']] },
-  { nome: 'Clientes e fidelidade', texto: 'Histórico de cada cliente e pontos para quem volta.', linhas: [['Visitas de Ana', '7'], ['Pontos', '70'], ['Última avaliação', '5 estrelas']] },
-  { nome: 'Ofertas e vitrine', texto: 'Combos, promoções, fotos e produtos na página do salão.', linhas: [['Combo corte + barba', 'ativo'], ['Promoção de terça', '15% off'], ['Galeria', '12 fotos']] },
-];
 
 const botao = 'rounded-full px-6 py-3 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4';
 
@@ -109,7 +98,10 @@ export const HomePage: React.FC = () => {
 
         <Negocios categorias={categorias} atual={cat} escolher={setCat} />
 
-        <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
+        {/* o link "Recursos" do menu e do rodapé cai aqui */}
+        <div id="recursos" className="scroll-mt-24">
+          <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
+        </div>
 
         <PerfilSalao />
 
@@ -118,8 +110,6 @@ export const HomePage: React.FC = () => {
         <Financeiro />
 
         <PainelReal />
-
-        <Recursos recursos={recursos} />
 
         <Chamada />
       </main>
