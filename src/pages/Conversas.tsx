@@ -13,8 +13,8 @@ import {
 
 interface Msg { t: string; meu?: boolean; foto?: string; opcoes?: string[] }
 // "meu" é quem segura o celular: aparece à direita, em verde.
-const conversas: { titulo: string; nome: string; avatar: string; msgs: Msg[] }[] = [
-  { titulo: 'O cliente marca um horário', nome: 'Barbearia', avatar: 'barbearia', msgs: [
+const conversas: { titulo: string; msgs: Msg[] }[] = [
+  { titulo: 'O cliente marca um horário', msgs: [
     { t: 'Oi! Quero cortar o cabelo', meu: true },
     { t: 'Claro! Qual serviço você quer?', foto: 'barbearia', opcoes: ['Corte', 'Corte + barba'] },
     { t: 'Corte + barba', meu: true },
@@ -22,7 +22,7 @@ const conversas: { titulo: string; nome: string; avatar: string; msgs: Msg[] }[]
     { t: 'Pode!', meu: true },
     { t: '✅ Horário reservado. Até sexta!' },
   ] },
-  { titulo: 'O dono consulta o robô', nome: 'Assistente', avatar: 'mecanica', msgs: [
+  { titulo: 'O dono consulta o robô', msgs: [
     { t: 'agenda', meu: true },
     { t: '📅 Hoje\n09:00 Ana\n10:30 Júlia\n14:00 Marcos' },
     { t: 'fila', meu: true },
@@ -30,7 +30,7 @@ const conversas: { titulo: string; nome: string; avatar: string; msgs: Msg[] }[]
     { t: 'Chamar próximo', meu: true },
     { t: 'Pronto, Lucas foi chamado.' },
   ] },
-  { titulo: 'O cliente recebe o lembrete', nome: 'Spa e massagem', avatar: 'spa', msgs: [
+  { titulo: 'O cliente recebe o lembrete', msgs: [
     { t: 'Oi, Ana! Sua massagem é amanhã às 10h30.', foto: 'spa', opcoes: ['Confirmar', 'Remarcar'] },
     { t: 'Confirmar', meu: true },
     { t: 'Combinado. Até amanhã! 💆' },
@@ -39,7 +39,7 @@ const conversas: { titulo: string; nome: string; avatar: string; msgs: Msg[] }[]
   ] },
 ];
 
-const Celular = ({ titulo, nome, avatar, msgs }: (typeof conversas)[number]) => {
+const Celular = ({ titulo, msgs }: (typeof conversas)[number]) => {
   const ref = useRef<HTMLDivElement>(null);
   const visivel = useInView(ref, { amount: 0.4 });
   const parado = useReducedMotion();
@@ -57,9 +57,9 @@ const Celular = ({ titulo, nome, avatar, msgs }: (typeof conversas)[number]) => 
       <div className="rounded-[2.8rem] border border-white/20 bg-neutral-800 p-2 shadow-2xl shadow-emerald-500/10">
         <div className="flex h-[560px] flex-col overflow-hidden rounded-[2.3rem] bg-[#0b141a] text-[13px] text-neutral-100">
           <div className="z-10 flex items-center gap-3 bg-[#202c33] px-4 pb-3 pt-5">
-            <img src={`/categorias/${avatar}-logo.webp`} alt="" className="h-9 w-9 rounded-full object-cover" />
+            <img src="/bot-agendaja.webp" alt="" className="h-9 w-9 rounded-full object-cover" />
             <div>
-              <p className="font-semibold">{nome}</p>
+              <p className="font-semibold">Bot AgendaJá</p>
               <p className="text-[11px] text-emerald-400">{digitando ? 'digitando…' : 'online'}</p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export const Conversas: React.FC = () => (
     <h2 className="text-3xl font-bold">Tudo conversa pelo WhatsApp</h2>
     <p className="mt-2 text-neutral-400">Conversas ilustrativas.</p>
     <div className="mt-12 grid gap-12 lg:grid-cols-3 lg:gap-6">
-      {conversas.map((c) => <Celular key={c.nome} {...c} />)}
+      {conversas.map((c) => <Celular key={c.titulo} {...c} />)}
     </div>
 
     <h3 className="mt-24 text-3xl font-bold">Tudo que você faz por mensagem</h3>
