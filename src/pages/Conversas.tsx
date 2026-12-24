@@ -14,13 +14,20 @@ import {
 interface Msg { t: string; meu?: boolean; foto?: string; opcoes?: string[] }
 // "meu" é quem segura o celular: aparece à direita, em verde.
 const conversas: { titulo: string; msgs: Msg[] }[] = [
-  { titulo: 'O cliente marca um horário', msgs: [
-    { t: 'Oi! Quero cortar o cabelo', meu: true },
-    { t: 'Claro! Qual serviço você quer?', foto: 'barbearia', opcoes: ['Corte', 'Corte + barba'] },
-    { t: 'Corte + barba', meu: true },
-    { t: 'Tenho sexta às 15h com o Rafael. Pode ser?' },
-    { t: 'Pode!', meu: true },
-    { t: '✅ Horário reservado. Até sexta!' },
+  { titulo: 'O dono marca para o cliente', msgs: [
+    { t: 'marcar João sexta 15h corte + barba', meu: true },
+    { t: 'João, sexta às 15h, corte + barba com o Rafael. Confirma?', opcoes: ['Confirmar', 'Mudar horário'] },
+    { t: 'Confirmar', meu: true },
+    { t: '✅ Horário marcado. Quer avisar o João?', opcoes: ['Avisar cliente'] },
+    { t: 'Avisar cliente', meu: true },
+    { t: 'Pronto, enviei a confirmação para o João.' },
+  ] },
+  { titulo: 'O cliente remarca com o salão', msgs: [
+    { t: 'Oi, João! Seu horário na barbearia é sexta às 15h.', foto: 'barbearia', opcoes: ['Confirmar', 'Remarcar'] },
+    { t: 'Remarcar', meu: true },
+    { t: 'Sem problema. Qual fica melhor?', opcoes: ['Sexta às 17h', 'Sábado às 10h'] },
+    { t: 'Sábado às 10h', meu: true },
+    { t: '✅ Remarcado para sábado às 10h. Até lá!' },
   ] },
   { titulo: 'O dono consulta o robô', msgs: [
     { t: 'agenda', meu: true },
@@ -108,7 +115,7 @@ export const Conversas: React.FC = () => (
   <section id="whatsapp" className="mt-40 scroll-mt-28">
     <h2 className="text-3xl font-bold">Tudo conversa pelo WhatsApp</h2>
     <p className="mt-2 text-neutral-400">Conversas ilustrativas.</p>
-    <div className="mt-12 grid gap-12 lg:grid-cols-3 lg:gap-6">
+    <div className="mt-12 grid gap-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
       {conversas.map((c) => <Celular key={c.titulo} {...c} />)}
     </div>
 
