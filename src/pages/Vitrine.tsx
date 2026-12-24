@@ -7,8 +7,9 @@ export const banner = (slug: string) => `/categorias/${slug}-banner.webp`;
 export const logo = (slug: string) => `/categorias/${slug}-logo.webp`;
 
 export const Vitrine: React.FC<{ slugs: readonly (readonly [string, string])[] }> = ({ slugs }) => {
-  const meio = Math.ceil(slugs.length / 2);
-  const fileiras = [slugs.slice(0, meio), slugs.slice(meio)];
+  const comLogo = slugs.filter(([slug]) => slug !== 'advocacia');
+  const meio = Math.ceil(comLogo.length / 2);
+  const fileiras = [comLogo.slice(0, meio), comLogo.slice(meio)];
 
   return (
     <>
