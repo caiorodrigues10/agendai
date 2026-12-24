@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { banner } from './Vitrine';
+import { Janela } from './PainelDemo';
 
 type Categoria = readonly [string, string, string];
 
@@ -12,30 +13,44 @@ export const Negocios: React.FC<{ categorias: readonly Categoria[]; atual: numbe
   const [auto, setAuto] = useState(true);
   useEffect(() => {
     if (!auto || parado || !visivel) return;
-    const t = setInterval(() => setAtivo((v) => (v + 1) % categorias.length), 3500);
+    const t = setInterval(() => setAtivo((v) => (v + 1) % categorias.length), 4500);
     return () => clearInterval(t);
   }, [auto, parado, visivel, categorias.length]);
   const [slug, nome, servico] = categorias[ativo];
   return (
     <section ref={ref} id="produto" className="relative mt-24 scroll-mt-24">
       <h2 className="text-center text-3xl font-bold sm:text-5xl">Feito para o seu tipo de negócio</h2>
-      <div className="relative mx-auto mt-8 aspect-video max-w-3xl overflow-hidden rounded-3xl border border-white/15 shadow-2xl shadow-emerald-500/20">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.img key={slug} src={banner(slug)} alt={nome} className="absolute inset-0 h-full w-full object-cover"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} />
-        </AnimatePresence>
-      </div>
-      <motion.p key={slug} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 text-center text-lg">
-        <b>{nome}</b> <span className="text-neutral-400">· {servico}</span>
-      </motion.p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {categorias.map(([s, n], i) => (
-          <motion.button key={s} type="button" aria-pressed={i === ativo} whileHover={{ y: -4 }} whileTap={{ scale: 0.94 }}
-            onClick={() => { setAtivo(i); setAuto(false); escolher(i); }}
-            className={`rounded-full border px-4 py-2 text-sm transition ${i === ativo ? 'border-emerald-400 bg-emerald-400 font-semibold text-black' : 'border-white/15 text-neutral-400 hover:text-white'}`}>
-            {n}
-          </motion.button>
-        ))}
+      <p className="mt-3 text-center text-neutral-400">Escolha o seu e veja o painel com os seus serviços.</p>
+      <div className="mt-10 grid items-start gap-5 lg:grid-cols-[16rem_1fr]">
+        <div role="group" aria-label="Tipos de negócio" className="flex gap-2 overflow-x-auto pb-2 lg:max-h-[36rem] lg:flex-col lg:overflow-y-auto lg:pr-2">
+          {categorias.map(([s, n], i) => (
+            <button key={s} type="button" aria-pressed={i === ativo} onClick={() => { setAtivo(i); setAuto(false); escolher(i); }}
+              className={`min-h-11 shrink-0 rounded-xl border px-4 py-2 text-left text-sm ${i === ativo ? 'border-emerald-400 bg-emerald-400 font-semibold text-black' : 'border-white/10 text-neutral-400 hover:text-white'}`}>
+              {n}
+            </button>
+          ))}
+        </div>
+        <Janela endereco={`agendaja.dev.br/${slug}`}>
+          <AnimatePresence mode="wait">
+            <motion.div key={slug} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+              <img src={banner(slug)} alt={nome} className="aspect-[21/9] w-full object-cover" />
+              <div className="p-4 sm:p-5">
+                <p className="text-lg font-bold">{nome}</p>
+                <p className="text-sm text-neutral-400">Agenda de hoje</p>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+                  {([['09:00', 'Ana', 'Confirmado'], ['10:30', 'Lucas', 'Sinal pago'], ['14:00', 'Bianca', 'Aguardando']] as const).map(([hora, cliente, status], i) => (
+                    <motion.li key={hora} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.2 }} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                      <p className="text-xl font-bold">{hora}</p>
+                      <p className="text-sm">{cliente}</p>
+                      <p className="text-xs text-neutral-400">{servico}</p>
+                      <p className="mt-2 text-xs font-semibold text-emerald-300">{status}</p>
+                    </motion.li>
+                  ))}
+                </ul>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </Janela>
       </div>
     </section>
   );
