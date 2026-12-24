@@ -267,7 +267,7 @@ export const PricingPersuasionCharts: React.FC<PricingPersuasionChartsProps> = (
           className={`rounded-3xl border p-8 ${card}`}
         >
           <h4 className={`mb-1.5 text-xl font-black ${title}`}>
-            Essencial vs Pro — o que R$ 6 liberam
+            Essencial vs Pro — o que R$ 5 liberam
           </h4>
           <p className={`mb-6 text-sm ${faint}`}>
             Menos que um café por semana. Diferença de controle: total.

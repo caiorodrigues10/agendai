@@ -481,7 +481,7 @@ export const DashboardPage: React.FC = () => {
               Essencial opera. Pro enxerga.
             </h2>
             <p className="mt-4 text-lg font-medium leading-relaxed text-neutral-400">
-              Dashboard, financeiro e insights ficam no Pro. {trialCampaign.body}{' '}
+              O financeiro já vem no Essencial; o dashboard e os insights ficam no Pro. {trialCampaign.body}{' '}
               {trialCampaign.afterTrial}
             </p>
           </div>

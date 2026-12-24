@@ -302,7 +302,7 @@ export const AboutPage: React.FC = () => {
               </h2>
               <p className="mt-6 text-lg font-medium leading-relaxed text-neutral-400">
                 Fila pública, agenda que respeita o profissional preferido, lembrete no WhatsApp,
-                financeiro e visão de dono no Pro. Tudo para o salão respirar — e a relação
+                financeiro e, no Pro, visão de dono. Tudo para o salão respirar — e a relação
                 sobreviver ao dia corrido.
               </p>
               <ul className="mt-8 space-y-4">

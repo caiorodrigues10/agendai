@@ -2055,7 +2055,7 @@ export const LandingPage: React.FC = () => {
                 Escolha o quanto quer enxergar.
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-base font-light leading-relaxed text-neutral-400 sm:mt-6 sm:text-lg">
-                {trialCampaign.body} {trialCampaign.afterTrial} A diferença depois é só R$ 6 por
+                {trialCampaign.body} {trialCampaign.afterTrial} A diferença depois é só R$ 5 por
                 mês.
               </p>
             </div>

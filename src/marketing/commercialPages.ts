@@ -661,9 +661,9 @@ export const COMMERCIAL_PAGES: CommercialPageContent[] = [
       'Relatório por dia, semana e mês',
       'Exportação para contabilidade',
     ],
-    proofTitle: 'O Pro mostra o que o Essencial não vê',
+    proofTitle: 'O financeiro já vem no Essencial',
     proofBody:
-      'Financeiro, despesas e fiado ficam no plano Pro. 30 dias de teste completo, sem cartão. Depois R$ 20/mês.',
+      'Financeiro, despesas e fiado já fazem parte do Essencial. 30 dias de teste completo, sem cartão. Depois, a partir de R$ 15/mês.',
     faqs: [
       {
         question: 'Preciso digitar tudo manualmente?',
