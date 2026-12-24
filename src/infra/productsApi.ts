@@ -227,7 +227,10 @@ export interface ProductAttentionItem {
   purpose: 'sale' | 'own' | 'both';
 }
 
-export type ProductReservationStatus = 'RESERVED' | 'PICKED_UP' | 'CANCELED';
+export type ProductReservationStatus = 'RESERVED' | 'PICKED_UP' | 'CANCELED' | 'EXPIRED';
+
+/** Forma de pagamento da venda registrada na retirada. */
+export type ReservationPaymentMethod = 'cash' | 'pix' | 'credit_card' | 'debit_card';
 
 /** Reserva de produto feita pelo cliente público (sub-tab "Reservas"). */
 export interface ProductReservation {
@@ -496,11 +499,15 @@ export const productsApi = {
     return { data: unwrap<ProductReservation[]>(res), meta: metaOf(res) };
   },
 
-  updateReservationStatus: (id: string, status: Exclude<ProductReservationStatus, 'RESERVED'>) =>
+  updateReservationStatus: (
+    id: string,
+    status: 'PICKED_UP' | 'CANCELED',
+    paymentMethod?: ReservationPaymentMethod
+  ) =>
     apiClient<{ success: boolean; data: ProductReservation }>(
       `/api/product-reservations/${id}/status`,
       'PATCH',
-      { status },
+      { status, paymentMethod },
       token()
     ).then(res => unwrap<ProductReservation>(res)),
 };

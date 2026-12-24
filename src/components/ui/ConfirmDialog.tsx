@@ -10,6 +10,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   variant?: 'danger' | 'default';
   loading?: boolean;
+  confirmDisabled?: boolean;
+  children?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -22,6 +24,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelLabel = 'Cancelar',
   variant = 'default',
   loading = false,
+  confirmDisabled = false,
+  children,
   onConfirm,
   onCancel,
 }) => (
@@ -47,7 +51,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={loading}
+          disabled={loading || confirmDisabled}
           className={`flex-1 min-h-11 rounded-xl font-bold disabled:opacity-50 ${
             variant === 'danger' ? 'bg-danger text-danger-fg hover:bg-danger/90' : 'bg-accent text-accent-fg hover:bg-accent-hover'
           }`}
@@ -58,5 +62,6 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     }
   >
     <p className="mt-2 text-sm text-text-secondary">{message}</p>
+    {children}
   </ModalShell>
 );

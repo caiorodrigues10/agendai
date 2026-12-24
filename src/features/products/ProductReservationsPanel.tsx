@@ -3,6 +3,7 @@ import {
   productsApi,
   type ProductReservation,
   type ProductReservationStatus,
+  type ReservationPaymentMethod,
 } from '../../infra/productsApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -24,18 +25,21 @@ const STATUS_FILTER_LABEL: Record<string, string> = {
   RESERVED: 'Aguardando retirada',
   PICKED_UP: 'Retiradas',
   CANCELED: 'Canceladas',
+  EXPIRED: 'Vencidas',
 };
 
 const STATUS_LABEL: Record<string, string> = {
   RESERVED: 'Aguardando retirada',
   PICKED_UP: 'Retirada',
   CANCELED: 'Cancelada',
+  EXPIRED: 'Vencida',
 };
 
 const STATUS_TONE: Record<ProductReservationStatus, 'warning' | 'success' | 'neutral'> = {
   RESERVED: 'warning',
   PICKED_UP: 'success',
   CANCELED: 'neutral',
+  EXPIRED: 'neutral',
 };
 
 interface PendingAction {
@@ -43,15 +47,22 @@ interface PendingAction {
   status: 'PICKED_UP' | 'CANCELED';
 }
 
-const FILTERS: (ProductReservationStatus | '')[] = ['', 'RESERVED', 'PICKED_UP', 'CANCELED'];
+const FILTERS: (ProductReservationStatus | '')[] = ['', 'RESERVED', 'PICKED_UP', 'CANCELED', 'EXPIRED'];
 
-/** Retirada não baixa estoque: o dono precisa registrar a venda na aba Vendas. */
+const PAYMENT_LABEL: Record<ReservationPaymentMethod, string> = {
+  pix: 'Pix',
+  cash: 'Dinheiro',
+  credit_card: 'Cartão de crédito',
+  debit_card: 'Cartão de débito',
+};
+
+/** A retirada registra a venda e baixa o estoque. */
 function confirmMessageFor(pending: PendingAction | null): string {
   if (!pending) return '';
   const { quantity, productName, customerName } = pending.reservation;
   const summary = `${quantity}× ${productName} de ${customerName}.`;
   if (pending.status === 'CANCELED') return summary;
-  return `${summary} Registre a venda na aba Vendas para baixar o estoque.`;
+  return `${summary} A venda será registrada e o estoque baixado.`;
 }
 
 function ReservationRow({
@@ -161,13 +172,24 @@ export const ProductReservationsPanel: React.FC<Props> = ({
     setPage(next);
   };
 
+  const [paymentMethod, setPaymentMethod] = useState<ReservationPaymentMethod | ''>('');
+
   const confirm = async () => {
     if (!pending) return;
     try {
-      await productsApi.updateReservationStatus(pending.reservation.id, pending.status);
+      if (pending.status === 'PICKED_UP') {
+        if (!paymentMethod) return;
+        await productsApi.updateReservationStatus(
+          pending.reservation.id,
+          'PICKED_UP',
+          paymentMethod
+        );
+      } else {
+        await productsApi.updateReservationStatus(pending.reservation.id, 'CANCELED');
+      }
       onNotify?.(
         pending.status === 'PICKED_UP'
-          ? 'Reserva marcada como retirada.'
+          ? 'Retirada e venda registradas.'
           : 'Reserva cancelada.',
         'success'
       );
@@ -215,7 +237,10 @@ export const ProductReservationsPanel: React.FC<Props> = ({
             <ReservationRow
               key={reservation.id}
               reservation={reservation}
-              onPick={() => setPending({ reservation, status: 'PICKED_UP' })}
+              onPick={() => {
+                setPaymentMethod('');
+                setPending({ reservation, status: 'PICKED_UP' });
+              }}
               onCancel={() => setPending({ reservation, status: 'CANCELED' })}
             />
           ))}
@@ -230,9 +255,28 @@ export const ProductReservationsPanel: React.FC<Props> = ({
         message={confirmMessageFor(pending)}
         confirmLabel={pending?.status === 'CANCELED' ? 'Cancelar reserva' : 'Confirmar retirada'}
         variant={pending?.status === 'CANCELED' ? 'danger' : 'default'}
+        confirmDisabled={pending?.status === 'PICKED_UP' && !paymentMethod}
         onConfirm={confirm}
         onCancel={() => setPending(null)}
-      />
+      >
+        {pending?.status === 'PICKED_UP' && (
+          <label className="mt-3 block text-sm font-bold text-text-primary">
+            Forma de pagamento
+            <select
+              className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface px-3 font-normal"
+              value={paymentMethod}
+              onChange={e => setPaymentMethod(e.target.value as ReservationPaymentMethod | '')}
+            >
+              <option value="">Selecione…</option>
+              {Object.entries(PAYMENT_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </ConfirmDialog>
     </div>
   );
 };

@@ -5,7 +5,7 @@ function unwrap<T>(res: unknown): T {
   return res as T;
 }
 
-export type ReservationStatus = 'RESERVED' | 'PICKED_UP' | 'CANCELED';
+export type ReservationStatus = 'RESERVED' | 'PICKED_UP' | 'CANCELED' | 'EXPIRED';
 
 /** Endereço do salão para a mensagem de retirada. */
 export interface PublicShop {
