@@ -269,12 +269,7 @@ export const ForgotPasswordPage: React.FC = () => {
             <button type="button" onClick={() => navigate('/login')} className="min-h-11 cursor-pointer lg:min-h-0">
               <Logo size="md" />
             </button>
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-bg border border-border">
-              <LockKeyhole size={10} className="text-text-muted" />
-              <h1 className="text-2xs font-bold text-text-muted uppercase tracking-widest">
-                Recuperar senha
-              </h1>
-            </div>
+            <h1 className="text-2xl font-bold text-text-primary">Recuperar senha</h1>
           </div>
 
           <div role="group" aria-label="Como recuperar" className="mb-4 grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-bg p-1">
@@ -302,7 +297,7 @@ export const ForgotPasswordPage: React.FC = () => {
             className="w-full space-y-6"
           >
             <div className="space-y-4">
-              <p className="text-xs sm:text-2xs text-text-muted text-center leading-relaxed">
+              <p className="text-sm text-text-muted text-center leading-relaxed">
                 {method === 'email'
                   ? 'Informe o e-mail da sua conta. Você recebe um link para criar outra senha.'
                   : 'Informe o e-mail da sua conta e escolha o número que vai receber o código do bot.'}

@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  LuCircleCheck as CheckCircle2,
   LuCircleAlert as AlertCircle,
   LuArrowRight as ArrowRight,
 } from 'react-icons/lu';
+import { SuccessCheck } from '../components/ui/SuccessCheck';
 import { MarketingLayout } from '../layouts/marketing/MarketingLayout';
 
 export const EmailVerifiedPage: React.FC = () => {
@@ -20,8 +20,8 @@ export const EmailVerifiedPage: React.FC = () => {
     <MarketingLayout
       wrapperClassName="min-h-dvh bg-bg text-text-primary flex flex-col"
     >
-      <main className="flex-1 flex items-center justify-center px-4 py-16">
-        <div className="max-w-md w-full rounded-2xl border border-border bg-surface p-8 text-center space-y-4">
+      <main className="flex-1 flex items-center justify-center px-5 pt-28 pb-16">
+        <div className="w-full max-w-md space-y-4 text-center sm:rounded-2xl sm:border sm:border-border sm:bg-surface sm:p-8">
           {error ? (
             <>
               <div className="mx-auto w-12 h-12 rounded-full bg-danger/15 flex items-center justify-center text-danger">
@@ -32,9 +32,7 @@ export const EmailVerifiedPage: React.FC = () => {
             </>
           ) : (
             <>
-              <div className="mx-auto w-12 h-12 rounded-full bg-success/15 flex items-center justify-center text-success">
-                <CheckCircle2 size={24} />
-              </div>
+              <SuccessCheck />
               <h1 className="text-xl font-extrabold">E-mail verificado</h1>
               <p className="text-sm text-text-muted">
                 Sua conta está confirmada. Você já pode entrar no painel.
@@ -43,7 +41,7 @@ export const EmailVerifiedPage: React.FC = () => {
           )}
           <Link
             to="/login"
-            className="inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-accent text-accent-fg text-sm font-bold hover:bg-accent-hover transition-colors"
+            className="inline-flex items-center justify-center gap-2 w-full min-h-14 sm:min-h-12 py-3 rounded-xl bg-accent text-accent-fg text-sm font-bold hover:bg-accent-hover transition-colors"
           >
             Ir para o login <ArrowRight size={16} />
           </Link>

@@ -193,19 +193,14 @@ export const ResetPasswordPage: React.FC = () => {
             <button type="button" onClick={() => navigate('/login')} className="min-h-11 cursor-pointer lg:min-h-0">
               <Logo size="md" />
             </button>
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-bg border border-border">
-              <LockKeyhole size={10} className="text-text-muted" />
-              <h1 className="text-2xs font-bold text-text-muted uppercase tracking-widest">
-                Redefinir senha
-              </h1>
-            </div>
+            <h1 className="text-2xl font-bold text-text-primary">Redefinir senha</h1>
           </div>
 
           {error && <SectionError message={error} className="w-full mb-4" />}
 
           <form onSubmit={handleSubmit} onFocusCapture={handleFieldFocus} className="w-full space-y-6">
             <div className="space-y-4">
-              <p className="text-xs sm:text-2xs text-text-muted text-center leading-relaxed">
+              <p className="text-sm text-text-muted text-center leading-relaxed">
                 Crie uma nova senha segura para sua conta.
               </p>
 
@@ -223,7 +218,7 @@ export const ResetPasswordPage: React.FC = () => {
                   showStrength
                   showPassword={showPassword}
                   onToggleShow={() => setShowPassword(v => !v)}
-                  placeholder={NEW_PASSWORD_RULE_HINT}
+                  placeholder="Digite a nova senha"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
                 />

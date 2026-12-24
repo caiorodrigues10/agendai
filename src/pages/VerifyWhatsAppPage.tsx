@@ -5,6 +5,8 @@ import { authApi, type RecoveryNumber } from '../infra/authApi';
 import { authStorage } from '../infra/authStorage';
 import { useAuth } from '../contexts/AuthContext';
 import { getErrorMessage } from '../utils/errorMessage';
+import { Logo } from '../components/ui/Logo';
+import { ThemeToggle } from '../components/infra/ThemeToggle';
 
 const KIND_LABEL: Record<RecoveryNumber['kind'], string> = {
   account: 'Seu número',
@@ -76,11 +78,17 @@ export const VerifyWhatsAppPage: React.FC = () => {
     }
   };
 
-  const primary = 'w-full min-h-12 rounded-xl bg-emerald-400 font-bold text-black disabled:opacity-50';
+  const primary = 'w-full min-h-14 sm:min-h-12 rounded-xl bg-accent font-bold text-accent-fg hover:bg-accent-hover disabled:opacity-50';
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-black px-5 text-white">
-      <div className="w-full max-w-sm space-y-5 rounded-3xl border border-white/10 p-7 text-center">
+    <main className="relative flex min-h-dvh items-start justify-center bg-bg px-5 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-text-primary sm:items-center sm:p-4">
+      <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+0.75rem)] sm:top-4">
+        <ThemeToggle />
+      </div>
+      <div className="w-full max-w-[420px] space-y-5 text-center sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:p-8 sm:shadow-2xl">
+        <div className="flex justify-center">
+          <Logo size="md" />
+        </div>
         {done ? (
           <>
             <SuccessCheck />
@@ -93,12 +101,12 @@ export const VerifyWhatsAppPage: React.FC = () => {
           <div className="space-y-5">
             <h1 className="text-2xl font-bold">Verifique pelo WhatsApp</h1>
             <fieldset className="space-y-2 text-left">
-              <legend className="mb-3 text-sm text-neutral-400">Escolha o número que vai receber o código.</legend>
+              <legend className="mb-3 text-sm text-text-muted">Escolha o número que vai receber o código.</legend>
               {numbers.map((n) => (
                 <label
                   key={n.id}
                   className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 ${
-                    n.id === numberId ? 'border-emerald-400 bg-emerald-400/10' : 'border-white/20'
+                    n.id === numberId ? 'border-accent bg-accent/10' : 'border-border'
                   }`}
                 >
                   <input
@@ -106,16 +114,16 @@ export const VerifyWhatsAppPage: React.FC = () => {
                     name="verification-number"
                     checked={n.id === numberId}
                     onChange={() => setNumberId(n.id)}
-                    className="h-4 w-4 accent-emerald-400"
+                    className="h-4 w-4 accent-accent"
                   />
                   <span className="flex flex-col">
                     <span className="text-sm font-bold tabular-nums">{n.masked}</span>
-                    <span className="text-xs text-neutral-400">{KIND_LABEL[n.kind]}</span>
+                    <span className="text-xs text-text-muted">{KIND_LABEL[n.kind]}</span>
                   </span>
                 </label>
               ))}
             </fieldset>
-            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <button type="button" className={primary} disabled={busy || !numberId} onClick={() => void send()}>
               Enviar código
             </button>
@@ -123,7 +131,7 @@ export const VerifyWhatsAppPage: React.FC = () => {
         ) : (
           <form onSubmit={confirm} className="space-y-5">
             <h1 className="text-2xl font-bold">Digite o código do WhatsApp</h1>
-            <p className="text-sm text-neutral-400">
+            <p className="text-sm text-text-muted">
               O assistente do Agenda Já mandou 6 números para o WhatsApp com {phoneHint}.
             </p>
             <input
@@ -133,9 +141,9 @@ export const VerifyWhatsAppPage: React.FC = () => {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               placeholder="000000"
-              className="w-full rounded-xl border border-white/20 bg-transparent py-3 text-center text-3xl font-bold tracking-[0.4em] focus:border-emerald-400 focus:outline-none"
+              className="w-full rounded-xl border border-border bg-transparent py-3 text-center text-3xl font-bold tracking-[0.4em] focus:border-accent focus:outline-none"
             />
-            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <button type="submit" className={primary} disabled={busy || code.length !== 6}>Confirmar código</button>
             <button type="button" onClick={() => void send()} disabled={busy || wait > 0} className="text-sm underline underline-offset-4 disabled:opacity-50">
               {wait > 0 ? `Reenviar em ${wait}s` : 'Reenviar código'}
@@ -145,14 +153,14 @@ export const VerifyWhatsAppPage: React.FC = () => {
                 type="button"
                 onClick={() => { setPhoneHint(''); setCode(''); setError(''); }}
                 disabled={busy || wait > 0}
-                className="block w-full text-sm text-neutral-400 disabled:opacity-50"
+                className="block w-full text-sm text-text-muted disabled:opacity-50"
               >
                 Trocar número
               </button>
             )}
           </form>
         )}
-        <Link to="/login" className="block text-sm text-neutral-500">Voltar</Link>
+        <Link to="/login" className="flex min-h-11 items-center justify-center text-sm text-text-muted">Voltar</Link>
       </div>
     </main>
   );
