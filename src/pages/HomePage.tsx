@@ -7,6 +7,7 @@ import { trialCampaign } from '../marketing/trialCampaign';
 import { softwareApplicationLd } from '../marketing/softwareApplicationLd';
 import { Vitrine, banner } from './Vitrine';
 import { Produtos } from './Produtos';
+import { PerfilSalao } from './PerfilSalao';
 import { Negocios } from './Negocios';
 import { Simulador } from './Simulador';
 import { Financeiro } from './Financeiro';
@@ -112,6 +113,8 @@ export const HomePage: React.FC = () => {
         </Link>
 
         <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
+
+        <PerfilSalao />
 
         <Produtos />
 
