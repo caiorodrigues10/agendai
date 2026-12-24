@@ -1,73 +1,38 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
-import { LuCalendarDays, LuChartColumn, LuContact, LuHouse, LuLink, LuListOrdered, LuMegaphone, LuMousePointer2, LuReceipt, LuScissors, LuSettings, LuShoppingBag, LuUsers, LuWallet } from 'react-icons/lu';
+import { LuMousePointer2 } from 'react-icons/lu';
 import { Janela } from './PainelDemo';
 
-interface Linha { titulo: string; detalhe: string; status: string }
-interface Tela { nome: string; texto: string; icone: React.ElementType; numeros: [string, string][]; linhas: Linha[]; acao: string; barras?: number[] }
-
-const telas: Tela[] = [
-  { nome: 'Hoje', texto: 'O resumo do dia: fila, agenda e dinheiro num só lugar.', icone: LuHouse, acao: 'Adicionar cliente', barras: [45, 50, 62, 58, 84, 100, 38],
-    numeros: [['Na fila', '3'], ['Espera', '18 min'], ['Marcados hoje', '3'], ['Entrou hoje', 'R$ 840']],
-    linhas: [{ titulo: 'Ana Martins', detalhe: 'Corte + barba', status: 'Na cadeira' }, { titulo: '14:00 · Marcos', detalhe: 'Barba', status: 'Próximo horário' }] },
-  { nome: 'Agendamentos', texto: 'Veja quem está na cadeira, quem espera e há quanto tempo.', icone: LuListOrdered, acao: 'Adicionar cliente',
-    numeros: [['Espera', '18 min'], ['Na fila', '3'], ['Atendidos', '9']],
-    linhas: [{ titulo: 'Ana Martins', detalhe: 'Corte + barba', status: 'Na cadeira' }, { titulo: 'Lucas Costa', detalhe: 'Corte', status: 'Aguardando' }, { titulo: 'Bianca Souza', detalhe: 'Barba', status: 'Aguardando' }] },
-  { nome: 'Agenda', texto: 'Os horários do dia, por profissional.', icone: LuCalendarDays, acao: 'Novo horário',
-    numeros: [['Marcados', '3'], ['Confirmados', '2'], ['Horários livres', '6']],
-    linhas: [{ titulo: '09:00 · Rafael', detalhe: 'Corte', status: 'Confirmado' }, { titulo: '10:30 · Júlia', detalhe: 'Corte + barba', status: 'Sinal pago' }, { titulo: '14:00 · Marcos', detalhe: 'Barba', status: 'Aguardando' }] },
-  { nome: 'Financeiro', texto: 'Quanto entrou hoje e quanto cabe a cada profissional.', icone: LuWallet, acao: 'Fechar caixa', barras: [45, 50, 62, 58, 84, 100, 38],
-    numeros: [['Total bruto', 'R$ 840'], ['Comissões', 'R$ 336'], ['Profissionais', '2'], ['Despesas', 'R$ 120'], ['Fiado aberto', 'R$ 90'], ['Fiado vencido', 'R$ 0'], ['Clientes', '18'], ['Ticket médio', 'R$ 46,67']],
-    linhas: [{ titulo: 'Rafael', detalhe: 'Atendeu R$ 480', status: 'Recebe R$ 192' }, { titulo: 'Marcos', detalhe: 'Atendeu R$ 360', status: 'Recebe R$ 144' }] },
-  { nome: 'Clientes', texto: 'O histórico de cada cliente e quem costuma voltar.', icone: LuUsers, acao: 'Novo cliente',
-    numeros: [['Clientes', '128'], ['Voltaram no mês', '74'], ['Novos no mês', '19']],
-    linhas: [{ titulo: 'Ana Martins', detalhe: '7 visitas', status: 'Fidelidade' }, { titulo: 'Pedro Lima', detalhe: '4 visitas', status: 'Frequente' }, { titulo: 'Bianca Souza', detalhe: '1 visita', status: 'Nova' }] },
+// Capturas do próprio painel com dados de exemplo (public/painel)
+// y = posição do item no menu capturado, em % da altura da imagem
+const telas = [
+  { nome: 'Agendamentos', arquivo: 'agendamentos', segundos: 10, y: 10.5, texto: 'A fila ao vivo e os horários marcados.' },
+  { nome: 'Agenda', arquivo: 'agenda', segundos: 7, y: 18.2, texto: 'Os horários do dia, por profissional.' },
+  { nome: 'Clientes', arquivo: 'clientes', segundos: 6, y: 26, texto: 'Cadastro, pacotes e histórico de cada cliente.' },
+  { nome: 'Serviços', arquivo: 'servicos', segundos: 6, y: 41.5, texto: 'Preços e duração de cada serviço.' },
+  { nome: 'Financeiro', arquivo: 'financeiro', segundos: 6, y: 54.4, texto: 'Caixa do dia, despesas e fiado.' },
 ];
+type Tela = (typeof telas)[number];
+const ALTURA_ITEM = 7.2;
 
-// mesmo agrupamento do menu do aplicativo
-const menu: [string, [string, React.ElementType][]][] = [
-  ['Atendimento', [['Hoje', LuHouse], ['Agendamentos', LuListOrdered], ['Agenda', LuCalendarDays], ['Clientes', LuContact], ['Produtos', LuShoppingBag], ['Serviços', LuScissors]]],
-  ['Dinheiro', [['Financeiro', LuWallet], ['Notas fiscais', LuReceipt], ['Relatórios', LuChartColumn]]],
-  ['Meu negócio', [['Equipe', LuUsers]]],
-  ['Divulgação', [['Promoções', LuMegaphone], ['Minha página', LuLink]]],
-  ['Conta', [['Configurações', LuSettings]]],
-];
+// A captura sobe devagar, como quem rola a tela do painel
+const Captura: React.FC<{ tela: Tela; rodando: boolean; parado: boolean }> = ({ tela, rodando, parado }) => {
+  const caixa = useRef<HTMLDivElement>(null);
+  const [distancia, setDistancia] = useState(0);
+  const medir = (img: HTMLImageElement) => setDistancia(Math.max(0, img.offsetHeight - (caixa.current?.clientHeight ?? 0)));
 
-const Conteudo: React.FC<{ tela: Tela }> = ({ tela }) => (
-  <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.15 }}>
-    <div className="flex items-center justify-between gap-3">
-      <h3 className="text-xl font-bold">{tela.nome}</h3>
-      <span className="rounded-xl bg-emerald-400 px-3 py-2 text-xs font-semibold text-black">{tela.acao}</span>
-    </div>
-    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-      {tela.numeros.map(([rotulo, valor]) => (
-        <div key={rotulo} className="rounded-2xl border border-white/10 bg-white/5 p-3">
-          <p className="text-xs text-neutral-400">{rotulo}</p>
-          <p className="mt-1 text-lg font-bold sm:text-2xl">{valor}</p>
-        </div>
-      ))}
-    </div>
-    {tela.barras && (
-      <figure className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-3">
-        <figcaption className="text-xs text-neutral-400">Entradas na semana</figcaption>
-        <div className="mt-2 flex h-28 items-end gap-2">
-          {tela.barras.map((v, i) => (
-            <motion.div key={i} className={`flex-1 rounded-t-md ${v === 100 ? 'bg-emerald-400' : 'bg-white/20'}`} initial={{ height: 0 }} animate={{ height: `${v}%` }} transition={{ duration: 0.4, delay: i * 0.04 }} />
-          ))}
-        </div>
-      </figure>
-    )}
-    <ul className="mt-3 space-y-2">
-      {tela.linhas.map((l, i) => (
-        <motion.li key={l.titulo} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.08 }}
-          className={`flex items-center justify-between gap-3 rounded-2xl border p-3 ${i === 0 ? 'border-emerald-400/50 bg-emerald-400/10' : 'border-white/10 bg-white/5'}`}>
-          <span><span className="block text-sm font-semibold">{l.titulo}</span><span className="block text-xs text-neutral-400">{l.detalhe}</span></span>
-          <span className="text-right text-xs font-semibold text-emerald-300">{l.status}</span>
-        </motion.li>
-      ))}
-    </ul>
-  </motion.div>
-);
+  return (
+    <motion.div ref={caixa} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
+      className={`absolute inset-0 ${parado ? 'overflow-y-auto' : 'overflow-hidden'}`}>
+      <motion.picture className="block" initial={{ y: 0 }} animate={{ y: rodando ? -distancia : 0 }}
+        transition={{ delay: 1.2, duration: tela.segundos - 2.4, ease: 'easeInOut' }}>
+        <source media="(min-width: 768px)" srcSet={`/painel/${tela.arquivo}.webp`} />
+        <img src={`/painel/${tela.arquivo}-celular.webp`} alt={`Tela ${tela.nome} do painel, com dados de exemplo`}
+          loading="lazy" className="w-full" onLoad={(e) => medir(e.currentTarget)} />
+      </motion.picture>
+    </motion.div>
+  );
+};
 
 export const Plataforma: React.FC = () => {
   const ref = useRef<HTMLElement>(null);
@@ -75,6 +40,18 @@ export const Plataforma: React.FC = () => {
   const parado = useReducedMotion();
   const [ativo, setAtivo] = useState(0);
   const tela = telas[ativo];
+  const rodando = visivel && !parado;
+  const barra = rodando && (
+    <motion.span key={ativo} className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-emerald-400" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
+      transition={{ duration: tela.segundos, ease: 'linear' }} />
+  );
+
+  // uma só troca automática, para o computador e o celular
+  useEffect(() => {
+    if (!rodando) return;
+    const t = setTimeout(() => setAtivo((v) => (v + 1) % telas.length), tela.segundos * 1000);
+    return () => clearTimeout(t);
+  }, [rodando, ativo, tela.segundos]);
 
   return (
     <section ref={ref} className="mt-24">
@@ -82,33 +59,36 @@ export const Plataforma: React.FC = () => {
       <p aria-live="off" className="mt-3 text-center text-neutral-400">{tela.texto}</p>
       <div className="mt-10">
         <Janela endereco="agendaja.dev.br/app">
-          <div className="grid md:grid-cols-[13rem_1fr]">
-            <div role="group" aria-label="Telas da plataforma" className="flex gap-1 overflow-x-auto border-b border-white/10 p-3 md:flex-col md:border-b-0 md:border-r">
-              {menu.map(([grupo, itens]) => (
-                <div key={grupo} className="contents">
-                  <p className="hidden px-3 pt-3 text-xs text-neutral-500 md:block">{grupo}</p>
-                  {itens.map(([nome, Icone]) => {
-                    const i = telas.findIndex((t) => t.nome === nome);
-                    const marcado = i === ativo;
-                    if (i < 0) return <span key={nome} className="hidden items-center gap-3 px-3 py-2 text-sm text-neutral-600 md:flex"><Icone aria-hidden className="h-4 w-4" />{nome}</span>;
-                    return (
-                      <button key={nome} type="button" aria-pressed={marcado} onClick={() => setAtivo(i)}
-                        className={`relative flex min-h-11 shrink-0 items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-sm md:min-h-9 ${marcado ? 'bg-emerald-400/15 font-semibold text-emerald-300' : 'text-neutral-400 hover:text-white'}`}>
-                        <Icone aria-hidden className="h-4 w-4" />
-                        {nome}
-                        {marcado && <motion.span layoutId="ponteiro" aria-hidden className="ml-auto hidden md:block"><LuMousePointer2 className="h-4 w-4 text-white" /></motion.span>}
-                        {marcado && visivel && !parado && (
-                          <motion.span key={ativo} className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-emerald-400" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
-                            transition={{ duration: 3, ease: 'linear' }} onAnimationComplete={() => setAtivo((v) => (v + 1) % telas.length)} />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+          <div className="bg-[#0f1110]">
+            <div role="group" aria-label="Telas da plataforma" className="flex gap-1 overflow-x-auto border-b border-white/10 p-3 md:hidden">
+              {telas.map((t, i) => (
+                <button key={t.nome} type="button" aria-pressed={i === ativo} onClick={() => setAtivo(i)}
+                  className={`relative min-h-11 shrink-0 overflow-hidden rounded-xl px-3 text-sm ${i === ativo ? 'bg-emerald-400/15 font-semibold text-emerald-300' : 'text-neutral-400'}`}>
+                  {t.nome}{i === ativo && barra}
+                </button>
               ))}
             </div>
-            <div className="min-h-[38rem] overflow-hidden p-4 sm:p-6">
-              <AnimatePresence mode="wait"><Conteudo key={tela.nome} tela={tela} /></AnimatePresence>
+            <picture>
+              <source media="(min-width: 768px)" srcSet="/painel/topo.webp" />
+              <img src="/painel/topo-celular.webp" alt="" loading="lazy" className="w-full" />
+            </picture>
+            <div className="flex h-[34rem] md:aspect-[1280/697] md:h-auto">
+              <div className="relative hidden h-full w-[23.125%] shrink-0 md:block">
+                <img src={`/painel/menu-${tela.arquivo}.webp`} alt="" className="w-full" />
+                {telas.map((t, i) => (
+                  <button key={t.nome} type="button" aria-label={t.nome} aria-pressed={i === ativo} onClick={() => setAtivo(i)}
+                    style={{ top: `${t.y}%`, height: `${ALTURA_ITEM}%` }}
+                    className="absolute left-[15%] w-[72%] overflow-hidden rounded-xl hover:bg-white/5">
+                    {i === ativo && barra}
+                  </button>
+                ))}
+                <motion.span aria-hidden className="pointer-events-none absolute left-[80%]" initial={false} animate={{ top: `${tela.y + 2.5}%` }} transition={{ duration: 0.5, ease: 'easeInOut' }}>
+                  <LuMousePointer2 className="h-5 w-5 fill-black text-white" />
+                </motion.span>
+              </div>
+              <div className="relative min-w-0 flex-1 overflow-hidden">
+                <AnimatePresence initial={false}><Captura key={tela.nome} tela={tela} rodando={rodando} parado={Boolean(parado)} /></AnimatePresence>
+              </div>
             </div>
           </div>
         </Janela>
