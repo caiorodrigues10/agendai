@@ -55,7 +55,10 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   // o formulário real é uma página só: a tela rola até o bloco da vez
   useLayoutEffect(() => {
     const alvo = corpo.current?.querySelector<HTMLElement>(`[data-passo="${p}"]`);
-    setRolagem(alvo ? Math.max(0, alvo.offsetTop - 8) : 0);
+    // para no fim do formulário, para o último bloco ficar embaixo e sem vazio
+    const tela = corpo.current?.parentElement;
+    const maximo = corpo.current && tela ? corpo.current.scrollHeight - tela.clientHeight : 0;
+    setRolagem(alvo ? Math.max(0, Math.min(alvo.offsetTop - 8, maximo)) : 0);
   }, [p, c]);
 
   const opcao = (texto: string, escolhida: boolean, passo: number, extra = '') => (
@@ -120,7 +123,7 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
                 </motion.div>
               ) : (
                 <motion.div key={`form${c}`} className="absolute inset-0" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ opacity: 0 }} transition={mola}>
-                  <motion.div ref={corpo} className="relative p-3 pb-72" initial={false} animate={{ y: -rolagem }} transition={mola}>
+                  <motion.div ref={corpo} className="relative p-3 pb-1" initial={false} animate={{ y: -rolagem }} transition={mola}>
                     {bloco(1, 'Serviço', [servico, ...(extras[slug] ?? [])].map((s, i) => opcao(s, i === 0, 1, `R$ ${70 - i * 15}`)))}
                     {bloco(2, 'Profissional', equipe.map((n, i) => opcao(n, i === 0, 2, i ? '' : 'Opcional')))}
                     {bloco(3, 'Data', <div className="grid grid-cols-4 gap-1.5 text-center">{['Qua 23', 'Qui 24', 'Sex 25', 'Sáb 26'].map((d, i) => opcao(d, i === 1, 3))}</div>)}
