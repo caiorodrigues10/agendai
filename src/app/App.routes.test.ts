@@ -11,6 +11,7 @@ describe('App route table (contrato)', () => {
     expect(paths).toMatchInlineSnapshot(`
       [
         "/",
+        "/whatsapp",
         "/funcionalidades",
         "/ia-preditiva",
         "/agendamento",

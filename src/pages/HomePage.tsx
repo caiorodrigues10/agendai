@@ -7,6 +7,7 @@ import { trialCampaign } from '../marketing/trialCampaign';
 import { softwareApplicationLd } from '../marketing/softwareApplicationLd';
 import { Vitrine, banner } from './Vitrine';
 import { Produtos } from './Produtos';
+import { Negocios } from './Negocios';
 import { Simulador } from './Simulador';
 import { Financeiro } from './Financeiro';
 
@@ -104,19 +105,12 @@ export const HomePage: React.FC = () => {
           </motion.div>
         </section>
 
-        <section id="produto" className="mt-24 scroll-mt-24">
-          <h2 className="text-3xl font-bold">Feito para o seu tipo de negócio</h2>
-          <div className="mt-6 flex snap-x gap-3 overflow-x-auto pb-4">
-            {categorias.map(([s, n], i) => (
-              <button key={s} type="button" aria-pressed={i === cat}
-                onClick={() => { setCat(i); }}
-                className={`w-64 shrink-0 snap-start overflow-hidden rounded-2xl border-2 text-left transition hover:-translate-y-1 ${i === cat ? 'border-white' : 'border-transparent opacity-70'}`}>
-                <img src={banner(s)} alt="" loading="lazy" className="aspect-video w-full object-cover" />
-                <span className="block p-2 text-sm font-medium">{n}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        <Negocios categorias={categorias} atual={cat} escolher={setCat} />
+
+        <Link to="/whatsapp" className="mt-16 flex items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-emerald-500 to-emerald-300 p-6 text-black transition hover:scale-[1.02]">
+          <span className="text-xl font-bold sm:text-2xl">Controle seu salão pelo WhatsApp</span>
+          <span aria-hidden className="text-3xl">→</span>
+        </Link>
 
         <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
 
