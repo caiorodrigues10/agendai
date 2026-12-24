@@ -1,37 +1,34 @@
-import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   LuUsers as Users,
-  LuTrendingUp as TrendingUp,
   LuCalendarCheck as CalendarCheck,
   LuShieldCheck as ShieldCheck,
-  LuWallet as Wallet,
 } from 'react-icons/lu';
 import { Logo } from '../../components/ui/Logo';
+import { CENAS } from './brandScenes';
 
 /**
  * Painel de marca do `/login` e `/cadastro` (desktop, ≥ lg).
  *
  * Sticky em `h-dvh`: enquanto o formulário da direita rola, o painel
- * permanece completo e centralizado. Os números são mockados de propósito —
- * marketing estático, sem chamada de API.
+ * permanece completo e centralizado. A cada carregamento da página mostra a
+ * cena seguinte; os dados são de demonstração, sem chamada de API.
  */
 
-const QUEUE_MOCK = [
-  { name: 'Mariana C.', service: 'Coloração', status: 'Na cadeira' },
-  { name: 'Rafael S.', service: 'Corte + Barba', status: '~12 min' },
-  { name: 'Júlia A.', service: 'Escova', status: '~25 min' },
-] as const;
+export const CHAVE_CENA = 'agendaja:painel-login';
 
-const AGENDA_MOCK = [
-  { time: '09:00', name: 'Mariana', service: 'Coloração', status: 'confirmed' },
-  { time: '10:30', name: 'Rafael', service: 'Corte + Barba', status: 'confirmed' },
-  { time: '11:15', name: 'Júlia', service: 'Escova', status: 'pending' },
-  { time: '13:40', name: 'Pedro', service: 'Barboterapia', status: 'confirmed' },
-] as const;
-
-/** Faturamento mockado + sparkline (alturas em % da barra). */
-const REVENUE_MOCK = { total: 'R$ 1.840', bars: [38, 55, 42, 68, 58, 86, 74] } as const;
+/** Cena seguinte à última vista neste navegador; sem armazenamento, sorteia. */
+function proximaCena(): number {
+  try {
+    const salvo = window.localStorage.getItem(CHAVE_CENA);
+    if (salvo === null) return 0;
+    const ultima = Number(salvo);
+    return Number.isInteger(ultima) && ultima >= 0 ? (ultima + 1) % CENAS.length : 0;
+  } catch {
+    return Math.floor(Math.random() * CENAS.length);
+  }
+}
 
 /**
  * Prova social — texto genérico de propósito; ajuste aqui se quiser trocar a
@@ -62,7 +59,7 @@ function BackgroundDecor({ reduceMotion }: { reduceMotion: boolean | null }) {
       <motion.div
         aria-hidden
         className="absolute -bottom-40 -right-24 w-[520px] h-[520px] rounded-full blur-[130px] pointer-events-none"
-        style={{ background: 'color-mix(in srgb, var(--ag-tertiary) 15%, transparent)' }}
+        style={{ background: 'rgba(52,211,153,0.10)' }}
         {...drift(26, [0, -50, 35, 0], [0, 40, -25, 0])}
       />
       {/* Vinheta + noise leve para dar corpo ao fundo escuro. */}
@@ -71,7 +68,7 @@ function BackgroundDecor({ reduceMotion }: { reduceMotion: boolean | null }) {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 40%, transparent 35%, color-mix(in srgb, var(--ag-bg) 55%, transparent) 100%)',
+            'radial-gradient(ellipse at 50% 40%, transparent 35%, rgba(0,0,0,0.55) 100%)',
         }}
       />
       <div
@@ -96,161 +93,6 @@ function BackgroundDecor({ reduceMotion }: { reduceMotion: boolean | null }) {
   );
 }
 
-function CardShell({
-  children,
-  className = '',
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`rounded-2xl border border-white/10 bg-white/6 backdrop-blur-xl p-4 shadow-2xl shadow-black/40 ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-function QueueCard() {
-  return (
-    <CardShell>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-bold uppercase tracking-widest text-text-secondary flex items-center gap-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-60" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
-          </span>
-          Fila ao vivo
-        </span>
-        <Users size={13} className="text-neutral-500" aria-hidden />
-      </div>
-      <div className="space-y-2.5">
-        {QUEUE_MOCK.map((item, i) => (
-          <div key={item.name} className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-full bg-tertiary/10 border border-tertiary/20 flex items-center justify-center text-xs font-bold text-tertiary">
-              {item.name.charAt(0)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-neutral-100 truncate">{item.name}</p>
-              <p className="text-xs text-neutral-500 truncate">{item.service}</p>
-            </div>
-            <span
-              className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                i === 0 ? 'bg-accent/15 text-accent' : 'bg-white/5 text-text-muted'
-              }`}
-            >
-              {item.status}
-            </span>
-          </div>
-        ))}
-      </div>
-    </CardShell>
-  );
-}
-
-function AgendaCard() {
-  return (
-    <CardShell className="ml-6 xl:ml-10 -mt-2 relative z-10">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-bold uppercase tracking-widest text-text-secondary">
-          Agenda de hoje
-        </span>
-        <CalendarCheck size={13} className="text-neutral-500" aria-hidden />
-      </div>
-      <div className="space-y-2">
-        {AGENDA_MOCK.map((slot) => (
-          <div key={slot.time} className="flex items-center gap-3">
-            <span className="text-xs font-black text-accent tabular-nums w-10 shrink-0">
-              {slot.time}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-neutral-100 truncate">
-                {slot.name} <span className="text-neutral-500 font-medium">— {slot.service}</span>
-              </p>
-            </div>
-            <span
-              aria-hidden
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                slot.status === 'confirmed' ? 'bg-accent' : 'bg-amber-400/80'
-              }`}
-            />
-          </div>
-        ))}
-      </div>
-    </CardShell>
-  );
-}
-
-function RevenueCard() {
-  return (
-    // Em telas baixas (≤820px de altura) a pilha de cards invade o rodapé:
-    // o card de faturamento é o primeiro a sair, depois o de agenda.
-    <CardShell className="hidden xl:block [@media(max-height:820px)]:hidden ml-3 -mt-2 relative z-20">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-bold uppercase tracking-widest text-text-secondary">
-          Faturamento do dia
-        </span>
-        <Wallet size={13} className="text-neutral-500" aria-hidden />
-      </div>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-2xl font-black text-white tabular-nums leading-none">
-            {REVENUE_MOCK.total}
-          </p>
-          <p className="text-xs text-neutral-400 mt-1.5 flex items-center gap-1">
-            <TrendingUp size={11} className="text-accent" aria-hidden /> hoje, até agora
-          </p>
-        </div>
-        {/* Sparkline em SVG, sem lib: barras proporcionais à lista mockada. */}
-        <svg
-          aria-hidden
-          viewBox="0 0 96 36"
-          className="w-24 h-9 shrink-0"
-          preserveAspectRatio="none"
-        >
-          {REVENUE_MOCK.bars.map((h, i) => (
-            <rect
-              key={i}
-              x={i * 14}
-              y={36 - (h / 100) * 36}
-              width="8"
-              height={(h / 100) * 36}
-              rx="2"
-              fill="var(--ag-accent)"
-              opacity={i === REVENUE_MOCK.bars.length - 1 ? 1 : 0.45}
-            />
-          ))}
-        </svg>
-      </div>
-    </CardShell>
-  );
-}
-
-function GrowthBadge() {
-  // Flutua acima do card: -top-11 (44px) >= altura do badge (46px - 2px de
-  // folga) tira a badge da área de conteúdo — não cobre nem o ícone de
-  // usuários nem o rótulo do cabeçalho; -right-3 mantém o canto alinhado.
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.85 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: 0.9, type: 'spring', bounce: 0.4 }}
-      className="absolute -top-11 -right-3 z-10"
-    >
-      <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/8 backdrop-blur-xl px-3 py-2 shadow-xl shadow-black/40">
-        <div className="w-6 h-6 rounded-lg bg-accent/15 flex items-center justify-center">
-          <TrendingUp size={12} className="text-accent" aria-hidden />
-        </div>
-        <div>
-          <p className="text-xs font-black text-white leading-none">+32%</p>
-          <p className="text-xs text-neutral-400 mt-0.5">agendamentos</p>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
 const AVATAR_TONES = ['bg-accent/30 text-accent', 'bg-tertiary/30 text-tertiary', 'bg-sky-400/25 text-sky-300', 'bg-amber-400/25 text-amber-300'] as const;
 
 function SocialProof() {
@@ -260,23 +102,23 @@ function SocialProof() {
         {AVATAR_TONES.map((tone, i) => (
           <div
             key={i}
-            className={`w-6 h-6 rounded-full border border-bg text-xs font-black flex items-center justify-center ${tone}`}
+            className={`w-6 h-6 rounded-full border border-black text-xs font-black flex items-center justify-center ${tone}`}
           >
             {String.fromCharCode(65 + i)}
           </div>
         ))}
       </div>
-      <p className="text-xs text-text-muted font-medium">{SOCIAL_PROOF.text}</p>
+      <p className="text-xs text-neutral-400 font-medium">{SOCIAL_PROOF.text}</p>
     </div>
   );
 }
 
 function Highlights() {
   return (
-    <div className="flex items-center gap-x-5 gap-y-2 text-text-muted text-xs font-medium">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-neutral-400 text-xs font-medium">
       {HIGHLIGHTS.map(({ icon: Icon, label }) => (
         <span key={label} className="flex items-center gap-1.5 whitespace-nowrap">
-          <Icon size={12} className="text-tertiary" aria-hidden />
+          <Icon size={12} className="text-emerald-400" aria-hidden />
           {label}
         </span>
       ))}
@@ -286,55 +128,81 @@ function Highlights() {
 
 export const BrandPanel: React.FC = () => {
   const reduceMotion = useReducedMotion();
+  const [indice, setIndice] = useState(proximaCena);
+  const { titulo, destaque, texto, Cena } = CENAS[indice]!;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CHAVE_CENA, String(indice));
+    } catch {
+      /* navegação privada: a cena passa a ser sorteada */
+    }
+  }, [indice]);
 
   return (
     <div
-      className="relative hidden lg:flex flex-col overflow-hidden bg-bg text-white lg:sticky lg:top-0 lg:h-dvh self-start"
+      className="relative hidden lg:flex flex-col overflow-hidden bg-black text-white lg:sticky lg:top-0 lg:h-dvh self-start"
     >
       <BackgroundDecor reduceMotion={reduceMotion} />
       {/* Divisor sutil entre o painel e o formulário. */}
       <div
         aria-hidden
-        className="absolute inset-y-0 right-0 w-px pointer-events-none bg-gradient-to-b from-transparent via-border to-transparent"
+        className="absolute inset-y-0 right-0 w-px pointer-events-none bg-gradient-to-b from-transparent via-emerald-400/30 to-transparent"
       />
 
-      <div className="relative z-10 flex flex-col h-full p-8 xl:p-12 justify-between">
+      <div className="relative z-10 flex h-full flex-col justify-between p-6 xl:p-10">
         <Logo size="md" className="text-white" />
 
-        <section className="flex-1 flex flex-col justify-center gap-6 py-6 min-h-0">
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          >
-            <h2 className="font-sans text-3xl xl:text-4xl font-extrabold leading-[1.08] tracking-tight">
-              Seu salão,{' '}
-              <span className="text-transparent bg-clip-text bg-linear-to-r from-accent/80 via-accent to-accent">
-                no controle.
-              </span>
-            </h2>
-            <p className="mt-3 text-text-secondary text-sm max-w-md leading-relaxed font-light">
-              Fila digital, agenda, financeiro e clientes — tudo em um painel que trabalha por
-              você, em tempo real.
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: 'easeOut' }}
-            className="relative max-w-sm"
-          >
-            <QueueCard />
-            <AgendaCard />
-            <RevenueCard />
-            <GrowthBadge />
-          </motion.div>
+        <section className="flex min-h-0 flex-1 flex-col justify-center py-3">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={indice}
+              initial={reduceMotion ? false : { opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -30 }}
+              transition={{ duration: 0.3 }}
+              className="mx-auto flex min-h-0 w-full max-w-md flex-col"
+            >
+              <h2 className="font-sans text-3xl xl:text-4xl font-extrabold leading-[1.08] tracking-tight">
+                {titulo} <span className="text-emerald-400">{destaque}</span>
+              </h2>
+              <p className="mt-2 text-sm text-neutral-400">{texto}</p>
+              <div className="relative mt-5 h-[17rem] min-h-0 [@media(min-height:800px)]:h-[20rem]">
+                <motion.div
+                  aria-hidden
+                  className="absolute -inset-6 rounded-full border border-emerald-400/20 pointer-events-none"
+                  animate={reduceMotion ? undefined : { scale: [1, 1.05, 1], opacity: [0.6, 1, 0.6] }}
+                  transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                />
+                <motion.div
+                  className="relative h-full"
+                  animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <Cena />
+                </motion.div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+          <div className="mt-5 flex justify-center gap-2">
+            {CENAS.map((cena, i) => (
+              <button
+                key={cena.nome}
+                type="button"
+                aria-label={`Ver ${cena.nome}`}
+                aria-current={i === indice}
+                onClick={() => setIndice(i)}
+                className={`h-1.5 rounded-full transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${i === indice ? 'w-7 bg-emerald-400' : 'w-1.5 bg-white/25 hover:bg-white/50'}`}
+              />
+            ))}
+          </div>
         </section>
 
-        <footer className="space-y-4">
-          <SocialProof />
-          <div className="h-px bg-gradient-to-r from-border via-border/40 to-transparent" aria-hidden />
+        <footer className="space-y-3">
+          <div className="[@media(max-height:640px)]:hidden">
+            <SocialProof />
+          </div>
+          <div className="h-px bg-gradient-to-r from-white/15 via-white/5 to-transparent" aria-hidden />
           <Highlights />
         </footer>
       </div>
