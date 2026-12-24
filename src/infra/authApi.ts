@@ -118,8 +118,10 @@ export const authApi = {
     apiClient<{ message: string }>('/api/auth/forget-account', 'POST', { userId }),
   resendVerification: (token: string) =>
     apiClient<{ success: boolean; message: string }>('/api/auth/resend-verification', 'POST', {}, token),
-  sendWhatsAppCode: (token: string) =>
-    apiClient<{ phoneHint: string; resendInSeconds: number }>('/api/auth/verify-whatsapp/send', 'POST', {}, token),
+  verificationNumbers: (token: string) =>
+    apiClient<{ numbers: RecoveryNumber[] }>('/api/auth/verify-whatsapp/numbers', 'GET', undefined, token),
+  sendWhatsAppCode: (token: string, numberId?: string) =>
+    apiClient<{ phoneHint: string; resendInSeconds: number }>('/api/auth/verify-whatsapp/send', 'POST', { numberId }, token),
   confirmWhatsAppCode: (code: string, token: string) =>
     apiClient<{ success: boolean }>('/api/auth/verify-whatsapp/confirm', 'POST', { code }, token),
   mySessions: (token: string) =>
