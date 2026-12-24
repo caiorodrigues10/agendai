@@ -21,7 +21,7 @@ export const UnverifiedAccountBanner: React.FC = () => {
   if (!user || user.emailVerified !== false || impersonationShop) return null;
 
   return (
-    <div role="status" className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+    <div role="status" className="mb-4 rounded-2xl border border-red-500/60 bg-red-500/15 p-4">
       <p className="text-sm font-bold text-text-primary">Sua conta ainda não foi verificada</p>
       <p className="mt-1 text-xs text-text-muted">
         Você não confirmou o e-mail nem o WhatsApp. Verifique para proteger seu acesso.
