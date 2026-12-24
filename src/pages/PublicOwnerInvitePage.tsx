@@ -146,7 +146,7 @@ export const PublicOwnerInvitePage: React.FC = () => {
         <div className="absolute top-4 right-4">
           <ThemeToggle />
         </div>
-        <div className="w-full max-w-[420px] bg-surface border border-border rounded-3xl shadow-2xl p-8 text-center">
+        <div className="auth-modern w-full max-w-[420px] bg-surface border border-border rounded-3xl shadow-2xl p-8 text-center">
           <div className="mb-6 flex flex-col items-center gap-4">
             <Logo size="md" />
             <KeyRound size={32} className="text-danger mx-auto" />
@@ -173,7 +173,7 @@ export const PublicOwnerInvitePage: React.FC = () => {
         <div className="absolute top-4 right-4">
           <ThemeToggle />
         </div>
-        <div className="w-full max-w-[420px] bg-surface border border-border rounded-3xl shadow-2xl p-8 text-center">
+        <div className="auth-modern w-full max-w-[420px] bg-surface border border-border rounded-3xl shadow-2xl p-8 text-center">
           <div className="mb-6 flex flex-col items-center gap-4">
             <Logo size="md" />
             <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-bg border border-border">
@@ -207,12 +207,12 @@ export const PublicOwnerInvitePage: React.FC = () => {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-[420px] bg-surface border border-border rounded-3xl shadow-2xl relative overflow-hidden flex flex-col">
+      <div className="auth-modern w-full max-w-[420px] bg-surface border border-border rounded-3xl shadow-2xl relative overflow-hidden flex flex-col">
         <div
-          className="h-1 w-full opacity-80"
+          className="auth-linha h-1 w-full opacity-80"
           style={{ background: 'linear-gradient(to right, transparent, #00c2b3, transparent)' }}
         />
-        <div className="p-8 flex flex-col items-center">
+        <div className="auth-corpo p-8 flex flex-col items-center">
           <div className="mb-6 flex flex-col items-center gap-4">
             <button type="button" onClick={() => navigate('/login')} className="min-h-11 cursor-pointer lg:min-h-0">
               <Logo size="md" />

@@ -1,0 +1,140 @@
+/*
+ * Formulários de acesso no computador (login, cadastro, senha, verificação e convite).
+ * Só a partir de 1024px: celular e tablet seguem como estavam.
+ * Fica fora de @layer de propósito, para vencer as utilitárias do Tailwind.
+ */
+@media (min-width: 1024px) {
+  /* Sem a caixa: o formulário fica solto no fundo. */
+  .auth-modern {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .auth-modern.max-w-lg {
+    max-width: 28rem;
+  }
+
+  .auth-modern .auth-linha {
+    display: none;
+  }
+
+  .auth-modern .auth-corpo {
+    padding: 0;
+  }
+
+  /* Login e cadastro: o logo já está no painel da esquerda. */
+  .auth-modern .auth-logo {
+    display: none;
+  }
+
+  .auth-modern .auth-cabecalho,
+  .auth-modern .auth-cabecalho * {
+    text-align: left;
+  }
+
+  .auth-modern .auth-cabecalho {
+    align-items: flex-start;
+  }
+
+  .auth-modern .auth-cabecalho > span {
+    margin-top: 0;
+  }
+
+  .auth-modern .auth-cabecalho h1 {
+    margin-top: 0;
+    font-size: 2.125rem;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  .auth-modern .auth-cabecalho > span + h1 {
+    margin-top: 1rem;
+  }
+
+  .auth-modern .auth-troca {
+    justify-content: flex-start;
+    font-size: 0.875rem;
+  }
+
+  .auth-modern .text-tertiary {
+    color: var(--ag-accent);
+    text-decoration-color: color-mix(in srgb, var(--ag-accent) 40%, transparent);
+  }
+
+  /* Rótulos e botões sem caixa alta espaçada. */
+  .auth-modern label.uppercase {
+    color: var(--ag-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .auth-modern button.uppercase {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .auth-modern input:not([type='checkbox'], [type='radio']) {
+    min-height: 3.25rem;
+  }
+
+  .auth-modern button[type='submit'] {
+    min-height: 3.25rem;
+    border-radius: 0.875rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .auth-modern button[type='submit']:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--ag-accent) 28%, transparent);
+  }
+
+  /* Google e selo de segurança sem moldura. */
+  .auth-modern .auth-google {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  .auth-modern .auth-selo {
+    border: 0;
+    background: transparent;
+  }
+}
+
+/* Entrada discreta dos campos, um após o outro. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .auth-modern form > * {
+    animation: auth-sobe 0.45s ease-out backwards;
+  }
+
+  .auth-modern form > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+
+  .auth-modern form > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+
+  .auth-modern form > :nth-child(4) {
+    animation-delay: 0.21s;
+  }
+
+  .auth-modern form > :nth-child(n + 5) {
+    animation-delay: 0.28s;
+  }
+}
+
+@keyframes auth-sobe {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}

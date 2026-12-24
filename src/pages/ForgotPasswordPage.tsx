@@ -44,7 +44,7 @@ const toggleClass = 'absolute right-4 top-[calc(env(safe-area-inset-top)+0.75rem
 
 /** Mobile: sem "cartão" (borda, sombra e fundo só a partir de sm). */
 const cardClass =
-  'w-full max-w-[420px] max-sm:bg-transparent sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:shadow-2xl';
+  'auth-modern w-full max-w-[420px] max-sm:bg-transparent sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:shadow-2xl';
 
 const primaryBtnClass =
   'w-full min-h-12 max-sm:min-h-14 py-4 bg-accent text-accent-fg hover:bg-accent-hover shadow-lg shadow-accent/20 rounded-xl font-bold text-xs max-sm:text-sm uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-60';
@@ -259,12 +259,12 @@ export const ForgotPasswordPage: React.FC = () => {
       </div>
       <div className={`${cardClass} relative flex flex-col sm:overflow-hidden`}>
         <div
-          className="hidden h-1 w-full opacity-80 sm:block"
+          className="auth-linha hidden h-1 w-full opacity-80 sm:block"
           style={{
             background: 'linear-gradient(to right, transparent, #00c2b3, transparent)',
           }}
         />
-        <div className="flex flex-col items-center py-2 sm:p-8">
+        <div className="auth-corpo flex flex-col items-center py-2 sm:p-8">
           <div className="mb-6 flex flex-col items-center gap-4">
             <button type="button" onClick={() => navigate('/login')} className="min-h-11 cursor-pointer lg:min-h-0">
               <Logo size="md" />

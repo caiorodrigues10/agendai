@@ -85,7 +85,7 @@ export const VerifyWhatsAppPage: React.FC = () => {
       <div className="absolute right-4 top-[calc(env(safe-area-inset-top)+0.75rem)] sm:top-4">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-[420px] space-y-5 text-center sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:p-8 sm:shadow-2xl">
+      <div className="auth-modern w-full max-w-[420px] space-y-5 text-center sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:p-8 sm:shadow-2xl">
         <div className="flex justify-center">
           <Logo size="md" />
         </div>

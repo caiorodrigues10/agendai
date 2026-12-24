@@ -818,21 +818,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="relative w-full min-w-0 max-w-lg max-sm:bg-transparent sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-border sm:bg-surface/92 sm:shadow-[0_28px_90px_rgba(0,0,0,0.32)] sm:backdrop-blur-2xl"
+          className="auth-modern relative w-full min-w-0 max-w-lg max-sm:bg-transparent sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-border sm:bg-surface/92 sm:shadow-[0_28px_90px_rgba(0,0,0,0.32)] sm:backdrop-blur-2xl"
         >
           <div
-            className="hidden h-1 w-full sm:block"
+            className="auth-linha hidden h-1 w-full sm:block"
             style={{
               background: 'linear-gradient(to right, transparent, var(--ag-accent), transparent)',
             }}
           />
 
-          <div className="flex min-w-0 flex-col items-center py-2 sm:p-8">
-            <div className="mb-5 flex w-full flex-col items-center sm:mb-6">
+          <div className="auth-corpo flex min-w-0 flex-col items-center py-2 sm:p-8">
+            <div className="auth-cabecalho mb-5 flex w-full flex-col items-center sm:mb-6">
               <button
                 type="button"
                 onClick={handleLogoClick}
-                className="min-h-11 cursor-pointer transition-transform hover:scale-105 lg:min-h-0"
+                className="auth-logo min-h-11 cursor-pointer transition-transform hover:scale-105 lg:min-h-0"
               >
                 <Logo size="md" />
               </button>
@@ -875,7 +875,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             </div>
 
             {!registerVerificationEmail && (
-              <div className="order-last mt-6 flex w-full items-center justify-center gap-2 border-t border-border pt-4 text-center text-sm text-text-muted sm:order-none sm:mb-6 sm:mt-0 sm:border-0 sm:pt-0 sm:text-xs">
+              <div className="auth-troca order-last mt-6 flex w-full items-center justify-center gap-2 border-t border-border pt-4 text-center text-sm text-text-muted sm:order-none sm:mb-6 sm:mt-0 sm:border-0 sm:pt-0 sm:text-xs">
                 <span>{tab === 'login' ? 'Ainda não tem uma conta?' : 'Já possui uma conta?'}</span>
                 <button
                   type="button"
@@ -1681,7 +1681,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             )}
 
             {tab === 'login' && googleClientId && (
-              <div className="mt-5 w-full rounded-2xl border border-border/70 bg-bg/40 px-3 py-3">
+              <div className="auth-google mt-5 w-full rounded-2xl border border-border/70 bg-bg/40 px-3 py-3">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex-1 h-px bg-border" />
                   <span className="text-2xs text-text-muted uppercase">ou</span>
@@ -1695,7 +1695,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
               </div>
             )}
 
-            <div className="order-last mt-4 flex items-center gap-2 rounded-full border border-border/80 bg-bg/50 px-3 py-1.5 text-2xs text-text-muted sm:order-none sm:mt-6">
+            <div className="auth-selo order-last mt-4 flex items-center gap-2 rounded-full border border-border/80 bg-bg/50 px-3 py-1.5 text-2xs text-text-muted sm:order-none sm:mt-6">
               <ShieldCheck size={12} className="text-accent" />
               Ambiente seguro e dados protegidos
             </div>

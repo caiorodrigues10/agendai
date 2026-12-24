@@ -151,7 +151,9 @@ export const BrandPanel: React.FC = () => {
       />
 
       <div className="relative z-10 flex h-full flex-col justify-between p-6 xl:p-10">
-        <Logo size="md" className="text-white" />
+        <a href="/" aria-label="Ir para o início" className="w-fit">
+          <Logo size="md" className="text-white" />
+        </a>
 
         <section className="flex min-h-0 flex-1 flex-col justify-center py-3">
           <AnimatePresence mode="wait" initial={false}>
