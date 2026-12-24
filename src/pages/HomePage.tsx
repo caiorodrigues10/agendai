@@ -8,6 +8,7 @@ import { softwareApplicationLd } from '../marketing/softwareApplicationLd';
 import { Vitrine, banner } from './Vitrine';
 import { Produtos } from './Produtos';
 import { Simulador } from './Simulador';
+import { Financeiro } from './Financeiro';
 
 const categorias = [
   ['barbearia', 'Barbearia', 'Corte + barba'],
@@ -120,6 +121,8 @@ export const HomePage: React.FC = () => {
         <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
 
         <Produtos />
+
+        <Financeiro />
 
         <section id="recursos" className="mt-20 scroll-mt-24">
           <h2 className="text-3xl font-bold">Veja cada função em um exemplo</h2>
