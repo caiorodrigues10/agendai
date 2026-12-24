@@ -1,4 +1,5 @@
 import React, { Suspense } from 'react';
+import { UnverifiedAccountBanner } from '../components/UnverifiedAccountBanner';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '../layouts/app/AppLayout';
 import { Toast } from '../components/ui/Toast';
@@ -118,6 +119,7 @@ export const StaffDashboard: React.FC = () => {
         onboardingCompleted={onboardingCompleted}
         onNavigate={openPanelArea}
       >
+        <UnverifiedAccountBanner />
         {/* Tab Content */}
         <Suspense fallback={<ListSkeleton rows={5} hasIcon />}>
           <StaffDashboardOperationTabs activeTab={activeTab} dashboard={dashboard} />
