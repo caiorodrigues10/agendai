@@ -7,7 +7,6 @@ import { trialCampaign } from '../marketing/trialCampaign';
 import { softwareApplicationLd } from '../marketing/softwareApplicationLd';
 import { Vitrine, banner } from './Vitrine';
 import { Produtos } from './Produtos';
-import { PainelReal } from './PainelReal';
 import { Chamada } from './Chamada';
 import { PerfilSalao } from './PerfilSalao';
 import { Negocios } from './Negocios';
@@ -108,8 +107,6 @@ export const HomePage: React.FC = () => {
         <Produtos />
 
         <Financeiro />
-
-        <PainelReal />
 
         <Chamada />
       </main>

@@ -15,7 +15,7 @@ const Numeros: React.FC<{ itens: Numero[]; colunas: string }> = ({ itens, coluna
     {itens.map(([nome, valor, cor = 'text-white', nota], i) => (
       <motion.div key={nome} className={cartao} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
         <p className={rotulo}>{nome}</p>
-        <p className={`mt-1 text-lg font-bold tabular-nums sm:text-2xl ${cor}`}>{valor}</p>
+        <p className={`mt-1 whitespace-nowrap text-sm font-bold tabular-nums min-[360px]:text-base min-[400px]:text-lg sm:text-2xl ${cor}`}>{valor}</p>
         {nota && <p className="mt-1 text-xs text-[#8b9990]">{nota}</p>}
       </motion.div>
     ))}
@@ -26,7 +26,7 @@ const Quadro: React.FC<{ titulo: string; linhas: [string, string, string?][] }> 
   <div className={cartao}>
     <p className={rotulo}>{titulo}</p>
     {linhas.map(([nome, valor, cor = 'text-white']) => (
-      <p key={nome} className="mt-2 flex justify-between gap-3 text-sm"><span className="text-neutral-300">{nome}</span><span className={`font-bold tabular-nums ${cor}`}>{valor}</span></p>
+      <p key={nome} className="mt-2 flex justify-between gap-3 text-sm"><span className="text-neutral-300">{nome}</span><span className={`whitespace-nowrap font-bold tabular-nums ${cor}`}>{valor}</span></p>
     ))}
   </div>
 );

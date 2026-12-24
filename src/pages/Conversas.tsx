@@ -24,6 +24,7 @@ import {
   LuUsers,
   LuWallet,
 } from 'react-icons/lu';
+import { PainelReal } from './PainelReal';
 
 interface Msg { t: string; meu?: boolean; foto?: string; opcoes?: string[] }
 // "meu" é quem segura o celular: aparece à direita, em verde.
@@ -240,6 +241,8 @@ export const Conversas: React.FC = () => (
         </motion.div>
       ))}
     </div>
+
+    <PainelReal />
 
     <h3 className="mt-24 text-3xl font-bold">Tudo que você faz por mensagem</h3>
     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

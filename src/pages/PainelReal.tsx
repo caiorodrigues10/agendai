@@ -73,7 +73,7 @@ export const PainelReal: React.FC = () => {
                             <p className="flex items-center gap-2"><LuClock aria-hidden />Esperando há {12 - i * 4} min</p>
                             <p className="flex items-center gap-2"><LuPhone aria-hidden />(11) 90000-000{(id % 9) + 1}</p>
                           </div>
-                          <span className="h-fit rounded-full bg-white/5 px-2 py-1 text-[10px] font-semibold text-neutral-300">AGUARDANDO</span>
+                          <span className="hidden h-fit rounded-full bg-white/5 min-[360px]:block px-2 py-1 text-[10px] font-semibold text-neutral-300">AGUARDANDO</span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-2 text-xs font-semibold">
                           <span className="flex items-center gap-1 px-2 text-red-400"><LuTrash2 aria-hidden />Cancelar</span>
