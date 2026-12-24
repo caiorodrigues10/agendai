@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { banner, logo } from './Vitrine';
+import { AberturaLink } from './AberturaLink';
 
 // Recriação das telas de agenda e agendamento (AppointmentScheduler), com dados de demonstração
 type Categoria = readonly [string, string, string];
@@ -37,6 +38,14 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   const parado = useReducedMotion();
   const [{ c, p }, setEstado] = useState({ c: inicio, p: parado ? 8 : 0 });
   const [rolagem, setRolagem] = useState(0);
+  // abertura (link no WhatsApp e navegador) antes das telas; 3 = terminou
+  const [fase, setFase] = useState(parado ? 3 : 0);
+
+  useEffect(() => {
+    if (fase > 2 || !visivel) return;
+    const t = setTimeout(() => setFase(fase + 1), [2600, 1100, 1900][fase]);
+    return () => clearTimeout(t);
+  }, [fase, visivel]);
   const [slug, nome, servico] = categorias[c];
   const feminina = femininas.includes(slug);
   const lista = feminina ? clientesMulheres : nomes;
@@ -47,10 +56,10 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   const painel = p === 0 || p === 8;
 
   useEffect(() => {
-    if (parado || !visivel) return;
+    if (parado || !visivel || fase < 3) return;
     const t = setTimeout(() => setEstado(p < 8 ? { c, p: p + 1 } : { c: (c + 1) % categorias.length, p: 0 }), tempos[p]);
     return () => clearTimeout(t);
-  }, [c, p, visivel, parado, categorias.length]);
+  }, [c, p, fase, visivel, parado, categorias.length]);
 
   // o formulário real é uma página só: a tela rola até o bloco da vez
   useLayoutEffect(() => {
@@ -78,10 +87,11 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   return (
     <div ref={ref}>
       <AnimatePresence mode="wait">
-        <motion.p key={slug + p} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
-          className="mb-3 text-center text-sm font-semibold text-emerald-300">{nome} · {titulos[p]}</motion.p>
+        <motion.p key={slug + p + fase} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
+          className="mb-3 text-center text-sm font-semibold text-emerald-300">{fase < 3 ? ['Chegou um link no WhatsApp', 'Toque no link', 'Abrindo o navegador'][fase] : `${nome} · ${titulos[p]}`}</motion.p>
       </AnimatePresence>
       <div aria-label={`Demonstração de agendamento: ${nome}`} role="img" className="relative mx-auto h-[36rem] w-[17.5rem] rounded-[3rem] border-[3px] border-neutral-600 bg-black p-2 shadow-2xl shadow-emerald-500/20">
+        <AnimatePresence>{fase < 3 && <AberturaLink fase={fase} />}</AnimatePresence>
         <span aria-hidden className="absolute left-1/2 top-4 z-20 h-6 w-20 -translate-x-1/2 rounded-full bg-black" />
         <div className="flex h-full flex-col overflow-hidden rounded-[2.4rem] bg-[#0f1110] text-xs text-white">
           <p className="flex justify-between px-6 pt-3 text-[10px] font-semibold"><span>9:41</span><span>5G ▮</span></p>
