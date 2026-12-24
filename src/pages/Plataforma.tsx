@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { LuScissors } from 'react-icons/lu';
 
 const DURACAO = 6000;
 const abas = [
@@ -63,7 +64,7 @@ const Cadeira: React.FC = () => {
           <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="9" />
           <motion.circle key={n} cx="60" cy="60" r="52" fill="none" stroke="#34d399" strokeWidth="9" strokeLinecap="round" initial={{ pathLength: 0.02 }} animate={{ pathLength: 1 }} transition={{ duration: 2.8, ease: 'linear' }} />
         </svg>
-        <span className="absolute inset-0 grid place-items-center text-4xl">✂️</span>
+        <span className="absolute inset-0 grid place-items-center"><LuScissors aria-hidden className="h-10 w-10 text-emerald-300" /></span>
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={n} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}>
