@@ -99,7 +99,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
       <WhatsAppTabs />
       <header>
         <h1 className="text-2xl font-bold">Divulgação</h1>
-        <p className="text-sm text-text-muted">Envios das {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h, um de cada vez, com opção de “SAIR”.</p>
+        <p className="text-sm text-text-muted">Envios das {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h, um de cada vez.</p>
       </header>
       <Guide overview={overview} onGo={setStep} />
       <Steps step={step} onStep={setStep} overview={overview} />

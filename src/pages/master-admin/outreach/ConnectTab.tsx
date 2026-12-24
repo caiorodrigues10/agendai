@@ -21,14 +21,14 @@ export function ConnectTab({ overview, canManage, busy, run, ask }: TabProps & {
     <div className={card}>
       <h2 className="text-lg font-bold">{instance.state === 'open' ? 'Número conectado' : 'Conecte o número de divulgação'}</h2>
       {pairing && !pairing.webhook && (
-        <p role="alert" className="text-sm text-danger">O webhook não foi registrado, então o “SAIR” não será recebido. Corrija antes de enviar.</p>
+        <p role="alert" className="text-sm text-danger">O webhook não foi registrado, então as respostas não serão recebidas. Corrija antes de enviar.</p>
       )}
       {instance.state === 'open' && (
         <>
           <p className="text-sm text-text-muted">Instância {instance.instanceName}. Próximo passo: adicionar os contatos.</p>
           {canManage && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={secondary} disabled={busy} onClick={connect}>Reativar o recebimento do “SAIR”</button>
+              <button type="button" className={secondary} disabled={busy} onClick={connect}>Reativar o recebimento de respostas</button>
               <button type="button" className={secondary} onClick={() => ask({ title: 'Desconectar número', message: 'Os envios param até você conectar de novo.', run: async () => { await api.logout(); setPairing(null); } })}>Desconectar</button>
             </div>
           )}
