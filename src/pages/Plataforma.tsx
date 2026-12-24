@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
-import { LuCalendarDays, LuChartColumn, LuContact, LuHouse, LuLink, LuListOrdered, LuMegaphone, LuMousePointer2, LuScissors, LuSettings, LuShoppingBag, LuUsers, LuWallet } from 'react-icons/lu';
+import { LuCalendarDays, LuChartColumn, LuContact, LuHouse, LuLink, LuListOrdered, LuMegaphone, LuMousePointer2, LuReceipt, LuScissors, LuSettings, LuShoppingBag, LuUsers, LuWallet } from 'react-icons/lu';
 import { Janela } from './PainelDemo';
 
 interface Linha { titulo: string; detalhe: string; status: string }
@@ -10,7 +10,7 @@ const telas: Tela[] = [
   { nome: 'Hoje', texto: 'O resumo do dia: fila, agenda e dinheiro num só lugar.', icone: LuHouse, acao: 'Adicionar cliente', barras: [45, 50, 62, 58, 84, 100, 38],
     numeros: [['Na fila', '3'], ['Espera', '18 min'], ['Marcados hoje', '3'], ['Entrou hoje', 'R$ 840']],
     linhas: [{ titulo: 'Ana Martins', detalhe: 'Corte + barba', status: 'Na cadeira' }, { titulo: '14:00 · Marcos', detalhe: 'Barba', status: 'Próximo horário' }] },
-  { nome: 'Fila', texto: 'Veja quem está na cadeira, quem espera e há quanto tempo.', icone: LuListOrdered, acao: 'Adicionar cliente',
+  { nome: 'Agendamentos', texto: 'Veja quem está na cadeira, quem espera e há quanto tempo.', icone: LuListOrdered, acao: 'Adicionar cliente',
     numeros: [['Espera', '18 min'], ['Na fila', '3'], ['Atendidos', '9']],
     linhas: [{ titulo: 'Ana Martins', detalhe: 'Corte + barba', status: 'Na cadeira' }, { titulo: 'Lucas Costa', detalhe: 'Corte', status: 'Aguardando' }, { titulo: 'Bianca Souza', detalhe: 'Barba', status: 'Aguardando' }] },
   { nome: 'Agenda', texto: 'Os horários do dia, por profissional.', icone: LuCalendarDays, acao: 'Novo horário',
@@ -26,8 +26,8 @@ const telas: Tela[] = [
 
 // mesmo agrupamento do menu do aplicativo
 const menu: [string, [string, React.ElementType][]][] = [
-  ['Atendimento', [['Hoje', LuHouse], ['Fila', LuListOrdered], ['Agenda', LuCalendarDays], ['Clientes', LuContact], ['Produtos', LuShoppingBag], ['Serviços', LuScissors]]],
-  ['Dinheiro', [['Financeiro', LuWallet], ['Relatórios', LuChartColumn]]],
+  ['Atendimento', [['Hoje', LuHouse], ['Agendamentos', LuListOrdered], ['Agenda', LuCalendarDays], ['Clientes', LuContact], ['Produtos', LuShoppingBag], ['Serviços', LuScissors]]],
+  ['Dinheiro', [['Financeiro', LuWallet], ['Notas fiscais', LuReceipt], ['Relatórios', LuChartColumn]]],
   ['Meu negócio', [['Equipe', LuUsers]]],
   ['Divulgação', [['Promoções', LuMegaphone], ['Minha página', LuLink]]],
   ['Conta', [['Configurações', LuSettings]]],
