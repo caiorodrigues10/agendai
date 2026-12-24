@@ -65,7 +65,6 @@ export const HomePage: React.FC = () => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
   }, [hash]);
 
-  const [slug, nome, servico] = categorias[cat];
   const recurso = recursos[aba];
   const entra = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -12 } };
 
@@ -100,8 +99,8 @@ export const HomePage: React.FC = () => {
             <p className="mt-3 text-sm text-neutral-500">{trialCampaign.heroSubline}</p>
           </div>
 
-          <motion.div onPointerMove={inclinar} onPointerLeave={endireitar} style={{ rotateX, rotateY, transformPerspective: 900 }} className="mx-auto w-full max-w-md overflow-hidden rounded-[2rem] border border-white/15 bg-white text-neutral-900 shadow-2xl">
-            <Simulador key={slug} slug={slug} nome={nome} servico={servico} />
+          <motion.div onPointerMove={inclinar} onPointerLeave={endireitar} style={{ rotateX, rotateY, transformPerspective: 900 }} className="mx-auto w-full max-w-xs">
+            <Simulador key={cat} categorias={categorias} inicio={cat} />
           </motion.div>
         </section>
 

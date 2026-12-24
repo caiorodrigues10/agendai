@@ -1,89 +1,143 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { banner, logo } from './Vitrine';
 
-const etapas = ['Serviço', 'Profissional', 'Horário', 'Seus dados', 'Confirmar', 'Pronto'];
+// Recriação das telas de agenda e agendamento (AppointmentScheduler), com dados de demonstração
+type Categoria = readonly [string, string, string];
+const extras: Record<string, [string, string]> = {
+  barbearia: ['Corte', 'Barba'], cilios: ['Design de sobrancelhas', 'Lash lifting'], manicure: ['Esmaltação', 'Pedicure'],
+  maquiagem: ['Maquiagem de noiva', 'Penteado'], spa: ['Drenagem', 'Day spa'], petshop: ['Banho', 'Tosa higiênica'],
+  fisioterapia: ['Avaliação', 'Pilates'], nutricao: ['Retorno', 'Avaliação corporal'], psicologia: ['Primeira consulta', 'Sessão online'],
+  lavajato: ['Lavagem simples', 'Polimento'], mecanica: ['Troca de óleo', 'Alinhamento'], fotografia: ['Fotos 3x4', 'Cobertura de evento'],
+  tatuagem: ['Piercing', 'Orçamento'], diarista: ['Faxina pesada', 'Passar roupa'], domiciliar: ['Instalação', 'Pintura'], advocacia: ['Retorno', 'Análise de contrato'],
+};
+const nomes = ['Lucas Costa', 'Ana Martins', 'Bianca Souza', 'Pedro Lima'];
+const horarios = ['09:00', '10:30', '14:00', '15:30', '16:00', '17:30'];
+// duração (ms) de cada tela: painel, serviço, profissional, data, horário, dados, confirmar, confirmado, painel
+const tempos = [2200, 1600, 1300, 1400, 1400, 2400, 1700, 2000, 2800];
+const titulos = ['Agenda do salão', 'Escolha o serviço', 'Escolha o profissional', 'Escolha o dia', 'Escolha o horário', 'Seus dados', 'Confirme', 'Agendado', 'Já está na agenda'];
+const mola = { type: 'spring' as const, stiffness: 240, damping: 26 };
 
-export const Simulador = ({ slug, nome, servico }: { slug: string; nome: string; servico: string }) => {
+const Toque = () => (
+  <motion.span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -ml-5 -mt-5 h-10 w-10 rounded-full border-2 border-white bg-white/30"
+    initial={{ scale: 2, opacity: 0 }} animate={{ scale: [2, 0.8, 1.6], opacity: [0, 1, 0] }} transition={{ duration: 0.9, delay: 0.25 }} />
+);
+
+const Digita: React.FC<{ texto: string }> = ({ texto }) => (
+  <>{texto.split('').map((c, i) => <motion.span key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 + i * 0.06, duration: 0 }}>{c}</motion.span>)}</>
+);
+
+export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: number }> = ({ categorias, inicio }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const corpo = useRef<HTMLDivElement>(null);
   const visivel = useInView(ref, { amount: 0.3 });
   const parado = useReducedMotion();
-  const [t, setT] = useState(0); // dois tempos por etapa: mostrar e tocar
-  const fim = (etapas.length - 1) * 2;
-  const etapa = parado ? etapas.length - 1 : Math.floor(t / 2);
-  const tocou = t % 2 === 1;
+  const [{ c, p }, setEstado] = useState({ c: inicio, p: parado ? 8 : 0 });
+  const [rolagem, setRolagem] = useState(0);
+  const [slug, nome, servico] = categorias[c];
+  const cliente = nomes[c % nomes.length];
+  const hora = horarios[c % horarios.length];
+  const painel = p === 0 || p === 8;
 
   useEffect(() => {
     if (parado || !visivel) return;
-    const id = window.setTimeout(() => {
-      setT(t < fim ? t + 1 : 0);
-    }, t === fim ? 3500 : etapa === 3 && !tocou ? 1800 : 900);
-    return () => window.clearTimeout(id);
-  }, [t, visivel, parado, fim, etapa, tocou]);
+    const t = setTimeout(() => setEstado(p < 8 ? { c, p: p + 1 } : { c: (c + 1) % categorias.length, p: 0 }), tempos[p]);
+    return () => clearTimeout(t);
+  }, [c, p, visivel, parado, categorias.length]);
 
-  const opcao = (texto: string, escolhida = false, detalhe = '') => (
-    <motion.div key={texto} animate={{ scale: escolhida && tocou ? [1, 0.95, 1] : 1 }}
-      className={`relative flex items-center justify-between rounded-2xl border p-3 text-sm transition-colors ${escolhida && tocou ? 'border-emerald-500 bg-emerald-50' : 'border-neutral-200'}`}>
-      <span className="font-semibold">{texto}</span>
-      <span className="text-neutral-500">{detalhe}</span>
-      {escolhida && tocou && <motion.span aria-hidden className="absolute right-8 h-10 w-10 rounded-full bg-emerald-500/40" initial={{ scale: 0, opacity: 1 }} animate={{ scale: 2, opacity: 0 }} transition={{ duration: 0.7 }} />}
+  // o formulário real é uma página só: a tela rola até o bloco da vez
+  useLayoutEffect(() => {
+    const alvo = corpo.current?.querySelector<HTMLElement>(`[data-passo="${p}"]`);
+    setRolagem(alvo ? Math.max(0, alvo.offsetTop - 8) : 0);
+  }, [p, c]);
+
+  const opcao = (texto: string, escolhida: boolean, passo: number, extra = '') => (
+    <motion.div key={texto} animate={{ scale: escolhida && p === passo ? [1, 1, 0.94, 1] : 1 }} transition={{ duration: 0.9 }}
+      className={`relative rounded-xl border px-3 py-2.5 transition-colors delay-500 ${escolhida && p >= passo ? 'border-[#2fbf8f] bg-[#2fbf8f]/20' : 'border-white/10 bg-white/5'}`}>
+      <span className="flex justify-between gap-2"><span className="font-semibold">{texto}</span><span className="text-neutral-400">{extra}</span></span>
+      {escolhida && p === passo && <Toque />}
     </motion.div>
   );
-  const digitado = (texto: string) => (
-    <p className="h-12 rounded-2xl border border-neutral-200 p-3 text-sm">
-      {texto.split('').map((c, i) => (
-        <motion.span key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 + i * 0.07 }}>{c}</motion.span>
-      ))}
-    </p>
+  const bloco = (passo: number, titulo: string, filhos: React.ReactNode) => (
+    <section data-passo={passo} className={`space-y-2 pb-5 transition-opacity ${p === passo ? '' : 'opacity-40'}`}>
+      <p className="flex justify-between font-bold">{titulo}{p > passo && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-[10px] font-semibold text-[#2fbf8f]">✓ Escolhido</motion.span>}</p>
+      {filhos}
+    </section>
   );
-  const botao = (texto: string) => (
-    <motion.p animate={{ scale: tocou ? [1, 0.93, 1] : 1 }} className="rounded-full bg-neutral-900 py-3 text-center text-sm font-semibold text-white">{texto}</motion.p>
-  );
-
-  const telas = [
-    <>{opcao(servico, true, '45 min')}{opcao(slug === 'barbearia' ? 'Só o corte' : 'Outro serviço', false, '30 min')}</>,
-    <>{opcao('Rafael', true, '★ 4,9')}{opcao('Marcos', false, '★ 4,8')}</>,
-    <>
-      <div className="grid grid-cols-5 gap-1 text-center text-xs">
-        {['Seg 4', 'Ter 5', 'Qua 6', 'Qui 7', 'Sex 8'].map((d) => <span key={d} className={`rounded-xl py-2 ${d === 'Sex 8' ? 'bg-neutral-900 text-white' : 'bg-neutral-100'}`}>{d}</span>)}
-      </div>
-      {opcao('14:00')}{opcao('15:00', true)}{opcao('16:30')}
-    </>,
-    <>{digitado('Lucas Costa')}{digitado('(11) 90000-0000')}{botao('Continuar')}</>,
-    <>{opcao(servico, false, 'Rafael')}{opcao('Sexta, 8', false, '15:00')}{opcao('Lucas Costa')}{botao('Confirmar horário')}</>,
-    <div className="space-y-3 text-center">
-      <motion.p initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring' }} className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-500 text-4xl text-white">✓</motion.p>
-      <p className="text-lg font-bold">Horário reservado!</p>
-      <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="rounded-2xl bg-neutral-900 p-3 text-left text-sm text-white">
-        <p className="text-emerald-400">Na agenda do dono</p>
-        <p className="font-semibold">15:00 Lucas Costa</p>
-        <p className="text-neutral-400">{servico} com Rafael</p>
-      </motion.div>
-    </div>,
-  ];
 
   return (
-    <div ref={ref} className="bg-white text-neutral-900">
-      <div className="relative aspect-[16/7] overflow-hidden"><img src={banner(slug)} alt={nome} className="h-full w-full object-cover" /></div>
-      <div className="p-5">
-        <div className="flex items-center gap-3">
-          <img src={logo(slug)} alt="" className="h-12 w-12 rounded-full object-cover" />
-          <div>
-            <p className="text-sm text-neutral-500">Simulação: {nome}</p>
-            <p className="font-bold">{etapas[etapa]}</p>
+    <div ref={ref}>
+      <AnimatePresence mode="wait">
+        <motion.p key={slug + p} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
+          className="mb-3 text-center text-sm font-semibold text-emerald-300">{nome} · {titulos[p]}</motion.p>
+      </AnimatePresence>
+      <div aria-label={`Demonstração de agendamento: ${nome}`} role="img" className="relative mx-auto h-[36rem] w-[17.5rem] rounded-[3rem] border-[3px] border-neutral-600 bg-black p-2 shadow-2xl shadow-emerald-500/20">
+        <span aria-hidden className="absolute left-1/2 top-4 z-20 h-6 w-20 -translate-x-1/2 rounded-full bg-black" />
+        <div className="flex h-full flex-col overflow-hidden rounded-[2.4rem] bg-[#0f1110] text-xs text-white">
+          <p className="flex justify-between px-6 pt-3 text-[10px] font-semibold"><span>9:41</span><span>5G ▮</span></p>
+          <header className="mt-3 flex items-center gap-2 border-b border-white/10 px-4 pb-2">
+            <img src={logo(slug)} alt="" className="h-8 w-8 rounded-full object-cover" />
+            <p className="flex-1 text-sm font-bold">Agenda<span className="text-[#2fbf8f]">Já</span></p>
+            <span className="rounded-md bg-[#2fbf8f]/20 px-2 py-1 text-[9px] font-bold text-[#2fbf8f]">{painel ? 'DONO' : 'AGENDAR'}</span>
+          </header>
+          <div className="relative flex-1 overflow-hidden">
+            <AnimatePresence initial={false} mode="popLayout">
+              {painel ? (
+                <motion.div key={`painel${c}${p}`} className="absolute inset-0 space-y-2.5 p-3" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={mola}>
+                  <div className="flex items-center justify-between"><p className="text-base font-bold">📅 Agenda</p>
+                    <span className="relative rounded-lg bg-[#2fbf8f] px-3 py-1.5 font-bold text-black">+ Novo{p === 0 && <motion.span className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }}><Toque /></motion.span>}</span>
+                  </div>
+                  <div className="grid grid-cols-2 rounded-xl border border-white/10 p-1 text-center"><span className="rounded-lg bg-white/10 py-1.5 font-semibold">Salão</span><span className="py-1.5 text-neutral-500">Profissional</span></div>
+                  <p className="rounded-xl border border-white/10 py-2 text-center"><span className="block text-[#2fbf8f]">Hoje</span><b>Quarta-feira</b></p>
+                  <img src={banner(slug)} alt="" className="h-24 w-full rounded-xl object-cover" />
+                  {p === 8 && (
+                    <motion.div initial={{ opacity: 0, x: 80, scale: 0.8 }} animate={{ opacity: 1, x: 0, scale: 1 }} transition={{ ...mola, delay: 0.5 }} className="rounded-xl border-l-4 border-[#2fbf8f] bg-[#2fbf8f]/15 p-3">
+                      <p className="flex justify-between font-bold"><span>{hora} · {cliente}</span><span className="text-[#2fbf8f]">Novo</span></p>
+                      <p className="text-neutral-400">{servico} · Rafael</p>
+                    </motion.div>
+                  )}
+                  {['11:00 · Marina Alves', '13:00 · João Reis'].map((h, i) => (
+                    <motion.p key={h} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.15 }} className="rounded-xl bg-white/5 p-3">{h}</motion.p>
+                  ))}
+                </motion.div>
+              ) : p === 7 ? (
+                <motion.div key="ok" className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={mola}>
+                  {Array.from({ length: 14 }, (_, i) => (
+                    <motion.span key={i} className={`absolute left-1/2 top-1/3 h-2 w-2 rounded-full ${i % 2 ? 'bg-[#2fbf8f]' : 'bg-amber-300'}`}
+                      initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(i * 0.45) * 110, y: Math.sin(i * 0.45) * 110, opacity: 0 }} transition={{ duration: 1.2, delay: 0.2 }} />
+                  ))}
+                  <motion.span className="grid h-20 w-20 place-items-center rounded-full bg-[#2fbf8f] text-4xl text-black" initial={{ scale: 0, rotate: -120 }} animate={{ scale: 1, rotate: 0 }} transition={mola}>✓</motion.span>
+                  <p className="mt-4 text-lg font-bold">Agendamento Confirmado!</p>
+                  <p className="mt-1 text-neutral-400">{servico} · {hora}</p>
+                  <p className="mt-5 w-full rounded-xl border border-white/15 py-2.5 font-semibold">Adicionar ao Google Agenda</p>
+                </motion.div>
+              ) : (
+                <motion.div key={`form${c}`} className="absolute inset-0" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ opacity: 0 }} transition={mola}>
+                  <motion.div ref={corpo} className="relative p-3 pb-72" initial={false} animate={{ y: -rolagem }} transition={mola}>
+                    {bloco(1, 'Serviço', [servico, ...(extras[slug] ?? [])].map((s, i) => opcao(s, i === 0, 1, `R$ ${70 - i * 15}`)))}
+                    {bloco(2, 'Profissional', ['Rafael', 'Júlia'].map((n, i) => opcao(n, i === 0, 2, i ? '' : 'Opcional')))}
+                    {bloco(3, 'Data', <div className="grid grid-cols-4 gap-1.5 text-center">{['Qua 23', 'Qui 24', 'Sex 25', 'Sáb 26'].map((d, i) => opcao(d, i === 1, 3))}</div>)}
+                    {bloco(4, 'Horário', <div className="grid grid-cols-3 gap-1.5 text-center">{horarios.map((h) => opcao(h, h === hora, 4))}</div>)}
+                    {bloco(5, 'Seus dados', [['Nome', cliente], ['WhatsApp', '(11) 99999-0000']].map(([r, v]) => (
+                      <p key={r} className="rounded-xl border border-white/10 bg-white/5 p-2.5"><span className="block text-[10px] text-neutral-500">{r}</span><b className="min-h-4 block">{p === 5 ? <Digita texto={v} /> : p > 5 ? v : ''}</b></p>
+                    )))}
+                    <section data-passo={6} className="space-y-2">
+                      <p className="font-bold">Resumo do agendamento</p>
+                      <p className="rounded-xl bg-white/5 p-3 text-neutral-300">{servico}<br />Qui 24 · {hora} · Rafael<br /><b className="text-white">R$ 70</b></p>
+                      <motion.p animate={{ scale: p === 6 ? [1, 1, 0.93, 1] : 1 }} transition={{ duration: 0.9 }} className="relative rounded-xl bg-[#2fbf8f] py-3 text-center font-bold text-black">
+                        Confirmar Agendamento{p === 6 && <Toque />}
+                      </motion.p>
+                    </section>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        </div>
-        <div className="my-4 flex gap-1">
-          {etapas.map((e, i) => <span key={e} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i <= etapa ? 'bg-emerald-500' : 'bg-neutral-200'}`} />)}
-        </div>
-        <div className="h-[250px]">
-          <AnimatePresence mode="wait">
-            <motion.div key={etapa} className="space-y-2" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.25 }}>
-              {telas[etapa]}
-            </motion.div>
-          </AnimatePresence>
+          <div className="mx-auto mb-2 h-1 w-24 rounded-full bg-white/60" />
         </div>
       </div>
+      <div aria-hidden className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-white/10"><motion.div className="h-full bg-emerald-400" animate={{ width: `${((c + (p + 1) / 9) / categorias.length) * 100}%` }} /></div>
+      <p className="mt-2 text-center text-xs text-neutral-500">{c + 1} de {categorias.length} · dados de demonstração</p>
     </div>
   );
 };
