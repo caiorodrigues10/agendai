@@ -172,6 +172,12 @@ export const AccountPrivacyPanel: React.FC<AccountPrivacyPanelProps> = ({ onNoti
                     ? `Reenviar em ${cooldownSeconds}s`
                     : 'Reenviar e-mail de verificação'}
                 </button>
+                <a
+                  href="/verificar-whatsapp"
+                  className="px-3 py-1.5 text-2xs font-bold rounded-lg bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20"
+                >
+                  Verificar pelo WhatsApp
+                </a>
                 <button
                   type="button"
                   onClick={() => void handleRefreshStatus()}

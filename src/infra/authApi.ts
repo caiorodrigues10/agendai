@@ -105,6 +105,10 @@ export const authApi = {
     apiClient<{ message: string }>('/api/auth/forget-account', 'POST', { userId }),
   resendVerification: (token: string) =>
     apiClient<{ success: boolean; message: string }>('/api/auth/resend-verification', 'POST', {}, token),
+  sendWhatsAppCode: (token: string) =>
+    apiClient<{ phoneHint: string; resendInSeconds: number }>('/api/auth/verify-whatsapp/send', 'POST', {}, token),
+  confirmWhatsAppCode: (code: string, token: string) =>
+    apiClient<{ success: boolean }>('/api/auth/verify-whatsapp/confirm', 'POST', { code }, token),
   mySessions: (token: string) =>
     apiClient<{ success: boolean; data: MySession[] }>('/api/auth/sessions', 'GET', undefined, token),
   revokeMySession: (id: string, payload: { reason?: string; confirmSelf?: boolean }, token: string) =>

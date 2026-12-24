@@ -939,6 +939,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     </button>
                     <button
                       type="button"
+                      onClick={() => navigate('/verificar-whatsapp')}
+                      className="w-full min-h-12 px-5 rounded-xl border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 font-black text-xs uppercase tracking-[0.16em] cursor-pointer"
+                    >
+                      Receber código no WhatsApp
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setRegisterVerificationEmail(null)}
                       className="w-full min-h-12 px-5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-black text-xs uppercase tracking-[0.16em] flex items-center justify-center gap-3 transition-colors cursor-pointer"
                     >

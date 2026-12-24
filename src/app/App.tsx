@@ -39,6 +39,7 @@ const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
 const PublicOwnerInvitePage = lazy(() => import('../pages/PublicOwnerInvitePage'));
 const SignContractPage = lazy(() => import('../pages/SignContractPage'));
+const VerifyWhatsAppPage = lazy(() => import('../pages/VerifyWhatsAppPage'));
 const EmailVerifiedPage = lazy(() => import('../pages/EmailVerifiedPage'));
 const AccessBlockedPage = lazy(() => import('../pages/AccessBlockedPage'));
 const PlansPage = lazy(() => import('../pages/PlansPage'));
@@ -120,6 +121,7 @@ const App: React.FC = () => {
           <Route path="/convite/:token" element={<PublicOwnerInvitePage />} />
           <Route path="/assinar/:token" element={<SignContractPage />} />
           <Route path="/email-verificado" element={<EmailVerifiedPage />} />
+          <Route path="/verificar-whatsapp" element={<VerifyWhatsAppPage />} />
           <Route path="/bloqueado" element={<AccessBlockedPage />} />
           <Route path="/planos" element={<PlansPage />} />
           <Route path="/software-para-salao-de-beleza" element={<CommercialIntentPage />} />
