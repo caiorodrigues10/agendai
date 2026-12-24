@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../infra/authApi';
 import { getRecaptchaToken } from '../utils/recaptcha';
@@ -64,6 +64,45 @@ export const ForgotPasswordPage: React.FC = () => {
 
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState('');
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = window.setTimeout(() => setWait(v => v - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [wait]);
+
+  const run = async (action: () => Promise<void>, fallback: string) => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(getErrorMessage(err, fallback));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sendCode = () =>
+    run(async () => {
+      const token = await getRecaptchaToken('forgot_password');
+      await authApi.forgotPasswordWhatsApp(email.trim(), token);
+      setCode('');
+      setCodeStep(true);
+      setWait(60);
+    }, 'Não foi possível enviar o código. Tente novamente.');
+
+  const confirmCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const { resetToken } = await authApi.confirmRecoveryCode(email.trim(), code);
+      navigate(`/reset-password?token=${resetToken}`);
+    }, 'Código inválido ou expirado.');
+  };
+
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedEmail = email.trim();
@@ -82,6 +121,55 @@ export const ForgotPasswordPage: React.FC = () => {
       setSubmitting(false);
     }
   };
+
+  if (codeStep) {
+    return (
+      <div className={pageClass}>
+        <div className={toggleClass}>
+          <ThemeToggle />
+        </div>
+        <form onSubmit={confirmCode} className={`${cardClass} space-y-4 py-2 text-center sm:p-8`}>
+          <div className="flex justify-center">
+            <Logo size="md" />
+          </div>
+          <h1 className="text-lg font-bold text-text-primary">Digite o código</h1>
+          <p className="text-sm text-text-muted leading-relaxed break-words">
+            Se a conta de <strong className="text-text-secondary break-all">{email}</strong> tiver WhatsApp cadastrado,
+            o bot do Agenda Já enviou um código de 6 números. Ele vale por 10 minutos.
+          </p>
+          {error && <SectionError message={error} className="w-full" />}
+          <input
+            aria-label="Código de 6 números"
+            className={`${inputClass(Boolean(error))} !pl-4 text-center !text-2xl tracking-[0.4em]`}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            autoFocus
+            value={code}
+            onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          />
+          <button type="submit" disabled={code.length !== 6 || submitting} className={primaryBtnClass}>
+            {submitting ? <Loader2 size={14} className="animate-spin" /> : 'Confirmar código'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void sendCode()}
+            disabled={wait > 0 || submitting}
+            className="min-h-11 text-sm font-semibold text-accent disabled:text-text-muted"
+          >
+            {wait > 0 ? `Reenviar em ${wait}s` : 'Reenviar código'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setCodeStep(false); setError(null); }}
+            className="block w-full min-h-11 text-sm text-text-muted hover:text-accent"
+          >
+            Recuperar por e-mail
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -202,6 +290,15 @@ export const ForgotPasswordPage: React.FC = () => {
                   Enviar instruções <ArrowRight size={14} />
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void sendCode()}
+              disabled={!isValidEmail || submitting}
+              className="w-full min-h-12 rounded-xl border border-accent/50 text-sm font-bold text-accent hover:bg-accent/10 disabled:opacity-60"
+            >
+              Receber código pelo WhatsApp
             </button>
 
             <RecaptchaNotice />

@@ -91,6 +91,10 @@ export const authApi = {
     apiClient<AuthResponse>('/api/auth/google', 'POST', { idToken }),
   forgotPassword: (email: string, recaptchaToken?: string) =>
     apiClient<{ message: string }>('/api/auth/forgot-password', 'POST', { email, recaptchaToken }),
+  forgotPasswordWhatsApp: (email: string, recaptchaToken?: string) =>
+    apiClient<{ message: string }>('/api/auth/forgot-password/whatsapp', 'POST', { email, recaptchaToken }),
+  confirmRecoveryCode: (email: string, code: string) =>
+    apiClient<{ resetToken: string }>('/api/auth/forgot-password/whatsapp/confirm', 'POST', { email, code }),
   resetPassword: (token: string, newPassword: string) =>
     apiClient<{ message: string }>('/api/auth/reset-password', 'POST', { token, newPassword }),
   /** Convite de dono de salão (página pública /convite/:token). */
