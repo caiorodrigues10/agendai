@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { adminOutreachApi as api } from '../../../infra/adminOutreachApi';
 import { isValidPhone, parseList } from './phone';
+import { ACCEPTED_FILES, readContacts } from './readContacts';
 import { card, input, primary, secondary, type TabProps } from './shared';
 
 export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
@@ -19,11 +20,38 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
       setResult(`${r.imported} adicionados, ${r.alreadyExisted} já existiam, ${r.optedOutIgnored} tinham saído, ${r.invalid} inválidos.`);
     });
 
-  const readFile = async (file?: File) => {
-    if (!file) return;
-    const text = await file.text();
-    setList((current) => (current ? `${current}\n${text}` : text));
+  const [fileNote, setFileNote] = useState('');
+  const readFiles = async (files: File[]) => {
+    setFileNote('Lendo arquivos…');
+    const notes: string[] = [];
+    for (const file of files) {
+      try {
+        const lines = await readContacts(file);
+        setList((current) => [current, ...lines].filter(Boolean).join('\n'));
+        notes.push(`${file.name}: ${lines.length} contatos lidos.`);
+      } catch (e) {
+        notes.push(`${file.name}: ${e instanceof Error ? e.message : 'não foi possível ler.'}`);
+      }
+    }
+    setFileNote(notes.join(' '));
   };
+
+  // O back-end aceita até 2.000 por envio.
+  const saveAll = () =>
+    run(async () => {
+      const total = { imported: 0, alreadyExisted: 0, optedOutIgnored: 0, invalid: 0 };
+      for (let i = 0; i < valid.length; i += 2000) {
+        setResult(`Salvando ${i} de ${valid.length}…`);
+        const r = await api.importLeads(valid.slice(i, i + 2000).map((v) => `${v.name};${v.phone}`).join('\n'), source.trim());
+        total.imported += r.imported;
+        total.alreadyExisted += r.alreadyExisted;
+        total.optedOutIgnored += r.optedOutIgnored;
+        total.invalid += r.invalid;
+      }
+      setList('');
+      setFileNote('');
+      setResult(`${total.imported} adicionados, ${total.alreadyExisted} já existiam, ${total.optedOutIgnored} tinham saído, ${total.invalid} inválidos.`);
+    });
 
   return (
     <div className={card}>
@@ -39,12 +67,13 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
       <label
         className="block cursor-pointer rounded-2xl border-2 border-dashed border-border p-6 text-center text-sm hover:border-accent"
         onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); void readFile(e.dataTransfer.files[0]); }}
+        onDrop={(e) => { e.preventDefault(); void readFiles(Array.from(e.dataTransfer.files)); }}
       >
-        <strong className="block">Arraste um CSV aqui ou clique para escolher</strong>
-        <span className="text-text-muted">Colunas: nome e telefone</span>
-        <input type="file" accept=".csv,.txt" className="sr-only" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <strong className="block">Arraste planilhas e contatos aqui, ou clique para escolher</strong>
+        <span className="text-text-muted">Excel (.xlsx), CSV, TXT ou contatos do celular (.vcf). Vários arquivos de uma vez.</span>
+        <input type="file" multiple accept={ACCEPTED_FILES} className="sr-only" onChange={(e) => { void readFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
       </label>
+      {fileNote && <p role="status" className="text-sm">{fileNote}</p>}
       <textarea className={input} rows={3} aria-label="Colar lista" placeholder="Ou cole a lista, um contato por linha" value={list} onChange={(e) => setList(e.target.value)} />
 
       {rows.length > 0 && (
@@ -59,10 +88,9 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={primary} disabled={busy || valid.length === 0 || valid.length > 2000} onClick={() => save(valid.map((r) => `${r.name};${r.phone}`).join('\n'), () => setList(''))}>Salvar {valid.length} contatos</button>
+            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>Salvar {valid.length} contatos</button>
             <button type="button" className={secondary} onClick={() => setList('')}>Limpar</button>
           </div>
-          {valid.length > 2000 && <p className="text-sm text-danger">Envie no máximo 2.000 por vez.</p>}
         </>
       )}
       {result && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{result}</p>}
