@@ -13,7 +13,7 @@ export const Produtos: React.FC = () => {
   // Passa sozinho pelas categorias; um clique reinicia a contagem.
   useEffect(() => {
     if (parado || !visivel) return;
-    const t = window.setTimeout(() => setAba(v => (v + 1) % catalogo.length), 3500);
+    const t = window.setTimeout(() => setAba(v => (v + 1) % catalogo.length), 2000);
     return () => window.clearTimeout(t);
   }, [aba, visivel, parado]);
 
@@ -39,7 +39,7 @@ export const Produtos: React.FC = () => {
       <AnimatePresence mode="wait">
         <motion.ul key={aba} className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" exit={{ opacity: 0 }}>
           {catalogo[aba][1].slice(0, 4).map(([nome, src], i) => (
-            <motion.li key={src} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
+            <motion.li key={src} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03, duration: 0.2 }}
               whileHover={{ y: -8 }} className="overflow-hidden rounded-3xl bg-white text-neutral-900">
               <img src={src} alt={nome} loading="lazy" className="aspect-square w-full object-contain p-2" />
               <p className="px-4 pb-4 text-sm font-semibold">{nome}</p>
