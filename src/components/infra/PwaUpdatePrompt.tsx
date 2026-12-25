@@ -43,7 +43,7 @@ export const PwaUpdatePrompt: React.FC = () => {
     setNeedRefresh(false);
   };
 
-  if (online && !offlineReady && !needRefresh) return null;
+  if (online && !needRefresh) return null;
 
   return (
     <aside

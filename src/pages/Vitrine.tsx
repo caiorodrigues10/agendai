@@ -16,8 +16,8 @@ export const Vitrine: React.FC<{ slugs: readonly (readonly [string, string])[] }
       <Conversas />
 
       <section className="mt-32">
-        <h2 className="text-3xl font-bold">Sua logo na frente do cliente</h2>
-        <p className="mt-2 text-neutral-400">Exemplos de logo para cada tipo de negócio.</p>
+        <h2 className="text-3xl font-bold">Agenda Já serve para qualquer negócio</h2>
+        <p className="mt-2 text-neutral-400">Barbearia, pet shop, clínica, lava jato e muito mais, com a sua logo na frente do cliente.</p>
         <div className="mt-8 space-y-4 overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
           {fileiras.map((fileira, f) => (
             <motion.div key={f} className="flex w-max" animate={{ x: f === 0 ? ['0%', '-50%'] : ['-50%', '0%'] }} transition={{ duration: 30, ease: 'linear', repeat: Infinity }}>

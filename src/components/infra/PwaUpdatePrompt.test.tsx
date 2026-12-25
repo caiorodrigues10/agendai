@@ -1,5 +1,5 @@
 /// <reference types="vitest/globals" />
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { swStub } from '../../tests/stubs/pwa-register-react';
 import { PwaUpdatePrompt } from './PwaUpdatePrompt';
 
@@ -14,22 +14,9 @@ describe('PwaUpdatePrompt (R10)', () => {
     vi.useRealTimers();
   });
 
-  test('aviso "pronto para uso offline" se dispensa sozinho após 10 s', () => {
+  test('não mostra o aviso de uso offline', () => {
     render(<PwaUpdatePrompt />);
-    expect(screen.getByText('Agenda Já pronto para uso offline')).toBeInTheDocument();
-
-    act(() => {
-      vi.advanceTimersByTime(10_000);
-    });
-
-    expect(screen.queryByText('Agenda Já pronto para uso offline')).not.toBeInTheDocument();
-  });
-
-  test('botão fechar dispensa o aviso imediatamente', () => {
-    render(<PwaUpdatePrompt />);
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
-
-    expect(screen.queryByText('Agenda Já pronto para uso offline')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   test('aviso de estado offline continua visível mesmo após 60 s', () => {
