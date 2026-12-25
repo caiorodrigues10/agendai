@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useAuth } from '../../contexts/AuthContext';
 import { INTERNAL_PERMISSIONS, hasInternalPermission } from '../../utils/internalPermissions';
 import { WhatsAppTabs } from './WhatsAppTabs';
+import { BotContent } from './outreach/BotContent';
+import { BotStatus } from './outreach/BotStatus';
 import { AddContacts } from './outreach/AddContacts';
 import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
@@ -101,10 +103,16 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <h1 className="text-2xl font-bold">Divulgação</h1>
         <p className="text-sm text-text-muted">Envios das {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h, um de cada vez.</p>
       </header>
+      <BotStatus overview={overview} />
       <Guide overview={overview} onGo={setStep} />
       <Steps step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
       {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{notice}</p>}
+
+      <details>
+        <summary className="cursor-pointer font-bold">Mensagens e fotos do bot</summary>
+        <div className="mt-3"><BotContent {...tab} /></div>
+      </details>
 
       <div hidden={step !== 'connect'}><ConnectTab overview={overview} {...tab} /></div>
       <div hidden={step !== 'contacts'} className="space-y-4">

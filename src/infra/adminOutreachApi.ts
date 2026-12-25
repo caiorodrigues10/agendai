@@ -5,6 +5,9 @@ export type LeadStatus = 'NEW' | 'SENT' | 'REPLIED' | 'OPTED_OUT' | 'INVALID';
 export type CampaignStatus = 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CANCELED';
 
 export interface OutreachOverview {
+  runningCampaigns?: number;
+  workerAlive?: boolean;
+  paused?: boolean;
   instance: { configured: boolean; instanceName: string | null; state: 'open' | 'connecting' | 'close' | 'unreachable' };
   limits: { dailyLimit: number; windowStartHour: number; windowEndHour: number };
   sentToday: number;
@@ -49,7 +52,16 @@ const call = <T>(path: string, method: HttpMethod = 'GET', body?: unknown) =>
 const data = <T>(path: string, method?: HttpMethod, body?: unknown) =>
   call<{ data: T }>(path, method, body).then((r) => r.data);
 
+export interface OutreachSettings {
+  firstMessage: string;
+  followUpMessage: string;
+  firstImage: string | null;
+  extraImages: string[];
+}
+
 export const adminOutreachApi = {
+  settings: () => data<OutreachSettings>('/settings'),
+  saveSettings: (s: OutreachSettings) => data<OutreachSettings>('/settings', 'PUT', s),
   overview: () => data<OutreachOverview>('/overview'),
   provision: (phoneNumber?: string) =>
     data<{ qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean }>(
