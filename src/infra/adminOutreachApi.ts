@@ -7,6 +7,10 @@ export type CampaignStatus = 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CAN
 export interface OutreachOverview {
   runningCampaigns?: number;
   workerAlive?: boolean;
+  webhookOk?: boolean | null;
+  overrideMessage?: boolean;
+  photoFailures?: number;
+  lastInboundAt?: string | null;
   paused?: boolean;
   instance: { configured: boolean; instanceName: string | null; state: 'open' | 'connecting' | 'close' | 'unreachable' };
   limits: { dailyLimit: number; windowStartHour: number; windowEndHour: number };
@@ -57,10 +61,13 @@ export interface OutreachSettings {
   followUpMessage: string;
   firstImage: string | null;
   extraImages: string[];
+  overrideCampaigns: boolean;
+  interestWords: string;
 }
 
 export const adminOutreachApi = {
   settings: () => data<OutreachSettings>('/settings'),
+  defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
   saveSettings: (s: OutreachSettings) => data<OutreachSettings>('/settings', 'PUT', s),
   overview: () => data<OutreachOverview>('/overview'),
   provision: (phoneNumber?: string) =>

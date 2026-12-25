@@ -25,9 +25,24 @@ function Photo({ src, onRemove }: { src: string; onRemove?: () => void }) {
   );
 }
 
+function Bubble({ text, image, mine = true }: { text?: string; image?: string | null; mine?: boolean }) {
+  return (
+    <div className={`max-w-[80%] space-y-1 rounded-2xl p-2 text-sm ${mine ? 'ml-auto border border-accent' : 'bg-surface-2'}`}>
+      {image && <img src={image} alt="" className="w-48 rounded-xl" />}
+      {text && <p className="whitespace-pre-wrap break-words">{text}</p>}
+    </div>
+  );
+}
+
+/** Mostra um exemplo: nome "Maria" e a primeira opção de cada {a|b}. */
+const sample = (text: string) =>
+  text.replace(/\{\{\s*nome\s*\}\}/gi, 'Maria').replace(/\{\{\s*link\s*\}\}/gi, 'https://agendaja.dev.br/').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
+
 export function BotContent({ canManage, busy, run }: TabProps) {
   const [s, setS] = useState<OutreachSettings | null>(null);
   const [failed, setFailed] = useState(false);
+  const [art, setArt] = useState<string | null>(null);
+  useEffect(() => { api.defaultImage().then((r) => setArt(r.image && `data:image/png;base64,${r.image}`)).catch(() => setArt(null)); }, []);
   useEffect(() => { api.settings().then(setS).catch(() => setFailed(true)); }, []);
   if (!s) return <div className={card}>{failed ? 'Não foi possível carregar. Recarregue a página.' : 'Carregando…'}</div>;
 
@@ -46,16 +61,29 @@ export function BotContent({ canManage, busy, run }: TabProps) {
     <fieldset className={card} disabled={!canManage || busy}>
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
-      <p className="text-xs text-text-muted">Se preenchida, substitui o texto de todas as campanhas. Vazia, vale o texto de cada campanha. Aceita {'{{nome}}'} e {'{oi|olá}'}.</p>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={s.overrideCampaigns} onChange={(e) => set({ overrideCampaigns: e.target.checked })} />Usar este texto em todas as campanhas, no lugar do texto de cada uma</label>
+      <p className="text-xs text-text-muted">Desmarcado, cada campanha envia o próprio texto. Aceita {'{{nome}}'} e {'{oi|olá}'}.</p>
       {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">Usando a arte padrão.</p>}
       <label className="block text-sm">Trocar a primeira foto <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Quando a pessoa demonstrar interesse</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Mensagem de interesse" placeholder="Vazia: usa a mensagem padrão. {{link}} vira o endereço do site." value={s.followUpMessage} onChange={(e) => set({ followUpMessage: e.target.value })} />
+      <label className="block text-sm">Palavras que indicam interesse, separadas por vírgula
+        <input className={input} maxLength={500} placeholder="Vazio: sim, quero, preço, como funciona…" value={s.interestWords} onChange={(e) => set({ interestWords: e.target.value })} />
+      </label>
+      <p className="text-xs text-text-muted">Se preencher, só as suas palavras valem. Respostas com "não" nunca contam.</p>
       <div className="flex flex-wrap gap-3">
         {s.extraImages.map((src, i) => <Photo key={i} src={src} onRemove={() => set({ extraImages: s.extraImages.filter((_, j) => j !== i) })} />)}
       </div>
       <label className="block text-sm">Adicionar fotos (até 5) <input type="file" accept="image/*" multiple onChange={(e) => { pick(e.target.files, false); e.target.value = ''; }} /></label>
+
+      <h2 className="text-lg font-bold">Prévia da conversa</h2>
+      <div className="space-y-2">
+        <Bubble image={s.firstImage ?? art} text={s.overrideCampaigns && s.firstMessage ? sample(s.firstMessage) : '(texto da campanha)'} />
+        <Bubble mine={false} text={s.interestWords.split(',')[0].trim() || 'quero'} />
+        <Bubble text={s.followUpMessage ? sample(s.followUpMessage) : 'Que bom! 😊 Olha mais um pouco do AgendaJá. O primeiro mês é grátis, depois é só R$ 15 por mês:\nhttps://agendaja.dev.br/'} />
+        {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
+      </div>
 
       <button type="button" className={primary} onClick={() => void run(() => api.saveSettings(s), 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
     </fieldset>

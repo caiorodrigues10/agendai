@@ -120,6 +120,9 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <LeadList leads={leads} counts={overview.leads} filter={filter} onFilter={setFilter} canManage={canManage} ask={setConfirm} />
       </div>
       <div hidden={step !== 'campaigns'} className="space-y-4">
+        {overview.overrideMessage && (
+          <p role="alert" className="rounded-xl border border-accent p-3 text-sm">O texto digitado na campanha não será enviado: está marcado "Usar este texto em todas as campanhas" em Mensagens e fotos do bot.</p>
+        )}
         {canManage && <NewCampaign busy={busy} run={run} />}
         <ReadyKit />
         <CampaignList campaigns={campaigns} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
