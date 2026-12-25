@@ -163,6 +163,7 @@ const getPanelPathForRole = (role?: StaffMember['role'] | string | null) => {
 };
 
 import { GoogleButton } from './GoogleButton';
+import { PhoneLogin } from './PhoneLogin';
 
 export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const navigate = useNavigate();
@@ -289,7 +290,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       googleIdToken: undefined,
       cpf: '',
       barbershopName: '',
-      whatsapp: '',
+      // Telefone já confirmado no "Entrar com telefone".
+      whatsapp: maskPhone((location.state as { phone?: string } | null)?.phone ?? ''),
       businessSegment: undefined,
       businessSegmentOther: '',
       targetAudience: null,
@@ -737,6 +739,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
     const query = params.toString();
     navigate(`${next === 'register' ? '/cadastro' : '/login'}${query ? `?${query}` : ''}`);
     switchTab(next);
+  };
+
+  const registerWithPhone = (phone: string) => {
+    switchTab('register');
+    registerForm.setValue('whatsapp', maskPhone(phone));
+    navigate('/cadastro', { state: { phone } });
   };
 
   // Vocabulário do segmento escolhido na etapa 2 (placeholder e resumo da etapa 3).
@@ -1679,6 +1687,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                 )}
               </div>
             )}
+
+            {tab === 'login' && <PhoneLogin onUnregistered={registerWithPhone} />}
 
             {tab === 'login' && googleClientId && (
               <div className="auth-google mt-5 w-full rounded-2xl border border-border/70 bg-bg/40 px-3 py-3">

@@ -20,6 +20,7 @@ interface AuthContextValue {
   retrySession: () => void;
   login: (email: string, password: string, recaptchaToken?: string, rememberMe?: boolean) => Promise<AuthResult>;
   loginWithGoogle: (idToken: string) => Promise<AuthResult>;
+  loginWithPhone: (phone: string, code: string) => Promise<AuthResult & { unregistered?: boolean }>;
   loginWithSavedAccount: (userId: string) => Promise<AuthResult>;
   forgetSavedAccount: (userId: string) => Promise<void>;
   register: (data: RegisterPayload & { recaptchaToken?: string }) => Promise<AuthResult>;
@@ -284,6 +285,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const loginWithPhone = async (phone: string, code: string): Promise<AuthResult & { unregistered?: boolean }> => {
+    try {
+      await pendingLogout.current;
+      const resp = await authApi.verifyPhoneCode(phone, code);
+      if (!resp.registered) return { ok: true, unregistered: true };
+      persistSession(resp, true);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: getErrorMessage(err, 'Erro ao entrar com o telefone.') };
+    }
+  };
+
   const register = async (data: RegisterPayload & { recaptchaToken?: string }): Promise<AuthResult> => {
     try {
       await pendingLogout.current;
@@ -440,7 +453,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [switchShop]);
 
   const value = useMemo(
-    () => ({ user, loading, restoreFailed, retrySession, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register, registerWithGoogle, logout, hasRole, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation }),
+    () => ({ user, loading, restoreFailed, retrySession, login, loginWithGoogle, loginWithPhone, loginWithSavedAccount, forgetSavedAccount, register, registerWithGoogle, logout, hasRole, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation }),
     [user, loading, restoreFailed, retrySession, updateUserAvatar, updateUserProfile, refreshUser, switchShop, switchBack, switchOrigin, impersonationShop, startImpersonation, exitImpersonation]
   );
 

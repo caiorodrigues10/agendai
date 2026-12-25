@@ -96,6 +96,10 @@ export const authApi = {
     }),
   googleLogin: (idToken: string) =>
     apiClient<AuthResponse>('/api/auth/google', 'POST', { idToken }),
+  sendPhoneCode: (phone: string, recaptchaToken?: string) =>
+    apiClient<{ success: boolean }>('/api/auth/phone/send-code', 'POST', { phone, recaptchaToken }),
+  verifyPhoneCode: (phone: string, code: string) =>
+    apiClient<({ registered: true } & AuthResponse) | { registered: false }>('/api/auth/phone/verify', 'POST', { phone, code }),
   forgotPassword: (email: string, recaptchaToken?: string) =>
     apiClient<{ message: string }>('/api/auth/forgot-password', 'POST', { email, recaptchaToken }),
   recoveryNumbers: (email: string, recaptchaToken?: string) =>
