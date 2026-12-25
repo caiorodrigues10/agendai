@@ -96,7 +96,7 @@ export function GoogleButton({ clientId, mode, disabled, onCredential }: Props) 
 
   return (
     <div className="min-h-12 text-center text-sm" hidden={disabled}>
-      <div ref={host} className="flex justify-center" hidden={status === 'error'} />
+      <div ref={host} style={{ colorScheme: "light" }} className="flex justify-center" hidden={status === 'error'} />
       {status === 'loading' && <span role="status">Carregando Google…</span>}
       {status === 'error' && (
         <div role="alert">
