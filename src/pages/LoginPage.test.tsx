@@ -13,7 +13,7 @@ const forgetSavedAccountMock = vi.fn();
 const navigateMock = vi.fn();
 const subscriptionsMeMock = vi.hoisted(() => vi.fn());
 
-let authState: { user: StaffMember | null; loading: boolean };
+let authState: { user: StaffMember | null; loading: boolean; restoreFailed?: boolean };
 let hasStoredSessionMock = false;
 let savedAccountsMock: { id: string; name: string; email: string; avatarUrl?: string }[] = [];
 
@@ -29,6 +29,7 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
     user: authState.user,
     loading: authState.loading,
+    restoreFailed: authState.restoreFailed,
     login: loginMock,
     loginWithGoogle: loginWithGoogleMock,
     loginWithSavedAccount: loginWithSavedAccountMock,
@@ -71,7 +72,7 @@ vi.mock('../infra/subscriptionsApi', () => ({
 }));
 
 function resetLoginPageMocks() {
-  authState = { user: null, loading: false };
+  authState = { user: null, loading: false, restoreFailed: false };
   hasStoredSessionMock = false;
   savedAccountsMock = [];
   loginMock.mockReset();
@@ -95,6 +96,13 @@ describe('LoginPage (usabilidade)', () => {
     expect(screen.getByPlaceholderText(/seu@email\.com/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /entrar/i }).length).toBeGreaterThan(0);
+  });
+
+  it('permite novo login quando a sessão anterior não pôde ser restaurada', () => {
+    authState.restoreFailed = true;
+    renderWithProviders(<LoginPage />, { route: '/login' });
+    expect(screen.getByPlaceholderText(/seu@email\.com/i)).toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível confirmar sua sessão')).not.toBeInTheDocument();
   });
 
   it('mostra validação ao submeter login vazio', () => {

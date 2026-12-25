@@ -43,7 +43,6 @@ import {
 import type { IconType } from 'react-icons';
 import { Avatar } from '../components/ui/Avatar';
 import { Loader } from '../components/ui/Loader';
-import { SessionRecovery } from '../components/infra/SessionRecovery';
 import {
   normalizeDocument,
   maskCpf,
@@ -203,7 +202,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const [registerVerificationEmail, setRegisterVerificationEmail] = useState<string | null>(null);
   const [resendVerificationStatus, setResendVerificationStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const resolvingDestination = Boolean(user && !restoreFailed && !registerVerificationEmail && !paywallDismissed);
-  useRecaptchaPreload(!loading && !restoreFailed && !resolvingDestination && !registerVerificationEmail);
+  useRecaptchaPreload(!loading && !resolvingDestination && !registerVerificationEmail);
 
   const showErrorToast = (message: string) => {
     setToast({ message, type: 'error' });
@@ -766,7 +765,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   // Mantenha o mesmo carregamento da rota até decidir o destino. O formulário
   // só pode aparecer após a restauração, inclusive se a assinatura demorar.
   if (loading || (resolvingDestination && !paywallOpen)) return <Loader />;
-  if (restoreFailed) return <SessionRecovery />;
 
   if (paywallOpen) {
     return (
