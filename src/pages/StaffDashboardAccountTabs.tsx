@@ -9,6 +9,7 @@ import {
 } from '../features/settings';
 import { SupportPanel } from '../features/support';
 import { ShopProfile } from '../features/shop';
+import { useBarbershop } from '../contexts/BarbershopContext';
 import type { StaffDashboardTabGroupProps } from './StaffDashboardTabProps';
 
 const OwnerSubscriptionPanel = lazy(() =>
@@ -23,6 +24,7 @@ export const StaffDashboardAccountTabs: React.FC<StaffDashboardTabGroupProps> = 
   dashboard,
 }) => {
   const navigate = useNavigate();
+  const { loading: shopLoading } = useBarbershop();
   const {
     user,
     settings,
@@ -100,18 +102,47 @@ export const StaffDashboardAccountTabs: React.FC<StaffDashboardTabGroupProps> = 
         />
       )}
 
-      {activeTab === 'profile' && settings && (
-        <div className="@container">
-          <ShopProfile
-            settings={settings}
-            posts={feed}
-            currentUser={user}
-            audience="staff"
-            onDeletePost={deletePost}
-            onLikePost={likePost}
-            onNotify={showToast}
-          />
-        </div>
+      {activeTab === 'profile' && (
+        settings ? (
+          <div className="@container">
+            <ShopProfile
+              settings={settings}
+              posts={feed}
+              currentUser={user}
+              audience="staff"
+              onDeletePost={deletePost}
+              onLikePost={likePost}
+              onNotify={showToast}
+            />
+          </div>
+        ) : shopLoading && barbershopId ? (
+          <div role="status" className="rounded-2xl border border-border bg-surface p-6 text-text-secondary">
+            Carregando perfil do salão…
+          </div>
+        ) : user && !barbershopId ? (
+          <section className="space-y-6 rounded-2xl border border-border bg-surface p-6">
+            <div>
+              <h1 className="text-xl font-bold text-text-primary">Meu perfil</h1>
+              <p className="text-sm text-text-secondary">Gerencie seus dados e sua foto.</p>
+            </div>
+            <ProfileAvatarSection
+              userId={user.id}
+              userName={user.name}
+              avatarUrl={user.avatarUrl}
+              onAvatarUpdated={url => updateUserAvatar(url)}
+              onNotify={showToast}
+            />
+            <ProfileSettingsPanel onNotify={showToast} />
+          </section>
+        ) : (
+          <div role="alert" className="rounded-2xl border border-border bg-surface p-6">
+            <h1 className="font-bold text-text-primary">Não foi possível carregar o perfil do salão</h1>
+            <p className="mt-1 text-sm text-text-secondary">Verifique a conexão e tente novamente.</p>
+            <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text-primary hover:bg-surface-2">
+              Tentar novamente
+            </button>
+          </div>
+        )
       )}
     </>
   );
