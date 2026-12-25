@@ -107,6 +107,7 @@ export interface CancellationContext {
 }
 
 export interface SubscribePayload {
+  barbershopId?: string;
   planId: string;
   paymentMethod: 'pix' | 'credit_card' | 'payment_link' | 'asaas';
   /** Meio de pagamento embutido do Asaas (PIX por padrão). */
@@ -132,6 +133,7 @@ export interface AsaasCreditCardPayload {
 }
 
 export interface SetupTrialCardPayload {
+  barbershopId?: string;
   planId: string;
   payerEmail: string;
   payerFirstName?: string;

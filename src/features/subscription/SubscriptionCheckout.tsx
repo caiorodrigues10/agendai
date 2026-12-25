@@ -22,6 +22,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { ThemeToggle } from '../../components/infra/ThemeToggle';
 import { Logo } from '../../components/ui/Logo';
+import { SmartSelect } from '../../components/ui/SmartSelect';
+import { adminApi, type BarbershopListItem } from '../../infra/adminApi';
 import {
   normalizeDocument,
   maskCpf,
@@ -108,6 +110,11 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
   const billingParam = billing;
   const isTrialSetup = setupTrial;
   const { user } = useAuth();
+  const isMasterAdmin = user?.role === 'MASTER_ADMIN';
+  const [shops, setShops] = useState<BarbershopListItem[]>([]);
+  const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
+  const [shopsLoading, setShopsLoading] = useState(false);
+  const [shopsError, setShopsError] = useState<string | null>(null);
   const { data: subscriptionData, refresh: refreshSubscription } = useSubscription();
 
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -124,6 +131,16 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
     TRIAL: crypto.randomUUID(),
   });
 
+  const selectShop = (shopId: string | null) => {
+    setSelectedShopId(shopId);
+    setError(null);
+    idempotencyKeys.current = {
+      PIX: crypto.randomUUID(),
+      CREDIT_CARD: crypto.randomUUID(),
+      TRIAL: crypto.randomUUID(),
+    };
+  };
+
   // Dados do pagador
   const [payerEmail, setPayerEmail] = useState(user?.email ?? '');
   const [firstName, setFirstName] = useState('');
@@ -137,6 +154,17 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
   const [postalCode, setPostalCode] = useState('');
   const [addressNumber, setAddressNumber] = useState('');
   const [holderPhone, setHolderPhone] = useState('');
+
+  useEffect(() => {
+    if (!isMasterAdmin) return;
+    let active = true;
+    setShopsLoading(true);
+    adminApi.listBarbershops({ limit: 100 })
+      .then(result => { if (active) setShops(result.data); })
+      .catch(() => { if (active) setShopsError('Não foi possível carregar os salões. Reabra o pagamento e tente novamente.'); })
+      .finally(() => { if (active) setShopsLoading(false); });
+    return () => { active = false; };
+  }, [isMasterAdmin]);
 
   // PIX
   const [pixPayment, setPixPayment] = useState<Payment | null>(null);
@@ -299,6 +327,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
   const buildBasePayload = (): SubscribePayload => {
     const doc = normalizeDocument(docNumber);
     return {
+      ...(isMasterAdmin ? { barbershopId: selectedShopId ?? undefined } : {}),
       planId: plan!.id,
       paymentMethod: 'asaas',
       payerEmail: payerEmail.trim(),
@@ -309,6 +338,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
   };
 
   const submitAsaasPix = async (newAttempt = false) => {
+    if (isMasterAdmin && !selectedShopId) { setError('Selecione o salão que receberá este plano.'); return; }
     const validationError = validatePayerForm();
     if (validationError) {
       setError(validationError);
@@ -338,6 +368,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
   };
 
   const submitAsaasCard = async () => {
+    if (isMasterAdmin && !selectedShopId) { setError('Selecione o salão que receberá este plano.'); return; }
     const validationError = validatePayerForm();
     if (validationError) {
       setError(validationError);
@@ -359,6 +390,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
       const card = buildCardPayload();
       if (isTrialSetup) {
         const sub = await subscriptionsApi.setupTrialCard({
+          ...(isMasterAdmin ? { barbershopId: selectedShopId ?? undefined } : {}),
           planId: plan!.id,
           payerEmail: payerEmail.trim(),
           payerFirstName: firstName.trim() || undefined,
@@ -480,6 +512,22 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
 
         {!loadingPlan && plan && !success && (
           <>
+            {isMasterAdmin && (
+              <div className="mb-6 rounded-2xl border border-border bg-surface p-5">
+                <SmartSelect
+                  label="Salão que receberá o plano"
+                  value={selectedShopId}
+                  onChange={selectShop}
+                  options={shops.map(shop => ({ value: shop.id, label: shop.name }))}
+                  placeholder="Selecione um salão"
+                  searchable
+                  loading={shopsLoading}
+                  disabled={Boolean(pixPayment)}
+                  required
+                />
+                {shopsError && <SectionError message={shopsError} className="mt-3" />}
+              </div>
+            )}
             <div className="bg-surface border border-border rounded-2xl p-5 mb-6 flex items-center justify-between">
               <div>
                 <p className="text-xs text-text-muted uppercase tracking-wider font-bold mb-1">
@@ -868,7 +916,7 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
                 <button
                   type="button"
                   onClick={asaasBillingType === 'CREDIT_CARD' ? submitAsaasCard : () => submitAsaasPix(false)}
-                  disabled={submitting}
+                  disabled={submitting || (isMasterAdmin && (!selectedShopId || shopsLoading))}
                   className="w-full py-4 rounded-xl bg-accent text-accent-fg font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-accent-hover transition-colors disabled:opacity-60"
                 >
                   {submitting ? (

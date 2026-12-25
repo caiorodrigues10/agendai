@@ -4,10 +4,11 @@ import CheckoutPage, { SubscriptionCheckout } from './CheckoutPage';
 import { renderWithProviders } from '../tests/testUtils';
 
 const subscribe = vi.fn();
+const authRole = vi.hoisted(() => ({ current: 'OWNER' }));
 
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'u1', name: 'Caio', email: 'caio@example.com', role: 'OWNER' },
+    user: { id: 'u1', name: 'Caio', email: 'caio@example.com', role: authRole.current },
     loading: false,
     login: vi.fn(),
     register: vi.fn(),
@@ -53,6 +54,10 @@ vi.mock('../infra/subscriptionsApi', () => ({
   },
 }));
 
+vi.mock('../infra/adminApi', () => ({
+  adminApi: { listBarbershops: vi.fn(async () => ({ data: [{ id: 'shop-1', name: 'Salão Teste' }] })) },
+}));
+
 vi.mock('../components/infra/ThemeToggle', () => ({
   ThemeToggle: () => <button type="button">Tema</button>,
 }));
@@ -60,6 +65,7 @@ vi.mock('../components/infra/ThemeToggle', () => ({
 describe('SubscriptionCheckout PCI', () => {
   beforeEach(() => {
     subscribe.mockReset();
+    authRole.current = 'OWNER';
   });
 
   it('abre a rota de teste com cartão pré-selecionado quando setup=trial', async () => {
@@ -83,5 +89,13 @@ describe('SubscriptionCheckout PCI', () => {
     expect(screen.getByLabelText(/cvv/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pagar/i })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/checkout hospedado/i);
+  });
+
+  it('impede pagamento do administrador até escolher o salão', async () => {
+    authRole.current = 'MASTER_ADMIN';
+    renderWithProviders(<SubscriptionCheckout billing="MONTHLY" />, { route: '/checkout' });
+    const payButton = await screen.findByRole('button', { name: /gerar qr code pix/i });
+    expect(payButton).toBeDisabled();
+    expect(screen.getByText('Salão que receberá o plano')).toBeVisible();
   });
 });
