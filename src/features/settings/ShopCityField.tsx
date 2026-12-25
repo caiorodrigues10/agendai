@@ -7,12 +7,14 @@ export const ShopCityField: React.FC<{
   city: string;
   onCityChange: (value: string) => void;
   settings: ShopSettings;
-}> = ({ city, onCityChange, settings }) => {
+  controlClassName?: string;
+}> = ({ city, onCityChange, settings, controlClassName = FIELD_CONTROL }) => {
   const cityTrim = city.trim();
   const locationReady =
     settings.latitude != null &&
     settings.longitude != null &&
-    (settings.city || cityTrim).trim().length > 0;
+    cityTrim.length > 0 &&
+    settings.city?.trim().toLocaleLowerCase() === cityTrim.toLocaleLowerCase();
 
   return (
     <div>
@@ -21,17 +23,19 @@ export const ShopCityField: React.FC<{
           id="shop-city"
           value={city}
           onChange={e => onCityChange(e.target.value)}
-          className={FIELD_CONTROL}
+          className={controlClassName}
           placeholder="São Paulo"
         />
       </Field>
-      <p className={`mt-1.5 text-2xs flex items-start gap-1.5 ${locationReady ? 'text-success' : 'text-text-muted'}`}>
+      <p
+        className={`mt-1.5 text-2xs flex items-start gap-1.5 ${locationReady ? 'text-success' : 'text-text-muted'}`}
+      >
         <MapPin size={12} className="mt-0.5 shrink-0" />
         <span>
           {locationReady
-            ? `Previsão do tempo ativa para ${settings.city || cityTrim}.`
+            ? `Previsão do tempo ativa para ${cityTrim}.`
             : cityTrim
-              ? 'Clique em Salvar Configurações para localizar a cidade e carregar o clima.'
+              ? 'Salve o estabelecimento para localizar a cidade e carregar o clima.'
               : 'Necessária para a previsão de demanda baseada no clima.'}
         </span>
       </p>

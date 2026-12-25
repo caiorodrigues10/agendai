@@ -33,6 +33,7 @@ const tab = (label: string) => screen.getByRole('tab', { name: label });
 describe('Telefone do estabelecimento', () => {
   const field = () => screen.getByLabelText(/Telefone do salão/);
   const onSave = vi.fn();
+  beforeEach(() => onSave.mockClear());
   const form = (whatsapp: string, barbershopId = 'shop-1') => (
     <MemoryRouter initialEntries={['/app/settings?section=shop']}>
       <SettingsManager
@@ -71,6 +72,19 @@ describe('Telefone do estabelecimento', () => {
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ whatsapp: '55912345678' }))
     );
+  });
+
+  it('mostra erro junto ao telefone e permite corrigir antes de salvar', async () => {
+    render(form('11988887777'));
+    fireEvent.change(field(), { target: { value: '11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar estabelecimento' }));
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe o DDD e o número completo.');
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.change(field(), { target: { value: '11987654321' } });
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar estabelecimento' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   });
 });
 
