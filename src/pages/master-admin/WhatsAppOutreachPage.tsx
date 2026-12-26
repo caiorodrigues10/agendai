@@ -48,10 +48,10 @@ function useOutreach() {
 
 function Tabs({ step, onStep, overview }: { step: Step; onStep: (step: Step) => void; overview: OutreachOverview }) {
   const tabs: [Step, string, string][] = [
-    ['campaigns', 'Enviar', `${overview.sentToday} de ${overview.limits.dailyLimit} hoje`],
-    ['contacts', 'Contatos', `${overview.leads.NEW ?? 0} novos`],
-    ['messages', 'Mensagens', 'Textos e fotos'],
-    ['connect', 'Conexão', overview.instance.state === 'open' ? 'Conectado' : 'Desconectado'],
+    ['connect', '1. Conexão', overview.instance.state === 'open' ? 'Conectado' : 'Desconectado'],
+    ['messages', '2. Mensagens', 'Textos e fotos'],
+    ['contacts', '3. Contatos', `${overview.leads.NEW ?? 0} novos`],
+    ['campaigns', '4. Enviar', `${overview.sentToday} de ${overview.limits.dailyLimit} hoje`],
   ];
   return (
     <nav aria-label="Seções da divulgação" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -69,7 +69,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
   const { user } = useAuth();
   const canManage = hasInternalPermission(user?.internalPermissions, INTERNAL_PERMISSIONS.WHATSAPP_MANAGE);
   const { data, loadError, load, filter, setFilter, setPage } = useOutreach();
-  const [step, setStep] = useState<Step>('campaigns');
+  const [chosen, setStep] = useState<Step | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -97,6 +97,9 @@ export const WhatsAppOutreachPage: React.FC = () => {
   }
 
   const { overview, leads, campaigns } = data;
+  // Abre no primeiro passo que ainda falta.
+  const hasContacts = Object.values(overview.leads).some((n) => (n ?? 0) > 0);
+  const step: Step = chosen ?? (overview.instance.state !== 'open' ? 'connect' : hasContacts ? 'campaigns' : 'contacts');
   const tab: TabProps = { canManage, busy, run, ask: setConfirm };
 
   return (
@@ -111,6 +114,12 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <p className="text-sm">Categoria rodando: <strong className="text-base">{active.name}</strong></p>
         <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setStep('messages')}>Trocar</button>
       </div>
+      <dl className="grid gap-2 rounded-2xl bg-surface-2 p-3 text-sm sm:grid-cols-3">
+        <div><dt className="font-bold">Contato</dt><dd>A pessoa que recebe a mensagem.</dd></div>
+        <div><dt className="font-bold">Categoria</dt><dd>O ramo dela, como Barbearia. Define textos e fotos.</dd></div>
+        <div><dt className="font-bold">Campanha</dt><dd>O envio para os contatos de uma categoria.</dd></div>
+      </dl>
+      <Guide overview={overview} onGo={setStep} />
       <Tabs step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
       {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{notice}</p>}
@@ -118,7 +127,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
       <div hidden={step !== 'campaigns'} className="space-y-4">
         <QueuePanel {...tab} />
         {overview.overrideMessage && (
-          <p role="alert" className="rounded-xl border border-accent p-3 text-sm">O texto digitado na campanha não será enviado: a aba Mensagens está configurada para substituí-lo.</p>
+          <p role="alert" className="rounded-xl border border-accent p-3 text-sm">O texto digitado na campanha não será enviado: na aba Mensagens está marcado que todos recebem a mensagem da categoria.</p>
         )}
         {canManage && <NewCampaign busy={busy} run={run} />}
         <CampaignList campaigns={campaigns} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
@@ -130,7 +139,6 @@ export const WhatsAppOutreachPage: React.FC = () => {
       <div hidden={step !== 'messages'}><BotContent {...tab} /></div>
       <div hidden={step !== 'connect'} className="space-y-4">
         <ConnectTab overview={overview} {...tab} />
-        <Guide overview={overview} onGo={setStep} />
       </div>
 
       <ConfirmDialog

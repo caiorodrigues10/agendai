@@ -65,8 +65,13 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
     <fieldset className={card} disabled={!canManage || busy}>
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={s.overrideCampaigns} onChange={(e) => set({ overrideCampaigns: e.target.checked })} />Enviar este texto no lugar do que for escrito em cada campanha</label>
-      <p className="text-xs text-text-muted">Desmarcado, cada campanha envia o próprio texto. Aceita {'{{nome}}'} e {'{oi|olá}'}.</p>
+      {category === 'global' ? (
+        <>
+          <label className="flex gap-2 text-sm font-bold"><input type="checkbox" checked={s.overrideCampaigns} onChange={(e) => set({ overrideCampaigns: e.target.checked })} />Todos recebem esta mensagem</label>
+          <p className="text-xs text-text-muted">Marcado: vale o texto acima. Desmarcado: vale o texto escrito em cada campanha.</p>
+        </>
+      ) : <p className="text-xs text-text-muted">Todos os contatos desta categoria recebem o texto acima.</p>}
+      <p className="text-xs text-text-muted">Escreva {'{{nome}}'} onde quiser o nome da pessoa.</p>
       {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">Usando a arte padrão.</p>}
       <label className="block text-sm">Trocar a primeira foto <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
 

@@ -5,7 +5,7 @@ import { card, secondary } from './shared';
 export type Step = 'connect' | 'contacts' | 'campaigns' | 'messages';
 
 export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (step: Step) => void }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => overview.instance.state !== 'open' || !Object.values(overview.leads).some((n) => (n ?? 0) > 0));
   const { dailyLimit, windowStartHour, windowEndHour } = overview.limits;
   const steps: { title: string; text: string; go?: Step; action?: string; done?: boolean }[] = [
     { title: 'Conecte o WhatsApp de divulgação', text: 'Use um chip só para isso. Se a tela já mostrar “Número conectado”, toque em “Reativar o recebimento de respostas”.', go: 'connect', action: 'Abrir conexão', done: overview.instance.state === 'open' },
