@@ -49,6 +49,7 @@ export interface OutreachRecipient {
   id: string;
   status: string;
   error: string | null;
+  deliveredAt?: string | null;
   lead: { name: string | null; phone: string };
 }
 export interface ImportResult {

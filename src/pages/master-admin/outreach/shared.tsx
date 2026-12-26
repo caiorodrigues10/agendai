@@ -8,7 +8,7 @@ export const card = 'space-y-4 rounded-2xl border border-border p-5';
 export const LABEL: Record<string, string> = {
   NEW: 'Novo', SENT: 'Enviado', REPLIED: 'Respondeu', OPTED_OUT: 'Saiu da lista', INVALID: 'Inválido',
   DRAFT: 'Rascunho', RUNNING: 'Enviando', PAUSED: 'Pausada', COMPLETED: 'Concluída', CANCELED: 'Cancelada',
-  PENDING: 'Na fila', SENDING: 'Validando envio', FAILED: 'Falhou', SKIPPED: 'Pulado',
+  PENDING: 'Na fila', SENDING: 'Validando envio', ACCEPTED: 'Aceito', DELIVERED: 'Entregue', FAILED: 'Falhou', SKIPPED: 'Pulado',
 };
 
 export interface Confirm { title: string; message: string; run: () => Promise<unknown> }
@@ -22,7 +22,7 @@ export interface TabProps {
 
 export function Badge({ status }: { status: string }) {
   let tone = 'bg-surface-2';
-  if (['NEW', 'RUNNING', 'REPLIED', 'SENT', 'COMPLETED'].includes(status)) tone = 'border border-accent';
+  if (['NEW', 'RUNNING', 'REPLIED', 'SENT', 'ACCEPTED', 'DELIVERED', 'COMPLETED'].includes(status)) tone = 'border border-accent';
   if (['INVALID', 'FAILED', 'OPTED_OUT', 'CANCELED'].includes(status)) tone = 'border border-danger text-danger';
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`}>{LABEL[status] ?? status}</span>;
 }

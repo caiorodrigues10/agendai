@@ -110,7 +110,7 @@ function Actions(props: ActionsProps) {
           <ul className="divide-y divide-border">
             {recipients.data.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2 py-2">
-                <span>{r.lead.name || r.lead.phone}{r.error ? ` (${r.error})` : ''}</span><Badge status={r.status} />
+                <span>{r.lead.name || r.lead.phone}{r.error ? ` (${r.error})` : ''}</span><Badge status={r.status === 'SENT' ? (r.deliveredAt ? 'DELIVERED' : 'ACCEPTED') : r.status} />
               </li>
             ))}
           </ul>
