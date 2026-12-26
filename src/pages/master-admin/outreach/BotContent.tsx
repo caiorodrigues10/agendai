@@ -65,7 +65,6 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
     <fieldset className={card} disabled={!canManage || busy}>
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
-      <p className="rounded-xl bg-surface-2 p-3 text-sm">Vale para todas as categorias: cada uma tem a sua mensagem, e <strong>todos os contatos daquela categoria recebem o texto escrito aqui</strong>. Para mudar o de outro ramo, escolha a categoria lá em cima.</p>
       <p className="text-xs text-text-muted">Escreva {'{{nome}}'} onde quiser o nome da pessoa.</p>
       {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">Usando a arte padrão.</p>}
       <label className="block text-sm">Trocar a primeira foto <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
