@@ -7,6 +7,7 @@ import { INTERNAL_PERMISSIONS, hasInternalPermission } from '../../utils/interna
 import { WhatsAppTabs } from './WhatsAppTabs';
 import { BotContent } from './outreach/BotContent';
 import { BotStatus } from './outreach/BotStatus';
+import { QueuePanel } from './outreach/QueuePanel';
 import { AddContacts } from './outreach/AddContacts';
 import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
@@ -104,6 +105,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <p className="text-sm text-text-muted">Envios das {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h, um de cada vez.</p>
       </header>
       <BotStatus overview={overview} />
+      <QueuePanel {...tab} />
       <Guide overview={overview} onGo={setStep} />
       <Steps step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}

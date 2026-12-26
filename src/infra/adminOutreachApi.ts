@@ -65,7 +65,20 @@ export interface OutreachSettings {
   interestWords: string;
 }
 
+export interface QueueContact { id: string; name: string | null; phone: string }
+export interface OutreachQueue {
+  campaign: { id: string; name: string } | null;
+  nextAt: string | null;
+  reason: string | null;
+  pending: number;
+  upcoming: (QueueContact & { eta: string })[];
+  failures: (QueueContact & { error: string | null })[];
+}
+
 export const adminOutreachApi = {
+  queue: () => data<OutreachQueue>('/queue'),
+  retry: (id: string) => data(`/recipients/${id}/retry`, 'POST'),
+  test: (phone: string, kind: 'first' | 'followUp', message: string) => data('/test', 'POST', { phone, kind, message }),
   settings: () => data<OutreachSettings>('/settings'),
   defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
   saveSettings: (s: OutreachSettings) => data<OutreachSettings>('/settings', 'PUT', s),
