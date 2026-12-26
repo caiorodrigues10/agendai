@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type OutreachSettings } from '../../../infra/adminOutreachApi';
 import { card, input, primary, secondary, type TabProps } from './shared';
 import { READY_MESSAGE } from './readyMessage';
+import { CategorySelect } from './CategorySelect';
 import { useCategories } from './useCategories';
 
 /** Reduz a foto para JPEG de até 1280px antes de enviar. */
@@ -93,31 +94,11 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
 export function BotContent(props: TabProps) {
   const { list, active } = useCategories();
   const [id, setId] = useState('global');
-  const [name, setName] = useState('');
-
-  const create = () =>
-    void props.run(async () => {
-      const newId = `cat-${Date.now().toString(36)}`;
-      await api.saveSettings({ name: name.trim(), firstMessage: '', followUpMessage: '', firstImage: null, extraImages: [], overrideCampaigns: false, interestWords: '' }, newId);
-      window.dispatchEvent(new Event('outreach-settings-saved'));
-      setId(newId);
-      setName('');
-    }, 'Categoria criada.');
 
   return (
     <div className="space-y-3">
       <div className={card}>
-        <label className="block text-sm font-bold">Categoria
-          <select className={input} value={id} onChange={(e) => setId(e.target.value)}>
-            {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-        {props.canManage && (
-          <div className="flex flex-wrap gap-2">
-            <input className={input} maxLength={60} aria-label="Nome da nova categoria" placeholder="Nova categoria, ex.: Salão de beleza" value={name} onChange={(e) => setName(e.target.value)} />
-            <button type="button" className={secondary} disabled={props.busy || name.trim().length < 2} onClick={create}>Criar categoria</button>
-          </div>
-        )}
+        <CategorySelect list={list} value={id} onChange={setId} />
         <p className="text-sm">Rodando agora: <strong>{active.name}</strong></p>
         {props.canManage && id !== active.id && (
           <button type="button" className={primary} disabled={props.busy} onClick={() => void props.run(async () => {
