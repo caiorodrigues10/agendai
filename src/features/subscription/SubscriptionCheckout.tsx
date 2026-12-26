@@ -9,7 +9,6 @@ import {
   LuCopy as Copy,
   LuCircleCheck as CheckCircle2,
   LuClock as Clock,
-  LuPartyPopper as PartyPopper,
 } from 'react-icons/lu';
 import { SectionError } from '../../components/patterns/states/SectionError';
 import { plansApi, Plan, pickPlanForCheckout } from '../../infra/plansApi';
@@ -20,6 +19,7 @@ import { BLOCK_INFO_STORAGE_KEY } from '../../utils/accessBlockedStorage';
 import { trialCampaign } from '../../marketing/trialCampaign';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSubscription } from '../../contexts/SubscriptionContext';
+import { SubscriptionSuccess } from './SubscriptionSuccess';
 import { ThemeToggle } from '../../components/infra/ThemeToggle';
 import { Logo } from '../../components/ui/Logo';
 import { SmartSelect } from '../../components/ui/SmartSelect';
@@ -483,31 +483,13 @@ export const SubscriptionCheckout: React.FC<SubscriptionCheckoutProps> = ({
         )}
 
         {!loadingPlan && plan && success && (
-          <div className="bg-surface border border-success/40 rounded-2xl p-10 text-center">
-            <PartyPopper size={48} className="mx-auto text-success mb-4" />
-            <h1 className="text-2xl font-bold mb-2">
-              {isTrialSetup ? 'Trial liberado!' : 'Assinatura ativa!'}
-            </h1>
-            <p className="text-text-secondary text-sm mb-8">
-              {isTrialSetup ? (
-                <>
-                  Plano <span className="font-bold text-text-primary">{plan.name}</span> com 30 dias
-                  de Pro. Experimente o painel completo e veja se faz sentido para o seu negócio.
-                </>
-              ) : (
-                <>
-                  O plano <span className="font-bold text-text-primary">{plan.name}</span> foi
-                  ativado com sucesso. Bom trabalho!
-                </>
-              )}
-            </p>
-            <button
-              onClick={() => navigate('/app/queue')}
-              className="px-6 py-3 rounded-xl bg-accent text-accent-fg font-bold text-sm hover:bg-accent-hover transition-colors"
-            >
-              Ir para o painel
-            </button>
-          </div>
+          <SubscriptionSuccess
+            planName={plan.name}
+            price={formatPrice(plan.price)}
+            cycle={plan.billingCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY'}
+            trial={isTrialSetup}
+            onContinue={() => navigate('/app/queue')}
+          />
         )}
 
         {!loadingPlan && plan && !success && (

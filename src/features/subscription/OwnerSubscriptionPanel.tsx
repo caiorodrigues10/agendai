@@ -242,7 +242,7 @@ export const OwnerSubscriptionPanel: React.FC = () => {
     }
   };
 
-  if (loading || ctxLoading) {
+  if (loading || (ctxLoading && !data)) {
     return (
       <div className="flex justify-center py-16 text-accent">
         <Loader2 className="animate-spin" size={32} />
