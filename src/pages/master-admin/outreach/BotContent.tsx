@@ -67,7 +67,7 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
       <p className="text-xs text-text-muted">Escreva {'{{nome}}'} onde quiser o nome da pessoa.</p>
-      {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">Usando a arte padrão.</p>}
+      {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">{category === 'global' ? 'Usando a arte padrão.' : 'Sem foto: sai só o texto até você enviar uma.'}</p>}
       <label className="block text-sm">Trocar a primeira foto <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Quando a pessoa demonstrar interesse</h2>
@@ -80,7 +80,7 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
 
       <h2 className="text-lg font-bold">Prévia da conversa</h2>
       <div className="space-y-2">
-        <Bubble image={s.firstImage ?? art} text={s.firstMessage ? sample(s.firstMessage) : category === 'global' ? sample(READY_MESSAGE) : '(sem mensagem salva)'} />
+        <Bubble image={s.firstImage ?? (category === 'global' ? art : null)} text={s.firstMessage ? sample(s.firstMessage) : category === 'global' ? sample(READY_MESSAGE) : '(sem mensagem salva)'} />
         <Bubble mine={false} text="quero" />
         <Bubble text={sample(s.followUpMessage || FOLLOW_UP)} />
         {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
@@ -93,19 +93,20 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
 
 export function BotContent(props: TabProps) {
   const { list, active } = useCategories();
-  const [id, setId] = useState('global');
+  const [chosen, setId] = useState('');
+  const id = chosen || active.id;
 
   return (
     <div className="space-y-3">
       <div className={card}>
-        <CategorySelect list={list} value={id} onChange={setId} />
-        <p className="text-sm">Rodando agora: <strong>{active.name}</strong></p>
-        {props.canManage && id !== active.id && (
-          <button type="button" className={primary} disabled={props.busy} onClick={() => void props.run(async () => {
-            await api.activate(id);
+        <CategorySelect list={list} value={id} onChange={(next) => {
+          setId(next);
+          if (props.canManage && next !== active.id) void props.run(async () => {
+            await api.activate(next);
             window.dispatchEvent(new Event('outreach-settings-saved'));
-          }, 'Categoria trocada. Agora cadastre os contatos e inicie ou mantenha a campanha dela.')}>Rodar esta categoria</button>
-        )}
+          }, 'Categoria trocada: mensagens, fotos e envios agora são dela.');
+        }} />
+        <p className="text-sm">Rodando agora: <strong>{active.name}</strong></p>
       </div>
       <CategoryContent key={id} category={id} {...props} />
     </div>
