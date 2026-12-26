@@ -93,9 +93,9 @@ export const adminOutreachApi = {
   defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
   saveSettings: (s: OutreachSettings, category = 'global') => data<OutreachSettings>(`/settings?category=${category}`, 'PUT', s),
   overview: () => data<OutreachOverview>('/overview'),
-  provision: (phoneNumber?: string) =>
+  provision: (phoneNumber?: string, replacePending = false) =>
     data<{ qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean }>(
-      '/instance/provision', 'POST', phoneNumber ? { phoneNumber } : {},
+      '/instance/provision', 'POST', phoneNumber ? { phoneNumber, replacePending } : {},
     ),
   logout: () => data('/instance/logout', 'POST'),
   leads: (page: number, status: string, search: string) => {
