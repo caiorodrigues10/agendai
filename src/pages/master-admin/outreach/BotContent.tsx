@@ -85,7 +85,7 @@ export function BotContent({ canManage, busy, run }: TabProps) {
         {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
       </div>
 
-      <button type="button" className={primary} onClick={() => void run(() => api.saveSettings(s), 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
+      <button type="button" className={primary} onClick={() => void run(async () => { await api.saveSettings(s); window.dispatchEvent(new Event('outreach-settings-saved')); }, 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
     </fieldset>
   );
 }
