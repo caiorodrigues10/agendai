@@ -5,6 +5,16 @@ import { Badge, card, input, Pager, primary, secondary, type TabProps } from './
 
 type Props = TabProps & { campaigns: Paged<OutreachCampaign>; connected: boolean; onPage: (page: number) => void };
 
+function CanceledCampaignAction({ campaign, busy, ask }: { campaign: OutreachCampaign; busy: boolean; ask: TabProps['ask'] }) {
+  if (campaign.status !== 'CANCELED') return null;
+  const started = Boolean(campaign.startedAt);
+  const label = started ? 'Continuar campanha' : 'Reabrir rascunho';
+  const message = started
+    ? `Os destinatários ainda não atendidos de "${campaign.name}" voltarão à fila. Os envios já realizados não serão repetidos.`
+    : `"${campaign.name}" voltará a ser um rascunho para você iniciar quando quiser.`;
+  return <button type="button" className={primary} disabled={busy} onClick={() => ask({ title: label, message, run: () => api.action(campaign.id, 'resume') })}>{label}</button>;
+}
+
 function CampaignCard({ c, connected, canManage, busy, run, ask }: Omit<Props, 'campaigns' | 'onPage'> & { c: OutreachCampaign }) {
   const [limit, setLimit] = useState('');
   const [recipients, setRecipients] = useState<Paged<OutreachRecipient> | null>(null);
@@ -30,7 +40,8 @@ function CampaignCard({ c, connected, canManage, busy, run, ask }: Omit<Props, '
         )}
         {canManage && c.status === 'RUNNING' && <button type="button" className={secondary} disabled={busy} onClick={() => run(() => api.action(c.id, 'pause'))}>Pausar</button>}
         {canManage && c.status === 'PAUSED' && <button type="button" className={primary} disabled={busy} onClick={() => run(() => api.action(c.id, 'resume'))}>Retomar</button>}
-        {canManage && open && <button type="button" className={secondary} onClick={() => ask({ title: 'Cancelar campanha', message: `"${c.name}" não poderá ser retomada.`, run: () => api.action(c.id, 'cancel') })}>Cancelar</button>}
+        {canManage && <CanceledCampaignAction campaign={c} busy={busy} ask={ask} />}
+        {canManage && open && <button type="button" className={secondary} disabled={busy} onClick={() => ask({ title: 'Cancelar campanha', message: `Os envios pendentes de "${c.name}" serão interrompidos. Você poderá continuar depois.`, run: () => api.action(c.id, 'cancel') })}>Cancelar</button>}
         <button type="button" className={secondary} onClick={() => (recipients ? setRecipients(null) : void show())}>{recipients ? 'Ocultar destinatários' : 'Ver destinatários'}</button>
       </div>
       {canManage && c.status === 'DRAFT' && !connected && <p className="text-text-muted">Conecte o número para poder iniciar.</p>}

@@ -29,6 +29,7 @@ export interface OutreachCampaign {
   id: string;
   name: string;
   status: CampaignStatus;
+  startedAt?: string | null;
   pauseReason: string | null;
   recipientCount: number;
   sentCount: number;
