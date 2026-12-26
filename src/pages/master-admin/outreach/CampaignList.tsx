@@ -71,6 +71,11 @@ export function CampaignList({ campaigns, onPage, ...props }: Props) {
   return (
     <div className={card}>
       <h2 className="text-lg font-bold">Campanhas</h2>
+      {!props.canManage && (
+        <p role="status" className="mt-2 rounded-xl border border-border bg-surface-2 p-3 text-sm text-text-muted">
+          Sua conta pode consultar campanhas, mas não pode iniciar, cancelar ou continuar envios. Solicite acesso de gestão da divulgação a um administrador.
+        </p>
+      )}
       {campaigns.data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Nenhuma campanha ainda.</p>}
       <ul className="space-y-3">{campaigns.data.map((c) => <CampaignCard key={c.id} c={c} {...props} />)}</ul>
       <Pager meta={campaigns.meta} onPage={onPage} />

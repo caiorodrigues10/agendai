@@ -28,3 +28,9 @@ it('oferece continuar uma campanha cancelada e confirma a retomada', async () =>
   await ask.mock.calls[0]![0].run();
   expect(action).toHaveBeenCalledWith('campaign-1', 'resume');
 });
+
+it('explica quando a conta só pode consultar campanhas', () => {
+  render(<CampaignList campaigns={{ data: [campaign], meta: { page: 1, limit: 20, total: 1 } }} connected canManage={false} busy={false} run={vi.fn()} ask={vi.fn()} onPage={vi.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Continuar campanha' })).not.toBeInTheDocument();
+  expect(screen.getByText(/Sua conta pode consultar campanhas/)).toBeInTheDocument();
+});

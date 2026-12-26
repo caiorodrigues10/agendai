@@ -33,6 +33,25 @@ export const PwaUpdatePrompt: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const checkForUpdate = () => {
+      if (!navigator.onLine || document.visibilityState === 'hidden') return;
+      void navigator.serviceWorker.getRegistration()
+        .then((registration) => registration?.update())
+        .catch(() => undefined);
+    };
+    checkForUpdate();
+    document.addEventListener('visibilitychange', checkForUpdate);
+    window.addEventListener('online', checkForUpdate);
+    const timer = window.setInterval(checkForUpdate, 5 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', checkForUpdate);
+      window.removeEventListener('online', checkForUpdate);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!offlineReady || needRefresh) return;
     const timer = window.setTimeout(() => setOfflineReady(false), OFFLINE_READY_DISMISS_MS);
     return () => window.clearTimeout(timer);
