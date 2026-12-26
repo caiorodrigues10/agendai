@@ -4,6 +4,7 @@ import { autoSend } from './autoSend';
 import { isValidPhone, parseList } from './phone';
 import { ACCEPTED_FILES, readContacts } from './readContacts';
 import { card, input, primary, secondary, type TabProps } from './shared';
+import { useCategories } from './useCategories';
 
 export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   const [name, setName] = useState('');
@@ -12,13 +13,16 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   const [source, setSource] = useState('');
   const [result, setResult] = useState('');
   const [auto, setAuto] = useState(true);
-  const afterSave = async () => (auto ? ` ${await autoSend()}` : '');
+  const { list: categories, active } = useCategories();
+  const [chosen, setChosen] = useState('');
+  const category = chosen || active.id;
+  const afterSave = async () => (auto ? ` ${await autoSend(category)}` : '');
   const rows = parseList(list);
   const valid = rows.filter((r) => r.valid);
 
   const save = (text: string, clear: () => void) =>
     run(async () => {
-      const r = await api.importLeads(text, source.trim());
+      const r = await api.importLeads(text, source.trim(), category);
       clear();
       const next = await afterSave();
       setResult(`${r.imported} adicionados, ${r.alreadyExisted} já existiam, ${r.optedOutIgnored} tinham saído, ${r.invalid} inválidos.${next}`);
@@ -33,7 +37,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
     setList(all.map((r) => r.line).join('\n'));
     for (let i = 0; i < good.length; i += 2000) {
       setResult(`Salvando ${i} de ${good.length}…`);
-      const r = await api.importLeads(good.slice(i, i + 2000).map((v) => `${v.name};${v.phone}`).join('\n'), source.trim());
+      const r = await api.importLeads(good.slice(i, i + 2000).map((v) => `${v.name};${v.phone}`).join('\n'), source.trim(), category);
       total.imported += r.imported;
       total.alreadyExisted += r.alreadyExisted;
       total.optedOutIgnored += r.optedOutIgnored;
@@ -74,6 +78,11 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   return (
     <div className={card}>
       <h2 className="text-lg font-bold">Adicionar contatos</h2>
+      <label className="block text-sm font-bold">Categoria destes contatos
+        <select className={input} value={category} onChange={(e) => setChosen(e.target.value)}>
+          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? ' (rodando)' : ''}</option>)}
+        </select>
+      </label>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
         Começar a enviar a mensagem pronta assim que os contatos forem salvos

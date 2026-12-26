@@ -25,6 +25,7 @@ export interface OutreachLead {
   status: LeadStatus;
 }
 export interface OutreachCampaign {
+  category?: string;
   id: string;
   name: string;
   status: CampaignStatus;
@@ -56,6 +57,12 @@ const call = <T>(path: string, method: HttpMethod = 'GET', body?: unknown) =>
 const data = <T>(path: string, method?: HttpMethod, body?: unknown) =>
   call<{ data: T }>(path, method, body).then((r) => r.data);
 
+export interface OutreachCategory {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
 export interface OutreachSettings {
   name?: string;
   firstMessage: string;
@@ -80,7 +87,8 @@ export const adminOutreachApi = {
   queue: () => data<OutreachQueue>('/queue'),
   retry: (id: string) => data(`/recipients/${id}/retry`, 'POST'),
   test: (phone: string, kind: 'first' | 'followUp', message: string) => data('/test', 'POST', { phone, kind, message }),
-  categories: () => data<{ id: string; name: string }[]>('/categories'),
+  categories: () => data<OutreachCategory[]>('/categories'),
+  activate: (category: string) => data(`/categories/${category}/activate`, 'POST'),
   settings: (category = 'global') => data<OutreachSettings>(`/settings?category=${category}`),
   defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
   saveSettings: (s: OutreachSettings, category = 'global') => data<OutreachSettings>(`/settings?category=${category}`, 'PUT', s),
@@ -96,8 +104,8 @@ export const adminOutreachApi = {
     if (search) qs.set('search', search);
     return call<Paged<OutreachLead>>(`/leads?${qs}`);
   },
-  importLeads: (text: string, source: string) =>
-    data<ImportResult>('/leads/import', 'POST', source ? { text, source } : { text }),
+  importLeads: (text: string, source: string, category?: string) =>
+    data<ImportResult>('/leads/import', 'POST', { text, ...(source ? { source } : {}), ...(category ? { category } : {}) }),
   optOut: (id: string) => data(`/leads/${id}/opt-out`, 'POST'),
   campaigns: (page: number) => call<Paged<OutreachCampaign>>(`/campaigns?page=${page}&limit=10`),
   create: (body: { name: string; message: string; imageUrl?: string }) => data<{ id: string }>('/campaigns', 'POST', body),

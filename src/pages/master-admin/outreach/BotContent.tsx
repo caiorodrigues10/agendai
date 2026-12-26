@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type OutreachSettings } from '../../../infra/adminOutreachApi';
 import { card, input, primary, secondary, type TabProps } from './shared';
+import { useCategories } from './useCategories';
 
 /** Reduz a foto para JPEG de até 1280px antes de enviar. */
 async function toJpeg(file: File): Promise<string> {
@@ -61,7 +62,7 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
     <fieldset className={card} disabled={!canManage || busy}>
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={s.overrideCampaigns} onChange={(e) => set({ overrideCampaigns: e.target.checked })} />Usar este texto em todas as campanhas, no lugar do texto de cada uma</label>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={s.overrideCampaigns} onChange={(e) => set({ overrideCampaigns: e.target.checked })} />Enviar este texto no lugar do que for escrito em cada campanha</label>
       <p className="text-xs text-text-muted">Desmarcado, cada campanha envia o próprio texto. Aceita {'{{nome}}'} e {'{oi|olá}'}.</p>
       {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">Usando a arte padrão.</p>}
       <label className="block text-sm">Trocar a primeira foto <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
@@ -92,16 +93,15 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
 }
 
 export function BotContent(props: TabProps) {
-  const [list, setList] = useState([{ id: 'global', name: 'Barbearia' }]);
+  const { list, active } = useCategories();
   const [id, setId] = useState('global');
   const [name, setName] = useState('');
-  useEffect(() => { api.categories().then(setList).catch(() => undefined); }, []);
 
   const create = () =>
     void props.run(async () => {
       const newId = `cat-${Date.now().toString(36)}`;
       await api.saveSettings({ name: name.trim(), firstMessage: '', followUpMessage: '', firstImage: null, extraImages: [], overrideCampaigns: false, interestWords: '' }, newId);
-      setList(await api.categories());
+      window.dispatchEvent(new Event('outreach-settings-saved'));
       setId(newId);
       setName('');
     }, 'Categoria criada.');
@@ -120,7 +120,13 @@ export function BotContent(props: TabProps) {
             <button type="button" className={secondary} disabled={props.busy || name.trim().length < 2} onClick={create}>Criar categoria</button>
           </div>
         )}
-        {id !== 'global' && <p className="text-sm">Só cadastro por enquanto: o bot continua enviando a categoria Barbearia.</p>}
+        <p className="text-sm">Rodando agora: <strong>{active.name}</strong></p>
+        {props.canManage && id !== active.id && (
+          <button type="button" className={primary} disabled={props.busy} onClick={() => void props.run(async () => {
+            await api.activate(id);
+            window.dispatchEvent(new Event('outreach-settings-saved'));
+          }, 'Categoria trocada. Agora cadastre os contatos e inicie ou mantenha a campanha dela.')}>Rodar esta categoria</button>
+        )}
       </div>
       <CategoryContent key={id} category={id} {...props} />
     </div>

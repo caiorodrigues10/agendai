@@ -14,7 +14,7 @@ import { ConnectTab } from './outreach/ConnectTab';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
 import { NewCampaign } from './outreach/NewCampaign';
 import { Guide, type Step } from './outreach/Guide';
-import { ReadyKit } from './outreach/ReadyKit';
+import { useCategories } from './outreach/useCategories';
 import type { Confirm, TabProps } from './outreach/shared';
 
 interface Data { overview: OutreachOverview; leads: Paged<OutreachLead>; campaigns: Paged<OutreachCampaign> }
@@ -46,16 +46,17 @@ function useOutreach() {
   return { data, loadError, load, filter, setFilter, setPage };
 }
 
-function Steps({ step, onStep, overview }: { step: Step; onStep: (step: Step) => void; overview: OutreachOverview }) {
-  const steps: [Step, string, string][] = [
-    ['connect', '1. Conectar', overview.instance.state === 'open' ? 'Conectado' : 'Desconectado'],
-    ['contacts', '2. Contatos', `${overview.leads.NEW ?? 0} novos`],
-    ['campaigns', '3. Enviar', `${overview.sentToday} de ${overview.limits.dailyLimit} hoje`],
+function Tabs({ step, onStep, overview }: { step: Step; onStep: (step: Step) => void; overview: OutreachOverview }) {
+  const tabs: [Step, string, string][] = [
+    ['campaigns', 'Enviar', `${overview.sentToday} de ${overview.limits.dailyLimit} hoje`],
+    ['contacts', 'Contatos', `${overview.leads.NEW ?? 0} novos`],
+    ['messages', 'Mensagens', 'Textos e fotos'],
+    ['connect', 'Conexão', overview.instance.state === 'open' ? 'Conectado' : 'Desconectado'],
   ];
   return (
-    <nav aria-label="Etapas da divulgação" className="grid grid-cols-3 gap-2">
-      {steps.map(([id, title, detail]) => (
-        <button key={id} type="button" aria-current={step === id ? 'step' : undefined} onClick={() => onStep(id)} className={`rounded-2xl border p-3 text-left transition-colors ${step === id ? 'border-accent bg-surface-2' : 'border-border'}`}>
+    <nav aria-label="Seções da divulgação" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {tabs.map(([id, title, detail]) => (
+        <button key={id} type="button" aria-current={step === id ? 'page' : undefined} onClick={() => onStep(id)} className={`rounded-2xl border p-3 text-left transition-colors ${step === id ? 'border-accent bg-surface-2' : 'border-border'}`}>
           <strong className="block text-sm sm:text-base">{title}</strong>
           <span className="text-xs text-text-muted">{detail}</span>
         </button>
@@ -68,11 +69,12 @@ export const WhatsAppOutreachPage: React.FC = () => {
   const { user } = useAuth();
   const canManage = hasInternalPermission(user?.internalPermissions, INTERNAL_PERMISSIONS.WHATSAPP_MANAGE);
   const { data, loadError, load, filter, setFilter, setPage } = useOutreach();
-  const [step, setStep] = useState<Step>('contacts');
+  const [step, setStep] = useState<Step>('campaigns');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const { active } = useCategories();
 
   const run: TabProps['run'] = async (task, done) => {
     setBusy(true);
@@ -105,29 +107,30 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <p className="text-sm text-text-muted">Envios das {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h, um de cada vez.</p>
       </header>
       <BotStatus overview={overview} />
-      <QueuePanel {...tab} />
-      <Guide overview={overview} onGo={setStep} />
-      <Steps step={step} onStep={setStep} overview={overview} />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border p-3">
+        <p className="text-sm">Categoria rodando: <strong className="text-base">{active.name}</strong></p>
+        <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setStep('messages')}>Trocar</button>
+      </div>
+      <Tabs step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
       {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{notice}</p>}
 
-      <details open>
-        <summary className="cursor-pointer font-bold">Mensagens e fotos do bot</summary>
-        <div className="mt-3"><BotContent {...tab} /></div>
-      </details>
-
-      <div hidden={step !== 'connect'}><ConnectTab overview={overview} {...tab} /></div>
+      <div hidden={step !== 'campaigns'} className="space-y-4">
+        <QueuePanel {...tab} />
+        {overview.overrideMessage && (
+          <p role="alert" className="rounded-xl border border-accent p-3 text-sm">O texto digitado na campanha não será enviado: a aba Mensagens está configurada para substituí-lo.</p>
+        )}
+        {canManage && <NewCampaign busy={busy} run={run} />}
+        <CampaignList campaigns={campaigns} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
+      </div>
       <div hidden={step !== 'contacts'} className="space-y-4">
         {canManage && <AddContacts busy={busy} run={run} />}
         <LeadList leads={leads} counts={overview.leads} filter={filter} onFilter={setFilter} canManage={canManage} ask={setConfirm} />
       </div>
-      <div hidden={step !== 'campaigns'} className="space-y-4">
-        {overview.overrideMessage && (
-          <p role="alert" className="rounded-xl border border-accent p-3 text-sm">O texto digitado na campanha não será enviado: está marcado "Usar este texto em todas as campanhas" em Mensagens e fotos do bot.</p>
-        )}
-        {canManage && <NewCampaign busy={busy} run={run} />}
-        <ReadyKit />
-        <CampaignList campaigns={campaigns} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
+      <div hidden={step !== 'messages'}><BotContent {...tab} /></div>
+      <div hidden={step !== 'connect'} className="space-y-4">
+        <ConnectTab overview={overview} {...tab} />
+        <Guide overview={overview} onGo={setStep} />
       </div>
 
       <ConfirmDialog

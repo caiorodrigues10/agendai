@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { OutreachOverview } from '../../../infra/adminOutreachApi';
 import { card, secondary } from './shared';
 
-export type Step = 'connect' | 'contacts' | 'campaigns';
+export type Step = 'connect' | 'contacts' | 'campaigns' | 'messages';
 
 export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (step: Step) => void }) {
   const [open, setOpen] = useState(true);

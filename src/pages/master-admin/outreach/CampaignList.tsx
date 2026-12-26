@@ -1,3 +1,4 @@
+import { useCategories } from './useCategories';
 import React, { useState } from 'react';
 import { adminOutreachApi as api, type OutreachCampaign, type OutreachRecipient, type Paged } from '../../../infra/adminOutreachApi';
 import { Badge, card, input, Pager, primary, secondary, type TabProps } from './shared';
@@ -14,7 +15,7 @@ function CampaignCard({ c, connected, canManage, busy, run, ask }: Omit<Props, '
 
   return (
     <li className="space-y-3 rounded-xl border border-border p-4 text-sm">
-      <div className="flex items-center justify-between gap-2"><strong className="text-base">{c.name}</strong><Badge status={c.status} /></div>
+      <div className="flex items-center justify-between gap-2"><strong className="text-base">{c.name}</strong><CategoryTag id={c.category ?? 'global'} /><Badge status={c.status} /></div>
       <div role="progressbar" aria-label="Progresso" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-surface-2">
         <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${percent}%` }} />
       </div>
@@ -48,6 +49,11 @@ function CampaignCard({ c, connected, canManage, busy, run, ask }: Omit<Props, '
       )}
     </li>
   );
+}
+
+function CategoryTag({ id }: { id: string }) {
+  const { list, active } = useCategories();
+  return <span className="text-xs text-text-muted">{list.find((c) => c.id === id)?.name}{id !== active.id && ' (parada)'}</span>;
 }
 
 export function CampaignList({ campaigns, onPage, ...props }: Props) {

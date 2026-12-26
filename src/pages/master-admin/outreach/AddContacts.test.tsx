@@ -17,6 +17,6 @@ describe('AddContacts', () => {
     fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
 
     expect(await screen.findByText(/2 adicionados.*1 inválidos/)).toBeTruthy();
-    expect(save).toHaveBeenCalledWith('Maria;1191234-5678\nJoão;1198765-4321', '');
+    expect(save).toHaveBeenCalledWith('Maria;1191234-5678\nJoão;1198765-4321', '', 'global');
   });
 });
