@@ -25,7 +25,7 @@ function CampaignCard({ c, connected, canManage, busy, run, ask }: Omit<Props, '
 
   return (
     <li className="space-y-3 rounded-xl border border-border p-4 text-sm">
-      <div className="flex items-center justify-between gap-2"><strong className="text-base">{c.name}</strong><CategoryTag id={c.category ?? 'global'} /><Badge status={c.status} /></div>
+      <div className="flex items-center justify-between gap-2"><strong className="text-base">{c.name}</strong><CategoryTag id={c.category ?? 'global'} canManage={canManage} busy={busy} run={run} /><Badge status={c.status} /></div>
       <div role="progressbar" aria-label="Progresso" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-surface-2">
         <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${percent}%` }} />
       </div>
@@ -62,9 +62,20 @@ function CampaignCard({ c, connected, canManage, busy, run, ask }: Omit<Props, '
   );
 }
 
-function CategoryTag({ id }: { id: string }) {
+function CategoryTag({ id, canManage, busy, run }: { id: string; canManage: boolean; busy: boolean; run: TabProps['run'] }) {
   const { list, active } = useCategories();
-  return <span className="text-xs text-text-muted">{list.find((c) => c.id === id)?.name}{id !== active.id && ' (parada)'}</span>;
+  const category = list.find((c) => c.id === id);
+  const stopped = id !== active.id;
+  if (!stopped) return <span className="text-xs text-text-muted">{category?.name ?? id} · ativa</span>;
+  return (
+    <span className="flex items-center gap-2 text-xs text-danger">
+      {category?.name ?? id} · parada
+      {canManage && <button type="button" className={`${secondary} min-h-8 px-2 text-xs`} disabled={busy} onClick={() => void run(async () => {
+        await api.activate(id);
+        window.dispatchEvent(new Event('outreach-settings-saved'));
+      }, 'Categoria reativada. A fila será reavaliada agora.')}>Ativar categoria</button>}
+    </span>
+  );
 }
 
 export function CampaignList({ campaigns, onPage, ...props }: Props) {
