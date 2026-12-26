@@ -5,6 +5,8 @@ import { authApi, type RecoveryNumber } from '../infra/authApi';
 import { authStorage } from '../infra/authStorage';
 import { useAuth } from '../contexts/AuthContext';
 import { getErrorMessage } from '../utils/errorMessage';
+import { CooldownButton } from '../components/patterns/CooldownButton';
+import { useCooldown } from '../hooks/useCooldown';
 import { Logo } from '../components/ui/Logo';
 import { ThemeToggle } from '../components/infra/ThemeToggle';
 
@@ -18,10 +20,11 @@ export const VerifyWhatsAppPage: React.FC = () => {
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
   const [code, setCode] = useState('');
-  const [phoneHint, setPhoneHint] = useState('');
+  const cooldown = useCooldown('verify-wa');
+  // Recarregou durante a espera: volta direto para a digitação do código.
+  const [phoneHint, setPhoneHint] = useState(cooldown.data ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(0);
   const [done, setDone] = useState(false);
   const [numbers, setNumbers] = useState<RecoveryNumber[]>([]);
   const [numberId, setNumberId] = useState('');
@@ -49,19 +52,14 @@ export const VerifyWhatsAppPage: React.FC = () => {
     try {
       const res = await authApi.sendWhatsAppCode(token, numberId);
       setPhoneHint(res.phoneHint);
-      setWait(res.resendInSeconds);
+      cooldown.start(res.resendInSeconds, res.phoneHint);
     } catch (err) {
+      cooldown.startFromError(err);
       setError(getErrorMessage(err, 'Não foi possível enviar o código.'));
     } finally {
       setBusy(false);
     }
   };
-
-  useEffect(() => {
-    if (wait <= 0) return;
-    const id = setTimeout(() => setWait((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [wait]);
 
   const confirm = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -124,9 +122,9 @@ export const VerifyWhatsAppPage: React.FC = () => {
               ))}
             </fieldset>
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-            <button type="button" className={primary} disabled={busy || !numberId} onClick={() => void send()}>
+            <CooldownButton cooldown={cooldown} waitLabel="Enviar código" className={primary} disabled={busy || !numberId} onClick={() => void send()}>
               Enviar código
-            </button>
+            </CooldownButton>
           </div>
         ) : (
           <form onSubmit={confirm} className="space-y-5">
@@ -145,14 +143,14 @@ export const VerifyWhatsAppPage: React.FC = () => {
             />
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
             <button type="submit" className={primary} disabled={busy || code.length !== 6}>Confirmar código</button>
-            <button type="button" onClick={() => void send()} disabled={busy || wait > 0} className="text-sm underline underline-offset-4 disabled:opacity-50">
-              {wait > 0 ? `Reenviar em ${wait}s` : 'Reenviar código'}
-            </button>
+            <CooldownButton cooldown={cooldown} onClick={() => void send()} disabled={busy} className="w-full min-h-12 text-sm underline underline-offset-4 disabled:opacity-50">
+              Reenviar código
+            </CooldownButton>
             {numbers.length > 1 && (
               <button
                 type="button"
                 onClick={() => { setPhoneHint(''); setCode(''); setError(''); }}
-                disabled={busy || wait > 0}
+                disabled={busy || cooldown.active}
                 className="block w-full text-sm text-text-muted disabled:opacity-50"
               >
                 Trocar número

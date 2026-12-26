@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../infra/authApi';
+import { CooldownButton } from '../components/patterns/CooldownButton';
+import { useCooldown } from '../hooks/useCooldown';
 import { maskPhone, normalizePhoneBR } from '../utils/documentUtils';
 import { getRecaptchaToken } from '../utils/recaptcha';
 
@@ -15,6 +17,7 @@ export function PhoneLogin({ onUnregistered }: { onUnregistered: (phone: string)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const digits = normalizePhoneBR(phone);
+  const cooldown = useCooldown(`phone-login:${digits}`);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -30,7 +33,14 @@ export function PhoneLogin({ onUnregistered }: { onUnregistered: (phone: string)
 
   const send = () =>
     run(async () => {
-      await authApi.sendPhoneCode(digits, await getRecaptchaToken('phone_login'));
+      const token = await getRecaptchaToken('phone_login');
+      try {
+        await authApi.sendPhoneCode(digits, token);
+      } catch (err) {
+        cooldown.startFromError(err);
+        throw err;
+      }
+      cooldown.start();
       setCode('');
       setStep('code');
     });
@@ -55,7 +65,8 @@ export function PhoneLogin({ onUnregistered }: { onUnregistered: (phone: string)
       className="mt-4 w-full space-y-3"
       onSubmit={event => {
         event.preventDefault();
-        void (step === 'phone' ? send() : verify());
+        if (step === 'code') void verify();
+        else if (!cooldown.active) void send();
       }}
     >
       {step === 'phone' ? (
@@ -82,13 +93,29 @@ export function PhoneLogin({ onUnregistered }: { onUnregistered: (phone: string)
           />
         </>
       )}
-      <button type="submit" className={button} disabled={busy || (step === 'phone' ? digits.length !== 11 : code.length !== 6)}>
-        {busy ? 'Aguarde…' : step === 'phone' ? 'Receber código' : 'Entrar'}
-      </button>
-      {step === 'code' && (
-        <button type="button" className="w-full text-sm text-text-muted underline" onClick={() => { setStep('phone'); setError(''); }}>
-          Trocar número ou reenviar
-        </button>
+      {step === 'phone' ? (
+        <>
+          <CooldownButton cooldown={cooldown} waitLabel="Novo código" type="submit" className={button} disabled={busy || digits.length !== 11}>
+            {busy ? 'Aguarde…' : 'Receber código'}
+          </CooldownButton>
+          {cooldown.active && (
+            <button type="button" className="w-full min-h-11 text-sm font-semibold text-accent" onClick={() => { setError(''); setStep('code'); }}>
+              Já tenho o código
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <button type="submit" className={button} disabled={busy || code.length !== 6}>
+            {busy ? 'Aguarde…' : 'Entrar'}
+          </button>
+          <CooldownButton cooldown={cooldown} className="w-full min-h-12 text-sm font-semibold text-accent disabled:opacity-50" disabled={busy} onClick={() => void send()}>
+            Reenviar código
+          </CooldownButton>
+          <button type="button" className="w-full min-h-11 text-sm text-text-muted underline" onClick={() => { setStep('phone'); setError(''); }}>
+            Trocar número
+          </button>
+        </>
       )}
       {error && <p role="alert" className="text-center text-sm font-medium text-danger">{error}</p>}
     </form>

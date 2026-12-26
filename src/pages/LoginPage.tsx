@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
+import { CooldownButton } from '../components/patterns/CooldownButton';
+import { useCooldown } from '../hooks/useCooldown';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ZodTypeAny } from 'zod';
@@ -677,14 +679,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
     }
   };
 
+  const emailCooldown = useCooldown('verify-email');
+
   const handleResendVerification = async () => {
     const token = authStorage.getAccessToken();
     if (!token || resendVerificationStatus === 'sending') return;
     setResendVerificationStatus('sending');
     try {
       await authApi.resendVerification(token);
+      emailCooldown.start();
       setResendVerificationStatus('sent');
-    } catch {
+    } catch (err) {
+      emailCooldown.startFromError(err);
       setResendVerificationStatus('idle');
       showErrorToast('Não foi possível reenviar o link. Aguarde alguns minutos e tente novamente.');
     }
@@ -929,8 +935,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <button
-                      type="button"
+                    <CooldownButton
+                      cooldown={emailCooldown}
                       onClick={() => void handleResendVerification()}
                       disabled={resendVerificationStatus === 'sending'}
                       className={primaryBtn}
@@ -942,7 +948,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       ) : (
                         'Reenviar link'
                       )}
-                    </button>
+                    </CooldownButton>
                     <button
                       type="button"
                       onClick={() => navigate('/verificar-whatsapp')}

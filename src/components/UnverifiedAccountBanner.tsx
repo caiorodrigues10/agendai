@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { CooldownButton } from './patterns/CooldownButton';
+import { useCooldown } from '../hooks/useCooldown';
 import { authApi } from '../infra/authApi';
 import { authStorage } from '../infra/authStorage';
 
@@ -8,12 +10,15 @@ import { authStorage } from '../infra/authStorage';
 export const UnverifiedAccountBanner: React.FC = () => {
   const { user, impersonationShop } = useAuth();
   const [email, setEmail] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const cooldown = useCooldown('verify-email');
   const resend = async () => {
     setEmail('sending');
     try {
       await authApi.resendVerification(authStorage.getAccessToken() || '');
+      cooldown.start();
       setEmail('sent');
-    } catch {
+    } catch (err) {
+      cooldown.startFromError(err);
       setEmail('error');
     }
   };
@@ -30,10 +35,11 @@ export const UnverifiedAccountBanner: React.FC = () => {
         <Link to="/verificar-whatsapp" className="rounded-lg bg-accent/10 border border-accent/30 px-3 py-2 text-xs font-bold text-accent">
           Verificar pelo WhatsApp
         </Link>
-        <button type="button" onClick={() => void resend()} disabled={email === 'sending' || email === 'sent'} className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-text-secondary disabled:opacity-60">
-          {email === 'sent' ? 'E-mail enviado, confira o spam' : email === 'sending' ? 'Enviando…' : 'Verificar por e-mail'}
-        </button>
+        <CooldownButton compact cooldown={cooldown} onClick={() => void resend()} disabled={email === 'sending'} className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-text-secondary disabled:opacity-60">
+          {email === 'sent' ? 'Reenviar e-mail' : email === 'sending' ? 'Enviando…' : 'Verificar por e-mail'}
+        </CooldownButton>
       </div>
+      {email === 'sent' && <p className="mt-2 text-xs text-text-muted">E-mail enviado, confira o spam.</p>}
       {email === 'error' && <p role="alert" className="mt-2 text-xs text-red-400">Não foi possível enviar agora. Tente em alguns minutos.</p>}
     </div>
   );

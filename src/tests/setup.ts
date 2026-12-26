@@ -153,3 +153,5 @@ vi.mock('../contexts/ThemeContext', () => {
     useOptionalTheme: () => 'dark' as const,
   };
 });
+// Os cronômetros de reenvio ficam no sessionStorage; um teste não pode bloquear o outro.
+afterEach(() => window.sessionStorage.clear());

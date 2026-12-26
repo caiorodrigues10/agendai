@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { authStorage } from '../../infra/authStorage';
 import { apiFetch } from '../../infra/apiClient';
+import { CooldownButton } from '../../components/patterns/CooldownButton';
+import { useCooldown } from '../../hooks/useCooldown';
 import { authApi } from '../../infra/authApi';
 import { usersApi } from '../../infra/usersApi';
 import { getErrorMessage } from '../../utils/errorMessage';
@@ -38,27 +40,16 @@ export const AccountPrivacyPanel: React.FC<AccountPrivacyPanelProps> = ({ onNoti
   const [deletionRequested, setDeletionRequested] = useState(false);
   const [resending, setResending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [cooldownUntil, setCooldownUntil] = useState(0);
-  const [cooldownSeconds, setCooldownSeconds] = useState(0);
-
-  useEffect(() => {
-    if (cooldownUntil <= 0) return;
-    const id = setInterval(() => {
-      const secs = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
-      setCooldownSeconds(secs);
-      if (secs <= 0) setCooldownUntil(0);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [cooldownUntil]);
+  const cooldown = useCooldown('verify-email');
 
   const handleResendVerification = async () => {
     setResending(true);
     try {
       await authApi.resendVerification(token());
-      setCooldownUntil(Date.now() + 60_000);
-      setCooldownSeconds(60);
+      cooldown.start();
       onNotify('E-mail de verificação reenviado. Verifique sua caixa de entrada.', 'success');
     } catch (err) {
+      cooldown.startFromError(err);
       onNotify(getErrorMessage(err, 'Não foi possível reenviar o e-mail de verificação.'), 'error');
     } finally {
       setResending(false);
@@ -157,10 +148,11 @@ export const AccountPrivacyPanel: React.FC<AccountPrivacyPanelProps> = ({ onNoti
             </p>
             {!user?.emailVerified && (
               <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
+                <CooldownButton
+                  compact
+                  cooldown={cooldown}
                   onClick={() => void handleResendVerification()}
-                  disabled={resending || cooldownSeconds > 0}
+                  disabled={resending}
                   className="px-3 py-1.5 text-2xs font-bold rounded-lg bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20 disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {resending ? (
@@ -168,10 +160,8 @@ export const AccountPrivacyPanel: React.FC<AccountPrivacyPanelProps> = ({ onNoti
                   ) : (
                     <Mail size={12} />
                   )}
-                  {cooldownSeconds > 0
-                    ? `Reenviar em ${cooldownSeconds}s`
-                    : 'Reenviar e-mail de verificação'}
-                </button>
+                  Reenviar e-mail de verificação
+                </CooldownButton>
                 <a
                   href="/verificar-whatsapp"
                   className="px-3 py-1.5 text-2xs font-bold rounded-lg bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20"

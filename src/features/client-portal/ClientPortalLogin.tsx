@@ -6,6 +6,8 @@ import {
   LuLogOut as LogOut,
   LuPhone as Phone,
 } from 'react-icons/lu';
+import { CooldownButton } from '../../components/patterns/CooldownButton';
+import { useCooldown } from '../../hooks/useCooldown';
 import { clientPortalApi } from '../../infra/clientPortalApi';
 import { getErrorMessage } from '../../utils/errorMessage';
 
@@ -21,6 +23,7 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const cooldown = useCooldown(`portal:${phone.replace(/\D/g, '')}`);
 
   const formatPhone = (v: string) => {
     const digits = v.replace(/\D/g, '').slice(0, 11);
@@ -39,8 +42,10 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
     setLoading(true);
     try {
       await clientPortalApi.requestCode(digits, name.trim() || undefined, commentSalonId);
+      cooldown.start();
       setStep('code');
     } catch (err) {
+      cooldown.startFromError(err);
       setError(getErrorMessage(err, 'Não foi possível enviar o código.'));
     } finally {
       setLoading(false);
@@ -86,7 +91,7 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
         <form
           onSubmit={e => {
             e.preventDefault();
-            if (!loading) void handleRequestCode();
+            if (!loading && !cooldown.active) void handleRequestCode();
           }}
           className="space-y-4 rounded-2xl border border-border bg-surface p-5"
         >
@@ -146,14 +151,26 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
             </p>
           )}
 
-          <button
+          <CooldownButton
+            cooldown={cooldown}
+            waitLabel="Novo código"
             type="submit"
             disabled={loading || !phone}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-3 text-sm font-bold text-accent-fg disabled:opacity-50"
           >
             {loading ? <Loader2 className="animate-spin" size={16} /> : <ArrowRight size={16} />}
             Enviar código
-          </button>
+          </CooldownButton>
+
+          {cooldown.active && (
+            <button
+              type="button"
+              onClick={() => { setError(''); setStep('code'); }}
+              className="w-full py-2 text-sm font-semibold text-accent"
+            >
+              Já tenho o código
+            </button>
+          )}
         </form>
       )}
 
@@ -214,6 +231,15 @@ export const ClientPortalLogin: React.FC<ClientPortalLoginProps> = ({ onAuthenti
             {loading ? <Loader2 className="animate-spin" size={16} /> : <ArrowRight size={16} />}
             Entrar
           </button>
+
+          <CooldownButton
+            cooldown={cooldown}
+            disabled={loading}
+            onClick={() => void handleRequestCode()}
+            className="w-full min-h-12 text-sm font-semibold text-accent disabled:opacity-50"
+          >
+            Reenviar código
+          </CooldownButton>
 
           <button
             type="button"

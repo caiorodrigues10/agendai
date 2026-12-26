@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi, type RecoveryNumber } from '../infra/authApi';
 import { getRecaptchaToken } from '../utils/recaptcha';
 import { getErrorMessage } from '../utils/errorMessage';
+import { CooldownButton } from '../components/patterns/CooldownButton';
+import { useCooldown } from '../hooks/useCooldown';
 import { Logo } from '../components/ui/Logo';
 import { RecaptchaNotice } from '../components/patterns/RecaptchaNotice';
 import { ThemeToggle } from '../components/infra/ThemeToggle';
@@ -78,18 +80,14 @@ export const ForgotPasswordPage: React.FC = () => {
 
   const [codeStep, setCodeStep] = useState(false);
   const [code, setCode] = useState('');
-  const [wait, setWait] = useState(0);
   const [method, setMethod] = useState<'email' | 'whatsapp'>('email');
   /** `null` = ainda não buscou os números deste e-mail. */
   const [numbers, setNumbers] = useState<RecoveryNumber[] | null>(null);
   const [numberId, setNumberId] = useState('');
   const chosen = numbers?.find(n => n.id === numberId);
-
-  useEffect(() => {
-    if (wait <= 0) return;
-    const t = window.setTimeout(() => setWait(v => v - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [wait]);
+  const emailKey = email.trim().toLowerCase();
+  const whatsappCooldown = useCooldown(`recover-wa:${emailKey}`);
+  const emailCooldown = useCooldown(`recover-email:${emailKey}`);
 
   const run = async (action: () => Promise<void>, fallback: string) => {
     setSubmitting(true);
@@ -121,10 +119,15 @@ export const ForgotPasswordPage: React.FC = () => {
   const sendCode = () =>
     run(async () => {
       const token = await getRecaptchaToken('forgot_password');
-      await authApi.forgotPasswordWhatsApp(email.trim(), token, numberId);
+      try {
+        await authApi.forgotPasswordWhatsApp(email.trim(), token, numberId);
+      } catch (err) {
+        whatsappCooldown.startFromError(err);
+        throw err;
+      }
+      whatsappCooldown.start();
       setCode('');
       setCodeStep(true);
-      setWait(60);
     }, 'Não foi possível enviar o código. Tente novamente.');
 
   const confirmCode = (e: React.FormEvent) => {
@@ -140,18 +143,22 @@ export const ForgotPasswordPage: React.FC = () => {
     const trimmedEmail = email.trim();
     if (!isValidEmail || submitting) return;
     if (method === 'whatsapp') {
-      void (numberId ? sendCode() : findNumbers());
+      if (!numberId) void findNumbers();
+      else if (!whatsappCooldown.active) void sendCode();
       return;
     }
+    if (emailCooldown.active) return;
     setSubmitting(true);
     setError(null);
     try {
       const token = await getRecaptchaToken('forgot_password');
       await authApi.forgotPassword(trimmedEmail, token);
+      emailCooldown.start();
       setSuccess(true);
     } catch (err) {
       // O back responde 200 genérico para e-mail inexistente (anti-enumeração);
       // qualquer erro aqui é infra/rate-limit/recaptcha — precisa ficar visível.
+      emailCooldown.startFromError(err);
       setError(getErrorMessage(err, 'Não foi possível enviar. Tente novamente.'));
     } finally {
       setSubmitting(false);
@@ -187,14 +194,14 @@ export const ForgotPasswordPage: React.FC = () => {
           <button type="submit" disabled={code.length !== 6 || submitting} className={primaryBtnClass}>
             {submitting ? <Loader2 size={14} className="animate-spin" /> : 'Confirmar código'}
           </button>
-          <button
-            type="button"
+          <CooldownButton
+            cooldown={whatsappCooldown}
             onClick={() => void sendCode()}
-            disabled={wait > 0 || submitting}
-            className="min-h-11 text-sm font-semibold text-accent disabled:text-text-muted"
+            disabled={submitting}
+            className="w-full min-h-12 text-sm font-semibold text-accent disabled:text-text-muted"
           >
-            {wait > 0 ? `Reenviar em ${wait}s` : 'Reenviar código'}
-          </button>
+            Reenviar código
+          </CooldownButton>
           <button
             type="button"
             onClick={() => { setCodeStep(false); setError(null); }}
@@ -368,7 +375,15 @@ export const ForgotPasswordPage: React.FC = () => {
               </p>
             )}
 
-            <button
+            <CooldownButton
+              cooldown={
+                method === 'email'
+                  ? emailCooldown
+                  : numberId
+                    ? whatsappCooldown
+                    : { ...whatsappCooldown, active: false }
+              }
+              waitLabel="Enviar de novo"
               type="submit"
               disabled={!isValidEmail || submitting}
               className={primaryBtnClass}
@@ -381,7 +396,17 @@ export const ForgotPasswordPage: React.FC = () => {
                   <ArrowRight size={14} />
                 </>
               )}
-            </button>
+            </CooldownButton>
+
+            {method === 'whatsapp' && numberId && whatsappCooldown.active && (
+              <button
+                type="button"
+                onClick={() => { setError(null); setCodeStep(true); }}
+                className="w-full min-h-11 text-sm font-semibold text-accent"
+              >
+                Já tenho o código
+              </button>
+            )}
 
             <RecaptchaNotice />
           </form>
