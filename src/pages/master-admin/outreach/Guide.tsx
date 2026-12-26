@@ -12,7 +12,7 @@ export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (s
     { title: 'Coloque os contatos', text: 'Digite um por um ou envie planilhas (.xlsx, .csv) ou contatos do celular (.vcf). Use só quem tem algum vínculo ou interesse.', go: 'contacts', action: 'Abrir contatos', done: Object.values(overview.leads).some((n) => (n ?? 0) > 0) },
     { title: 'Teste com o seu número', text: 'Com “Começar a enviar” marcado, adicione só o seu número primeiro. A mensagem pronta sai sozinha. Confira se a foto e o texto chegaram.', go: 'contacts', action: 'Testar' },
     { title: 'Envie a lista', text: `Suba a planilha: o cadastro é automático e o envio liga sozinho com o WhatsApp conectado. Saem até ${dailyLimit} por dia, das ${windowStartHour}h às ${windowEndHour}h (por padrão, de segunda a sexta). Novos contatos entram na fila sozinhos.` },
-    { title: 'Parar ou trocar a mensagem', text: 'Na aba Enviar você pode pausar, ou cancelar a campanha e criar outra com o seu texto.', go: 'campaigns', action: 'Abrir campanhas' },
+    { title: 'Parar ou trocar a mensagem', text: 'Na aba Enviar você pode pausar o envio. O texto e as fotos são trocados na aba Mensagens.', go: 'campaigns', action: 'Abrir campanhas' },
     { title: 'Acompanhe e responda', text: 'Quem responder aparece como “Respondeu”. Continue a conversa pelo WhatsApp do chip.', go: 'contacts', action: 'Ver respostas' },
   ];
 

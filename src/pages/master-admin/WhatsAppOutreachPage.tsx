@@ -12,7 +12,7 @@ import { AddContacts } from './outreach/AddContacts';
 import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
-import { NewCampaign } from './outreach/NewCampaign';
+import { StartSending } from './outreach/StartSending';
 import { Guide, type Step } from './outreach/Guide';
 import { useCategories } from './outreach/useCategories';
 import type { Confirm, TabProps } from './outreach/shared';
@@ -126,10 +126,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
 
       <div hidden={step !== 'campaigns'} className="space-y-4">
         <QueuePanel {...tab} />
-        {overview.overrideMessage && (
-          <p role="alert" className="rounded-xl border border-accent p-3 text-sm">O texto digitado na campanha não será enviado: na aba Mensagens está marcado que todos recebem a mensagem da categoria.</p>
-        )}
-        {canManage && <NewCampaign busy={busy} run={run} />}
+        {canManage && <StartSending busy={busy} run={run} />}
         <CampaignList campaigns={campaigns} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
       </div>
       <div hidden={step !== 'contacts'} className="space-y-4">

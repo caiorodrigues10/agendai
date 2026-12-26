@@ -14,6 +14,11 @@ export async function autoSend(category = 'global'): Promise<string> {
   if (!overview.leads.NEW) return 'Não há contatos novos para enviar.';
   const own = category === 'global' ? '' : (await api.settings(category)).firstMessage;
   const campaign = await api.create({ name: `Envio automático: ${active?.name ?? 'Barbearia'}`, message: own || READY_MESSAGE });
-  await api.action(campaign.id, 'start');
+  try {
+    await api.action(campaign.id, 'start');
+  } catch (e) {
+    await api.action(campaign.id, 'cancel');
+    throw e;
+  }
   return `Envio ligado: até ${overview.limits.dailyLimit} por dia.`;
 }
