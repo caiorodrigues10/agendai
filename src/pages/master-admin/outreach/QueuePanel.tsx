@@ -57,12 +57,12 @@ export function QueuePanel({ canManage, busy, run, ask, overview, queue }: TabPr
       {queue?.campaign && (
         <>
           <p className="text-sm"><strong>{queue.campaign.name}</strong> · {queue.pending} pendentes</p>
-          {blocked ? <p className="text-sm text-warning">Envios indisponíveis. Confira o aviso no topo.</p>
+          {blocked ? <p className="text-sm text-warning">Confira a conexão e os avisos no topo.</p>
             : overview.nextWindowAt ? <p className="text-sm">Próxima janela em {when(overview.nextWindowAt)}.</p>
             : !next ? <p className="text-sm text-text-muted">Sem contatos pendentes.</p>
             : at > now ? <p className="text-sm">Próxima verificação em <strong className="text-xl tabular-nums">{countdown(at - now)}</strong></p>
             : <p className="text-sm text-text-muted">Aguardando atualização da fila.</p>}
-          {queue.reason && <p className="text-xs text-text-muted">Último ciclo · {queue.reason}</p>}
+          {queue.reason && <p className="text-xs text-text-muted">Último ciclo · {queue.reason === 'próximo envio' ? 'Envio registrado. Aguardando o intervalo entre mensagens.' : queue.reason}</p>}
           {!blocked && next && <details>
           <summary className="cursor-pointer py-2 text-sm font-bold">Próximos contatos · previsão</summary>
           <ul className="space-y-1 text-sm">

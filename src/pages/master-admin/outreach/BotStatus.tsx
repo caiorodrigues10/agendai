@@ -6,13 +6,14 @@ import { card } from './shared';
 export function BotStatus({ overview, onConnect }: { overview: OutreachOverview; onConnect: () => void }) {
   const { active } = useCategories();
   const connected = overview.instance.state === 'open';
-  const ok = connected && overview.workerAlive && !overview.paused && overview.webhookOk === true;
+  const label = { open: 'Conectado', close: 'Desconectado', connecting: 'Conectando', unreachable: 'Sem confirmação' }[overview.instance.state];
   const problems = [
-    !connected && 'WhatsApp desconectado',
+    overview.instance.state === 'unreachable' && 'O Evolution não respondeu. Aguarde a verificação automática antes de parear novamente.',
+    overview.instance.state === 'close' && 'WhatsApp desconectado. Abra Conexão para reconectar.',
     !overview.workerAlive && 'o processo de envio está parado no servidor',
     overview.paused && 'os envios estão pausados na plataforma',
     overview.webhookOk === false && 'as respostas não estão chegando (clique em "Reativar o recebimento de respostas" na etapa Conectar)',
-    overview.webhookOk == null && 'não foi possível confirmar se as respostas chegam',
+    connected && overview.webhookOk == null && 'não foi possível confirmar se as respostas chegam',
   ].filter(Boolean);
   const stats = [
     ['Enviados hoje', overview.sentToday + ' / ' + overview.limits.dailyLimit],
@@ -28,7 +29,7 @@ export function BotStatus({ overview, onConnect }: { overview: OutreachOverview;
         </div>)}
         <button type="button" onClick={onConnect} className="text-left">
           <span className="block text-xs text-text-muted">WhatsApp</span>
-          <strong className={`mt-1 block text-base ${ok ? 'text-accent' : 'text-warning'}`}>{ok ? 'Conectado' : 'Verificar conexão'}</strong>
+          <strong className={`mt-1 block text-base ${connected ? 'text-accent' : 'text-warning'}`}>{label}</strong>
         </button>
       </div>
       {problems.length > 0 && <p role="alert" className="border-t border-border pt-3 text-sm text-warning">{problems.join(' · ')}</p>}

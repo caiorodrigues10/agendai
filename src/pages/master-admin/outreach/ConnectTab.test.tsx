@@ -11,6 +11,12 @@ const overview = {
   instance: { configured: true, instanceName: 'outreach', state: 'close' },
 } as OutreachOverview;
 
+it('mantém o pareamento protegido quando a consulta ao Evolution falha', () => {
+  render(<ConnectTab overview={{ ...overview, instance: { ...overview.instance, state: 'unreachable' } }} canManage busy={false} run={vi.fn()} ask={vi.fn()} />);
+  expect(screen.getByText('Conexão não confirmada')).toBeVisible();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
 it('descarta o código antigo e reinicia a conexão ao corrigir o número de divulgação', async () => {
   provision
     .mockResolvedValueOnce({ pairingCode: 'ANTIGO', qrBase64: null, webhookRegistered: true })

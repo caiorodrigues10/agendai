@@ -15,12 +15,21 @@ export function ConnectTab({ overview, canManage, busy, run, ask }: TabProps & {
       const digits = phone.replace(/\D/g, '');
       const targetPhone = withCode ? (digits.length <= 11 ? `55${digits}` : digits) : undefined;
       if (targetPhone) setLastAttemptPhone(targetPhone);
-      const r = await api.provision(targetPhone, Boolean(targetPhone && lastAttemptPhone));
+      const r = await api.provision(targetPhone, Boolean(targetPhone && lastAttemptPhone && targetPhone !== lastAttemptPhone));
       setPairing({ qr: r.qrBase64, code: r.pairingCode, webhook: r.webhookRegistered, phone: targetPhone ?? null });
     });
 
   if (!instance.configured) {
     return <div className={card}>Defina EVOLUTION_OUTREACH_INSTANCE_NAME no servidor para liberar a conexão.</div>;
+  }
+
+  if (instance.state === 'unreachable') {
+    return (
+      <div className={card} role="status">
+        <h2 className="text-lg font-bold">Conexão não confirmada</h2>
+        <p className="text-sm">O Evolution não respondeu. O WhatsApp pode continuar conectado. Aguarde a próxima verificação ou use Atualizar no topo.</p>
+      </div>
+    );
   }
 
   return (

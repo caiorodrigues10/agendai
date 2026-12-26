@@ -25,6 +25,7 @@ export function campaignState(c: OutreachCampaign, active: string, overview?: Ou
   if ((c.category ?? 'global') !== active) return 'Categoria inativa';
   if (overview?.paused) return 'Pausa geral';
   if (overview?.workerAlive === false) return 'Fila indisponível';
+  if (overview?.instance.state === 'unreachable') return 'Aguardando Evolution';
   if (overview && overview.instance.state !== 'open') return 'Sem conexão';
   if (c.sendingCount) return 'Em processamento';
   if (overview && overview.sentToday >= overview.limits.dailyLimit) return 'Cota diária atingida';
