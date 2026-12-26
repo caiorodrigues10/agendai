@@ -3,7 +3,6 @@ import { WhatsAppAiSection } from './WhatsAppAiSection';
 import { apiClient } from '../../infra/apiClient';
 import { authStorage } from '../../infra/authStorage';
 import { registeredPhone } from '../../utils/phoneDisplay';
-import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
 
 interface SalonBot {
   enabled: boolean;
@@ -31,8 +30,7 @@ const ANIMATION = `
 @keyframes sb-in { 0% { opacity: 0; transform: translateY(10px) } 8%, 80% { opacity: 1; transform: none } 90%, 100% { opacity: 0 } }
 `;
 
-export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string }> = ({ barbershopId, whatsapp = '' }) => {
-  const [live, setLive] = useState<boolean | null>(null);
+export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string; whatsappConnected?: boolean | null }> = ({ barbershopId, whatsapp = '', whatsappConnected = null }) => {
   const [data, setData] = useState<SalonBot | null>(null);
   const [message, setMessage] = useState('');
   const [aiMessage, setAiMessage] = useState('');
@@ -101,7 +99,7 @@ export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string
     </label>
   );
 
-  const connected = live ?? data?.connected ?? false;
+  const connected = whatsappConnected ?? data?.connected ?? false;
   const hasNumber = Boolean(phones.ownerPhone.trim() || phones.guestPhone.trim());
 
   return (
@@ -128,7 +126,6 @@ export const SalonBotSection: React.FC<{ barbershopId: string; whatsapp?: string
         O dono pode usar o próprio número conectado: é só escrever "menu" na conversa consigo mesmo.
         Os clientes continuam sendo atendidos como antes.
       </p>
-      <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={whatsapp} embedded onConnectedChange={setLive} />
       {data && (
         <>
           {field('ownerPhone', 'Número do dono', usesShopPhone

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
 
@@ -42,7 +42,7 @@ describe('QR Code do WhatsApp', () => {
     rerender(view('31999991234'));
     expect(api.connectWhatsApp).not.toHaveBeenCalled();
     await act(async () => {
-      fireEvent.click(screen.getByText('Conectar com código'));
+      fireEvent.click(screen.getByText('Gerar código para este número'));
     });
     expect(api.connectWhatsApp).toHaveBeenCalledWith('1', {
       method: 'pairing_code',
@@ -56,6 +56,24 @@ describe('QR Code do WhatsApp', () => {
     expect(screen.getByLabelText(/Número do WhatsApp que será conectado/)).toHaveValue(
       '(55) 91111-2222'
     );
+  });
+
+  it('descarta o código do número errado e gera outro para o número corrigido', async () => {
+    api.connectWhatsApp
+      .mockResolvedValueOnce({ status: 'connecting', connected: false, qrcodeBase64: null, method: 'pairing_code', pairingCode: 'OLD12345' })
+      .mockResolvedValueOnce({ status: 'connecting', connected: false, qrcodeBase64: null, method: 'pairing_code', pairingCode: 'NEW12345' });
+    render(<SalonWhatsAppConnection barbershopId="1" whatsapp="11999999999" />);
+    const field = await screen.findByLabelText(/Número do WhatsApp que será conectado/);
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar código para este número' }));
+    expect(await screen.findByText('OLD12345')).toBeVisible();
+    fireEvent.change(field, { target: { value: '21988887777' } });
+    expect(screen.queryByText('OLD12345')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar código para este número' }));
+    await waitFor(() => expect(screen.getByText('NEW12345')).toBeVisible());
+    expect(api.connectWhatsApp).toHaveBeenLastCalledWith('1', { method: 'pairing_code', phoneNumber: '21988887777' });
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar número e digitar novamente' }));
+    expect(field).toHaveValue('');
+    expect(screen.queryByText('NEW12345')).not.toBeInTheDocument();
   });
 
   it('troca o QR sozinho antes de vencer', async () => {

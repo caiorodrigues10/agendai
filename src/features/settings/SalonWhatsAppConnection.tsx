@@ -42,6 +42,7 @@ export const SalonWhatsAppConnection: React.FC<{
   const [method, setMethod] = useState<'qr' | 'pairing_code'>(embedded ? 'qr' : 'pairing_code');
   const [phoneDraft, setPhoneNumber] = useState<string>();
   const phoneNumber = phoneDraft ?? registeredPhone(whatsapp);
+  const [pairingPhone, setPairingPhone] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -170,6 +171,7 @@ export const SalonWhatsAppConnection: React.FC<{
           ? { method: 'qr' }
           : { method: 'pairing_code', phoneNumber: normalizePhoneBR(phoneNumber) }
       );
+      setPairingPhone(selectedMethod === 'pairing_code' && next.pairingCode ? maskPhone(phoneNumber) : null);
       applyStatus(next, 'action');
       if (!next.connected) startPoll();
     } catch (err) {
@@ -247,6 +249,25 @@ export const SalonWhatsAppConnection: React.FC<{
   const pairingCode = data?.pairingCode;
   const platformDown = error === 'WhatsApp da plataforma indisponível.';
 
+  const editPhone = (value: string) => {
+    setPhoneNumber(maskPhone(value));
+    setPairingPhone(null);
+    setError(null);
+    stopPoll();
+    pendingCredentialsRef.current = { pairingCode: null, qrcodeBase64: null, method: null };
+    setData(prev => prev ? { ...prev, pairingCode: null, qrcodeBase64: null } : prev);
+  };
+
+  const chooseMethod = (nextMethod: 'qr' | 'pairing_code') => {
+    if (busy || method === nextMethod) return;
+    stopPoll();
+    pendingCredentialsRef.current = { pairingCode: null, qrcodeBase64: null, method: null };
+    setData(prev => prev ? { ...prev, pairingCode: null, qrcodeBase64: null } : prev);
+    setPairingPhone(null);
+    setError(null);
+    setMethod(nextMethod);
+  };
+
   const content = (
     <>
       {loading ? (
@@ -274,14 +295,19 @@ export const SalonWhatsAppConnection: React.FC<{
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-bg p-1">
-            <button type="button" onClick={() => { setMethod('pairing_code'); setError(null); setData(prev => prev ? { ...prev, qrcodeBase64: null, pairingCode: null } : prev); }} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 ${method === 'pairing_code' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><KeyRound size={17} /> Código</button>
-            <button type="button" onClick={() => { setMethod('qr'); setError(null); setData(prev => prev ? { ...prev, qrcodeBase64: null, pairingCode: null } : prev); }} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 ${method === 'qr' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><QrCode size={17} /> QR Code</button>
+            <button type="button" disabled={busy} onClick={() => chooseMethod('pairing_code')} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${method === 'pairing_code' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><KeyRound size={17} /> Código</button>
+            <button type="button" disabled={busy} onClick={() => chooseMethod('qr')} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${method === 'qr' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><QrCode size={17} /> QR Code</button>
           </div>
           {method === 'pairing_code' && (
             <div className="space-y-3">
               <Field label="Número do WhatsApp que será conectado" hint="Usado para conectar o WhatsApp. Você pode editar o número antes de gerar o código.">
-                <input id={embedded ? 'bot-pairing-phone' : 'whatsapp-pairing-phone'} type="tel" value={phoneNumber} onChange={e => setPhoneNumber(maskPhone(e.target.value))} placeholder="(11) 99999-9999" className={FIELD_CONTROL} />
+                <input id={embedded ? 'bot-pairing-phone' : 'whatsapp-pairing-phone'} type="tel" inputMode="tel" autoComplete="tel" value={phoneNumber} disabled={busy} onChange={e => editPhone(e.target.value)} placeholder="(11) 99999-9999" className={FIELD_CONTROL} />
               </Field>
+              {phoneNumber && (
+                <button type="button" disabled={busy} onClick={() => editPhone('')} className="text-sm font-semibold text-text-secondary underline underline-offset-4 hover:text-text-primary disabled:opacity-50">
+                  Limpar número e digitar novamente
+                </button>
+              )}
             </div>
           )}
           {qr && method === 'qr' && (
@@ -298,6 +324,7 @@ export const SalonWhatsAppConnection: React.FC<{
           )}
           {pairingCode && method === 'pairing_code' && (
             <div className="rounded-xl bg-bg border border-accent/40 p-5 text-center space-y-3">
+              {pairingPhone && <p className="text-sm text-text-primary">Código gerado para <strong>{pairingPhone}</strong></p>}
               <p className="text-sm font-semibold text-text-secondary">Digite este código no WhatsApp</p>
               <p className="text-3xl sm:text-4xl tracking-[0.28em] font-black text-accent break-all">{pairingCode}</p>
               <button type="button" onClick={() => { void navigator.clipboard?.writeText(pairingCode).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }); }} className="mx-auto px-4 py-2.5 rounded-lg border border-accent/40 text-accent font-bold flex items-center gap-2"><Copy size={16} /> {copied ? 'Código copiado' : 'Copiar código'}</button>
@@ -318,7 +345,7 @@ export const SalonWhatsAppConnection: React.FC<{
                 : 'Gerando QR...'
               : method === 'qr'
                 ? (qr ? 'Gerar QR novamente' : 'Conectar com QR Code')
-                : (pairingCode ? 'Gerar novo código' : 'Conectar com código')}
+                : (pairingCode ? 'Gerar novo código' : 'Gerar código para este número')}
           </button>
         </div>
       )}
@@ -335,20 +362,11 @@ export const SalonWhatsAppConnection: React.FC<{
     <div className={embedded ? '' : 'bg-surface border border-border rounded-xl p-5'}>
       {embedded ? content : (
         <>
-      <h3 className="text-lg font-bold text-text-primary mb-1">WhatsApp</h3>
-
-      <details className="border border-border rounded-xl p-5 mb-4">
-        <summary className="cursor-pointer text-sm font-bold text-text-primary">
-          Opcional: enviar lembretes pelo número do salão
-        </summary>
-        <p className="mt-2 text-xs text-text-muted mb-2">Você não precisa disso para usar o robô.</p>
-        <p className="text-sm text-text-secondary mb-4">
-          Este é o número que <span className="font-semibold text-text-primary">envia</span> as
-          mensagens (fila, lembretes, posts).
-        </p>
-
-      {content}
-      </details>
+          <h3 className="text-lg font-bold text-text-primary mb-1">Conexão do WhatsApp</h3>
+          <p className="mb-4 text-sm text-text-secondary">
+            Conecte o número que envia mensagens de fila, agenda e divulgação. Se corrigir o número, gere um novo código para ele.
+          </p>
+          {content}
         </>
       )}
 

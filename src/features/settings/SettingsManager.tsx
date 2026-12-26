@@ -84,6 +84,7 @@ const ShopSettingsForm: React.FC<SettingsManagerProps> = ({
   const [googleReviewUrl, setGoogleReviewUrl] = useState(settings.googleReviewUrl || '');
   const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(null);
   const shopControlBase =
     'w-full min-h-11 rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors disabled:opacity-60';
   const shopControl = `${shopControlBase} border-border-strong focus:border-text-secondary focus:ring-2 focus:ring-text-secondary/30`;
@@ -343,8 +344,8 @@ const ShopSettingsForm: React.FC<SettingsManagerProps> = ({
               {barbershopId ? (
                 <div className="space-y-4">
                   <WhatsAppGuideCard />
-                  <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={savedPhone} />
-                  <SalonBotSection barbershopId={barbershopId} whatsapp={savedPhone} />
+                  <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={savedPhone} onConnectedChange={setWhatsappConnected} />
+                  <SalonBotSection barbershopId={barbershopId} whatsapp={savedPhone} whatsappConnected={whatsappConnected} />
                 </div>
               ) : (
                 <div className="bg-surface border border-border rounded-xl p-5">
