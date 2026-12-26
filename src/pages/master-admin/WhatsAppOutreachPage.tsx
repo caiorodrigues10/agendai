@@ -112,7 +112,6 @@ export const WhatsAppOutreachPage: React.FC = () => {
       <BotStatus overview={overview} />
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border p-3">
         <p className="text-sm">Categoria rodando: <strong className="text-base">{active.name}</strong></p>
-        <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setStep('messages')}>Trocar</button>
       </div>
       <Guide overview={overview} onGo={setStep} />
       <Tabs step={step} onStep={setStep} overview={overview} />
