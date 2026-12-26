@@ -53,7 +53,7 @@ export function BotContent({ canManage, busy, run }: TabProps) {
     void run(async () => {
       const images = await Promise.all(list.map(toJpeg));
       if (first) set({ firstImage: images[0] });
-      else setS((old) => ({ ...old!, extraImages: [...old!.extraImages, ...images].slice(0, 5) }));
+      else setS((old) => ({ ...old!, extraImages: [...old!.extraImages, ...images].slice(0, 6) }));
     });
   };
 
@@ -75,7 +75,8 @@ export function BotContent({ canManage, busy, run }: TabProps) {
       <div className="flex flex-wrap gap-3">
         {s.extraImages.map((src, i) => <Photo key={i} src={src} onRemove={() => set({ extraImages: s.extraImages.filter((_, j) => j !== i) })} />)}
       </div>
-      <label className="block text-sm">Adicionar fotos (até 5) <input type="file" accept="image/*" multiple onChange={(e) => { pick(e.target.files, false); e.target.value = ''; }} /></label>
+      <p className="text-sm font-bold">Fotos da 2ª resposta: {s.extraImages.length} de 6</p>
+      <label className="block text-sm">Adicionar fotos (até 6) <input type="file" accept="image/*" multiple onChange={(e) => { pick(e.target.files, false); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Prévia da conversa</h2>
       <div className="space-y-2">

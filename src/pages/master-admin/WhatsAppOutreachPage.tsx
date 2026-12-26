@@ -111,7 +111,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
       {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{notice}</p>}
 
-      <details>
+      <details open>
         <summary className="cursor-pointer font-bold">Mensagens e fotos do bot</summary>
         <div className="mt-3"><BotContent {...tab} /></div>
       </details>
