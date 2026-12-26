@@ -6,19 +6,12 @@ export async function autoSend(category = 'global'): Promise<string> {
   const overview = await api.overview();
   if (overview.instance.state !== 'open') return 'Conecte o WhatsApp para o envio começar.';
   const active = (await api.categories()).find((c) => c.active);
-  if (active && active.id !== category) return 'Contatos guardados. Eles serão enviados quando você rodar a categoria deles.';
-  const { data: all } = await api.campaigns(1);
-  const campaigns = all.filter((c) => (c.category ?? 'global') === category);
-  if (campaigns.some((c) => c.status === 'RUNNING')) return 'Os novos contatos entram na campanha que já está ligada.';
-  if (campaigns.some((c) => c.status === 'PAUSED')) return 'Há uma campanha pausada. Retome na aba Enviar.';
-  if (!overview.leads.NEW) return 'Não há contatos novos para enviar.';
+  if (!active || active.id !== category) return 'Ative a categoria em Mensagens antes de iniciar o envio.';
+  if (active.running) return 'Já existe uma campanha ligada nesta categoria. Acompanhe a fila em Campanhas.';
+  if (active.paused) return 'Há uma campanha pausada. Retome em Campanhas.';
+  if (!active.newCount) return 'Não há contatos novos nesta categoria.';
   const own = category === 'global' ? '' : (await api.settings(category)).firstMessage;
-  const campaign = await api.create({ name: `Envio automático: ${active?.name ?? 'Barbearia'}`, message: own || READY_MESSAGE });
-  try {
-    await api.action(campaign.id, 'start');
-  } catch (e) {
-    await api.action(campaign.id, 'cancel');
-    throw e;
-  }
+  const campaign = await api.create({ category, name: `Envio automático: ${active.name}`, message: own || READY_MESSAGE });
+  await api.action(campaign.id, 'start');
   return `Envio ligado: até ${overview.limits.dailyLimit} por dia.`;
 }

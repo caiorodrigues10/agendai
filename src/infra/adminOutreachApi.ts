@@ -5,6 +5,9 @@ export type LeadStatus = 'NEW' | 'SENT' | 'REPLIED' | 'OPTED_OUT' | 'INVALID';
 export type CampaignStatus = 'DRAFT' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'CANCELED';
 
 export interface OutreachOverview {
+  activeCategory?: string;
+  nextWindowAt?: string | null;
+  utcOffsetHours?: number;
   runningCampaigns?: number;
   workerAlive?: boolean;
   webhookOk?: boolean | null;
@@ -13,11 +16,13 @@ export interface OutreachOverview {
   lastInboundAt?: string | null;
   paused?: boolean;
   instance: { configured: boolean; instanceName: string | null; state: 'open' | 'connecting' | 'close' | 'unreachable' };
-  limits: { dailyLimit: number; windowStartHour: number; windowEndHour: number };
+  limits: { sendDays?: number[]; dailyLimit: number; windowStartHour: number; windowEndHour: number };
   sentToday: number;
   leads: Partial<Record<LeadStatus, number>>;
 }
 export interface OutreachLead {
+  category?: string;
+
   id: string;
   phone: string;
   name: string | null;
@@ -25,6 +30,10 @@ export interface OutreachLead {
   status: LeadStatus;
 }
 export interface OutreachCampaign {
+  pendingCount?: number;
+  sendingCount?: number;
+  sentToday?: number;
+  lastSentAt?: string | null;
   category?: string;
   id: string;
   name: string;
@@ -62,6 +71,9 @@ export interface OutreachCategory {
   id: string;
   name: string;
   active: boolean;
+  newCount?: number;
+  running?: boolean;
+  paused?: boolean;
 }
 
 export interface OutreachSettings {
@@ -76,7 +88,7 @@ export interface OutreachSettings {
 
 export interface QueueContact { id: string; name: string | null; phone: string }
 export interface OutreachQueue {
-  campaign: { id: string; name: string } | null;
+  campaign: { id: string; name: string; category?: string } | null;
   nextAt: string | null;
   reason: string | null;
   pending: number;
@@ -87,7 +99,7 @@ export interface OutreachQueue {
 export const adminOutreachApi = {
   queue: () => data<OutreachQueue>('/queue'),
   retry: (id: string) => data(`/recipients/${id}/retry`, 'POST'),
-  test: (phone: string, kind: 'first' | 'followUp', message: string) => data('/test', 'POST', { phone, kind, message }),
+  test: (phone: string, kind: 'first' | 'followUp', message: string, category: string) => data('/test', 'POST', { phone, kind, message, category }),
   categories: () => data<OutreachCategory[]>('/categories'),
   activate: (category: string) => data(`/categories/${category}/activate`, 'POST'),
   settings: (category = 'global') => data<OutreachSettings>(`/settings?category=${category}`),
@@ -109,7 +121,7 @@ export const adminOutreachApi = {
     data<ImportResult>('/leads/import', 'POST', { text, ...(source ? { source } : {}), ...(category ? { category } : {}) }),
   optOut: (id: string) => data(`/leads/${id}/opt-out`, 'POST'),
   campaigns: (page: number) => call<Paged<OutreachCampaign>>(`/campaigns?page=${page}&limit=10`),
-  create: (body: { name: string; message: string; imageUrl?: string }) => data<{ id: string }>('/campaigns', 'POST', body),
+  create: (body: { category: string; name: string; message: string; imageUrl?: string }) => data<{ id: string }>('/campaigns', 'POST', body),
   preview: (message: string) => data<{ text: string }>('/campaigns/preview', 'POST', { message, name: 'Maria' }),
   action: (id: string, action: 'start' | 'pause' | 'resume' | 'cancel', body: object = {}) =>
     data(`/campaigns/${id}/${action}`, 'POST', body),

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { adminOutreachApi as api } from '../../../infra/adminOutreachApi';
+import { CategorySelect } from './CategorySelect';
 import { autoSend } from './autoSend';
 import { isValidPhone, parseList } from './phone';
 import { ACCEPTED_FILES, readContacts } from './readContacts';
@@ -16,7 +17,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   const { list: categories, active } = useCategories();
   const [chosen, setChosen] = useState('');
   const category = chosen || active.id;
-  const afterSave = async () => (auto ? ` ${await autoSend(category)}` : '');
+  const afterSave = async () => (auto && active.id === category ? ` ${await autoSend(category)}` : '');
   const rows = parseList(list);
   const valid = rows.filter((r) => r.valid);
 
@@ -24,7 +25,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
     run(async () => {
       const r = await api.importLeads(text, source.trim(), category);
       clear();
-      const next = await afterSave();
+      const next = await afterSave().catch(() => ' Contato salvo. Confira a campanha antes de tentar iniciar de novo.');
       setResult(`${r.imported} adicionados, ${r.alreadyExisted} já existiam, ${r.optedOutIgnored} tinham saído, ${r.invalid} inválidos.${next}`);
     });
 
@@ -47,7 +48,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
     setList(bad.map((r) => r.line).join('\n'));
     const summary = `${total.imported} adicionados, ${total.alreadyExisted} já existiam, ${total.optedOutIgnored} tinham saído, ${total.invalid + bad.length} inválidos.`;
     setResult(summary);
-    const next = await afterSave().catch(() => 'Os contatos foram salvos, mas o envio não ligou. Confira a aba Enviar.');
+    const next = await afterSave().catch(() => 'Os contatos foram salvos, mas o envio não ligou. Confira a aba Campanhas.');
     setResult(`${summary}${next}`);
   };
 
@@ -78,13 +79,10 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   return (
     <div className={card}>
       <h2 className="text-lg font-bold">Adicionar contatos</h2>
-      <label className="block text-sm font-bold">Categoria destes contatos
-        <select className={input} value={category} onChange={(e) => setChosen(e.target.value)}>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? ' (rodando)' : ''}</option>)}
-        </select>
-      </label>
+      <CategorySelect list={categories} value={category} onChange={setChosen} />
+      {category !== active.id && <p className="text-sm text-warning">Esta categoria está inativa. Os contatos serão apenas cadastrados.</p>}
       <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+        <input type="checkbox" checked={auto && category === active.id} disabled={busy || category !== active.id} onChange={(e) => setAuto(e.target.checked)} />
         Começar a enviar a mensagem pronta assim que os contatos forem salvos
       </label>
       <input className={input} maxLength={120} aria-label="Origem" placeholder="De onde vieram? Ex.: indicações (opcional)" value={source} onChange={(e) => setSource(e.target.value)} />
@@ -119,7 +117,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>{auto ? 'Salvar e enviar para' : 'Salvar'} {valid.length} contatos</button>
+            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>{auto && category === active.id ? 'Salvar e enviar para' : 'Salvar'} {valid.length} contatos</button>
             <button type="button" className={secondary} onClick={() => setList('')}>Limpar</button>
           </div>
         </>

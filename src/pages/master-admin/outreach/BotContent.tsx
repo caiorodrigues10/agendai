@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type OutreachSettings } from '../../../infra/adminOutreachApi';
 import { card, input, primary, secondary, type TabProps } from './shared';
 import { READY_MESSAGE } from './readyMessage';
+import { ActivateCategory } from './CampaignState';
 import { CategorySelect } from './CategorySelect';
 import { useCategories } from './useCategories';
 
@@ -86,29 +87,26 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
         {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
       </div>
 
-      <button type="button" className={primary} onClick={() => void run(async () => { await api.saveSettings(s, category); window.dispatchEvent(new Event('outreach-settings-saved')); }, 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
+      <button type="button" className={primary} onClick={() => void run(async () => { await api.saveSettings(s, category); }, 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
     </fieldset>
   );
 }
 
 export function BotContent(props: TabProps) {
   const { list, active } = useCategories();
-  const [chosen, setId] = useState('');
+  const [chosen, setId] = useState(active.id);
   const id = chosen || active.id;
 
   return (
     <div className="space-y-3">
       <div className={card}>
-        <CategorySelect list={list} value={id} onChange={(next) => {
-          setId(next);
-          if (props.canManage && next !== active.id) void props.run(async () => {
-            await api.activate(next);
-            window.dispatchEvent(new Event('outreach-settings-saved'));
-          }, 'Categoria trocada: mensagens, fotos e envios agora são dela.');
-        }} />
-        <p className="text-sm">Rodando agora: <strong>{active.name}</strong></p>
+        <CategorySelect list={list} value={id} onChange={setId} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm">Envios ativos em <strong>{active.name}</strong>. Editar mensagens não troca a categoria de envio.</p>
+          <ActivateCategory id={id} {...props} />
+        </div>
       </div>
-      <CategoryContent key={id} category={id} {...props} />
+      {id && <CategoryContent key={id} category={id} {...props} />}
     </div>
   );
 }

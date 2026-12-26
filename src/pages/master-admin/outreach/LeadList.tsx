@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { adminOutreachApi as api, type OutreachLead, type OutreachOverview, type Paged } from '../../../infra/adminOutreachApi';
+import { useCategories } from './useCategories';
 import { Badge, card, input, LABEL, Pager, secondary, type TabProps } from './shared';
 
 export interface LeadFilter { page: number; status: string; search: string }
@@ -12,6 +13,7 @@ interface Props extends Pick<TabProps, 'canManage' | 'ask'> {
 }
 
 export function LeadList({ leads, counts, filter, onFilter, canManage, ask }: Props) {
+  const { list } = useCategories();
   const [typed, setTyped] = useState(filter.search);
   return (
     <div className={card}>
@@ -34,7 +36,7 @@ export function LeadList({ leads, counts, filter, onFilter, canManage, ask }: Pr
             <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 font-bold">{(lead.name || '?').charAt(0).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
               <strong className="block truncate">{lead.name || 'Sem nome'}</strong>
-              <span className="text-text-muted">{lead.phone}{lead.source ? `, ${lead.source}` : ''}</span>
+              <span className="text-text-muted">{lead.phone} · {list.find((c) => c.id === (lead.category ?? 'global'))?.name ?? lead.category}{lead.source ? `, ${lead.source}` : ''}</span>
             </span>
             <Badge status={lead.status} />
             {canManage && lead.status !== 'OPTED_OUT' && (

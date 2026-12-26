@@ -1,8 +1,10 @@
 import React from 'react';
 import type { OutreachOverview } from '../../../infra/adminOutreachApi';
+import { useCategories } from './useCategories';
 import { card } from './shared';
 
-export function BotStatus({ overview }: { overview: OutreachOverview }) {
+export function BotStatus({ overview, onConnect }: { overview: OutreachOverview; onConnect: () => void }) {
+  const { active } = useCategories();
   const connected = overview.instance.state === 'open';
   const ok = connected && overview.workerAlive && !overview.paused && overview.webhookOk === true;
   const problems = [
@@ -12,19 +14,25 @@ export function BotStatus({ overview }: { overview: OutreachOverview }) {
     overview.webhookOk === false && 'as respostas não estão chegando (clique em "Reativar o recebimento de respostas" na etapa Conectar)',
     overview.webhookOk == null && 'não foi possível confirmar se as respostas chegam',
   ].filter(Boolean);
-  const running = connected && overview.workerAlive && !overview.paused;
+  const stats = [
+    ['Enviados hoje', overview.sentToday + ' / ' + overview.limits.dailyLimit],
+    ['Categoria ativa', active.name],
+    ['Novos na categoria', active.id ? active.newCount ?? 0 : '—'],
+  ];
   return (
-    <div role="status" className={card}>
-      <p className="flex items-center gap-2 font-bold">
-        <span aria-hidden className={`h-3 w-3 rounded-full ${ok ? 'bg-green-500' : running ? 'bg-yellow-500' : 'bg-red-500'}`} />
-        {ok ? 'Bot rodando' : running ? 'Bot enviando, mas verifique as respostas' : 'Bot parado'}
-      </p>
-      <p className="text-sm text-text-muted">
-        {problems.length ? `Atenção: ${problems.join(', ')}.` : `${overview.runningCampaigns ?? 0} campanha(s) em envio, ${overview.sentToday} mensagem(ns) hoje.`}
-      </p>
-      <p className="text-xs text-text-muted">
-        Última resposta recebida: {overview.lastInboundAt ? new Date(overview.lastInboundAt).toLocaleString('pt-BR') : 'nenhuma registrada'}.
-      </p>
+    <div className={card + ' bg-surface'}>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {stats.map(([label, value]) => <div key={label} className="min-w-0">
+          <p className="text-xs text-text-muted">{label}</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{value}</p>
+        </div>)}
+        <button type="button" onClick={onConnect} className="text-left">
+          <span className="block text-xs text-text-muted">WhatsApp</span>
+          <strong className={`mt-1 block text-base ${ok ? 'text-accent' : 'text-warning'}`}>{ok ? 'Conectado' : 'Verificar conexão'}</strong>
+        </button>
+      </div>
+      {problems.length > 0 && <p role="alert" className="border-t border-border pt-3 text-sm text-warning">{problems.join(' · ')}</p>}
+      {overview.lastInboundAt && <p className="text-xs text-text-muted">Última resposta recebida em {new Date(overview.lastInboundAt).toLocaleString('pt-BR')}</p>}
       {Boolean(overview.photoFailures) && (
         <p role="alert" className="text-sm text-danger">{overview.photoFailures} foto(s) extra(s) falharam ao enviar nas últimas 24h.</p>
       )}

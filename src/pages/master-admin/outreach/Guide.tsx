@@ -8,9 +8,9 @@ export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (s
   const steps: { title: string; text: string; go?: Step; action?: string; done?: boolean }[] = [
     { title: 'Conecte o WhatsApp de divulgação', text: 'Use um chip só para isso. Se a tela já mostrar “Número conectado”, toque em “Reativar o recebimento de respostas”.', go: 'connect', action: 'Abrir conexão', done: overview.instance.state === 'open' },
     { title: 'Coloque os contatos', text: 'Digite um por um ou envie planilhas (.xlsx, .csv) ou contatos do celular (.vcf). Use só quem tem algum vínculo ou interesse.', go: 'contacts', action: 'Abrir contatos', done: Object.values(overview.leads).some((n) => (n ?? 0) > 0) },
-    { title: 'Teste com o seu número', text: 'Com “Começar a enviar” marcado, adicione só o seu número primeiro. A mensagem pronta sai sozinha. Confira se a foto e o texto chegaram.', go: 'contacts', action: 'Testar' },
-    { title: 'Envie a lista', text: `Suba a planilha: o cadastro é automático e o envio liga sozinho com o WhatsApp conectado. Saem até ${dailyLimit} por dia, das ${windowStartHour}h às ${windowEndHour}h (por padrão, de segunda a sexta). Novos contatos entram na fila sozinhos.` },
-    { title: 'Parar ou trocar a mensagem', text: 'Na aba Enviar você pode pausar o envio. O texto e as fotos são trocados na aba Mensagens.', go: 'campaigns', action: 'Abrir campanhas' },
+    { title: 'Teste com o seu número', text: 'Em Campanhas, abra Testar mensagem. O teste usa o conteúdo salvo da categoria ativa.', go: 'campaigns', action: 'Abrir campanhas' },
+    { title: 'Envie a lista', text: `Na importação, confira a categoria e a opção de começar a enviar. O limite é de ${dailyLimit} por dia, das ${windowStartHour}h às ${windowEndHour}h nos dias indicados no topo.` },
+    { title: 'Troque de categoria', text: 'Em Mensagens, selecione a categoria e confirme a ativação. As outras categorias ficarão em espera.', go: 'messages', action: 'Abrir mensagens' },
     { title: 'Acompanhe e responda', text: 'Quem responder aparece como “Respondeu”. Continue a conversa pelo WhatsApp do chip.', go: 'contacts', action: 'Ver respostas' },
   ];
 
