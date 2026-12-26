@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import type { OutreachOverview } from '../../../infra/adminOutreachApi';
-import { card, secondary } from './shared';
 
 export type Step = 'connect' | 'contacts' | 'campaigns' | 'messages';
 
 export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (step: Step) => void }) {
-  const [open, setOpen] = useState(() => overview.instance.state !== 'open' || !Object.values(overview.leads).some((n) => (n ?? 0) > 0));
   const { dailyLimit, windowStartHour, windowEndHour } = overview.limits;
   const steps: { title: string; text: string; go?: Step; action?: string; done?: boolean }[] = [
     { title: 'Conecte o WhatsApp de divulgação', text: 'Use um chip só para isso. Se a tela já mostrar “Número conectado”, toque em “Reativar o recebimento de respostas”.', go: 'connect', action: 'Abrir conexão', done: overview.instance.state === 'open' },
@@ -17,12 +15,10 @@ export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (s
   ];
 
   return (
-    <section className={card}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Como fazer uma divulgação</h2>
-        <button type="button" className={secondary} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Ocultar' : 'Mostrar passo a passo'}</button>
-      </div>
-      {open && (
+    <details className="rounded-2xl border border-border px-3">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Como usar (passo a passo)</summary>
+      <div className="space-y-4 pb-3">
+        <p className="text-sm text-text-muted"><strong>Contato</strong> é quem recebe. <strong>Categoria</strong> é o ramo, como Barbearia, e define textos e fotos. <strong>Campanha</strong> é o envio para os contatos de uma categoria.</p>
         <ol className="space-y-4">
           {steps.map((step, i) => (
             <li key={step.title} className="flex gap-3">
@@ -35,7 +31,7 @@ export function Guide({ overview, onGo }: { overview: OutreachOverview; onGo: (s
             </li>
           ))}
         </ol>
-      )}
-    </section>
+      </div>
+    </details>
   );
 }

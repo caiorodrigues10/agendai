@@ -114,11 +114,6 @@ export const WhatsAppOutreachPage: React.FC = () => {
         <p className="text-sm">Categoria rodando: <strong className="text-base">{active.name}</strong></p>
         <button type="button" className="min-h-11 text-sm font-bold underline" onClick={() => setStep('messages')}>Trocar</button>
       </div>
-      <dl className="grid gap-2 rounded-2xl bg-surface-2 p-3 text-sm sm:grid-cols-3">
-        <div><dt className="font-bold">Contato</dt><dd>A pessoa que recebe a mensagem.</dd></div>
-        <div><dt className="font-bold">Categoria</dt><dd>O ramo dela, como Barbearia. Define textos e fotos.</dd></div>
-        <div><dt className="font-bold">Campanha</dt><dd>O envio para os contatos de uma categoria.</dd></div>
-      </dl>
       <Guide overview={overview} onGo={setStep} />
       <Tabs step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
