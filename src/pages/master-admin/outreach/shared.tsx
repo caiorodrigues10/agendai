@@ -8,7 +8,7 @@ export const card = 'space-y-4 rounded-2xl border border-border p-5';
 export const LABEL: Record<string, string> = {
   NEW: 'Novo', SENT: 'Enviado', REPLIED: 'Respondeu', OPTED_OUT: 'Saiu da lista', INVALID: 'Inválido',
   DRAFT: 'Rascunho', RUNNING: 'Enviando', PAUSED: 'Pausada', COMPLETED: 'Concluída', CANCELED: 'Cancelada',
-  PENDING: 'Na fila', SENDING: 'Enviando', FAILED: 'Falhou', SKIPPED: 'Pulado',
+  PENDING: 'Na fila', SENDING: 'Validando envio', FAILED: 'Falhou', SKIPPED: 'Pulado',
 };
 
 export interface Confirm { title: string; message: string; run: () => Promise<unknown> }

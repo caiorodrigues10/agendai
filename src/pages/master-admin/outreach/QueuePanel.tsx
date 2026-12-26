@@ -27,6 +27,14 @@ function validTest(overview: OutreachOverview, busy: boolean, category: string, 
   return !busy && !overview.paused && !!category && overview.instance.state === 'open' && isValidPhone(phone);
 }
 
+function cycleReason(reason: string | null) {
+  if (!reason) return null;
+  if (reason === 'próximo envio') return 'Solicitação registrada. Aguardando o intervalo e a próxima confirmação da Evolution.';
+  if (reason.includes('destinatário')) return 'O contato ainda está sendo confirmado pela Evolution. A fila tentará novamente.';
+  if (reason.includes('falha transitória')) return 'A Evolution apresentou uma falha temporária. O contato voltou para a fila.';
+  return reason;
+}
+
 export function QueuePanel({ canManage, busy, run, ask, overview, queue }: TabProps & { overview: OutreachOverview; queue: OutreachQueue | null }) {
   const { active } = useCategories();
   const [now, setNow] = useState(() => Date.now());
@@ -62,7 +70,16 @@ export function QueuePanel({ canManage, busy, run, ask, overview, queue }: TabPr
             : !next ? <p className="text-sm text-text-muted">Sem contatos pendentes.</p>
             : at > now ? <p className="text-sm">Próxima verificação em <strong className="text-xl tabular-nums">{countdown(at - now)}</strong></p>
             : <p className="text-sm text-text-muted">Aguardando atualização da fila.</p>}
-          {queue.reason && <p className="text-xs text-text-muted">Último ciclo · {queue.reason === 'próximo envio' ? 'Envio registrado. Aguardando o intervalo entre mensagens.' : queue.reason}</p>}
+          {queue.reason && <p className="text-xs text-text-muted">Último ciclo · {cycleReason(queue.reason)}</p>}
+          <div className="rounded-xl border border-border bg-surface-2/40 p-3 text-sm">
+            <p className="font-bold">Como acompanhamos cada envio</p>
+            <div className="mt-2 grid gap-2 text-xs text-text-muted sm:grid-cols-3">
+              <p><strong className="block text-text-primary">1. Destinatário</strong>O número é conferido na Evolution antes do disparo.</p>
+              <p><strong className="block text-text-primary">2. Aceite</strong>A mensagem precisa retornar um ID do provedor.</p>
+              <p><strong className="block text-text-primary">3. Entrega</strong>O status posterior vem pelos eventos de atualização.</p>
+            </div>
+            <p className="mt-2 text-xs text-text-muted">A fila não deve tratar uma resposta sem confirmação como entrega concluída.</p>
+          </div>
           {!blocked && next && <details>
           <summary className="cursor-pointer py-2 text-sm font-bold">Próximos contatos · previsão</summary>
           <ul className="space-y-1 text-sm">
