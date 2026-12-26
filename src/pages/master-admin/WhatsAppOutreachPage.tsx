@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { adminOutreachApi as api, type OutreachCampaign, type OutreachLead, type OutreachOverview, type Paged } from '../../infra/adminOutreachApi';
 import { SectionError } from '../../components/patterns';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -26,15 +26,24 @@ function useOutreach() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState('');
+  const requestId = useRef(0);
 
   const load = useCallback(async () => {
-    try {
-      const [overview, leads, campaigns] = await Promise.all([api.overview(), api.leads(filter.page, filter.status, filter.search), api.campaigns(page)]);
-      setData({ overview, leads, campaigns });
-      setLoadError('');
-    } catch (e) {
-      setLoadError(message(e));
-    }
+    const currentRequest = ++requestId.current;
+    const [overview, leads, campaigns] = await Promise.allSettled([
+      api.overview(), api.leads(filter.page, filter.status, filter.search), api.campaigns(page),
+    ]);
+    if (currentRequest !== requestId.current) return;
+    const failed = [overview, leads, campaigns].find((result) => result.status === 'rejected');
+    setLoadError(failed?.status === 'rejected' ? message(failed.reason) : '');
+    setData((previous) => {
+      if (!previous && (overview.status !== 'fulfilled' || leads.status !== 'fulfilled' || campaigns.status !== 'fulfilled')) return null;
+      return {
+        overview: overview.status === 'fulfilled' ? overview.value : previous!.overview,
+        leads: leads.status === 'fulfilled' ? leads.value : previous!.leads,
+        campaigns: campaigns.status === 'fulfilled' ? campaigns.value : previous!.campaigns,
+      };
+    });
   }, [filter, page]);
 
   useEffect(() => {
