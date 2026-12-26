@@ -57,6 +57,7 @@ const data = <T>(path: string, method?: HttpMethod, body?: unknown) =>
   call<{ data: T }>(path, method, body).then((r) => r.data);
 
 export interface OutreachSettings {
+  name?: string;
   firstMessage: string;
   followUpMessage: string;
   firstImage: string | null;
@@ -79,9 +80,10 @@ export const adminOutreachApi = {
   queue: () => data<OutreachQueue>('/queue'),
   retry: (id: string) => data(`/recipients/${id}/retry`, 'POST'),
   test: (phone: string, kind: 'first' | 'followUp', message: string) => data('/test', 'POST', { phone, kind, message }),
-  settings: () => data<OutreachSettings>('/settings'),
+  categories: () => data<{ id: string; name: string }[]>('/categories'),
+  settings: (category = 'global') => data<OutreachSettings>(`/settings?category=${category}`),
   defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
-  saveSettings: (s: OutreachSettings) => data<OutreachSettings>('/settings', 'PUT', s),
+  saveSettings: (s: OutreachSettings, category = 'global') => data<OutreachSettings>(`/settings?category=${category}`, 'PUT', s),
   overview: () => data<OutreachOverview>('/overview'),
   provision: (phoneNumber?: string) =>
     data<{ qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean }>(

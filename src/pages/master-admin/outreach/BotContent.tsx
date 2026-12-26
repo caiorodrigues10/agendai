@@ -38,12 +38,12 @@ function Bubble({ text, image, mine = true }: { text?: string; image?: string | 
 const sample = (text: string) =>
   text.replace(/\{\{\s*nome\s*\}\}/gi, 'Maria').replace(/\{\{\s*link\s*\}\}/gi, 'https://agendaja.dev.br/').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
 
-export function BotContent({ canManage, busy, run }: TabProps) {
+function CategoryContent({ canManage, busy, run, category }: TabProps & { category: string }) {
   const [s, setS] = useState<OutreachSettings | null>(null);
   const [failed, setFailed] = useState(false);
   const [art, setArt] = useState<string | null>(null);
   useEffect(() => { api.defaultImage().then((r) => setArt(r.image && `data:image/png;base64,${r.image}`)).catch(() => setArt(null)); }, []);
-  useEffect(() => { api.settings().then(setS).catch(() => setFailed(true)); }, []);
+  useEffect(() => { api.settings(category).then(setS).catch(() => setFailed(true)); }, [category]);
   if (!s) return <div className={card}>{failed ? 'Não foi possível carregar. Recarregue a página.' : 'Carregando…'}</div>;
 
   const set = (patch: Partial<OutreachSettings>) => setS((old) => ({ ...old!, ...patch }));
@@ -86,7 +86,43 @@ export function BotContent({ canManage, busy, run }: TabProps) {
         {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
       </div>
 
-      <button type="button" className={primary} onClick={() => void run(async () => { await api.saveSettings(s); window.dispatchEvent(new Event('outreach-settings-saved')); }, 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
+      <button type="button" className={primary} onClick={() => void run(async () => { await api.saveSettings(s, category); window.dispatchEvent(new Event('outreach-settings-saved')); }, 'Mensagens e fotos salvas.')}>Salvar mensagens e fotos</button>
     </fieldset>
+  );
+}
+
+export function BotContent(props: TabProps) {
+  const [list, setList] = useState([{ id: 'global', name: 'Barbearia' }]);
+  const [id, setId] = useState('global');
+  const [name, setName] = useState('');
+  useEffect(() => { api.categories().then(setList).catch(() => undefined); }, []);
+
+  const create = () =>
+    void props.run(async () => {
+      const newId = `cat-${Date.now().toString(36)}`;
+      await api.saveSettings({ name: name.trim(), firstMessage: '', followUpMessage: '', firstImage: null, extraImages: [], overrideCampaigns: false, interestWords: '' }, newId);
+      setList(await api.categories());
+      setId(newId);
+      setName('');
+    }, 'Categoria criada.');
+
+  return (
+    <div className="space-y-3">
+      <div className={card}>
+        <label className="block text-sm font-bold">Categoria
+          <select className={input} value={id} onChange={(e) => setId(e.target.value)}>
+            {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        {props.canManage && (
+          <div className="flex flex-wrap gap-2">
+            <input className={input} maxLength={60} aria-label="Nome da nova categoria" placeholder="Nova categoria, ex.: Salão de beleza" value={name} onChange={(e) => setName(e.target.value)} />
+            <button type="button" className={secondary} disabled={props.busy || name.trim().length < 2} onClick={create}>Criar categoria</button>
+          </div>
+        )}
+        {id !== 'global' && <p className="text-sm">Só cadastro por enquanto: o bot continua enviando a categoria Barbearia.</p>}
+      </div>
+      <CategoryContent key={id} category={id} {...props} />
+    </div>
   );
 }
