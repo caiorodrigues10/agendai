@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type OutreachSettings } from '../../../infra/adminOutreachApi';
 import { card, input, primary, secondary, type TabProps } from './shared';
+import { READY_MESSAGE } from './readyMessage';
 import { useCategories } from './useCategories';
 
 /** Reduz a foto para JPEG de até 1280px antes de enviar. */
@@ -35,6 +36,8 @@ function Bubble({ text, image, mine = true }: { text?: string; image?: string | 
   );
 }
 
+const FOLLOW_UP = 'Que bom! 😊 Olha mais um pouco do AgendaJá. O primeiro mês é grátis, depois é só R$ 15 por mês:\nhttps://agendaja.dev.br/';
+
 /** Mostra um exemplo: nome "Maria" e a primeira opção de cada {a|b}. */
 const sample = (text: string) =>
   text.replace(/\{\{\s*nome\s*\}\}/gi, 'Maria').replace(/\{\{\s*link\s*\}\}/gi, 'https://agendaja.dev.br/').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
@@ -44,7 +47,7 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
   const [failed, setFailed] = useState(false);
   const [art, setArt] = useState<string | null>(null);
   useEffect(() => { api.defaultImage().then((r) => setArt(r.image && `data:image/png;base64,${r.image}`)).catch(() => setArt(null)); }, []);
-  useEffect(() => { api.settings(category).then(setS).catch(() => setFailed(true)); }, [category]);
+  useEffect(() => { api.settings(category).then((r) => setS(category !== 'global' ? r : { ...r, firstMessage: r.firstMessage || READY_MESSAGE, followUpMessage: r.followUpMessage || FOLLOW_UP })).catch(() => setFailed(true)); }, [category]);
   if (!s) return <div className={card}>{failed ? 'Não foi possível carregar. Recarregue a página.' : 'Carregando…'}</div>;
 
   const set = (patch: Partial<OutreachSettings>) => setS((old) => ({ ...old!, ...patch }));
@@ -81,9 +84,9 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
 
       <h2 className="text-lg font-bold">Prévia da conversa</h2>
       <div className="space-y-2">
-        <Bubble image={s.firstImage ?? art} text={s.overrideCampaigns && s.firstMessage ? sample(s.firstMessage) : '(texto da campanha)'} />
+        <Bubble image={s.firstImage ?? art} text={(category !== 'global' || s.overrideCampaigns) && s.firstMessage ? sample(s.firstMessage) : category === 'global' ? sample(READY_MESSAGE) : '(sem mensagem salva)'} />
         <Bubble mine={false} text={s.interestWords.split(',')[0].trim() || 'quero'} />
-        <Bubble text={s.followUpMessage ? sample(s.followUpMessage) : 'Que bom! 😊 Olha mais um pouco do AgendaJá. O primeiro mês é grátis, depois é só R$ 15 por mês:\nhttps://agendaja.dev.br/'} />
+        <Bubble text={sample(s.followUpMessage || FOLLOW_UP)} />
         {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
       </div>
 
