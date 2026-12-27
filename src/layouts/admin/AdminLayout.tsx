@@ -7,6 +7,7 @@ import {
 } from 'react-icons/lu';
 import { useAuth } from '../../contexts/AuthContext';
 import { ThemeToggle } from '../../components/infra/ThemeToggle';
+import { AdminSelects } from './AdminSelects';
 import { INTERNAL_PERMISSIONS, hasInternalPermission, type InternalPermission } from '../../utils/internalPermissions';
 
 const NAV_ITEMS: {
@@ -167,6 +168,7 @@ export const AdminLayout: React.FC = () => {
           </div>
         </main>
       </div>
+      <AdminSelects />
     </div>
   );
 };
