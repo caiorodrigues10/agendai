@@ -72,7 +72,7 @@ function Management({ c, mismatch, needsActivation, connected, canManage, busy, 
   return <>
         {canManage && c.status === 'DRAFT' && (
           <>
-            <input className={`${input} max-w-44`} type="number" min={1} max={5000} aria-label="Máximo de contatos" placeholder="Máximo (todos)" value={limit} onChange={(e) => setLimit(e.target.value)} />
+            <input className={`${input} sm:max-w-44`} type="number" min={1} max={5000} aria-label="Máximo de contatos" placeholder="Máximo (todos)" value={limit} onChange={(e) => setLimit(e.target.value)} />
             <button type="button" className={primary} disabled={busy || mismatch || !connected} onClick={start}>Iniciar envio</button>
           </>
         )}
@@ -97,7 +97,7 @@ function Actions(props: ActionsProps) {
     return () => { current = false; };
   }, [c, page]);
   return <>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-2 sm:flex sm:flex-wrap">
         <Management {...props} />
         <button type="button" className={secondary} onClick={() => { setPage(page ? null : 1); setRecipients(null); setFailed(false); }}>{page ? 'Ocultar destinatários' : 'Ver destinatários'}</button>
       </div>

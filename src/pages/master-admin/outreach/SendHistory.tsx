@@ -42,7 +42,7 @@ export function SendHistory({ channel, refresh }: { channel: string; refresh: st
         {rows.map((r) => {
           const [label, tone] = STATUS[r.status];
           return (
-            <li key={r.id} className="rounded-xl bg-surface-2 p-2">
+            <li key={r.id} className="rounded-xl bg-surface-2 p-3 motion-safe:animate-page-in">
               <span className="flex flex-wrap justify-between gap-x-3">
                 <span className="break-all">{r.name ? `${r.name} · ` : ''}{r.phone}</span>
                 <strong className={tone}>{label}</strong>

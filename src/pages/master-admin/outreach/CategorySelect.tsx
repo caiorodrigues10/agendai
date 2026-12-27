@@ -19,7 +19,7 @@ export function CategorySelect({ list, value, onChange }: { list: OutreachCatego
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
-        <div className="space-y-2 rounded-xl border border-border p-2">
+        <div className="space-y-2 rounded-xl border border-border p-2 motion-safe:animate-fade-in-down">
           <input className={input} onKeyDown={(e) => { if (e.key === 'Escape') { close(); trigger.current?.focus(); } }} aria-label="Buscar categoria" placeholder="Buscar categoria…" value={search} onChange={(e) => setSearch(e.target.value)} />
           <ul className="grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2">
             {found.map((c) => (

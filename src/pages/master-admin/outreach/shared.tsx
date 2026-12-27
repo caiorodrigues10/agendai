@@ -1,9 +1,9 @@
 import React from 'react';
 
-export const input = 'w-full min-h-11 rounded-xl border border-border bg-transparent px-3 py-2 text-sm';
-export const primary = 'min-h-11 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50';
-export const secondary = 'min-h-11 rounded-xl border border-border px-4 text-sm hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50';
-export const card = 'space-y-4 rounded-2xl border border-border p-5';
+export const input = 'w-full min-h-11 rounded-xl border border-border bg-transparent px-3 py-2 text-base sm:text-sm';
+export const primary = 'transition active:scale-[0.97] min-h-11 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50';
+export const secondary = 'transition active:scale-[0.97] min-h-11 rounded-xl border border-border px-4 text-sm hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50';
+export const card = 'space-y-4 rounded-2xl border border-border p-4 sm:p-5';
 
 export const LABEL: Record<string, string> = {
   NEW: 'Novo', SENT: 'Enviado', REPLIED: 'Respondeu', OPTED_OUT: 'Saiu da lista', INVALID: 'Inválido',

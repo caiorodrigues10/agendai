@@ -41,11 +41,11 @@ export function NumbersSummary({ onChannel }: { onChannel: (channel: string) => 
         </p>
       )}
       {stale && <p className="text-xs text-warning">Não foi possível atualizar o resumo. Os dados podem estar antigos.</p>}
-      <ul className="space-y-2">
+      <ul className="flex snap-x gap-2 overflow-x-auto pb-1 sm:block sm:space-y-2">
         {rows.map((n) => (
-          <li key={n.channel}>
+          <li key={n.channel} className="w-[85%] shrink-0 snap-start sm:w-auto">
             <button type="button" onClick={() => onChannel(n.channel)} aria-current={channel === n.channel ? 'true' : undefined}
-              className={`w-full min-h-11 rounded-xl border px-3 py-2 text-left text-sm ${n.state !== 'open' || n.failures > 0 ? 'border-danger' : channel === n.channel ? 'border-accent' : 'border-border'}`}>
+              className={`h-full w-full min-h-11 transition active:scale-[0.98] rounded-xl border px-3 py-2 text-left text-sm ${n.state !== 'open' || n.failures > 0 ? 'border-danger' : channel === n.channel ? 'border-accent' : 'border-border'}`}>
               <span className="flex flex-wrap items-center justify-between gap-x-4">
                 <strong>{name(n.channel)}</strong>
                 <span className={n.state !== 'open' ? 'font-bold text-danger' : ''}>{situation(n)}</span>

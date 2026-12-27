@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { LuMessageSquare, LuSend, LuSmartphone, LuUsers } from 'react-icons/lu';
+import { DailyLimit } from './outreach/DailyLimit';
 import { adminOutreachApi as api, type OutreachCampaign, type OutreachCategory, type OutreachQueue, type OutreachLead, type OutreachOverview, type Paged } from '../../infra/adminOutreachApi';
 import { SectionError } from '../../components/patterns';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -82,20 +84,25 @@ function useOutreach(channel: string) {
 }
 
 function Tabs({ step, onStep, overview }: { step: Step; onStep: (step: Step) => void; overview: OutreachOverview }) {
-  const tabs: [Step, string, string][] = [
-    ['campaigns', 'Campanhas', 'Envios e fila'],
-    ['messages', 'Mensagens', 'Textos e fotos'],
-    ['contacts', 'Contatos', `${overview.leads.NEW ?? 0} novos`],
-    ['connect', 'Conexão', overview.instance.state === 'open' ? 'Conectado' : 'Verificar número'],
+  const tabs: [Step, string, string, typeof LuSend][] = [
+    ['campaigns', 'Campanhas', 'Envios e fila', LuSend],
+    ['messages', 'Mensagens', 'Textos e fotos', LuMessageSquare],
+    ['contacts', 'Contatos', `${overview.leads.NEW ?? 0} novos`, LuUsers],
+    ['connect', 'Conexão', overview.instance.state === 'open' ? 'Conectado' : 'Verificar número', LuSmartphone],
   ];
+  const index = tabs.findIndex(([id]) => id === step);
   return (
-    <nav aria-label="Seções da divulgação" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-      {tabs.map(([id, title, detail]) => (
-        <button key={id} type="button" aria-current={step === id ? 'page' : undefined} onClick={() => onStep(id)} className={`min-h-11 rounded-xl border px-3 py-2 text-left transition-colors ${step === id ? 'border-accent bg-accent/10' : 'border-border'}`}>
-          <strong className="block text-sm sm:text-base">{title}</strong>
-          <span className="hidden text-xs text-text-muted sm:block">{detail}</span>
-        </button>
-      ))}
+    <nav aria-label="Seções da divulgação" className="sticky top-0 z-20 -mx-3 border-b border-border bg-bg px-3 sm:static sm:mx-0 sm:border-0 sm:px-0">
+      <div className="relative grid grid-cols-4 sm:gap-1.5">
+        <span aria-hidden="true" className="absolute bottom-0 left-0 h-0.5 w-1/4 rounded-full bg-accent transition-transform duration-300 ease-out sm:hidden" style={{ transform: `translateX(${index * 100}%)` }} />
+        {tabs.map(([id, title, detail, Icon]) => (
+          <button key={id} type="button" aria-current={step === id ? 'page' : undefined} onClick={() => onStep(id)} className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 py-1.5 transition active:scale-95 sm:min-h-11 sm:items-start sm:rounded-xl sm:border sm:px-3 sm:py-2 ${step === id ? 'sm:border-accent sm:bg-accent/10' : 'text-text-muted sm:border-border sm:text-text-primary'}`}>
+            <Icon aria-hidden="true" className="size-5 sm:hidden" />
+            <strong className="text-xs sm:text-base">{title}</strong>
+            <span className="hidden text-xs text-text-muted sm:block">{detail}</span>
+          </button>
+        ))}
+      </div>
     </nav>
   );
 }
@@ -164,7 +171,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
           <h1 className="text-2xl font-bold tracking-tight">Divulgação</h1>
           <p className="mt-1 text-xs text-text-muted">{days} · {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h (UTC{overview.utcOffsetHours ?? -3})</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
           {updatedAt && <span className="text-xs text-text-muted">Atualizado às {updatedAt.toLocaleTimeString('pt-BR')}</span>}
           <button type="button" disabled={refreshing || busy} className="min-h-11 rounded-xl border border-border px-4 text-sm font-bold hover:bg-surface-2" onClick={() => {
             setRefreshing(true);
@@ -180,22 +187,23 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
       {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm">{notice}</p>}
 
-      <div hidden={step !== 'campaigns'} className="space-y-4">
+      <div hidden={step !== 'campaigns'} className="space-y-4 motion-safe:animate-page-in">
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <CampaignList campaigns={campaigns} overview={overview} queue={queue} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
           <div className="min-w-0 space-y-4">
+            <DailyLimit {...tab} />
             {canManage && <SendMessage {...tab} />}
             <QueuePanel {...tab} overview={overview} queue={queue} />
             {canManage && <StartSending {...tab} />}
           </div>
         </div>
       </div>
-      <div hidden={step !== 'contacts'} className="space-y-4">
+      <div hidden={step !== 'contacts'} className="space-y-4 motion-safe:animate-page-in">
         {canManage && active.id && <AddContacts busy={busy} run={run} />}
         <LeadList leads={leads} counts={overview.leads} filter={filter} onFilter={setFilter} canManage={canManage} ask={setConfirm} />
       </div>
-      <div hidden={step !== 'messages'}>{editorOpened && <BotContent {...tab} />}</div>
-      <div hidden={step !== 'connect'} className="space-y-4">
+      <div hidden={step !== 'messages'} className="min-w-0 motion-safe:animate-page-in">{editorOpened && <BotContent {...tab} />}</div>
+      <div hidden={step !== 'connect'} className="space-y-4 motion-safe:animate-page-in">
         <ConnectTab overview={overview} {...tab} />
         <ConnectionLog channel={channel} state={overview.instance.state} />
       </div>

@@ -128,9 +128,13 @@ export interface ConnectionEvent { state: 'open' | 'close'; at: string; reason: 
 
 export interface HealthAlert { channel: string; kind: 'recovery' | 'risk'; message: string }
 
+export interface CategoryLimit { limit: number | null; sentToday: number; numberLimit: number }
+
 export interface SystemError { source: string; message: string; at: string; count: number }
 
 export const adminOutreachApi = {
+  categoryLimit: (category: string) => data<CategoryLimit>(`/category-limit?category=${category}`),
+  saveCategoryLimit: (category: string, limit: number | null) => data<CategoryLimit>(`/category-limit?category=${category}`, 'PUT', { limit }),
   health: () => data<HealthAlert[]>('/health'),
   errors: (limit = 50) => data<SystemError[]>(`/errors?limit=${limit}`),
   connectionLog: (channel?: string, limit = 50) => data<ConnectionEvent[]>(on(`/connection-log?limit=${limit}`, channel)),
