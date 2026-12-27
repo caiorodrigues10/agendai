@@ -13,6 +13,7 @@ import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
 import { ConnectionLog } from './outreach/ConnectionLog';
 import { ErrorLog } from './outreach/ErrorLog';
+import { HealthAlerts } from './outreach/HealthAlerts';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
 import { SendMessage } from './outreach/SendMessage';
 import { StartSending } from './outreach/StartSending';
@@ -173,6 +174,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
       </header>
       <NumberTabs {...tab} onChannel={onChannel} />
       <NumbersSummary onChannel={onChannel} />
+      <HealthAlerts />
       <BotStatus overview={overview} onConnect={() => setStep('connect')} />
       <Tabs step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}

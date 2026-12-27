@@ -126,9 +126,12 @@ export interface ManualSend {
 
 export interface ConnectionEvent { state: 'open' | 'close'; at: string; reason: string | null }
 
+export interface HealthAlert { channel: string; kind: 'recovery' | 'risk'; message: string }
+
 export interface SystemError { source: string; message: string; at: string; count: number }
 
 export const adminOutreachApi = {
+  health: () => data<HealthAlert[]>('/health'),
   errors: (limit = 50) => data<SystemError[]>(`/errors?limit=${limit}`),
   connectionLog: (channel?: string, limit = 50) => data<ConnectionEvent[]>(on(`/connection-log?limit=${limit}`, channel)),
   numbers: () => data<NumberSummary[]>('/numbers'),
