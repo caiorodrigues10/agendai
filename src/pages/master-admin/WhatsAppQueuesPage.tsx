@@ -106,7 +106,7 @@ export const WhatsAppQueuesPage: React.FC = () => {
   const queues = Object.keys(data?.counts ?? {});
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="space-y-4">
       <WhatsAppTabs />
       <h1 className="text-xl font-bold">WhatsApp — Filas</h1>
 

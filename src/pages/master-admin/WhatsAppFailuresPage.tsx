@@ -115,7 +115,7 @@ export const WhatsAppFailuresPage: React.FC = () => {
   if (error) return <SectionError message={error} onRetry={load} />;
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="space-y-4">
       <WhatsAppTabs />
       <h1 className="text-xl font-bold">WhatsApp — Falhas de envio</h1>
 

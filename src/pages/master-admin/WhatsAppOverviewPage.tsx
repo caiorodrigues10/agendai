@@ -79,7 +79,7 @@ export const WhatsAppOverviewPage: React.FC = () => {
   const s = data.globalSettings;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <WhatsAppTabs />
       <h1 className="text-xl font-bold">WhatsApp — Visão geral</h1>
       {error && <SectionError message={error} onRetry={() => void load()} />}

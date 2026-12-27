@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { priorityLabel } from './adminLabels';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   LuArrowLeft, LuLoader, LuTriangleAlert, LuSend, LuClock, LuCalendar, LuMessageSquare, LuLink2
@@ -105,7 +106,7 @@ export const TaskDetailPage: React.FC = () => {
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[task.priority]}`}>{task.priority}</span>
+            <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[task.priority]}`}>{priorityLabel(task.priority)}</span>
             <span className={`px-2 py-0.5 rounded text-2xs font-medium ${STATUS_COLORS[task.status]}`}>{STATUS_LABELS[task.status]}</span>
           </div>
           <h1 className="text-lg font-bold mt-1">{task.title}</h1>

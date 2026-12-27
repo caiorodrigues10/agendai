@@ -150,7 +150,7 @@ export const TicketFormDialog: React.FC<TicketFormDialogProps> = ({
         </form>
       }
       footer={
-        <div className={FORM_FOOTER}>
+        <div className={`${FORM_FOOTER} w-full`}>
           <Button
             type="button"
             variant="secondary"

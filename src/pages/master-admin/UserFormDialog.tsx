@@ -218,7 +218,7 @@ export const UserFormDialog: React.FC<UserFormDialogProps> = ({
         </form>
       }
       footer={
-        <div className={FORM_FOOTER}>
+        <div className={`${FORM_FOOTER} w-full`}>
           <Button
             type="button"
             variant="secondary"

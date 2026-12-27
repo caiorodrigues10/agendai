@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { channelLabel, priorityLabel } from './adminLabels';
 import { useNavigate } from 'react-router-dom';
 import {
   LuTicket, LuListTodo, LuClock, LuTriangleAlert, LuCircleCheck,
@@ -100,7 +101,7 @@ export const WorkSummaryPage: React.FC = () => {
               className="w-full text-left flex items-center gap-3 p-3 rounded-lg hover:bg-surface-2 transition-colors"
             >
               <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[t.priority] ?? ''}`}>
-                {t.priority}
+                {priorityLabel(t.priority)}
               </span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{t.protocol} — {t.title}</p>
@@ -125,11 +126,11 @@ export const WorkSummaryPage: React.FC = () => {
               className="w-full text-left flex items-center gap-3 p-3 rounded-lg hover:bg-surface-2 transition-colors"
             >
               <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[t.priority] ?? ''}`}>
-                {t.priority}
+                {priorityLabel(t.priority)}
               </span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{t.protocol} — {t.title}</p>
-                <p className="text-xs text-text-muted">{t.channel}</p>
+                <p className="text-xs text-text-muted">{channelLabel(t.channel)}</p>
               </div>
               <LuArrowRight size={14} className="text-text-muted shrink-0" />
             </button>

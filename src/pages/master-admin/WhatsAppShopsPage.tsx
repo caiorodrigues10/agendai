@@ -224,7 +224,7 @@ export const WhatsAppShopsPage: React.FC = () => {
   if (error) return <SectionError message={error} onRetry={() => load(meta.page)} />;
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="space-y-4">
       <WhatsAppTabs />
       <h1 className="text-xl font-bold">WhatsApp — Salões</h1>
 

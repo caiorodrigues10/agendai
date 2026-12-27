@@ -71,7 +71,7 @@ export const WhatsAppOwnerLogsPage: React.FC = () => {
   const showTable = !loading && !loadError && items.length > 0;
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="space-y-4">
       <WhatsAppTabs />
       <h1 className="text-xl font-bold">WhatsApp — Logs do assistente</h1>
 

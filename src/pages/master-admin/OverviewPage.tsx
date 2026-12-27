@@ -21,12 +21,12 @@ import {
 import { OverviewProductAdoption } from './OverviewProductAdoption';
 import { OverviewTrafficCard } from './OverviewTrafficCard';
 
-const PERIODS: { key: OverviewPeriod; label: string }[] = [
-  { key: 'today', label: 'Hoje' },
-  { key: '7d', label: '7 dias' },
-  { key: '30d', label: '30 dias' },
-  { key: '90d', label: '90 dias' },
-  { key: '12m', label: '12 meses' },
+const PERIODS: { key: OverviewPeriod; label: string; short: string }[] = [
+  { key: 'today', label: 'Hoje', short: 'Hoje' },
+  { key: '7d', label: '7 dias', short: '7d' },
+  { key: '30d', label: '30 dias', short: '30d' },
+  { key: '90d', label: '90 dias', short: '90d' },
+  { key: '12m', label: '12 meses', short: '12m' },
 ];
 
 const VALID_PERIODS = PERIODS.map((option) => option.key);
@@ -81,18 +81,20 @@ const PeriodSelector: React.FC<{
   current: OverviewPeriod;
   onChange: (next: OverviewPeriod) => void;
 }> = ({ current, onChange }) => (
-  <div className="flex min-w-0 max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-1 [scrollbar-width:none]" role="group" aria-label="Período">
+  <div className="grid min-w-0 flex-1 grid-cols-5 rounded-lg border border-border bg-surface p-1 sm:flex sm:flex-none" role="group" aria-label="Período">
     {PERIODS.map((option) => (
       <button
         key={option.key}
         type="button"
         aria-pressed={current === option.key}
+        aria-label={option.label}
         onClick={() => onChange(option.key)}
-        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-focus ${
+        className={`px-1 py-1.5 sm:px-3 text-xs font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-focus ${
           current === option.key ? 'bg-accent text-accent-fg' : 'text-text-secondary hover:bg-hover-bg'
         }`}
       >
-        {option.label}
+        <span className="sm:hidden">{option.short}</span>
+        <span className="hidden sm:inline">{option.label}</span>
       </button>
     ))}
   </div>
@@ -189,7 +191,7 @@ export const OverviewPage: React.FC = () => {
             {data.period.label} · atualizado {timeAgo(data.generatedAt, now)}
           </p>
         </div>
-        <div className="flex min-w-0 max-w-full items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <PeriodSelector current={period} onChange={changePeriod} />
           <button
             type="button"

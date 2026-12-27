@@ -266,7 +266,7 @@ export const UsersPage: React.FC = () => {
       </div>
 
       {meta && (
-        <div className="flex items-center justify-between gap-3 text-sm text-text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted">
           <span>
             {meta.total} resultado(s) · página {meta.page} de {Math.max(meta.totalPages, 1)}
           </span>

@@ -1,0 +1,37 @@
+/* Padrão visual do painel: títulos, cartões, filtros e botões iguais em todas as telas. */
+
+.admin-shell main h1 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.015em; }
+/* Título sem ícone em todas as telas (antes só algumas tinham). */
+.admin-shell main h1 > svg { display: none; }
+
+/* Cartões. */
+.admin-shell main :is(div, section, article, ul).border:is(.rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 1rem; }
+.admin-shell main .uppercase { overflow-wrap: break-word; hyphens: auto; letter-spacing: 0.02em; }
+
+/* Filtros: mesma altura, mesmo canto e a mesma seta. */
+:is(.admin-shell main, body:has(.admin-shell) [aria-modal='true']) :is(select, input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'])):not(.rounded-full) {
+  min-height: 2.75rem;
+  border-width: 1px;
+  border-radius: 0.75rem;
+  background-color: var(--ag-surface);
+}
+:is(.admin-shell main, body:has(.admin-shell) [aria-modal='true']) select:not(.rounded-full) {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2384968d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+
+/* Botões. */
+.admin-shell main button[class*='rounded']:not(.rounded-full, [role='switch']) { border-radius: 0.75rem; }
+.admin-shell main button:is(.border, .bg-accent, .bg-danger, .bg-success):not(.rounded-full, [role='switch'], td *) { min-height: 2.5rem; }
+
+@media (max-width: 639px) {
+  .admin-shell main .p-5 { padding: 0.875rem; }
+  /* Números grandes cabem no cartão sem partir no meio. */
+  .admin-shell main :is(.text-2xl, .text-3xl) { font-size: 1.25rem; overflow-wrap: normal; }
+  /* Paginação: os botões vão para baixo em vez de espremer o texto. */
+  .admin-shell main nav:has(> button) { flex-wrap: wrap; }
+}

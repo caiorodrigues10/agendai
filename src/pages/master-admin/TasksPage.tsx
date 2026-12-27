@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { priorityLabel } from './adminLabels';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LuSearch, LuPlus, LuLoader, LuTriangleAlert, LuArrowRight, LuCalendar
@@ -112,7 +113,7 @@ export const TasksPage: React.FC = () => {
               className="w-full text-left flex flex-col items-start gap-2 p-4 hover:bg-surface-2 transition-colors sm:flex-row sm:items-center sm:gap-4"
             >
               <span className={`px-2 py-0.5 rounded text-2xs font-bold shrink-0 ${PRIORITY_COLORS[t.priority]}`}>
-                {t.priority}
+                {priorityLabel(t.priority)}
               </span>
               <div className="w-full min-w-0 sm:flex-1">
                 <p className="text-sm font-medium sm:truncate">{t.title}</p>

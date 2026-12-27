@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { priorityLabel } from './adminLabels';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   LuArrowLeft, LuLoader, LuTriangleAlert, LuSend, LuClock, LuTag, LuMessageSquare
@@ -146,7 +147,7 @@ export const TicketDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-mono text-sm text-text-muted">{ticket.protocol}</span>
             <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[ticket.priority]}`}>
-              {ticket.priority}
+              {priorityLabel(ticket.priority)}
             </span>
             <span className={`px-2 py-0.5 rounded text-2xs font-medium ${STATUS_COLORS[ticket.status]}`}>
               {STATUS_LABELS[ticket.status]}
@@ -213,7 +214,7 @@ export const TicketDetailPage: React.FC = () => {
         <MetaItem label="Categoria" value={CATEGORY_LABELS[ticket.category] ?? ticket.category} />
         <MetaItem label="Criado por" value={ticket.createdBy?.name ?? '—'} />
         <MetaItem label="Responsável" value={ticket.assignedTo?.name ?? '—'} />
-        <MetaItem label="Prioridade" value={ticket.priority} />
+        <MetaItem label="Prioridade" value={priorityLabel(ticket.priority)} />
       </div>
 
       {/* Comments */}

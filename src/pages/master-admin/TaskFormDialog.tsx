@@ -160,7 +160,7 @@ export const TaskFormDialog: React.FC<TaskFormDialogProps> = ({
         </form>
       }
       footer={
-        <div className={FORM_FOOTER}>
+        <div className={`${FORM_FOOTER} w-full`}>
           <Button
             type="button"
             variant="secondary"

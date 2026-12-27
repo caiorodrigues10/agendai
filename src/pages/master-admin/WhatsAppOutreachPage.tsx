@@ -160,7 +160,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
 
   return (
     <Categories.Provider value={categories}>
-    <div className="mx-auto max-w-6xl space-y-4 p-3 [overflow-wrap:anywhere] sm:p-6">
+    <div className="mx-auto max-w-6xl space-y-4 [overflow-wrap:anywhere]">
       <div className="hidden lg:block"><WhatsAppTabs /></div>
       <details className="lg:hidden">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-text-muted">WhatsApp · Outras seções</summary>
@@ -168,7 +168,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
       </details>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Divulgação</h1>
+          <h1 className="text-xl font-bold">Divulgação</h1>
           <p className="mt-1 text-xs text-text-muted">{days} · {overview.limits.windowStartHour}h às {overview.limits.windowEndHour}h (UTC{overview.utcOffsetHours ?? -3})</p>
         </div>
         <div className="flex w-full items-center justify-between gap-3 sm:w-auto">

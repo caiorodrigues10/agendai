@@ -411,7 +411,7 @@ export const FiscalHealthPanel: React.FC<{ canProvision?: boolean }> = ({
   if (loading && shops.length === 0 && !error) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <h2 className="text-xl font-bold text-text-primary">Saúde fiscal</h2>
+        <h1 className="text-xl font-bold text-text-primary">Saúde fiscal</h1>
         <p className="flex items-center gap-2 text-text-muted">
           <LuLoader className="animate-spin" aria-hidden="true" />
           Carregando saúde fiscal…
@@ -423,7 +423,7 @@ export const FiscalHealthPanel: React.FC<{ canProvision?: boolean }> = ({
   if (error && shops.length === 0) {
     return (
       <div className="space-y-4">
-        <h2 className="text-xl font-bold text-text-primary">Saúde fiscal</h2>
+        <h1 className="text-xl font-bold text-text-primary">Saúde fiscal</h1>
         <SectionError message={error} onRetry={() => void loadFirst()} />
       </div>
     );
@@ -433,7 +433,7 @@ export const FiscalHealthPanel: React.FC<{ canProvision?: boolean }> = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-text-primary">Saúde fiscal</h2>
+          <h1 className="text-xl font-bold text-text-primary">Saúde fiscal</h1>
           <p className="text-sm text-text-muted">
             Volume de notas por unidade nos últimos 30 dias. O provisionamento cria projeto somente
             em homologação.

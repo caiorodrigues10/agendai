@@ -11,6 +11,7 @@ import { AdminSelects } from './AdminSelects';
 import { AdminTables } from './AdminTables';
 import { AdminTabBar } from './AdminTabBar';
 import './admin.css';
+import './admin-ui.css';
 import { INTERNAL_PERMISSIONS, hasInternalPermission, type InternalPermission } from '../../utils/internalPermissions';
 
 const NAV_ITEMS: {

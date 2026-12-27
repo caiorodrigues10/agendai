@@ -177,7 +177,7 @@ export const WhatsAppInstancesPage: React.FC = () => {
   const copy = action ? ACTION_COPY[action.kind] : null;
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="space-y-4">
       <WhatsAppTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">WhatsApp — Instâncias</h1>
