@@ -103,13 +103,13 @@ export const TaskDetailPage: React.FC = () => {
         >
           <LuArrowLeft size={18} />
         </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[task.priority]}`}>{task.priority}</span>
             <span className={`px-2 py-0.5 rounded text-2xs font-medium ${STATUS_COLORS[task.status]}`}>{STATUS_LABELS[task.status]}</span>
           </div>
           <h1 className="text-lg font-bold mt-1">{task.title}</h1>
-          <div className="flex items-center gap-4 mt-2 text-xs text-text-muted">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-text-muted">
             <span className="flex items-center gap-1"><LuClock size={12} /> Criada em {new Date(task.createdAt).toLocaleString('pt-BR')}</span>
             {task.dueDate && (
               <span className="flex items-center gap-1"><LuCalendar size={12} /> Prazo: {new Date(task.dueDate).toLocaleDateString('pt-BR')}</span>
@@ -170,12 +170,12 @@ export const TaskDetailPage: React.FC = () => {
       {task.ticket && (
         <button
           onClick={() => navigate(`/master/tickets/${task.ticket!.id}`)}
-          className="w-full flex items-center gap-3 p-3 bg-surface border border-border rounded-xl hover:bg-surface-2 transition-colors text-left"
+          className="w-full flex flex-wrap items-center gap-x-3 gap-y-1 p-3 bg-surface border border-border rounded-xl hover:bg-surface-2 transition-colors text-left"
         >
           <LuLink2 size={14} className="text-accent shrink-0" />
           <span className="text-sm text-text-muted">Chamado vinculado:</span>
           <span className="text-sm font-medium text-accent">{task.ticket.protocol}</span>
-          <span className="text-sm truncate">{task.ticket.title}</span>
+          <span className="min-w-0 basis-full truncate text-sm sm:basis-auto">{task.ticket.title}</span>
         </button>
       )}
 
@@ -224,7 +224,7 @@ export const TaskDetailPage: React.FC = () => {
           <h2 className="text-sm font-bold mb-3">Histórico</h2>
           <div className="space-y-2">
             {(task.history ?? []).map((h) => (
-              <div key={h.id} className="flex items-start gap-3 text-xs">
+              <div key={h.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-xs">
                 <span className="text-text-muted shrink-0">{new Date(h.createdAt).toLocaleString('pt-BR')}</span>
                 <span className="font-medium">{h.actor.name}</span>
                 <span className="text-text-muted">

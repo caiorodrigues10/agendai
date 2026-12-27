@@ -209,22 +209,22 @@ export const TicketsPage: React.FC = () => {
 const TicketRow: React.FC<{ ticket: Ticket; onOpen: () => void }> = ({ ticket: t, onOpen }) => (
   <button
     onClick={onOpen}
-    className="w-full text-left flex items-center gap-4 p-4 hover:bg-surface-2 transition-colors"
+    className="w-full text-left flex flex-col items-start gap-2 p-4 hover:bg-surface-2 transition-colors sm:flex-row sm:items-center sm:gap-4"
   >
     <span className={`px-2 py-0.5 rounded text-2xs font-bold shrink-0 ${PRIORITY_COLORS[t.priority] ?? ''}`}>
       {({ URGENT: 'Urgente', HIGH: 'Alta', NORMAL: 'Normal', LOW: 'Baixa' } as Record<string, string>)[t.priority] ?? t.priority}
     </span>
-    <div className="flex-1 min-w-0">
-      <div className="flex items-center gap-2">
+    <div className="w-full min-w-0 sm:flex-1">
+      <div className="flex flex-wrap items-center gap-x-2">
         <span className="text-sm font-mono text-text-muted">{t.protocol}</span>
-        <span className="text-sm font-medium truncate">{t.title}</span>
+        <span className="text-sm font-medium sm:truncate">{t.title}</span>
         {t.channel === 'IN_APP' && (
           <span className="px-2 py-0.5 rounded text-2xs font-bold text-support bg-support/10 shrink-0">
             App
           </span>
         )}
       </div>
-      <div className="flex items-center gap-3 mt-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
         <span className={`px-2 py-0.5 rounded text-2xs font-medium ${STATUS_COLORS[t.status] ?? ''}`}>
           {STATUS_LABELS[t.status] ?? t.status}
         </span>
@@ -235,14 +235,14 @@ const TicketRow: React.FC<{ ticket: Ticket; onOpen: () => void }> = ({ ticket: t
         </span>
       </div>
     </div>
-    <div className="text-right shrink-0">
+    <div className="shrink-0 sm:text-right">
       {t.assignedTo ? (
         <span className="text-xs text-text-muted">{t.assignedTo.name}</span>
       ) : (
         <span className="text-xs text-warning">Sem responsável</span>
       )}
     </div>
-    <LuArrowRight size={14} className="text-text-muted shrink-0" />
+    <LuArrowRight size={14} className="hidden text-text-muted shrink-0 sm:block" />
   </button>
 );
 

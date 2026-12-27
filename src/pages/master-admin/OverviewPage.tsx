@@ -81,7 +81,7 @@ const PeriodSelector: React.FC<{
   current: OverviewPeriod;
   onChange: (next: OverviewPeriod) => void;
 }> = ({ current, onChange }) => (
-  <div className="flex rounded-lg border border-border bg-surface p-1" role="group" aria-label="Período">
+  <div className="flex min-w-0 max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-1 [scrollbar-width:none]" role="group" aria-label="Período">
     {PERIODS.map((option) => (
       <button
         key={option.key}
@@ -189,7 +189,7 @@ export const OverviewPage: React.FC = () => {
             {data.period.label} · atualizado {timeAgo(data.generatedAt, now)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
           <PeriodSelector current={period} onChange={changePeriod} />
           <button
             type="button"

@@ -117,9 +117,9 @@ export const AuditAlertsPanel: React.FC = () => {
           {alerts.recent.length > 0 && (
             <ul className="space-y-1.5 border-t border-border/50 pt-2">
               {alerts.recent.slice(0, 5).map((event) => (
-                <li key={event.id} className="flex items-center gap-2 text-xs min-w-0">
+                <li key={event.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0 sm:flex-nowrap">
                   <span className="font-mono text-accent truncate">{event.action}</span>
-                  <span className="text-text-muted shrink-0">
+                  <span className="min-w-0 truncate text-text-muted">
                     {event.userName ?? event.userId.slice(0, 8)}
                   </span>
                   <span className="text-text-muted shrink-0 ml-auto">
@@ -199,7 +199,7 @@ export const AuditSessionsPanel: React.FC = () => {
       ) : (
         <ul className="space-y-1.5" data-testid="audit-sessions-list">
           {list.map((session) => (
-            <li key={session.id} className="flex items-center gap-2 text-xs min-w-0">
+            <li key={session.id} className="flex flex-wrap items-center gap-2 text-xs min-w-0">
               <span className="font-medium text-text-primary truncate">{session.userName}</span>
               <span className="text-text-muted truncate hidden sm:inline">
                 {session.deviceLabel ?? 'Dispositivo desconhecido'}

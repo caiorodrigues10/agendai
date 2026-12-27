@@ -321,14 +321,14 @@ export const AccountsPage: React.FC = () => {
               key={account.id}
               type="button"
               onClick={() => navigate(`/master/accounts/${account.id}`)}
-              className="w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-focus"
+              className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left sm:flex-nowrap sm:gap-4 hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-focus"
             >
               <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-sm shrink-0">
                 {account.name.charAt(0).toUpperCase()}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{account.name}</p>
-                <p className="text-xs text-text-muted truncate">
+              <div className="min-w-0 basis-[calc(100%-3rem)] sm:basis-0 sm:flex-1">
+                <p className="text-sm font-medium sm:truncate">{account.name}</p>
+                <p className="text-xs text-text-muted sm:truncate">
                   {formatWhatsapp(account.whatsapp)}
                   {account.city ? ` · ${account.city}` : ''} · criada em {formatDate(account.createdAt)}
                 </p>
@@ -340,7 +340,7 @@ export const AccountsPage: React.FC = () => {
                   {segmentLabel(account.businessSegment)}
                 </span>
               </div>
-              <div className="shrink-0 text-xs">
+              <div className="shrink-0 pl-12 text-xs sm:pl-0">
                 {account.subscription ? (
                   <span className="px-2 py-0.5 rounded bg-accent/10 text-accent font-medium">
                     {account.subscription.plan.name}
@@ -351,7 +351,7 @@ export const AccountsPage: React.FC = () => {
               </div>
               <ApprovalBadge status={account.approvalStatus} />
               <StatusBadge active={account.active} />
-              <LuChevronRight size={16} className="text-text-muted shrink-0" />
+              <LuChevronRight size={16} className="hidden text-text-muted shrink-0 sm:block" />
             </button>
           ))
         )}

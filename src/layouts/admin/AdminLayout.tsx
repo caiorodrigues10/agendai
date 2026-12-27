@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LuBriefcase, LuTicket, LuListTodo, LuUsers, LuBuilding2, LuActivity,
@@ -8,6 +8,8 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { ThemeToggle } from '../../components/infra/ThemeToggle';
 import { AdminSelects } from './AdminSelects';
+import { AdminTables } from './AdminTables';
+import './admin.css';
 import { INTERNAL_PERMISSIONS, hasInternalPermission, type InternalPermission } from '../../utils/internalPermissions';
 
 const NAV_ITEMS: {
@@ -45,6 +47,17 @@ export const AdminLayout: React.FC = () => {
     hasInternalPermission(user?.internalPermissions, item.permission),
   );
 
+  const current = NAV_ITEMS.find((item) => location.pathname.startsWith(item.to));
+  const section = location.pathname.split('/')[2] ?? '';
+
+  // Arrastar o menu para a esquerda também fecha.
+  const swipeX = useRef<number | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { swipeX.current = e.touches[0].clientX; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (swipeX.current !== null && swipeX.current - e.changedTouches[0].clientX > 60) setSidebarOpen(false);
+    swipeX.current = null;
+  };
+
   // Menu lateral aberto também fecha pelo teclado (Escape), já que o fundo
   // clicável sozinho não alcança quem navega sem mouse.
   useEffect(() => {
@@ -57,24 +70,26 @@ export const AdminLayout: React.FC = () => {
   }, [sidebarOpen]);
 
   return (
-    <div className="flex h-dvh bg-bg text-text-primary overflow-hidden">
+    <div className="admin-shell flex h-dvh bg-bg text-text-primary overflow-hidden">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <button
           type="button"
           aria-label="Fechar menu"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm motion-safe:animate-[admin-fade_0.2s_ease-out] md:hidden"
         />
       )}
 
       {/* Sidebar */}
       <aside
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
         className={`
-          fixed z-50 top-0 left-0 h-dvh w-60 bg-surface border-r border-border
-          transform transition-transform duration-200 ease-in-out
+          fixed z-50 top-0 left-0 h-dvh w-72 max-w-[85vw] md:w-60 bg-surface border-r border-border
+          transform transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:visible
           md:relative md:translate-x-0
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+          ${sidebarOpen ? 'admin-drawer-open translate-x-0 max-md:shadow-2xl' : 'invisible -translate-x-full'}
         `}
       >
         <div className="flex flex-col h-full">
@@ -90,7 +105,7 @@ export const AdminLayout: React.FC = () => {
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Fechar menu"
-              className="md:hidden p-1 rounded hover:bg-surface-2"
+              className="md:hidden flex size-11 items-center justify-center rounded-lg hover:bg-surface-2"
             >
               <LuChevronLeft size={18} />
             </button>
@@ -103,7 +118,7 @@ export const AdminLayout: React.FC = () => {
                 key={to}
                 to={to}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+                  `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors md:min-h-0 ${
                     isActive
                       ? 'bg-accent/10 text-accent font-medium'
                       : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
@@ -149,19 +164,20 @@ export const AdminLayout: React.FC = () => {
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir menu"
-            className="md:hidden p-1.5 rounded-lg hover:bg-surface-2 mr-3"
+            className="md:hidden -ml-2 mr-2 flex size-11 items-center justify-center rounded-lg hover:bg-surface-2"
           >
             <LuMenu size={18} />
           </button>
           {/* Rótulo fixo do layout: o h1 de cada tela fica no conteúdo (Outlet). */}
-          <p className="text-sm font-medium text-text-secondary">
+          <p className="min-w-0 truncate text-sm font-medium text-text-secondary">
             Painel Interno
+            {current && <span className="text-text-primary md:hidden"> · {current.label}</span>}
           </p>
         </header>
 
         {/* Content */}
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-w-7xl mx-auto">
+          <div key={section} className="admin-page p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-w-7xl mx-auto">
             <React.Suspense fallback={<div role="status" className="min-h-48 animate-pulse rounded-xl bg-surface p-6 text-text-muted">Carregando conteúdo…</div>}>
               <Outlet />
             </React.Suspense>
@@ -169,6 +185,7 @@ export const AdminLayout: React.FC = () => {
         </main>
       </div>
       <AdminSelects />
+      <AdminTables />
     </div>
   );
 };

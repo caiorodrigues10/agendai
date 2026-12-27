@@ -85,16 +85,16 @@ interface UserRowProps {
 }
 
 const UserRow: React.FC<UserRowProps> = ({ item, isSelf, onEdit, onDelete }) => (
-  <div data-testid="user-row" className="flex items-center gap-4 px-4 py-3">
+  <div data-testid="user-row" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:flex-nowrap sm:gap-4">
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/20 text-sm font-bold text-accent">
       {item.name.charAt(0).toUpperCase()}
     </div>
-    <div className="min-w-0 flex-1">
-      <p className="truncate text-sm font-medium">
+    <div className="min-w-0 basis-[calc(100%-3rem)] sm:basis-0 sm:flex-1">
+      <p className="break-words text-sm font-medium sm:truncate">
         {item.name}
         {isSelf && <span className="ml-2 text-xs text-text-muted">(você)</span>}
       </p>
-      <p className="truncate text-xs text-text-muted">{item.email}</p>
+      <p className="break-all text-xs text-text-muted sm:truncate">{item.email}</p>
     </div>
     <span className="hidden shrink-0 rounded bg-hover-bg px-2 py-0.5 text-xs text-text-secondary sm:inline">
       {ROLE_LABELS[item.role] ?? item.role}

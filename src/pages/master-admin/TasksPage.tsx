@@ -109,14 +109,14 @@ export const TasksPage: React.FC = () => {
             <button
               key={t.id}
               onClick={() => navigate(`/master/tasks/${t.id}`)}
-              className="w-full text-left flex items-center gap-4 p-4 hover:bg-surface-2 transition-colors"
+              className="w-full text-left flex flex-col items-start gap-2 p-4 hover:bg-surface-2 transition-colors sm:flex-row sm:items-center sm:gap-4"
             >
               <span className={`px-2 py-0.5 rounded text-2xs font-bold shrink-0 ${PRIORITY_COLORS[t.priority]}`}>
                 {t.priority}
               </span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{t.title}</p>
-                <div className="flex items-center gap-3 mt-1">
+              <div className="w-full min-w-0 sm:flex-1">
+                <p className="text-sm font-medium sm:truncate">{t.title}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                   <span className={`px-2 py-0.5 rounded text-2xs font-medium ${STATUS_COLORS[t.status]}`}>
                     {STATUS_LABELS[t.status]}
                   </span>
@@ -130,7 +130,7 @@ export const TasksPage: React.FC = () => {
                   {t.ticket && <span className="text-xs text-accent">{t.ticket.protocol}</span>}
                 </div>
               </div>
-              <LuArrowRight size={14} className="text-text-muted shrink-0" />
+              <LuArrowRight size={14} className="hidden text-text-muted shrink-0 sm:block" />
             </button>
           ))}
         </div>

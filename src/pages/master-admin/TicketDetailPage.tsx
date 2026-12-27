@@ -142,8 +142,8 @@ export const TicketDetailPage: React.FC = () => {
         >
           <LuArrowLeft size={18} />
         </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-mono text-sm text-text-muted">{ticket.protocol}</span>
             <span className={`px-2 py-0.5 rounded text-2xs font-bold ${PRIORITY_COLORS[ticket.priority]}`}>
               {ticket.priority}
@@ -158,7 +158,7 @@ export const TicketDetailPage: React.FC = () => {
             )}
           </div>
           <h1 className="text-lg font-bold mt-1">{ticket.title}</h1>
-          <div className="flex items-center gap-4 mt-2 text-xs text-text-muted">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-text-muted">
             <span className="flex items-center gap-1"><LuTag size={12} /> {CHANNEL_LABELS[ticket.channel] ?? ticket.channel}</span>
             <span className="flex items-center gap-1"><LuClock size={12} /> {new Date(ticket.createdAt).toLocaleString('pt-BR')}</span>
             {ticket.barbershop && <span>{ticket.barbershop.name}</span>}
@@ -270,7 +270,7 @@ export const TicketDetailPage: React.FC = () => {
           <h2 className="text-sm font-bold mb-3">Histórico</h2>
           <div className="space-y-2">
             {(ticket.history ?? []).map((h) => (
-              <div key={h.id} className="flex items-start gap-3 text-xs">
+              <div key={h.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-xs">
                 <span className="text-text-muted shrink-0">
                   {new Date(h.createdAt).toLocaleString('pt-BR')}
                 </span>
