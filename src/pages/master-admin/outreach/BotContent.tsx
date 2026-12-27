@@ -69,7 +69,7 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
       <p className="text-xs text-text-muted">Escreva {'{{nome}}'} onde quiser o nome da pessoa.</p>
       {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">{category === 'global' ? 'Usando a arte padrão.' : 'Sem foto: sai só o texto até você enviar uma.'}</p>}
-      <label className="block text-sm">Trocar a primeira foto <input type="file" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
+      <label className="block text-sm">Trocar a primeira foto <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Quando a pessoa demonstrar interesse</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Mensagem de interesse" placeholder="Vazia: usa a mensagem padrão. {{link}} vira o endereço do site." value={s.followUpMessage} onChange={(e) => set({ followUpMessage: e.target.value })} />
@@ -77,7 +77,7 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
         {s.extraImages.map((src, i) => <Photo key={i} src={src} onRemove={() => set({ extraImages: s.extraImages.filter((_, j) => j !== i) })} />)}
       </div>
       <p className="text-sm font-bold">Fotos da 2ª resposta: {s.extraImages.length} de 6</p>
-      <label className="block text-sm">Adicionar fotos (até 6) <input type="file" accept="image/*" multiple onChange={(e) => { pick(e.target.files, false); e.target.value = ''; }} /></label>
+      <label className="block text-sm">Adicionar fotos (até 6) <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" multiple onChange={(e) => { pick(e.target.files, false); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Prévia da conversa</h2>
       <div className="space-y-2">

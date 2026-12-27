@@ -61,7 +61,7 @@ export function QueuePanel({ canManage, busy, run, ask, overview, queue }: TabPr
             <p className="mt-2 text-xs text-text-muted">A fila não deve tratar uma resposta sem confirmação como entrega concluída.</p>
           </div>
           {!blocked && next && <details>
-          <summary className="cursor-pointer py-2 text-sm font-bold">Próximos contatos · previsão</summary>
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Próximos contatos · previsão</summary>
           <ul className="space-y-1 text-sm">
             {queue.upcoming.map((c) => (
               <li key={c.id} className="flex justify-between gap-3"><span>{c.name || c.phone}</span><span className="text-text-muted">{when(c.eta)}</span></li>

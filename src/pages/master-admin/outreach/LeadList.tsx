@@ -35,13 +35,15 @@ export function LeadList({ leads, counts, filter, onFilter, canManage, ask }: Pr
           <li key={lead.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
             <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 font-bold">{(lead.name || '?').charAt(0).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
-              <strong className="block truncate">{lead.name || 'Sem nome'}</strong>
+              <strong className="block">{lead.name || 'Sem nome'}</strong>
               <span className="text-text-muted">{lead.phone} · {list.find((c) => c.id === (lead.category ?? 'global'))?.name ?? lead.category}{lead.source ? `, ${lead.source}` : ''}</span>
             </span>
-            <Badge status={lead.status} />
+            <span className="flex w-full items-center justify-between gap-3 pl-13 sm:w-auto sm:pl-0">
+              <Badge status={lead.status} />
             {canManage && lead.status !== 'OPTED_OUT' && (
               <button type="button" className={secondary} onClick={() => ask({ title: 'Bloquear contato', message: `${lead.name || lead.phone} não receberá mais mensagens.`, run: () => api.optOut(lead.id) })}>Bloquear</button>
             )}
+            </span>
           </li>
         ))}
       </ul>

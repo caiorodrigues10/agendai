@@ -160,10 +160,10 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
 
   return (
     <Categories.Provider value={categories}>
-    <div className="mx-auto max-w-6xl space-y-4 p-3 sm:p-6">
+    <div className="mx-auto max-w-6xl space-y-4 p-3 [overflow-wrap:anywhere] sm:p-6">
       <div className="hidden lg:block"><WhatsAppTabs /></div>
       <details className="lg:hidden">
-        <summary className="cursor-pointer py-2 text-sm font-semibold text-text-muted">WhatsApp · Outras seções</summary>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-text-muted">WhatsApp · Outras seções</summary>
         <WhatsAppTabs />
       </details>
       <header className="flex flex-wrap items-center justify-between gap-3">
