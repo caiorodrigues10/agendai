@@ -12,6 +12,7 @@ import { AddContacts } from './outreach/AddContacts';
 import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
 import { ConnectionLog } from './outreach/ConnectionLog';
+import { ErrorLog } from './outreach/ErrorLog';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
 import { SendMessage } from './outreach/SendMessage';
 import { StartSending } from './outreach/StartSending';
@@ -197,6 +198,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
         <ConnectionLog channel={channel} state={overview.instance.state} />
       </div>
 
+      <ErrorLog />
       <Guide overview={overview} onGo={setStep} />
       <ConfirmDialog
         open={Boolean(confirm)}

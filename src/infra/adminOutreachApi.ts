@@ -116,6 +116,7 @@ export interface NumberSummary {
 export interface ManualSend {
   id: string;
   category: string;
+  kind?: 'send' | 'test' | 'followUp' | 'photo';
   phone: string;
   name: string | null;
   status: DeliveryStatus;
@@ -125,7 +126,10 @@ export interface ManualSend {
 
 export interface ConnectionEvent { state: 'open' | 'close'; at: string; reason: string | null }
 
+export interface SystemError { source: string; message: string; at: string; count: number }
+
 export const adminOutreachApi = {
+  errors: () => data<SystemError[]>('/errors'),
   connectionLog: (channel?: string) => data<ConnectionEvent[]>(on('/connection-log', channel)),
   numbers: () => data<NumberSummary[]>('/numbers'),
   history: (channel?: string) => data<ManualSend[]>(on('/send/history', channel)),

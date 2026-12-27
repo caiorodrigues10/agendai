@@ -9,7 +9,9 @@ const STATUS: Record<DeliveryStatus, [string, string]> = {
   ERROR: ['Falhou', 'text-danger'],
 };
 
-/** Últimos envios diretos deste número. `refresh` muda quando há novidade no envio atual. */
+const KIND = { send: 'Envio', test: 'Teste', followUp: 'Resposta de interesse', photo: 'Foto extra' };
+
+/** Últimos envios diretos, testes, respostas de interesse e falhas de foto deste número. `refresh` muda quando há novidade no envio atual. */
 export function SendHistory({ channel, refresh }: { channel: string; refresh: string }) {
   const [rows, setRows] = useState<ManualSend[]>([]);
 
@@ -37,7 +39,7 @@ export function SendHistory({ channel, refresh }: { channel: string; refresh: st
                 <span className="break-all">{r.name ? `${r.name} · ` : ''}{r.phone}</span>
                 <strong className={tone}>{label}</strong>
               </span>
-              <span className="block text-xs text-text-muted">{new Date(r.createdAt).toLocaleString('pt-BR')}{r.error ? ` · ${r.error}` : ''}</span>
+              <span className="block text-xs text-text-muted">{KIND[r.kind ?? 'send']} · {new Date(r.createdAt).toLocaleString('pt-BR')}{r.error ? ` · ${r.error}` : ''}</span>
             </li>
           );
         })}
