@@ -1,16 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type OutreachOverview, type OutreachQueue } from '../../../infra/adminOutreachApi';
-import { isValidPhone } from './phone';
 import { useCategories } from './useCategories';
-import { READY_MESSAGE } from './readyMessage';
-import { card, input, secondary, type TabProps } from './shared';
+import { card, secondary, type TabProps } from './shared';
 
-const FOLLOW_UP = 'Que bom! 😊 Olha mais um pouco do AgendaJá. O primeiro mês é grátis, depois é só R$ 15 por mês:\nhttps://agendaja.dev.br/';
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-
-function testText(kind: 'first' | 'followUp', settings: { firstMessage: string; followUpMessage: string }) {
-  return kind === 'first' ? settings.firstMessage || READY_MESSAGE : settings.followUpMessage || FOLLOW_UP;
-}
 
 function countdown(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -21,10 +14,6 @@ function countdown(ms: number) {
 
 function unavailable(overview: OutreachOverview, id: string) {
   return overview.paused || !overview.workerAlive || overview.instance.state !== 'open' || !id;
-}
-
-function validTest(overview: OutreachOverview, busy: boolean, category: string, phone: string) {
-  return !busy && !overview.paused && !!category && overview.instance.state === 'open' && isValidPhone(phone);
 }
 
 function cycleReason(reason: string | null) {
@@ -38,24 +27,15 @@ function cycleReason(reason: string | null) {
 export function QueuePanel({ canManage, busy, run, ask, overview, queue }: TabProps & { overview: OutreachOverview; queue: OutreachQueue | null }) {
   const { active } = useCategories();
   const [now, setNow] = useState(() => Date.now());
-  const [phone, setPhone] = useState('');
   useEffect(() => {
     if (!queue?.nextAt) return;
     const tick = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(tick);
   }, [queue?.nextAt]);
 
-  const test = (kind: 'first' | 'followUp') =>
-    void run(async () => {
-      const s = await api.settings(active.id);
-      const message = testText(kind, s);
-      await api.test(phone, kind, message, active.id);
-    }, 'Teste enviado.');
-
   const next = queue?.upcoming[0];
   const blocked = unavailable(overview, active.id);
   const at = Date.parse(queue?.nextAt ?? '');
-  const canTest = validTest(overview, busy, active.id, phone);
 
   return (
     <section className={card}>
@@ -103,17 +83,6 @@ export function QueuePanel({ canManage, busy, run, ask, overview, queue }: TabPr
             ))}
           </ul>
         </>
-      )}
-      {canManage && (
-        <details className="space-y-3 border-t border-border pt-3">
-          <summary className="cursor-pointer py-2 text-sm font-bold">Testar mensagem</summary>
-          <input className={`${input} max-w-xs`} inputMode="tel" aria-label="Seu número para teste" placeholder="11912345678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={secondary} disabled={!canTest} onClick={() => test('first')}>Enviar primeira mensagem</button>
-            <button type="button" className={secondary} disabled={!canTest} onClick={() => test('followUp')}>Enviar resposta de interesse</button>
-          </div>
-          <p className="text-xs text-text-muted">Usa o conteúdo salvo em {active.name}. O teste não consome a cota diária.</p>
-        </details>
       )}
     </section>
   );

@@ -12,6 +12,7 @@ import { AddContacts } from './outreach/AddContacts';
 import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
+import { SendMessage } from './outreach/SendMessage';
 import { StartSending } from './outreach/StartSending';
 import { Guide, type Step } from './outreach/Guide';
 import { Categories, categoryState } from './outreach/useCategories';
@@ -177,6 +178,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <CampaignList campaigns={campaigns} overview={overview} queue={queue} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
           <div className="min-w-0 space-y-4">
+            {canManage && <SendMessage {...tab} />}
             <QueuePanel {...tab} overview={overview} queue={queue} />
             {canManage && <StartSending {...tab} />}
           </div>

@@ -93,6 +93,7 @@ export interface OutreachSettings {
 }
 
 export interface QueueContact { id: string; name: string | null; phone: string }
+export type DeliveryStatus = 'PENDING' | 'SENT' | 'DELIVERED' | 'READ' | 'ERROR';
 export interface OutreachQueue {
   campaign: { id: string; name: string; category?: string } | null;
   nextAt: string | null;
@@ -107,7 +108,11 @@ export const adminOutreachApi = {
   addNumber: (category: string) => data(`/numbers/${category}`, 'POST'),
   removeNumber: (category: string) => data(`/numbers/${category}`, 'DELETE'),
   retry: (id: string) => data(`/recipients/${id}/retry`, 'POST'),
-  test: (phone: string, kind: 'first' | 'followUp', message: string, category: string) => data('/test', 'POST', { phone, kind, message, category }),
+  test: (phone: string, kind: 'first' | 'followUp', message: string, category: string) => data<{ providerId: string | null }>('/test', 'POST', { phone, kind, message, category }),
+  send: (body: { phone: string; name?: string; category: string; message: string; force?: boolean }) =>
+    data<{ providerId: string }>('/send', 'POST', body),
+  delivery: (id: string, category: string) =>
+    data<{ status: DeliveryStatus }>(`/delivery?id=${encodeURIComponent(id)}&category=${category}`),
   categories: () => data<OutreachCategory[]>('/categories'),
   activate: (category: string) => data(`/categories/${category}/activate`, 'POST'),
   settings: (category = 'global') => data<OutreachSettings>(`/settings?category=${category}`),
