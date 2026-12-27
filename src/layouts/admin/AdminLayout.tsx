@@ -9,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ThemeToggle } from '../../components/infra/ThemeToggle';
 import { AdminSelects } from './AdminSelects';
 import { AdminTables } from './AdminTables';
+import { AdminTabBar } from './AdminTabBar';
 import './admin.css';
 import { INTERNAL_PERMISSIONS, hasInternalPermission, type InternalPermission } from '../../utils/internalPermissions';
 
@@ -50,12 +51,12 @@ export const AdminLayout: React.FC = () => {
   const current = NAV_ITEMS.find((item) => location.pathname.startsWith(item.to));
   const section = location.pathname.split('/')[2] ?? '';
 
-  // Arrastar o menu para a esquerda também fecha.
-  const swipeX = useRef<number | null>(null);
-  const onTouchStart = (e: React.TouchEvent) => { swipeX.current = e.touches[0].clientX; };
+  // No celular o menu sobe de baixo: arrastar o topo para baixo fecha.
+  const swipeY = useRef<number | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => { swipeY.current = e.touches[0].clientY; };
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (swipeX.current !== null && swipeX.current - e.changedTouches[0].clientX > 60) setSidebarOpen(false);
-    swipeX.current = null;
+    if (swipeY.current !== null && e.changedTouches[0].clientY - swipeY.current > 60) setSidebarOpen(false);
+    swipeY.current = null;
   };
 
   // Menu lateral aberto também fecha pelo teclado (Escape), já que o fundo
@@ -83,18 +84,19 @@ export const AdminLayout: React.FC = () => {
 
       {/* Sidebar */}
       <aside
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
         className={`
-          fixed z-50 top-0 left-0 h-dvh w-72 max-w-[85vw] md:w-60 bg-surface border-r border-border
+          fixed z-50 left-0 flex flex-col bg-surface border-border max-md:bottom-0 max-md:w-full max-md:max-h-[88dvh] max-md:rounded-t-3xl max-md:border-t md:top-0 md:h-dvh md:w-60 md:border-r
           transform transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] md:visible
           md:relative md:translate-x-0
-          ${sidebarOpen ? 'admin-drawer-open translate-x-0 max-md:shadow-2xl' : 'invisible -translate-x-full'}
+          ${sidebarOpen ? 'admin-drawer-open max-md:shadow-2xl' : 'invisible max-md:translate-y-full md:-translate-x-full'}
         `}
       >
-        <div className="flex flex-col h-full">
+        <div className="flex min-h-0 flex-1 flex-col">
           {/* Brand */}
-          <div className="flex shrink-0 items-center justify-between h-14 px-4 border-b border-border">
+          <div aria-hidden="true" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="flex h-5 shrink-0 touch-none items-center justify-center md:hidden">
+            <span className="h-1 w-10 rounded-full bg-border-strong" />
+          </div>
+          <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="flex shrink-0 items-center justify-between h-14 px-4 border-b border-border max-md:touch-none">
             <NavLink to="/master/work" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center text-accent-fg font-bold text-sm">
                 A
@@ -107,18 +109,19 @@ export const AdminLayout: React.FC = () => {
               aria-label="Fechar menu"
               className="md:hidden flex size-11 items-center justify-center rounded-lg hover:bg-surface-2"
             >
-              <LuChevronLeft size={18} />
+              <LuChevronLeft size={18} className="max-md:-rotate-90" />
             </button>
           </div>
 
           {/* Nav */}
-          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-3 space-y-0.5">
+          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 max-md:grid max-md:grid-cols-3 max-md:content-start max-md:gap-2 md:space-y-0.5">
             {navItems.map(({ to, icon: Icon, label }) => (
               <NavLink
                 key={to}
                 to={to}
+                onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors md:min-h-0 ${
+                  `flex items-center transition-colors max-md:min-h-20 max-md:flex-col max-md:justify-center max-md:gap-2 max-md:rounded-2xl max-md:border max-md:border-border max-md:px-1 max-md:text-center max-md:text-xs md:gap-3 md:rounded-lg md:px-3 md:py-2 md:text-sm ${
                     isActive
                       ? 'bg-accent/10 text-accent font-medium'
                       : 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'
@@ -183,6 +186,7 @@ export const AdminLayout: React.FC = () => {
             </React.Suspense>
           </div>
         </main>
+        <AdminTabBar items={navItems} menuOpen={sidebarOpen} onMenu={() => setSidebarOpen(true)} />
       </div>
       <AdminSelects />
       <AdminTables />
