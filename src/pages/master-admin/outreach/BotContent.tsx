@@ -93,19 +93,22 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
 }
 
 export function BotContent(props: TabProps) {
-  const { list, active } = useCategories();
+  const { list, active, channel } = useCategories();
   const [chosen, setId] = useState(active.id);
-  const id = chosen || active.id;
+  const id = channel || chosen || active.id;
+  const separate = list.find((c) => c.id === id)?.ownNumber;
 
   return (
     <div className="space-y-3">
-      <div className={card}>
-        <CategorySelect list={list} value={id} onChange={setId} />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">Envios ativos em <strong>{active.name}</strong>. Editar mensagens não troca a categoria de envio.</p>
-          <ActivateCategory id={id} {...props} />
+      {!channel && (
+        <div className={card}>
+          <CategorySelect list={list} value={id} onChange={setId} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">{separate ? 'Esta categoria envia pelo número próprio dela.' : <>Envios ativos em <strong>{active.name}</strong>. Editar mensagens não troca a categoria de envio.</>}</p>
+            <ActivateCategory id={id} {...props} />
+          </div>
         </div>
-      </div>
+      )}
       {id && <CategoryContent key={id} category={id} {...props} />}
     </div>
   );

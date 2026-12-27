@@ -68,7 +68,12 @@ const call = <T>(path: string, method: HttpMethod = 'GET', body?: unknown) =>
 const data = <T>(path: string, method?: HttpMethod, body?: unknown) =>
   call<{ data: T }>(path, method, body).then((r) => r.data);
 
+/** `channel` = categoria com número próprio; vazio = número principal. */
+const on = (path: string, channel?: string) =>
+  channel ? `${path}${path.includes('?') ? '&' : '?'}channel=${channel}` : path;
+
 export interface OutreachCategory {
+  ownNumber?: boolean;
   id: string;
   name: string;
   active: boolean;
@@ -98,7 +103,9 @@ export interface OutreachQueue {
 }
 
 export const adminOutreachApi = {
-  queue: () => data<OutreachQueue>('/queue'),
+  queue: (channel?: string) => data<OutreachQueue>(on('/queue', channel)),
+  addNumber: (category: string) => data(`/numbers/${category}`, 'POST'),
+  removeNumber: (category: string) => data(`/numbers/${category}`, 'DELETE'),
   retry: (id: string) => data(`/recipients/${id}/retry`, 'POST'),
   test: (phone: string, kind: 'first' | 'followUp', message: string, category: string) => data('/test', 'POST', { phone, kind, message, category }),
   categories: () => data<OutreachCategory[]>('/categories'),
@@ -106,22 +113,22 @@ export const adminOutreachApi = {
   settings: (category = 'global') => data<OutreachSettings>(`/settings?category=${category}`),
   defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
   saveSettings: (s: OutreachSettings, category = 'global') => data<OutreachSettings>(`/settings?category=${category}`, 'PUT', s),
-  overview: () => data<OutreachOverview>('/overview'),
-  provision: (phoneNumber?: string, replacePending = false) =>
+  overview: (channel?: string) => data<OutreachOverview>(on('/overview', channel)),
+  provision: (phoneNumber?: string, replacePending = false, channel?: string) =>
     data<{ qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean }>(
-      '/instance/provision', 'POST', phoneNumber ? { phoneNumber, replacePending } : {},
+      on('/instance/provision', channel), 'POST', phoneNumber ? { phoneNumber, replacePending } : {},
     ),
-  logout: () => data('/instance/logout', 'POST'),
-  leads: (page: number, status: string, search: string) => {
+  logout: (channel?: string) => data(on('/instance/logout', channel), 'POST'),
+  leads: (page: number, status: string, search: string, channel?: string) => {
     const qs = new URLSearchParams({ page: String(page), limit: '20' });
     if (status) qs.set('status', status);
     if (search) qs.set('search', search);
-    return call<Paged<OutreachLead>>(`/leads?${qs}`);
+    return call<Paged<OutreachLead>>(on(`/leads?${qs}`, channel));
   },
   importLeads: (text: string, source: string, category?: string) =>
     data<ImportResult>('/leads/import', 'POST', { text, ...(source ? { source } : {}), ...(category ? { category } : {}) }),
   optOut: (id: string) => data(`/leads/${id}/opt-out`, 'POST'),
-  campaigns: (page: number) => call<Paged<OutreachCampaign>>(`/campaigns?page=${page}&limit=10`),
+  campaigns: (page: number, channel?: string) => call<Paged<OutreachCampaign>>(on(`/campaigns?page=${page}&limit=10`, channel)),
   create: (body: { category: string; name: string; message: string; imageUrl?: string }) => data<{ id: string }>('/campaigns', 'POST', body),
   preview: (message: string) => data<{ text: string }>('/campaigns/preview', 'POST', { message, name: 'Maria' }),
   action: (id: string, action: 'start' | 'pause' | 'resume' | 'cancel', body: object = {}) =>

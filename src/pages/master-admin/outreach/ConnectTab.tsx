@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { adminOutreachApi as api, type OutreachOverview } from '../../../infra/adminOutreachApi';
+import { channelArg } from './channelArg';
 import { isValidPhone } from './phone';
+import { useCategories } from './useCategories';
 import { card, input, primary, secondary, type TabProps } from './shared';
 
 export function ConnectTab({ overview, canManage, busy, run, ask }: TabProps & { overview: OutreachOverview }) {
@@ -9,13 +11,14 @@ export function ConnectTab({ overview, canManage, busy, run, ask }: TabProps & {
   const [pairing, setPairing] = useState<{ qr: string | null; code: string | null; webhook: boolean; phone: string | null } | null>(null);
   const [lastAttemptPhone, setLastAttemptPhone] = useState<string | null>(null);
   const { instance } = overview;
+  const { channel } = useCategories();
 
   const connect = (withCode = method === 'code') =>
     run(async () => {
       const digits = phone.replace(/\D/g, '');
       const targetPhone = withCode ? (digits.length <= 11 ? `55${digits}` : digits) : undefined;
       if (targetPhone) setLastAttemptPhone(targetPhone);
-      const r = await api.provision(targetPhone, Boolean(targetPhone && lastAttemptPhone && targetPhone !== lastAttemptPhone));
+      const r = await api.provision(targetPhone, Boolean(targetPhone && lastAttemptPhone && targetPhone !== lastAttemptPhone), ...channelArg(channel));
       setPairing({ qr: r.qrBase64, code: r.pairingCode, webhook: r.webhookRegistered, phone: targetPhone ?? null });
     });
 
@@ -43,8 +46,8 @@ export function ConnectTab({ overview, canManage, busy, run, ask }: TabProps & {
           <p className="text-sm text-text-muted">Instância {instance.instanceName}. Próximo passo: adicionar os contatos.</p>
           {canManage && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={secondary} disabled={busy} onClick={() => void run(async () => { await api.provision(); })}>Reativar o recebimento de respostas</button>
-              <button type="button" className={secondary} onClick={() => ask({ title: 'Desconectar número', message: 'Os envios param até você conectar de novo.', run: async () => { await api.logout(); setPairing(null); } })}>Desconectar</button>
+              <button type="button" className={secondary} disabled={busy} onClick={() => void run(async () => { await api.provision(undefined, false, ...channelArg(channel)); })}>Reativar o recebimento de respostas</button>
+              <button type="button" className={secondary} onClick={() => ask({ title: 'Desconectar número', message: 'Os envios param até você conectar de novo.', run: async () => { await api.logout(...channelArg(channel)); setPairing(null); } })}>Desconectar</button>
             </div>
           )}
         </>

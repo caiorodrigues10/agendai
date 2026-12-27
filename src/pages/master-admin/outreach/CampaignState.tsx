@@ -4,7 +4,7 @@ import { useCategories } from './useCategories';
 
 export function ActivateCategory({ id, ask, busy, canManage }: Pick<TabProps, 'ask' | 'busy' | 'canManage'> & { id: string }) {
   const { active, list } = useCategories();
-  if (!canManage || !active.id || active.id === id) return null;
+  if (!canManage || !active.id || active.id === id || list.find((c) => c.id === id)?.ownNumber) return null;
   const name = list.find((c) => c.id === id)?.name ?? id;
   return (
     <button type="button" className={primary} disabled={busy} onClick={() => ask({

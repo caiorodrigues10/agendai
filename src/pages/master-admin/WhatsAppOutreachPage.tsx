@@ -15,13 +15,15 @@ import { LeadList, type LeadFilter } from './outreach/LeadList';
 import { StartSending } from './outreach/StartSending';
 import { Guide, type Step } from './outreach/Guide';
 import { Categories, categoryState } from './outreach/useCategories';
+import { NumberTabs } from './outreach/NumberTabs';
+import { channelArg } from './outreach/channelArg';
 import type { Confirm, TabProps } from './outreach/shared';
 
 interface Data { categories: OutreachCategory[]; queue: OutreachQueue | null; updatedAt: Date | null; overview: OutreachOverview; leads: Paged<OutreachLead>; campaigns: Paged<OutreachCampaign> }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Não foi possível concluir.');
 
-function useOutreach() {
+function useOutreach(channel: string) {
   const [filter, setFilter] = useState<LeadFilter>({ page: 1, status: '', search: '' });
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Data | null>(null);
@@ -31,7 +33,8 @@ function useOutreach() {
   const load = useCallback(async () => {
     const currentRequest = ++requestId.current;
     const [overview, leads, campaigns, categories, queue] = await Promise.allSettled([
-      api.overview(), api.leads(filter.page, filter.status, filter.search), api.campaigns(page), api.categories(), api.queue(),
+      api.overview(...channelArg(channel)), api.leads(filter.page, filter.status, filter.search, ...channelArg(channel)),
+      api.campaigns(page, ...channelArg(channel)), api.categories(), api.queue(...channelArg(channel)),
     ]);
     if (currentRequest !== requestId.current) return;
     const failed = [overview, leads, campaigns, categories, queue].find((result) => result.status === 'rejected');
@@ -47,7 +50,7 @@ function useOutreach() {
         campaigns: campaigns.status === 'fulfilled' ? campaigns.value : previous!.campaigns,
       };
     });
-  }, [filter, page]);
+  }, [channel, filter, page]);
 
   useEffect(() => {
     const invalidate = () => { requestId.current += 1; };
@@ -92,9 +95,9 @@ function Tabs({ step, onStep, overview }: { step: Step; onStep: (step: Step) => 
   );
 }
 
-function panelState(data: Data, chosen: Step | null) {
+function panelState(data: Data, chosen: Step | null, channel: string) {
   const { overview, campaigns } = data;
-  const categories = categoryState(data.categories.filter((item) => !item.active || !overview.activeCategory || item.id === overview.activeCategory));
+  const categories = categoryState(data.categories.filter((item) => channel || !item.active || !overview.activeCategory || item.id === overview.activeCategory), channel);
   const queue = data.queue?.campaign?.category && data.queue.campaign.category !== categories.active.id ? null : data.queue;
   const days = overview.limits.sendDays?.map((d) => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d]).join(' · ');
   const hasContacts = Object.values(overview.leads).some((n) => (n ?? 0) > 0);
@@ -102,10 +105,10 @@ function panelState(data: Data, chosen: Step | null) {
   return { categories, queue, days, step };
 }
 
-export const WhatsAppOutreachPage: React.FC = () => {
+function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (channel: string) => void }) {
   const { user } = useAuth();
   const canManage = hasInternalPermission(user?.internalPermissions, INTERNAL_PERMISSIONS.WHATSAPP_MANAGE);
-  const { data, loadError, load, filter, setFilter, setPage } = useOutreach();
+  const { data, loadError, load, filter, setFilter, setPage } = useOutreach(channel);
   const [chosen, chooseStep] = useState<Step | null>(null);
   const [editorOpened, setEditorOpened] = useState(false);
   const setStep = (step: Step) => {
@@ -139,7 +142,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
   }
 
   const { overview, leads, campaigns, updatedAt } = data;
-  const { categories, queue, days, step } = panelState(data, chosen);
+  const { categories, queue, days, step } = panelState(data, chosen, channel);
   const { active } = categories;
   const tab: TabProps = { canManage, busy, run, ask: setConfirm };
 
@@ -164,6 +167,7 @@ export const WhatsAppOutreachPage: React.FC = () => {
           }}>{refreshing ? 'Atualizando…' : 'Atualizar'}</button>
         </div>
       </header>
+      <NumberTabs {...tab} onChannel={onChannel} />
       <BotStatus overview={overview} onConnect={() => setStep('connect')} />
       <Tabs step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}
@@ -199,5 +203,11 @@ export const WhatsAppOutreachPage: React.FC = () => {
     </div>
     </Categories.Provider>
   );
+}
+
+/** Cada número tem sua própria tela; trocar de aba recomeça do zero, sem misturar dados. */
+export const WhatsAppOutreachPage: React.FC = () => {
+  const [channel, setChannel] = useState('');
+  return <NumberPanel key={channel} channel={channel} onChannel={setChannel} />;
 };
 export default WhatsAppOutreachPage;

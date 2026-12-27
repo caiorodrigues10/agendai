@@ -14,10 +14,11 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   const [source, setSource] = useState('');
   const [result, setResult] = useState('');
   const [auto, setAuto] = useState(true);
-  const { list: categories, active } = useCategories();
+  const { list: categories, active, channel } = useCategories();
   const [chosen, setChosen] = useState('');
-  const category = chosen || active.id;
-  const afterSave = async () => (auto && active.id === category ? ` ${await autoSend(category)}` : '');
+  const category = channel || chosen || active.id;
+  const live = active.id === category || Boolean(categories.find((c) => c.id === category)?.ownNumber);
+  const afterSave = async () => (auto && live ? ` ${await autoSend(category)}` : '');
   const rows = parseList(list);
   const valid = rows.filter((r) => r.valid);
 
@@ -79,10 +80,10 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
   return (
     <div className={card}>
       <h2 className="text-lg font-bold">Adicionar contatos</h2>
-      <CategorySelect list={categories} value={category} onChange={setChosen} />
-      {category !== active.id && <p className="text-sm text-warning">Esta categoria está inativa. Os contatos serão apenas cadastrados.</p>}
+      {!channel && <CategorySelect list={categories} value={category} onChange={setChosen} />}
+      {!live && <p className="text-sm text-warning">Esta categoria está inativa. Os contatos serão apenas cadastrados.</p>}
       <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" checked={auto && category === active.id} disabled={busy || category !== active.id} onChange={(e) => setAuto(e.target.checked)} />
+        <input type="checkbox" checked={auto && live} disabled={busy || !live} onChange={(e) => setAuto(e.target.checked)} />
         Começar a enviar a mensagem pronta assim que os contatos forem salvos
       </label>
       <input className={input} maxLength={120} aria-label="Origem" placeholder="De onde vieram? Ex.: indicações (opcional)" value={source} onChange={(e) => setSource(e.target.value)} />
@@ -117,7 +118,7 @@ export function AddContacts({ busy, run }: Pick<TabProps, 'busy' | 'run'>) {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>{auto && category === active.id ? 'Salvar e enviar para' : 'Salvar'} {valid.length} contatos</button>
+            <button type="button" className={primary} disabled={busy || valid.length === 0} onClick={saveAll}>{auto && live ? 'Salvar e enviar para' : 'Salvar'} {valid.length} contatos</button>
             <button type="button" className={secondary} onClick={() => setList('')}>Limpar</button>
           </div>
         </>

@@ -11,10 +11,12 @@ export function withSegments(saved: OutreachCategory[]): OutreachCategory[] {
   return [...preset, ...saved.filter((c) => !preset.some((p) => p.id === c.id))];
 }
 
-export function categoryState(saved: OutreachCategory[]) {
-  const list = withSegments(saved);
+/** Na aba de um número próprio, a categoria dela é sempre a "ativa". */
+export function categoryState(saved: OutreachCategory[], channel = '') {
+  const all = withSegments(saved);
+  const list = channel ? all.map((c) => ({ ...c, active: c.id === channel })) : all;
   const active = list.find((c) => c.active);
-  return { list, active: active ?? { id: '', name: 'Não confirmada', active: false } as OutreachCategory };
+  return { list, channel, active: active ?? { id: '', name: 'Não confirmada', active: false } as OutreachCategory };
 }
 
 export const Categories = createContext(categoryState([]));
