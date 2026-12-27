@@ -142,7 +142,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
   };
 
   if (!data) {
-    return loadError ? <SectionError message={loadError} onRetry={load} /> : <div className="p-6 text-text-muted">Carregando…</div>;
+    return loadError ? <div className="space-y-4 p-3"><SectionError message={loadError} onRetry={load} /><ErrorLog /></div> : <div className="p-6 text-text-muted">Carregando…</div>;
   }
 
   const { overview, leads, campaigns, updatedAt } = data;

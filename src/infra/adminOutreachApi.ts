@@ -116,10 +116,10 @@ export interface NumberSummary {
 export interface ManualSend {
   id: string;
   category: string;
-  kind?: 'send' | 'test' | 'followUp' | 'photo';
+  kind?: 'send' | 'test' | 'followUp' | 'photo' | 'recovered';
   phone: string;
   name: string | null;
-  status: DeliveryStatus;
+  status: DeliveryStatus | 'REPLY' | 'OPTOUT';
   error: string | null;
   createdAt: string;
 }
@@ -129,10 +129,10 @@ export interface ConnectionEvent { state: 'open' | 'close'; at: string; reason: 
 export interface SystemError { source: string; message: string; at: string; count: number }
 
 export const adminOutreachApi = {
-  errors: () => data<SystemError[]>('/errors'),
-  connectionLog: (channel?: string) => data<ConnectionEvent[]>(on('/connection-log', channel)),
+  errors: (limit = 50) => data<SystemError[]>(`/errors?limit=${limit}`),
+  connectionLog: (channel?: string, limit = 50) => data<ConnectionEvent[]>(on(`/connection-log?limit=${limit}`, channel)),
   numbers: () => data<NumberSummary[]>('/numbers'),
-  history: (channel?: string) => data<ManualSend[]>(on('/send/history', channel)),
+  history: (channel?: string, limit = 50) => data<ManualSend[]>(on(`/send/history?limit=${limit}`, channel)),
   queue: (channel?: string) => data<OutreachQueue>(on('/queue', channel)),
   addNumber: (category: string) => data(`/numbers/${category}`, 'POST'),
   removeNumber: (category: string) => data(`/numbers/${category}`, 'DELETE'),

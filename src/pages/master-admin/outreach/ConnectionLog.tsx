@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type ConnectionEvent } from '../../../infra/adminOutreachApi';
 import { card } from './shared';
+import { PAGE, ShowMore } from './ShowMore';
 
 /** Quando este número conectou e desconectou. `state` muda quando há novidade. */
 export function ConnectionLog({ channel, state }: { channel: string; state: string }) {
   const [rows, setRows] = useState<ConnectionEvent[]>([]);
 
+  const [limit, setLimit] = useState(PAGE);
+
   useEffect(() => {
     let current = true;
-    api.connectionLog(channel || undefined).then((data) => { if (current) setRows(data); }).catch(() => undefined);
+    api.connectionLog(channel || undefined, limit).then((data) => { if (current) setRows(data); }).catch(() => undefined);
     return () => { current = false; };
-  }, [channel, state]);
+  }, [channel, state, limit]);
 
   if (!rows.length) return null;
   return (
@@ -24,6 +27,7 @@ export function ConnectionLog({ channel, state }: { channel: string; state: stri
           </li>
         ))}
       </ul>
+      <ShowMore count={rows.length} limit={limit} onMore={() => setLimit(limit + PAGE)} />
     </section>
   );
 }
