@@ -11,6 +11,7 @@ import { QueuePanel } from './outreach/QueuePanel';
 import { AddContacts } from './outreach/AddContacts';
 import { CampaignList } from './outreach/CampaignList';
 import { ConnectTab } from './outreach/ConnectTab';
+import { ConnectionLog } from './outreach/ConnectionLog';
 import { LeadList, type LeadFilter } from './outreach/LeadList';
 import { SendMessage } from './outreach/SendMessage';
 import { StartSending } from './outreach/StartSending';
@@ -193,6 +194,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
       <div hidden={step !== 'messages'}>{editorOpened && <BotContent {...tab} />}</div>
       <div hidden={step !== 'connect'} className="space-y-4">
         <ConnectTab overview={overview} {...tab} />
+        <ConnectionLog channel={channel} state={overview.instance.state} />
       </div>
 
       <Guide overview={overview} onGo={setStep} />

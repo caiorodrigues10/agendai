@@ -123,7 +123,10 @@ export interface ManualSend {
   createdAt: string;
 }
 
+export interface ConnectionEvent { state: 'open' | 'close'; at: string; reason: string | null }
+
 export const adminOutreachApi = {
+  connectionLog: (channel?: string) => data<ConnectionEvent[]>(on('/connection-log', channel)),
   numbers: () => data<NumberSummary[]>('/numbers'),
   history: (channel?: string) => data<ManualSend[]>(on('/send/history', channel)),
   queue: (channel?: string) => data<OutreachQueue>(on('/queue', channel)),
