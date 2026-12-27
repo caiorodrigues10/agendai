@@ -4,7 +4,7 @@ import { Categories, categoryState } from './useCategories';
 
 const send = vi.hoisted(() => vi.fn().mockRejectedValue(new Error('Esse número não tem WhatsApp')));
 vi.mock('../../../infra/adminOutreachApi', () => ({
-  adminOutreachApi: { send, settings: vi.fn().mockResolvedValue({ firstMessage: 'Olá {{nome}}! Sou do sistema.', firstImage: null }) },
+  adminOutreachApi: { send, history: vi.fn().mockResolvedValue([]), settings: vi.fn().mockResolvedValue({ firstMessage: 'Olá {{nome}}! Sou do sistema.', firstImage: null }) },
 }));
 
 it('mostra a mensagem sem nome, confirma o envio e avisa quando falha', async () => {

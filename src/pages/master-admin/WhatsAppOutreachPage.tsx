@@ -17,6 +17,7 @@ import { StartSending } from './outreach/StartSending';
 import { Guide, type Step } from './outreach/Guide';
 import { Categories, categoryState } from './outreach/useCategories';
 import { NumberTabs } from './outreach/NumberTabs';
+import { NumbersSummary } from './outreach/NumbersSummary';
 import { channelArg } from './outreach/channelArg';
 import type { Confirm, TabProps } from './outreach/shared';
 
@@ -169,6 +170,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
         </div>
       </header>
       <NumberTabs {...tab} onChannel={onChannel} />
+      <NumbersSummary onChannel={onChannel} />
       <BotStatus overview={overview} onConnect={() => setStep('connect')} />
       <Tabs step={step} onStep={setStep} overview={overview} />
       {(error || loadError) && <p role="alert" className="rounded-xl border border-danger p-3 text-sm text-danger">{error || loadError}</p>}

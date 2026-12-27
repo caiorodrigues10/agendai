@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { adminOutreachApi as api, type OutreachSettings } from '../../../infra/adminOutreachApi';
 import { isValidPhone } from './phone';
 import { READY_MESSAGE } from './readyMessage';
+import { SendHistory } from './SendHistory';
 import { card, input, primary, secondary, type TabProps } from './shared';
 import { useCategories } from './useCategories';
 import { useDelivery, type Notice } from './useDelivery';
@@ -95,7 +96,8 @@ export function SendMessage({ busy, ask }: Pick<TabProps, 'busy' | 'ask'>) {
         <button type="button" className={secondary} disabled={disabled} onClick={() => void test('followUp')}>Testar resposta de interesse</button>
       </div>
       {notice && <p role="status" className={`rounded-xl border p-3 text-sm font-bold ${TONES[notice.tone]}`}>{notice.text}</p>}
-      <p className="text-xs text-text-muted">Enviar salva o contato. Testar não salva. A entrega acompanhada é a da primeira parte da mensagem.</p>
+      <p className="text-xs text-text-muted">Enviar salva o contato. Testar não salva. O envio conta no limite diário do número. A entrega acompanhada é a da primeira parte da mensagem.</p>
+      <SendHistory channel={channel} refresh={`${sending}|${notice?.text ?? ''}`} />
     </section>
   );
 }

@@ -103,7 +103,29 @@ export interface OutreachQueue {
   failures: (QueueContact & { error: string | null })[];
 }
 
+export interface NumberSummary {
+  channel: string;
+  state: OutreachOverview['instance']['state'];
+  sentToday: number;
+  dailyLimit: number;
+  pending: number;
+  failures: number;
+  running: boolean;
+  pauseReason: string | null;
+}
+export interface ManualSend {
+  id: string;
+  category: string;
+  phone: string;
+  name: string | null;
+  status: DeliveryStatus;
+  error: string | null;
+  createdAt: string;
+}
+
 export const adminOutreachApi = {
+  numbers: () => data<NumberSummary[]>('/numbers'),
+  history: (channel?: string) => data<ManualSend[]>(on('/send/history', channel)),
   queue: (channel?: string) => data<OutreachQueue>(on('/queue', channel)),
   addNumber: (category: string) => data(`/numbers/${category}`, 'POST'),
   removeNumber: (category: string) => data(`/numbers/${category}`, 'DELETE'),
