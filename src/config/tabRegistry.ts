@@ -227,8 +227,9 @@ export const TAB_GROUPS: TabGroup[] = [
  */
 export const MOBILE_PRIMARY_TAB_IDS = [
   'overview',
-  'clients',
   'services',
+  'link',
+  'finance',
 ] as const;
 
 /** Flat lookup of all tab IDs */

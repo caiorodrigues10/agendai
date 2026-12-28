@@ -8,21 +8,23 @@ describe('StaffNavigation', () => {
     const buttons = within(nav).getAllByRole('button');
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
       'Agenda',
-      'Clientes',
       'Serviços',
+      'Minha página',
+      'Financeiro',
       'Menu',
     ]);
     // Rótulos visíveis (não só aria-label), em alvos de toque de 44px.
     expect(buttons.map(button => button.textContent)).toEqual([
       'Agenda',
-      'Clientes',
       'Serviços',
+      'Minha página',
+      'Financeiro',
       'Menu',
     ]);
     expect(buttons.every(button => button.className.includes('min-h-11'))).toBe(true);
     // Os demais destinos saíram da barra, mas seguem acessíveis pelo Menu.
     expect(within(nav).queryByRole('button', { name: 'Promoções' })).not.toBeInTheDocument();
-    expect(within(nav).queryByRole('button', { name: 'Minha página' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Clientes' })).not.toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -32,11 +34,11 @@ describe('StaffNavigation', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Menu' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(moreMenu).getByRole('button', { name: 'Configurações' })).toBeInTheDocument();
-    // Promoções e Minha página saíram da barra, mas ficam no Menu.
+    // Promoções e Clientes ficam no Menu.
     expect(within(moreMenu).getByRole('button', { name: 'Promoções' })).toBeInTheDocument();
-    expect(within(moreMenu).getByRole('button', { name: 'Minha página' })).toBeInTheDocument();
-    // Agenda e Clientes já estão na barra: não se repetem na folha.
-    expect(within(moreMenu).queryByRole('button', { name: 'Clientes' })).not.toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Clientes' })).toBeInTheDocument();
+    // O que está na barra não se repete na folha.
+    expect(within(moreMenu).queryByRole('button', { name: 'Minha página' })).not.toBeInTheDocument();
     expect(within(moreMenu).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
   });
 
@@ -46,7 +48,7 @@ describe('StaffNavigation', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Menu' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     const money = within(moreMenu).getByRole('region', { name: 'Dinheiro' });
-    expect(within(money).getByRole('button', { name: 'Financeiro' })).toBeInTheDocument();
+    expect(within(money).queryByRole('button', { name: 'Financeiro' })).not.toBeInTheDocument();
     expect(within(money).getByRole('button', { name: 'Notas fiscais' })).toBeInTheDocument();
     const business = within(moreMenu).getByRole('region', { name: 'Meu negócio' });
     expect(within(business).getByRole('button', { name: 'Minhas unidades' })).toBeInTheDocument();
@@ -75,7 +77,7 @@ describe('StaffNavigation', () => {
     fireEvent.click(within(compact).getByRole('button', { name: 'Menu' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
     expect(within(moreMenu).getByRole('button', { name: 'Relatórios' })).toBeInTheDocument();
-    expect(within(moreMenu).getByRole('button', { name: 'Financeiro' })).toBeInTheDocument();
+    expect(within(compact).getByRole('button', { name: 'Financeiro', hidden: true })).toBeInTheDocument();
   });
 
   it('preserva o menu lateral e seu scroll ao mudar de área', () => {
