@@ -132,11 +132,15 @@ export interface CategoryLimit { limit: number | null; sentToday: number; number
 
 export interface SystemError { source: string; message: string; at: string; count: number }
 
+export interface CategorySchedule { own: boolean; windowStartHour: number; windowEndHour: number; sendDays: number[] }
+
 export const adminOutreachApi = {
   categoryLimit: (category: string) => data<CategoryLimit>(`/category-limit?category=${category}`),
   saveCategoryLimit: (category: string, limit: number | null) => data<CategoryLimit>(`/category-limit?category=${category}`, 'PUT', { limit }),
   saveNumberLimit: (category: string, limit: number) => data<CategoryLimit>(`/number-limit?category=${category}`, 'PUT', { limit }),
-  saveSchedule: (schedule: { windowStartHour: number; windowEndHour: number; sendDays: number[] }) => data<null>('/schedule', 'PUT', schedule),
+  schedule: (category: string) => data<CategorySchedule>(`/schedule?category=${category}`),
+  saveSchedule: (category: string, schedule: Omit<CategorySchedule, 'own'>) => data<CategorySchedule>(`/schedule?category=${category}`, 'PUT', schedule),
+  resetSchedule: (category: string) => data<CategorySchedule>(`/schedule?category=${category}`, 'DELETE'),
   health: () => data<HealthAlert[]>('/health'),
   errors: (limit = 50) => data<SystemError[]>(`/errors?limit=${limit}`),
   connectionLog: (channel?: string, limit = 50) => data<ConnectionEvent[]>(on(`/connection-log?limit=${limit}`, channel)),

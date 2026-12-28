@@ -193,7 +193,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
           <CampaignList campaigns={campaigns} overview={overview} queue={queue} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
           <div className="min-w-0 space-y-4">
             <DailyLimit {...tab} />
-            <SendSchedule {...tab} limits={overview.limits} />
+            <SendSchedule {...tab} />
             {canManage && <SendMessage {...tab} />}
             <QueuePanel {...tab} overview={overview} queue={queue} />
             {canManage && <StartSending {...tab} />}
