@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LuMessageSquare, LuSend, LuSmartphone, LuUsers } from 'react-icons/lu';
 import { DailyLimit } from './outreach/DailyLimit';
+import { SendSchedule } from './outreach/SendSchedule';
 import { adminOutreachApi as api, type OutreachCampaign, type OutreachCategory, type OutreachQueue, type OutreachLead, type OutreachOverview, type Paged } from '../../infra/adminOutreachApi';
 import { SectionError } from '../../components/patterns';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -192,6 +193,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
           <CampaignList campaigns={campaigns} overview={overview} queue={queue} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
           <div className="min-w-0 space-y-4">
             <DailyLimit {...tab} />
+            <SendSchedule {...tab} limits={overview.limits} />
             {canManage && <SendMessage {...tab} />}
             <QueuePanel {...tab} overview={overview} queue={queue} />
             {canManage && <StartSending {...tab} />}
