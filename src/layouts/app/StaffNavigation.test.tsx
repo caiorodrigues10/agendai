@@ -7,11 +7,11 @@ describe('StaffNavigation', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
     const buttons = within(nav).getAllByRole('button');
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
-      'Atendimento', 'Serviços', 'Minha página', 'Promoções', 'Menu',
+      'Atendimentos', 'Serviços', 'Minha página', 'Promoções', 'Menu',
     ]);
     expect(buttons.every(button => button.textContent === '')).toBe(true);
     expect(buttons.every(button => button.className.includes('min-h-11'))).toBe(true);
-    expect(within(nav).getByRole('button', { name: 'Atendimento' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('button', { name: 'Atendimentos' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('abre as demais áreas no menu Menu', () => {

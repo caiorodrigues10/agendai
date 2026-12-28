@@ -100,7 +100,7 @@ export const TAB_GROUPS: TabGroup[] = [
     id: 'operacao',
     label: 'Atendimento',
     tabs: [
-      { id: 'overview', label: 'Atendimento', icon: 'LuCalendarDays' },
+      { id: 'overview', label: 'Atendimentos', icon: 'LuCalendarDays' },
       {
         id: 'onboarding',
         label: 'Configuração inicial',

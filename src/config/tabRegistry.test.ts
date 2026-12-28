@@ -21,10 +21,10 @@ describe('abas', () => {
 
   it('overview se chama Atendimento e a barra móvel primária é Atendimento, Clientes, Serviços', () => {
     const tabsById = new Map(TAB_GROUPS.flatMap(group => group.tabs).map(tab => [tab.id, tab]));
-    expect(tabsById.get('overview')?.label).toBe('Atendimento');
+    expect(tabsById.get('overview')?.label).toBe('Atendimentos');
     expect(MOBILE_PRIMARY_TAB_IDS).toEqual(['overview', 'services', 'link', 'offers']);
     expect(MOBILE_PRIMARY_TAB_IDS.map(id => tabsById.get(id)?.label)).toEqual([
-      'Atendimento',
+      'Atendimentos',
       'Serviços',
       'Minha página',
       'Promoções',
