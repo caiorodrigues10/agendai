@@ -21,7 +21,7 @@ vi.mock('../../contexts/BarbershopFiltersContext', () => ({
   useBarbershopFilters: () => ({ barbershopId: 'shop' }),
 }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permissions }));
-vi.mock('./AppointmentCalendar', () => ({
+vi.mock('./AgendaBoard', () => ({
   AppointmentCalendar: (props: {
     initialDate?: string;
     openBookingFromShortcut: boolean;

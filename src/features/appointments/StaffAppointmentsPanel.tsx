@@ -9,7 +9,7 @@ import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { useScheduling } from '../../contexts/SchedulingContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateISO } from '../../utils/schedulingUtils';
-import { AppointmentCalendar } from './AppointmentCalendar';
+import { AppointmentCalendar } from './AgendaBoard';
 
 function parseLocalDay(value: string | null) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
