@@ -5,8 +5,8 @@ import { DailyLimit } from './DailyLimit';
 import { Categories, categoryState } from './useCategories';
 
 it('salva o limite da categoria', async () => {
-  vi.spyOn(api, 'categoryLimit').mockResolvedValue({ limit: null, sentToday: 3, numberLimit: 30 });
-  const save = vi.spyOn(api, 'saveCategoryLimit').mockResolvedValue({ limit: 10, sentToday: 3, numberLimit: 30 });
+  vi.spyOn(api, 'categoryLimit').mockResolvedValue({ limit: null, sentToday: 3, effectiveLimit: 20 });
+  const save = vi.spyOn(api, 'saveCategoryLimit').mockResolvedValue({ limit: 10, sentToday: 3, effectiveLimit: 20 });
   render(
     <Categories.Provider value={categoryState([], 'cat-spa')}>
       <DailyLimit canManage busy={false} run={async (task) => { await task(); }} />

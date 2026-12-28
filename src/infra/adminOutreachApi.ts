@@ -128,7 +128,7 @@ export interface ConnectionEvent { state: 'open' | 'close'; at: string; reason: 
 
 export interface HealthAlert { channel: string; kind: 'recovery' | 'risk'; message: string }
 
-export interface CategoryLimit { limit: number | null; sentToday: number; numberLimit: number }
+export interface CategoryLimit { limit: number | null; sentToday: number; effectiveLimit: number }
 
 export interface SystemError { source: string; message: string; at: string; count: number }
 
@@ -137,7 +137,6 @@ export interface CategorySchedule { own: boolean; windowStartHour: number; windo
 export const adminOutreachApi = {
   categoryLimit: (category: string) => data<CategoryLimit>(`/category-limit?category=${category}`),
   saveCategoryLimit: (category: string, limit: number | null) => data<CategoryLimit>(`/category-limit?category=${category}`, 'PUT', { limit }),
-  saveNumberLimit: (category: string, limit: number) => data<CategoryLimit>(`/number-limit?category=${category}`, 'PUT', { limit }),
   schedule: (category: string) => data<CategorySchedule>(`/schedule?category=${category}`),
   saveSchedule: (category: string, schedule: Omit<CategorySchedule, 'own'>) => data<CategorySchedule>(`/schedule?category=${category}`, 'PUT', schedule),
   resetSchedule: (category: string) => data<CategorySchedule>(`/schedule?category=${category}`, 'DELETE'),
