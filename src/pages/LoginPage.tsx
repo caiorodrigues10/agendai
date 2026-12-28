@@ -1123,10 +1123,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                     ) : (
                       <>
                         Entrar
-                        <ArrowRight
-                          size={14}
-                          className="transition-transform group-hover/btn:translate-x-1"
-                        />
                       </>
                     )}
                   </button>
