@@ -19,12 +19,11 @@ describe('abas', () => {
     expect(ALL_TAB_IDS).toContain(LEGACY_TAB_REDIRECTS.gallery);
   });
 
-  it('overview se chama Hoje e a barra móvel primária é Hoje, Agenda, Clientes, Serviços', () => {
+  it('overview se chama Agenda e a barra móvel primária é Agenda, Clientes, Serviços', () => {
     const tabsById = new Map(TAB_GROUPS.flatMap(group => group.tabs).map(tab => [tab.id, tab]));
-    expect(tabsById.get('overview')?.label).toBe('Hoje');
-    expect(MOBILE_PRIMARY_TAB_IDS).toEqual(['overview', 'appointments', 'clients', 'services']);
+    expect(tabsById.get('overview')?.label).toBe('Agenda');
+    expect(MOBILE_PRIMARY_TAB_IDS).toEqual(['overview', 'clients', 'services']);
     expect(MOBILE_PRIMARY_TAB_IDS.map(id => tabsById.get(id)?.label)).toEqual([
-      'Hoje',
       'Agenda',
       'Clientes',
       'Serviços',

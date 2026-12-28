@@ -50,6 +50,7 @@ const visibleTabs = (
   onboardingCompleted?: boolean
 ) =>
   group.tabs.filter(tab => {
+    if (tab.hidden) return false;
     if (tab.id === 'onboarding' && onboardingCompleted) return false;
     if (extras?.hasDashboard === false && DASHBOARD_GATED_TAB_IDS.includes(tab.id)) return false;
     return canAccessTab(tab.id, userRole, extras) && canAccessTabByMode(tab.id, operationMode);

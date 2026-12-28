@@ -68,6 +68,8 @@ export interface TabDef {
    * painel" e na folha "Mais" do celular.
    */
   advanced?: boolean;
+  /** Fora dos menus; a rota continua acessível por botões e notificações. */
+  hidden?: boolean;
 }
 
 export interface TabAccessExtras {
@@ -98,7 +100,7 @@ export const TAB_GROUPS: TabGroup[] = [
     id: 'operacao',
     label: 'Atendimento',
     tabs: [
-      { id: 'overview', label: 'Hoje', icon: 'LuCalendarDays' },
+      { id: 'overview', label: 'Agenda', icon: 'LuCalendarDays' },
       {
         id: 'onboarding',
         label: 'Configuração inicial',
@@ -107,8 +109,9 @@ export const TAB_GROUPS: TabGroup[] = [
       },
       {
         id: 'appointments',
-        label: 'Agenda',
+        label: 'Calendário',
         icon: 'LuCalendarClock',
+        hidden: true,
         modes: ['HYBRID', 'APPOINTMENTS_ONLY'],
       },
       { id: 'clients', label: 'Clientes', icon: 'LuContact' },
@@ -224,7 +227,6 @@ export const TAB_GROUPS: TabGroup[] = [
  */
 export const MOBILE_PRIMARY_TAB_IDS = [
   'overview',
-  'appointments',
   'clients',
   'services',
 ] as const;

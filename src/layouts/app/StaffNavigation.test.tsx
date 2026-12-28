@@ -2,12 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { StaffNavigation, StaffResourceDirectory } from './StaffNavigation';
 
 describe('StaffNavigation', () => {
-  it('mantém Hoje, Agenda, Clientes e Serviços com rótulos visíveis na barra compacta', () => {
+  it('mantém Agenda, Clientes e Serviços com rótulos visíveis na barra compacta', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
     const buttons = within(nav).getAllByRole('button');
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
-      'Hoje',
       'Agenda',
       'Clientes',
       'Serviços',
@@ -15,7 +14,6 @@ describe('StaffNavigation', () => {
     ]);
     // Rótulos visíveis (não só aria-label), em alvos de toque de 44px.
     expect(buttons.map(button => button.textContent)).toEqual([
-      'Hoje',
       'Agenda',
       'Clientes',
       'Serviços',
@@ -25,7 +23,7 @@ describe('StaffNavigation', () => {
     // Os demais destinos saíram da barra, mas seguem acessíveis pelo Menu.
     expect(within(nav).queryByRole('button', { name: 'Promoções' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('button', { name: 'Minha página' })).not.toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('abre as demais áreas no menu Menu', () => {
@@ -61,11 +59,10 @@ describe('StaffNavigation', () => {
   it('esconde a Agenda da barra e do menu Menu quando o modo é só fila', () => {
     render(<StaffNavigation activeTab="overview" userRole="OWNER" operationMode="QUEUE_ONLY" onNavigate={vi.fn()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
-    // visibleTabs preservado: sem Agenda no modo só fila, nem na barra.
-    expect(within(nav).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Calendário' })).not.toBeInTheDocument();
     fireEvent.click(within(nav).getByRole('button', { name: 'Menu' }));
     const moreMenu = screen.getByRole('dialog', { name: 'Mais opções' });
-    expect(within(moreMenu).queryByRole('button', { name: 'Agenda' })).not.toBeInTheDocument();
+    expect(within(moreMenu).queryByRole('button', { name: 'Calendário' })).not.toBeInTheDocument();
   });
 
   it('mantém Relatórios e Financeiro no plano Essencial', () => {
