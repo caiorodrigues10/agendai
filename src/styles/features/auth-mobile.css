@@ -99,9 +99,11 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    overflow: hidden;
-    background: #fff;
-    color: #1f1f1f;
+  }
+  .auth-modern .auth-google-host > div:first-child {
+    width: 80%;
+    margin-inline: auto;
+    transform: scale(1.25);
   }
   .auth-modern .auth-selo { display: none; }
 
@@ -209,4 +211,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-modern > *:not(.auth-corpo) { animation: none !important; }
+}
+
+@media (max-width: 639px) {
+  .auth-cartao button[type='submit'] > svg:not(.animate-spin) {
+    position: absolute;
+    right: 1.5rem;
+  }
 }

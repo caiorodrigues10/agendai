@@ -82,6 +82,8 @@ export function GoogleButton({ clientId, mode, disabled, onCredential }: Props) 
           text: mode === 'login' ? 'signin_with' : 'signup_with',
           locale: 'pt-BR',
           logo_alignment: 'center',
+          shape: window.matchMedia?.('(max-width: 639px)').matches ? 'pill' : 'rectangular',
+          theme: window.matchMedia?.('(max-width: 639px)').matches ? 'filled_black' : 'outline',
           width: Math.min(element.clientWidth || 320, 400),
         });
         setStatus('ready');
