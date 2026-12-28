@@ -52,10 +52,11 @@ const StaffDashboardOverviewTab: React.FC<StaffDashboardTabGroupProps> = ({
         onOpen={openPanelArea}
         onNotify={showToast}
       />
-      {dashboard.setupPending && user?.role === 'OWNER' && barbershopId && settings && (
+      {dashboard.setupLoaded && user?.role === 'OWNER' && barbershopId && settings && (
         <FirstAccessGuides
           barbershopId={barbershopId}
           businessSegment={settings?.businessSegment ?? null}
+          onlyWhatsApp={dashboard.setupClosed}
           onNavigate={navigateTab}
           onConfigureWhatsApp={() => navigate('/app/settings?section=whatsapp')}
         />

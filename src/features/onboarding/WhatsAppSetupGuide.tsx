@@ -22,9 +22,10 @@ const readDismissed = (key: string) => {
   }
 };
 
-export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: () => void }> = ({
+export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: () => void; hideNews?: boolean }> = ({
   barbershopId,
   onConfigure,
+  hideNews = false,
 }) => {
   const key = `whatsapp-guide-dismissed:${barbershopId}`;
   const [pending, setPending] = useState(false);
@@ -50,7 +51,7 @@ export const WhatsAppSetupGuide: React.FC<{ barbershopId: string; onConfigure: (
     };
   }, [barbershopId, key]);
 
-  if (news) {
+  if (news && !hideNews) {
     const close = () => {
       try {
         localStorage.setItem(newsKey, '1');

@@ -46,6 +46,8 @@ export interface StaffDashboardTabContext {
   ) => Promise<void>;
   onOnboardingCompleted: () => void | Promise<void>;
   setupPending: boolean;
+  setupClosed: boolean;
+  setupLoaded: boolean;
   queueList: ReactNode;
   joinedCount: number;
   peopleWaiting: number;

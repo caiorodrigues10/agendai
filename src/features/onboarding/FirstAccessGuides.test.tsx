@@ -19,4 +19,12 @@ describe('FirstAccessGuides', () => {
     expect(onNavigate).toHaveBeenCalledWith('offers');
     expect(screen.getByText('guia whatsapp')).toBeTruthy();
   });
+
+  it('com a configuração encerrada, mantém só o WhatsApp', () => {
+    render(
+      <FirstAccessGuides barbershopId="s" businessSegment="BARBERSHOP" onlyWhatsApp onNavigate={vi.fn()} onConfigureWhatsApp={vi.fn()} />
+    );
+    expect(screen.queryByText('Ver meus serviços')).toBeNull();
+    expect(screen.getByText('guia whatsapp')).toBeTruthy();
+  });
 });

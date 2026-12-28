@@ -79,6 +79,8 @@ export const StaffDashboard: React.FC = () => {
     onJoinQueue: queueActions.handleJoinQueue,
     onOnboardingCompleted: handleOnboardingCompleted,
     setupPending,
+    setupClosed,
+    setupLoaded: onboardingLoaded,
     queueList: (
       <StaffDashboardQueueList
         queueState={queueState} queueError={queueError} queueStale={queueStale}

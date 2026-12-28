@@ -26,6 +26,8 @@ interface Props {
   businessSegment: ShopSettings['businessSegment'] | null;
   onNavigate: (tab: string) => void;
   onConfigureWhatsApp: () => void;
+  /** Configuração concluída ou pulada: só o que falta do WhatsApp continua. */
+  onlyWhatsApp?: boolean;
 }
 
 /** Tutoriais do primeiro acesso, em ordem: serviços, combos e só então WhatsApp. */
@@ -34,6 +36,7 @@ export const FirstAccessGuides: React.FC<Props> = ({
   businessSegment,
   onNavigate,
   onConfigureWhatsApp,
+  onlyWhatsApp = false,
 }) => {
   const key = `services-guide-step:${barbershopId}`;
   const [done, setDone] = useState<Record<string, number>>({});
@@ -49,10 +52,10 @@ export const FirstAccessGuides: React.FC<Props> = ({
   const guides = GUIDES.filter(
     guide => guide.tab !== 'offers' || isModuleEnabled(businessSegment, 'offers')
   );
-  const guide = guides[step];
+  const guide = onlyWhatsApp ? undefined : guides[step];
 
   if (!guide) {
-    return <WhatsAppSetupGuide barbershopId={barbershopId} onConfigure={onConfigureWhatsApp} />;
+    return <WhatsAppSetupGuide barbershopId={barbershopId} onConfigure={onConfigureWhatsApp} hideNews={onlyWhatsApp} />;
   }
 
   const advance = () => {
