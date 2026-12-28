@@ -11,6 +11,7 @@ export function DailyLimit({ canManage, busy, run }: Omit<TabProps, 'ask'>) {
   const [info, setInfo] = useState<(CategoryLimit & { category: string }) | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [typedNumber, setTypedNumber] = useState<string | null>(null);
 
   useEffect(() => {
     if (!category) return;
@@ -37,6 +38,13 @@ export function DailyLimit({ canManage, busy, run }: Omit<TabProps, 'ask'>) {
     setTyped(null);
   }, 'Limite diário salvo.');
 
+  const numberValue = typedNumber ?? String(data?.numberLimit ?? '');
+  const saveNumber = () => run(async () => {
+    const saved = await api.saveNumberLimit(category, Number(numberValue));
+    setInfo({ ...saved, category });
+    setTypedNumber(null);
+  }, 'Limite do número salvo.');
+
   return (
     <section className={card} aria-label="Limite diário por categoria">
       <h2 className="text-lg font-bold">Limite por dia</h2>
@@ -61,6 +69,16 @@ export function DailyLimit({ canManage, busy, run }: Omit<TabProps, 'ask'>) {
           <p className="text-xs text-text-muted">
             Vazio usa só o limite do número ({data.numberLimit} por dia), que continua valendo como teto. Zero não envia.
           </p>
+          {canManage && (
+            <>
+              <p className="text-sm font-semibold">Limite do número (teto das campanhas)</p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input className={input} type="number" inputMode="numeric" min={0} max={1000} aria-label="Limite do número por dia" value={numberValue} onChange={(e) => setTypedNumber(e.target.value)} />
+                <button type="button" className={primary} disabled={busy || typedNumber === null || !/^\d{1,4}$/.test(numberValue) || Number(numberValue) > 1000} onClick={saveNumber}>Salvar teto</button>
+              </div>
+              <p className="text-xs text-text-muted">Vale para cada número. O envio manual não é barrado por ele.</p>
+            </>
+          )}
         </>
       )}
     </section>

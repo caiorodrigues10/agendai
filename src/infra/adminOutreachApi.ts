@@ -135,6 +135,7 @@ export interface SystemError { source: string; message: string; at: string; coun
 export const adminOutreachApi = {
   categoryLimit: (category: string) => data<CategoryLimit>(`/category-limit?category=${category}`),
   saveCategoryLimit: (category: string, limit: number | null) => data<CategoryLimit>(`/category-limit?category=${category}`, 'PUT', { limit }),
+  saveNumberLimit: (category: string, limit: number) => data<CategoryLimit>(`/number-limit?category=${category}`, 'PUT', { limit }),
   health: () => data<HealthAlert[]>('/health'),
   errors: (limit = 50) => data<SystemError[]>(`/errors?limit=${limit}`),
   connectionLog: (channel?: string, limit = 50) => data<ConnectionEvent[]>(on(`/connection-log?limit=${limit}`, channel)),

@@ -96,7 +96,7 @@ export function SendMessage({ busy, ask }: Pick<TabProps, 'busy' | 'ask'>) {
         <button type="button" className={secondary} disabled={disabled} onClick={() => void test('followUp')}>Testar resposta de interesse</button>
       </div>
       {notice && <p role="status" className={`rounded-xl border p-3 text-sm font-bold ${TONES[notice.tone]}`}>{notice.text}</p>}
-      <p className="text-xs text-text-muted">Enviar salva o contato. Testar não salva o contato. O envio conta no limite diário do número. A entrega acompanhada é a da primeira parte da mensagem.</p>
+      <p className="text-xs text-text-muted">Enviar salva o contato. Testar não salva o contato. O envio manual não tem limite diário, mas entra na contagem do dia do número. A entrega acompanhada é a da primeira parte da mensagem.</p>
       <SendHistory channel={channel} refresh={`${sending}|${notice?.text ?? ''}`} />
     </section>
   );
