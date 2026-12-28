@@ -190,12 +190,14 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
 
       <div hidden={step !== 'campaigns'} className="space-y-4 motion-safe:animate-page-in">
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-          <CampaignList campaigns={campaigns} overview={overview} queue={queue} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
+          <div className="min-w-0 space-y-4">
+            <CampaignList campaigns={campaigns} overview={overview} queue={queue} connected={overview.instance.state === 'open'} onPage={setPage} {...tab} />
+            <QueuePanel {...tab} overview={overview} queue={queue} />
+          </div>
           <div className="min-w-0 space-y-4">
             <DailyLimit {...tab} />
             <SendSchedule {...tab} />
             {canManage && <SendMessage {...tab} />}
-            <QueuePanel {...tab} overview={overview} queue={queue} />
             {canManage && <StartSending {...tab} />}
           </div>
         </div>
