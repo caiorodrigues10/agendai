@@ -9,6 +9,8 @@ import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { useScheduling } from '../../contexts/SchedulingContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatDateISO } from '../../utils/schedulingUtils';
+import { supportsAppointments, supportsQueue } from '../../utils/operationMode';
+import type { EntryMode } from '../today/QuickEntry';
 import { AppointmentCalendar } from './AgendaBoard';
 
 function parseLocalDay(value: string | null) {
@@ -16,7 +18,13 @@ function parseLocalDay(value: string | null) {
   return formatDateISO(new Date(`${value}T12:00:00`)) === value ? value : undefined;
 }
 
-export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: string) => void }) {
+type QuickProps = Pick<React.ComponentProps<typeof AppointmentCalendar>, 'quick'>['quick'];
+
+export function StaffAppointmentsPanel({ onNotify, onJoin, resetKey = 0 }: {
+  onNotify: (message: string) => void;
+  onJoin?: NonNullable<QuickProps>['onJoin'];
+  resetKey?: number;
+}) {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const { hasPermission, isOwnerOrAdmin } = usePermissions();
@@ -77,6 +85,12 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
   }
   if (loading) return <ListSkeleton rows={5} hasIcon />;
 
+  const mode = settings.operationMode ?? 'HYBRID';
+  const modes: EntryMode[] = [
+    ...(supportsQueue(mode) && (isOwnerOrAdmin || hasPermission('QUEUE_MANAGE')) ? (['queue'] as const) : []),
+    ...(supportsAppointments(mode) && (isOwnerOrAdmin || hasPermission('APPOINTMENTS_MANAGE')) ? (['book'] as const) : []),
+  ];
+
   const failed = appointmentsState === 'error' && appointments.length === 0;
   const retry = () => void refreshAppointments();
 
@@ -92,6 +106,7 @@ export function StaffAppointmentsPanel({ onNotify }: { onNotify: (message: strin
       )}
       <div hidden={failed}>
         <AppointmentCalendar
+          quick={onJoin && { modes, resetKey, onJoin, onNotify }}
           key={String(barbershopId)}
           initialDate={urlDate}
           appointments={appointments}

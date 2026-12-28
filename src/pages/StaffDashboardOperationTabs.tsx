@@ -98,7 +98,7 @@ const StaffDashboardAppointmentsTab: React.FC<StaffDashboardTabGroupProps> = ({
           }
         />
       )}
-      {activeTab === 'appointments' && <StaffAppointmentsPanel onNotify={showToast} />}
+      {activeTab === 'appointments' && <StaffAppointmentsPanel onNotify={showToast} onJoin={dashboard.onJoinQueue} resetKey={dashboard.joinedCount} />}
     </>
   );
 };

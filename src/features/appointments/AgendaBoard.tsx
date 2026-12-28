@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../utils/errorMessage';
 import { formatDateISO, getServiceName, getStaffName } from '../../utils/schedulingUtils';
 import { buildWhatsAppUrl } from '../../utils/whatsappUtils';
 import { ImportDataShortcut } from '../dataImport';
+import { QuickEntry, type EntryMode } from '../today/QuickEntry';
 import type { AppointmentCalendar as Old } from './AppointmentCalendar';
 import { AppointmentBookingModal } from './AppointmentBookingModal';
 import { AppointmentCancelDialog } from './AppointmentCancelDialog';
@@ -28,7 +29,12 @@ const STATUS = {
   cancelled: ['Cancelado', 'bg-danger/10 text-danger'],
 } as const;
 
-export const AppointmentCalendar = (p: React.ComponentProps<typeof Old>) => {
+type Quick = Pick<React.ComponentProps<typeof QuickEntry>, 'modes' | 'resetKey' | 'onJoin' | 'onNotify'>;
+
+export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quick?: Quick }) => {
+  const [adding, setAdding] = useState(false);
+  // "Novo" abre a mesma janela de Atendimentos.
+  const create = () => (p.quick?.modes.length ? setAdding(true) : setBooking(true));
   const still = useReducedMotion();
   const today = formatDateISO(new Date());
   const [date, setDate] = useState(p.initialDate ?? today);
@@ -135,7 +141,7 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old>) => {
                     {a.status === 'confirmed' && <Button size="sm" onClick={() => setAct({ type: 'checkin', a })}>Chegou</Button>}
                     {a.status === 'confirmed' && p.canReschedule && <Button variant="secondary" size="sm" onClick={() => setMove(a)}>Remarcar</Button>}
                     {a.status === 'confirmed' && <Button variant="ghost" size="sm" onClick={() => setAct({ type: 'noshow', a })}>Faltou</Button>}
-                    {(a.status === 'confirmed' || a.status === 'checked_in') && <Button variant="ghost" size="sm" onClick={() => setAct({ type: 'cancel', a })}>Cancelar</Button>}
+                    {(a.status === 'confirmed' || a.status === 'checked_in') && <Button variant="danger" size="sm" onClick={() => setAct({ type: 'cancel', a })}>Cancelar</Button>}
                   </div>
                 </motion.li>
               );
@@ -153,7 +159,7 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old>) => {
             {state === 'loading' ? 'Carregando…' : `${total} agendamento${total === 1 ? '' : 's'} ${view === 'month' ? 'no mês' : view === 'week' ? 'na semana' : 'no dia'}`}
           </p>
         </div>
-        <Button onClick={() => setBooking(true)}><LuPlus aria-hidden="true" /> Novo</Button>
+        <Button onClick={create}><LuPlus aria-hidden="true" /> Novo</Button>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -222,8 +228,12 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old>) => {
             {state === 'loading' ? 'Carregando…' : shown.length ? `${shown.length} agendamento${shown.length === 1 ? '' : 's'}` : 'Nenhum horário marcado neste dia.'}
           </p>
           {cards('flex flex-col gap-3')}
-          <Button className="mt-4 w-full" onClick={() => { setOpen(false); setBooking(true); }}><LuPlus aria-hidden="true" /> Novo neste dia</Button>
+          <Button className="mt-4 w-full" onClick={() => { setOpen(false); create(); }}><LuPlus aria-hidden="true" /> Novo neste dia</Button>
         </ModalShell>
+      )}
+      {p.quick && p.quick.modes.length > 0 && (
+        <QuickEntry {...p.quick} open={adding} initialDate={date} onClose={() => setAdding(false)}
+          onMoreOptions={() => { setAdding(false); setBooking(true); }} />
       )}
       {photos && (
         <ModalShell open title={photos.customerName} titleId="agenda-photos" onClose={() => setPhotos(null)}>

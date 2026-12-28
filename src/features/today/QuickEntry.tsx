@@ -65,13 +65,15 @@ interface QuickEntryProps {
   ) => Promise<void>;
   onMoreOptions: () => void;
   onNotify: (message: string) => void;
+  /** Dia já escolhido no calendário da Agenda. */
+  initialDate?: string;
 }
 
 /**
  * Cadastro em modal (folha que sobe no celular). Fica sempre montado para que
  * fechar sem querer não apague o que já foi digitado.
  */
-export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptions, onNotify }: QuickEntryProps) {
+export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptions, onNotify, initialDate }: QuickEntryProps) {
   const { services, staff, settings } = useBarbershop();
   const { availability, bookAppointment, loadAvailability } = useScheduling();
   const [chosenMode, setMode] = useState<EntryMode>(modes[0]);
@@ -177,6 +179,14 @@ export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptio
       window.clearTimeout(timer);
     };
   }, [customerName, clientId]);
+
+  useEffect(() => {
+    if (!open || !initialDate) return;
+    const next = initialDate >= todayISO() && initialDate <= addDaysISO(30) ? initialDate : todayISO();
+    setValue('date', next);
+    setValue('time', '');
+    void loadAvailability(next);
+  }, [open, initialDate, setValue, loadAvailability]);
 
   // Um rascunho de ontem não pode abrir com data passada.
   useEffect(() => {
