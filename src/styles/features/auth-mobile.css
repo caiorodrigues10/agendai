@@ -1,0 +1,212 @@
+/* Login e cadastro no celular. O desktop segue em auth-desktop.css. */
+@media (max-width: 639px) {
+  /* Duas luzes verdes que se movem devagar atrás do topo. */
+  .auth-modern::before,
+  .auth-modern::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -5rem;
+    width: 17rem;
+    height: 17rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ag-accent) 38%, transparent), transparent);
+    pointer-events: none;
+    animation: auth-luz 9s ease-in-out infinite alternate;
+  }
+  .auth-modern::before { left: -6rem; }
+  .auth-modern::after { right: -6rem; top: -2rem; animation-delay: -4.5s; }
+  .auth-modern .auth-logo { animation: auth-logo 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+
+  /* Campos preenchidos, sem borda; o verde aparece só no campo em uso. */
+  .auth-modern {
+    --auth-campo: color-mix(in srgb, var(--ag-accent) 11%, var(--ag-bg));
+  }
+  .auth-modern input:not([type='checkbox'], [type='radio'], [type='time'], [id$='password']),
+  .auth-modern div:has(> div > input[id$='password']) {
+    border: 0;
+    border-radius: 1rem;
+    background: var(--auth-campo);
+    box-shadow: 0 0 0 0 transparent;
+    transition: box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+  .auth-modern div:has(> input[id$='password']) { background: transparent; }
+  .auth-modern input:not([type='checkbox'], [type='radio'], [type='time'], [id$='password']) { min-height: 3.5rem; }
+  .auth-modern input[id$='password'] { min-height: 3.5rem; }
+  .auth-modern input:not([type='checkbox'], [type='radio'], [type='time'], [id$='password']):focus,
+  .auth-modern div:has(> div > input[id$='password']):focus-within {
+    box-shadow: 0 0 0 2px var(--ag-accent);
+  }
+  .auth-modern input[class*='border-danger'],
+  .auth-modern div[class*='border-danger']:has(input) { box-shadow: 0 0 0 2px var(--ag-danger); }
+
+  /* Telefone no mesmo estilo, sem contorno. */
+  .auth-modern .auth-phone {
+    border: 0;
+    background: color-mix(in srgb, var(--ag-accent) 14%, transparent);
+  }
+  .auth-modern .auth-troca { border-top: 0; padding-top: 0; }
+
+  /* Brilho que atravessa o botão Entrar. */
+  .auth-cartao button[type='submit']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: auth-brilho 4s ease-in-out 1s infinite;
+  }
+
+  /* Convite para criar conta: botão grande e dourado. */
+  .auth-modern .auth-convite { flex-direction: column; gap: 0.6rem; margin-top: 1.25rem; font-size: 0.875rem; }
+  .auth-modern .auth-convite button {
+    justify-content: center;
+    width: 100%;
+    min-height: 3.5rem;
+    border-radius: 0.875rem;
+    background: var(--ag-tertiary);
+    color: var(--ag-bg);
+    font-size: 1.0625rem;
+    text-decoration: none;
+    animation: auth-pulso 2.4s ease-out infinite;
+  }
+  .auth-convite::after { content: '30 dias grátis no Pro, sem cartão'; font-size: 0.8125rem; }
+
+  .auth-modern { isolation: isolate; }
+  .auth-modern .auth-corpo { position: relative; }
+  div:has(> .auth-modern) { overflow: clip; }
+  .auth-modern .auth-cabecalho h1 { font-size: 1.75rem; line-height: 1.15; }
+
+  /* Mesma altura, mesmo raio e mesma largura em tudo que se toca. */
+  .auth-modern input:not([type='checkbox'], [type='radio'], [type='time']) {
+    min-height: 3.25rem;
+    font-size: 1rem; /* abaixo de 16px o iPhone dá zoom ao focar */
+  }
+  .auth-modern input:not([type='checkbox'], [type='radio'], [type='time'], [id$='password']) { border-radius: 0.875rem; }
+  .auth-modern label.uppercase { text-transform: none; letter-spacing: 0; font-size: 0.875rem; font-weight: 600; }
+  .auth-modern button[type='submit'],
+  .auth-modern .auth-phone,
+  .auth-modern .auth-google-host {
+    min-height: 3.25rem;
+    border-radius: 0.875rem;
+    font-size: 1rem;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .auth-modern button { transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease; }
+  .auth-modern button:not(:disabled):active { transform: scale(0.97); }
+  .auth-modern .auth-google-host:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    background: #fff;
+    color: #1f1f1f;
+  }
+  .auth-modern .auth-selo { display: none; }
+
+  /* Entrada em sequência. */
+  .auth-modern form > *,
+  .auth-modern .auth-ou,
+  .auth-modern .auth-phone,
+  .auth-modern .auth-google { animation: auth-sobe 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .auth-modern form > :nth-child(2) { animation-delay: 0.06s; }
+  .auth-modern form > :nth-child(3) { animation-delay: 0.12s; }
+  .auth-modern form > :nth-child(n + 4) { animation-delay: 0.18s; }
+  .auth-modern .auth-ou { animation-delay: 0.24s; }
+  .auth-modern .auth-phone { animation-delay: 0.3s; }
+  .auth-modern .auth-google { animation-delay: 0.36s; }
+}
+
+@keyframes auth-sobe {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes auth-luz {
+  to { transform: translate(3rem, 2.5rem) scale(1.2); }
+}
+@keyframes auth-logo {
+  from { opacity: 0; transform: scale(0.6); }
+}
+@keyframes auth-brilho {
+  40%, 100% { transform: translateX(100%); }
+}
+@keyframes auth-pulso {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ag-tertiary) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 0.75rem transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-modern::before,
+  .auth-modern::after,
+  .auth-modern .auth-logo,
+  .auth-cartao button[type='submit']::after,
+  .auth-modern .auth-convite button,
+  .auth-modern form > *,
+  .auth-modern .auth-ou,
+  .auth-modern .auth-phone,
+  .auth-modern .auth-google { animation: none !important; }
+}
+
+/* O contorno verde já mostra o foco: sem um segundo anel por fora. */
+@media (max-width: 639px) {
+  .auth-modern input:not([type='checkbox'], [type='radio']):focus-visible { outline: none; }
+}
+
+/* Campos em pílula, com o ícone num círculo verde. */
+@media (max-width: 639px) {
+  .auth-modern input:not([type='checkbox'], [type='radio'], [type='time'], [id$='password']),
+  .auth-modern div:has(> div > input[id$='password']),
+  .auth-modern button[type='submit'],
+  .auth-modern .auth-phone,
+  .auth-modern .auth-google-host,
+  .auth-modern .auth-convite button { border-radius: 999px; }
+
+  .auth-modern .relative > .left-0.inset-y-0 {
+    top: 50%;
+    bottom: auto;
+    left: 0.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    justify-content: center;
+    padding: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ag-accent) 18%, transparent);
+    color: var(--ag-accent);
+    transform: translateY(-50%);
+    transition: background-color 0.25s ease, transform 0.25s cubic-bezier(0.2, 1.8, 0.4, 1);
+  }
+  .auth-modern .relative > .left-0.inset-y-0 svg { color: inherit; }
+  .auth-modern .relative:focus-within > .left-0.inset-y-0 {
+    background: var(--ag-accent);
+    color: var(--ag-bg);
+    transform: translateY(-50%) scale(1.08);
+  }
+  .auth-modern .relative > input { padding-left: 3.75rem; }
+  .auth-modern label:not(:has(input)) { padding-left: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-modern .relative > .left-0.inset-y-0 { transition: none; }
+}
+
+/* Demais telas de acesso (convite, recuperar senha, confirmar WhatsApp). */
+@media (max-width: 639px) {
+  .auth-modern { border: 0; background: transparent; box-shadow: none; }
+  .auth-modern > *:not(.auth-corpo) { animation: auth-sobe 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .auth-modern > :nth-child(2) { animation-delay: 0.08s; }
+  .auth-modern > :nth-child(n + 3) { animation-delay: 0.16s; }
+  .auth-modern .bg-accent:is(a, button) {
+    min-height: 3.25rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .auth-modern div:has(> button[aria-pressed]) {
+    border: 0;
+    border-radius: 999px;
+    background: var(--auth-campo);
+  }
+  .auth-modern div > button[aria-pressed] { border-radius: 999px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-modern > *:not(.auth-corpo) { animation: none !important; }
+}

@@ -74,7 +74,7 @@ async function fillLoginForm(page: Page) {
   await page.goto('/login');
   await dismissConsent(page);
   await page.getByPlaceholder('seu@email.com').fill('dono@salao.com');
-  await page.getByPlaceholder('••••••••').fill('senha-forte-123');
+  await page.getByPlaceholder('Sua senha').fill('senha-forte-123');
 }
 
 test.beforeEach(async ({ page }) => {

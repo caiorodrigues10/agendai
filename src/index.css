@@ -8,6 +8,7 @@
 @import './styles/features/shop-page-theme.css';
 @import './styles/features/theme-preview.css';
 @import './styles/features/auth-desktop.css';
+@import './styles/features/auth-mobile.css';
 
 /* Utilities usados só por stories ficam fora do bundle (D-002). */
 @source not './**/*.stories.tsx';

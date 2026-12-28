@@ -887,7 +887,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             </div>
 
             {!registerVerificationEmail && (
-              <div className="auth-troca order-last mt-6 flex w-full items-center justify-center gap-2 border-t border-border pt-4 text-center text-sm text-text-muted sm:order-none sm:mb-6 sm:mt-0 sm:border-0 sm:pt-0 sm:text-xs">
+              <div className={`${tab === 'login' ? 'auth-convite' : ''} auth-troca order-last mt-6 flex w-full items-center justify-center gap-2 border-t border-border pt-4 text-center text-sm text-text-muted sm:order-none sm:mb-6 sm:mt-0 sm:border-0 sm:pt-0 sm:text-xs`}>
                 <span>{tab === 'login' ? 'Ainda não tem uma conta?' : 'Já possui uma conta?'}</span>
                 <button
                   type="button"
@@ -1058,7 +1058,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   exit={{ opacity: 0, x: 16 }}
                   transition={{ duration: 0.2 }}
                   onSubmit={loginForm.handleSubmit(handleLogin)}
-                  className="w-full space-y-4"
+                  className="auth-cartao w-full space-y-4"
                 >
                   {manualLogin?.notice && (
                     <p id="login-notice" role="status" className="rounded-xl border border-accent/20 bg-accent/5 px-4 py-3 text-sm leading-relaxed text-text-secondary">
@@ -1094,7 +1094,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       showPassword={showPassword}
                       onToggleShow={() => setShowPassword(v => !v)}
                       error={loginForm.formState.errors.password?.message}
-                      placeholder="••••••••"
+                      placeholder="Sua senha"
                       {...loginForm.register('password')}
                       autoComplete="current-password"
                       enterKeyHint="go"
@@ -1146,7 +1146,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       Voltar aos acessos recentes
                     </button>
                   )}
-                  <RecaptchaNotice />
                 </motion.form>
               ) : (
                 <motion.form
@@ -1176,7 +1175,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                 >
                   {registerStep === 1 ? (
                     <>
-                      <div className="grid grid-cols-3 gap-2 pb-2">
+                      <div className="grid grid-cols-3 gap-2 pb-2 max-sm:hidden">
                         {['Sem cartão', 'Acesso Pro', 'Cancele quando quiser'].map(item => (
                           <div key={item} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-bg/55 px-2 text-center">
                             <Check size={13} className="text-accent" />
@@ -1692,22 +1691,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
               </div>
             )}
 
+            {tab === 'login' && (
+              <div className="auth-ou mt-5 flex w-full items-center gap-3">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-xs text-text-muted">ou</span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+            )}
+
             {tab === 'login' && <PhoneLogin onUnregistered={registerWithPhone} />}
 
             {tab === 'login' && googleClientId && (
-              <div className="auth-google mt-5 w-full rounded-2xl border border-border/70 bg-bg/40 px-3 py-3">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="flex-1 h-px bg-border" />
-                  <span className="text-2xs text-text-muted uppercase">ou</span>
-                  <div className="flex-1 h-px bg-border" />
-                </div>
-                <p className="mb-3 text-center text-[11px] font-medium text-text-muted">Ou entre com sua conta Google</p>
+              <div className="auth-google mt-3 w-full">
                 <GoogleButton clientId={googleClientId} disabled={submitting || switchingAccountId !== null} mode="login" onCredential={handleGoogleCredential} />
                 {googleError && (
                   <p role="alert" className="mt-2 text-center text-sm font-medium text-danger">{googleError}</p>
                 )}
               </div>
             )}
+
+            {tab === 'login' && !registerVerificationEmail && <RecaptchaNotice className="mt-4" />}
 
             <div className="auth-selo order-last mt-4 flex items-center gap-2 rounded-full border border-border/80 bg-bg/50 px-3 py-1.5 text-2xs text-text-muted sm:order-none sm:mt-6">
               <ShieldCheck size={12} className="text-accent" />

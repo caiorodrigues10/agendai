@@ -54,7 +54,7 @@ export function PhoneLogin({ onUnregistered }: { onUnregistered: (phone: string)
 
   if (step === 'closed') {
     return (
-      <button type="button" className={`mt-4 ${button}`} onClick={() => setStep('phone')}>
+      <button type="button" className={`auth-phone mt-4 ${button}`} onClick={() => setStep('phone')}>
         Entrar com telefone (WhatsApp)
       </button>
     );
@@ -62,7 +62,7 @@ export function PhoneLogin({ onUnregistered }: { onUnregistered: (phone: string)
 
   return (
     <form
-      className="mt-4 w-full space-y-3"
+      className="auth-phone-form mt-4 w-full space-y-3"
       onSubmit={event => {
         event.preventDefault();
         if (step === 'code') void verify();

@@ -81,6 +81,7 @@ export function GoogleButton({ clientId, mode, disabled, onCredential }: Props) 
           size: 'large',
           text: mode === 'login' ? 'signin_with' : 'signup_with',
           locale: 'pt-BR',
+          logo_alignment: 'center',
           width: Math.min(element.clientWidth || 320, 400),
         });
         setStatus('ready');
@@ -95,7 +96,7 @@ export function GoogleButton({ clientId, mode, disabled, onCredential }: Props) 
   }, [clientId, mode, attempt]);
 
   return (
-    <div className="min-h-12 text-center text-sm" hidden={disabled}>
+    <div className="auth-google-host min-h-12 text-center text-sm" hidden={disabled}>
       <div ref={host} style={{ colorScheme: "light" }} className="flex justify-center" hidden={status === 'error'} />
       {status === 'loading' && <span role="status">Carregando Google…</span>}
       {status === 'error' && (

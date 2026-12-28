@@ -94,7 +94,7 @@ describe('LoginPage (usabilidade)', () => {
   it('renderiza formulário de login com e-mail e senha', () => {
     renderWithProviders(<LoginPage />, { route: '/login' });
     expect(screen.getByPlaceholderText(/seu@email\.com/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Sua senha')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /entrar/i }).length).toBeGreaterThan(0);
   });
 
@@ -120,7 +120,7 @@ describe('LoginPage (usabilidade)', () => {
       target: { value: 'caio@example.com' },
     });
     // Senha legada: 6 caracteres, montada por partes.
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: `abc${123}` } });
+    fireEvent.change(screen.getByPlaceholderText('Sua senha'), { target: { value: `abc${123}` } });
 
     fireEvent.click(screen.getAllByRole('button', { name: /entrar/i })[0]);
     await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(1));
@@ -393,7 +393,7 @@ describe('LoginPage (sessão persistente)', () => {
     fireEvent.change(screen.getByPlaceholderText(/seu@email\.com/i), {
       target: { value: 'caio@example.com' },
     });
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'senhaForte123' } });
+    fireEvent.change(screen.getByPlaceholderText('Sua senha'), { target: { value: 'senhaForte123' } });
 
     expect(screen.getByLabelText(/manter conectado/i)).toBeChecked();
 
@@ -438,7 +438,7 @@ describe('LoginPage (sessão persistente)', () => {
     expect(await screen.findByDisplayValue('bia@example.com')).toBeVisible();
     expect(screen.getByText(message)).toHaveAttribute('role', 'status');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    const password = screen.getByPlaceholderText('••••••••');
+    const password = screen.getByPlaceholderText('Sua senha');
     expect(password).toHaveValue('');
     expect(password).toHaveFocus();
     expect(loginMock).not.toHaveBeenCalled();
@@ -448,7 +448,7 @@ describe('LoginPage (sessão persistente)', () => {
     expect(screen.queryByText('bia@example.com')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /usar outra conta/i }));
     expect(await screen.findByPlaceholderText('seu@email.com')).toHaveValue('');
-    expect(screen.getByPlaceholderText('••••••••')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Sua senha')).toHaveValue('');
     expect(screen.queryByText(message)).not.toBeInTheDocument();
   });
 
@@ -460,6 +460,6 @@ describe('LoginPage (sessão persistente)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Servidor indisponível.');
     expect(screen.getByRole('button', { name: /ana@example\.com/i })).toBeEnabled();
-    expect(screen.queryByPlaceholderText('••••••••')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Sua senha')).not.toBeInTheDocument();
   });
 });
