@@ -253,9 +253,7 @@ export function StaffNavigation({
         aria-label="Navegação compacta do painel"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-1 sm:px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden"
       >
-        {/* Barra flutuante: ícone com rótulo visível (Hoje, Agenda, Clientes,
-            Serviços, Menu), alvo mínimo de 44px — cabe a 320px com rótulos
-            curtos em text-xs. O nome acessível segue em aria-label/title. */}
+        {/* Barra flutuante só com ícones; o nome segue em aria-label/title. */}
         <div className="pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 rounded-[1.75rem] border border-border bg-surface/80 p-1.5 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)] backdrop-blur-2xl">
           {primaryTabs.map(tab => (
             <MobileNavigationItem
@@ -290,9 +288,6 @@ export function StaffNavigation({
             >
               <LuEllipsis size={20} />
             </motion.span>
-            <span className="max-w-full break-words font-display text-xs font-semibold leading-tight">
-              Menu
-            </span>
           </motion.button>
         </div>
       </nav>
@@ -488,9 +483,6 @@ function MobileNavigationItem({
       >
         <TabIcon size={20} aria-hidden="true" />
       </motion.span>
-      <span className="max-w-full break-words font-display text-xs font-semibold leading-tight">
-        {tab.label}
-      </span>
     </motion.button>
   );
 }

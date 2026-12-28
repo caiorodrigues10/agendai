@@ -61,7 +61,7 @@ export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
     <section aria-labelledby="today-agenda-title" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="today-agenda-title" className="text-lg font-bold text-text-primary">Agenda de hoje</h2>
-        <Button variant="ghost" size="sm" onClick={onOpenAgenda}>Ver outros dias</Button>
+        <Button variant="ghost" size="sm" onClick={onOpenAgenda}>Ver agenda completa</Button>
       </div>
       {appointmentsState === 'error' && (
         <SectionError

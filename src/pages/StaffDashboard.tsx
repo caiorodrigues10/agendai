@@ -117,7 +117,7 @@ export const StaffDashboard: React.FC = () => {
             <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
           ) : undefined
         }
-        activeTab={activeTab === 'appointments' ? 'overview' : activeTab}
+        activeTab={activeTab}
         userRole={user?.role}
         hasDashboard={hasDashboard}
         permissions={user?.permissions}

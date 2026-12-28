@@ -100,7 +100,7 @@ export const TAB_GROUPS: TabGroup[] = [
     id: 'operacao',
     label: 'Atendimento',
     tabs: [
-      { id: 'overview', label: 'Agenda', icon: 'LuCalendarDays' },
+      { id: 'overview', label: 'Atendimento', icon: 'LuCalendarDays' },
       {
         id: 'onboarding',
         label: 'Configuração inicial',
@@ -109,9 +109,8 @@ export const TAB_GROUPS: TabGroup[] = [
       },
       {
         id: 'appointments',
-        label: 'Calendário',
+        label: 'Agenda',
         icon: 'LuCalendarClock',
-        hidden: true,
         modes: ['HYBRID', 'APPOINTMENTS_ONLY'],
       },
       { id: 'clients', label: 'Clientes', icon: 'LuContact' },
@@ -229,7 +228,7 @@ export const MOBILE_PRIMARY_TAB_IDS = [
   'overview',
   'services',
   'link',
-  'finance',
+  'offers',
 ] as const;
 
 /** Flat lookup of all tab IDs */

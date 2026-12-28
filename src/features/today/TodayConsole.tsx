@@ -84,7 +84,7 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
             {settings?.shopName && (
               <p className="break-words text-sm font-semibold text-text-secondary">{settings.shopName}</p>
             )}
-            <h1 id="staff-today-title" className="font-display text-2xl font-bold sm:text-3xl">Agenda</h1>
+            <h1 id="staff-today-title" className="font-display text-2xl font-bold sm:text-3xl">Atendimento</h1>
             <p className="text-sm text-text-secondary first-letter:uppercase">
               {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
