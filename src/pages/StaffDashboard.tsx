@@ -52,8 +52,12 @@ export const StaffDashboard: React.FC = () => {
     status: onboardingStatus,
     loaded: onboardingLoaded,
     completed: onboardingCompleted,
+    dismissed: onboardingDismissed,
     refresh: refreshOnboarding,
   } = useOnboardingStatus(isOnboardingRole ? barbershopId : null);
+  // Concluiu ou pulou: nada mais sobre a configuração inicial aparece.
+  const setupClosed = onboardingCompleted || onboardingDismissed;
+  const setupPending = Boolean(onboardingStatus) && !setupClosed;
   const operationMode = settings?.operationMode ?? 'HYBRID';
   const businessSegment = settings?.businessSegment ?? null;
   const { supportView, financeView, activeTab, postsEnabled, handleOnboardingCompleted } =
@@ -74,6 +78,7 @@ export const StaffDashboard: React.FC = () => {
     businessSegment, operationMode, showToast, openPanelArea, navigateTab,
     onJoinQueue: queueActions.handleJoinQueue,
     onOnboardingCompleted: handleOnboardingCompleted,
+    setupPending,
     queueList: (
       <StaffDashboardQueueList
         queueState={queueState} queueError={queueError} queueStale={queueStale}
@@ -116,7 +121,7 @@ export const StaffDashboard: React.FC = () => {
         permissions={user?.permissions}
         operationMode={operationMode}
         businessSegment={businessSegment}
-        onboardingCompleted={onboardingCompleted}
+        onboardingCompleted={setupClosed}
         onNavigate={openPanelArea}
       >
         <UnverifiedAccountBanner />

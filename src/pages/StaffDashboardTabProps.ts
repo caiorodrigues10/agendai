@@ -44,7 +44,8 @@ export interface StaffDashboardTabContext {
     isManualEntry?: boolean,
     petId?: string
   ) => Promise<void>;
-  onOnboardingCompleted: () => void;
+  onOnboardingCompleted: () => void | Promise<void>;
+  setupPending: boolean;
   queueList: ReactNode;
   joinedCount: number;
   peopleWaiting: number;

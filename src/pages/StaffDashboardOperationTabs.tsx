@@ -52,7 +52,7 @@ const StaffDashboardOverviewTab: React.FC<StaffDashboardTabGroupProps> = ({
         onOpen={openPanelArea}
         onNotify={showToast}
       />
-      {user?.role === 'OWNER' && barbershopId && settings && (
+      {dashboard.setupPending && user?.role === 'OWNER' && barbershopId && settings && (
         <FirstAccessGuides
           barbershopId={barbershopId}
           businessSegment={settings?.businessSegment ?? null}
@@ -71,7 +71,7 @@ const StaffDashboardOverviewTab: React.FC<StaffDashboardTabGroupProps> = ({
       )}
       <DemandAlertBanner />
       {hasDashboard && isOwnerOrAdmin && <LowStockBanner />}
-      {isOwner && settings && barbershopId && (
+      {dashboard.setupPending && isOwner && settings && barbershopId && (
         <ActivationChecklist barbershopId={barbershopId} onNavigate={navigateTab} />
       )}
     </div>
@@ -92,7 +92,9 @@ const StaffDashboardAppointmentsTab: React.FC<StaffDashboardTabGroupProps> = ({
           shopName={settings?.shopName || ''}
           onNavigate={navigateTab}
           onCompleted={onOnboardingCompleted}
-          onDone={() => navigateTab('overview')}
+          onDone={() =>
+            void Promise.resolve(onOnboardingCompleted()).then(() => navigateTab('overview'))
+          }
         />
       )}
       {activeTab === 'appointments' && <StaffAppointmentsPanel onNotify={showToast} />}

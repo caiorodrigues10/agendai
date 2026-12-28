@@ -89,7 +89,7 @@ export function useStaffDashboardRouting(input: StaffDashboardRoutingInput) {
   }, [rawTab, refreshOnboarding]);
 
   const handleOnboardingCompleted = useCallback(() => {
-    void refreshOnboarding();
+    return refreshOnboarding();
   }, [refreshOnboarding]);
 
   // Guarda de primeira execução sem setState em effect: o ref só impede
@@ -106,7 +106,7 @@ export function useStaffDashboardRouting(input: StaffDashboardRoutingInput) {
     )
       return;
     onboardingChecked.current = true;
-    if (onboardingStatus.completed && rawTab === 'onboarding') {
+    if ((onboardingStatus.completed || onboardingStatus.dismissed) && rawTab === 'onboarding') {
       navigate('/app/overview', { replace: true });
       return;
     }
