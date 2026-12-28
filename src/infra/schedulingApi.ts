@@ -221,9 +221,9 @@ export const schedulingApi = {
   exchangePublicAppointmentToken: async (token: string) => {
     const res = await apiClient<{
       success: boolean;
-      data: { appointment: unknown; sessionToken: string; whatsappPhone?: string | null };
+      data: { appointment: unknown; sessionToken: string; whatsappPhone?: string | null; changes?: { cancel: boolean; reschedule: boolean } };
     }>('/api/appointments/public/session', 'POST', { token });
-    return unwrap<{ appointment: unknown; sessionToken: string; whatsappPhone?: string | null }>(res);
+    return unwrap<{ appointment: unknown; sessionToken: string; whatsappPhone?: string | null; changes?: { cancel: boolean; reschedule: boolean } }>(res);
   },
   getPublicAppointment: async (sessionToken: string) => {
     const res = await apiClient<{ success: boolean; data: unknown }>(
