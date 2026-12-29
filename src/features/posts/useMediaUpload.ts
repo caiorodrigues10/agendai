@@ -5,6 +5,7 @@ import { optimizeImageIfNeeded } from './optimizeImage';
 import {
   mediaValidationErrorPT,
   POST_MEDIA_MAX_BYTES,
+  upscaleToMinSide,
   validatePostMediaFile,
 } from './postMediaValidation';
 
@@ -45,6 +46,7 @@ export function useMediaUpload(args: {
           candidate = await optimizeImageIfNeeded(file);
         }
         setUploadProgress(progressLabel ? `Enviando ${progressLabel}…` : 'Enviando foto…');
+        candidate = await upscaleToMinSide(candidate);
         const validation = await validatePostMediaFile(candidate);
         if (validation.error) {
           const reason = mediaValidationErrorPT(validation.error, validation);

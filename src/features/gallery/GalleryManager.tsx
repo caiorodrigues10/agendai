@@ -21,6 +21,7 @@ import { optimizeImageIfNeeded } from '../posts/optimizeImage';
 import {
   POST_MEDIA_MAX_BYTES,
   mediaValidationErrorPT,
+  upscaleToMinSide,
   validatePostMediaFile,
 } from '../posts/postMediaValidation';
 
@@ -305,6 +306,7 @@ export const GalleryManager: React.FC = () => {
           candidate = await optimizeImageIfNeeded(file);
         }
         setProgress(label ? `Enviando ${label}…` : 'Enviando foto…');
+        candidate = await upscaleToMinSide(candidate);
         const validation = await validatePostMediaFile(candidate);
         if (validation.error) {
           const reason = mediaValidationErrorPT(validation.error, validation);
