@@ -81,6 +81,7 @@ export function SendMessage({ busy, ask }: Pick<TabProps, 'busy' | 'ask'>) {
       {settings && (
         <div className="space-y-2 rounded-xl bg-surface-2 p-3 text-sm">
           {settings.firstImage && <img src={settings.firstImage} alt="Foto que vai junto" className="h-24 w-24 rounded-lg object-cover" />}
+          {settings.secondImage && <img src={settings.secondImage} alt="Segunda foto que vai junto" className="h-24 w-24 rounded-lg object-cover" />}
           <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words">{preview(message, name)}</p>
         </div>
       )}

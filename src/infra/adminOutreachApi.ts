@@ -87,6 +87,7 @@ export interface OutreachSettings {
   firstMessage: string;
   followUpMessage: string;
   firstImage: string | null;
+  secondImage?: string | null;
   extraImages: string[];
   overrideCampaigns: boolean;
   interestWords: string;

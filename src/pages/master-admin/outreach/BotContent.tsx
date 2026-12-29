@@ -53,12 +53,12 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
   if (!s) return <div className={card}>{failed ? 'Não foi possível carregar. Recarregue a página.' : 'Carregando…'}</div>;
 
   const set = (patch: Partial<OutreachSettings>) => setS((old) => ({ ...old!, ...patch }));
-  const pick = (files: FileList | null, first: boolean) => {
+  const pick = (files: FileList | null, target: 'firstImage' | 'secondImage' | 'extra') => {
     const list = Array.from(files ?? []);
     if (!list.length) return;
     void run(async () => {
       const images = await Promise.all(list.map(toJpeg));
-      if (first) set({ firstImage: images[0] });
+      if (target !== 'extra') set({ [target]: images[0] });
       else setS((old) => ({ ...old!, extraImages: [...old!.extraImages, ...images].slice(0, 6) }));
     });
   };
@@ -68,8 +68,10 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
       <p className="text-xs text-text-muted">Escreva {'{{nome}}'} onde quiser o nome da pessoa.</p>
-      {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set({ firstImage: null })} /> : <p className="text-sm">{category === 'global' ? 'Usando a arte padrão.' : 'Sem foto: sai só o texto até você enviar uma.'}</p>}
-      <label className="block text-sm">Trocar a primeira foto <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" onChange={(e) => { pick(e.target.files, true); e.target.value = ''; }} /></label>
+      {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set(category === 'global' ? { firstImage: null } : { firstImage: s.secondImage ?? null, secondImage: null })} /> : <p className="text-sm">{category === 'global' ? 'Usando a arte padrão.' : 'Sem foto: sai só o texto até você enviar uma.'}</p>}
+      <label className="block text-sm">Trocar a primeira foto <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" onChange={(e) => { pick(e.target.files, 'firstImage'); e.target.value = ''; }} /></label>
+      {s.secondImage && <Photo src={s.secondImage} onRemove={() => set({ secondImage: null })} />}
+      <label className="block text-sm">{s.secondImage ? 'Trocar a segunda foto' : 'Adicionar segunda foto (opcional)'} <input type="file" disabled={category !== 'global' && !s.firstImage} className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" onChange={(e) => { pick(e.target.files, 'secondImage'); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Quando a pessoa demonstrar interesse</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Mensagem de interesse" placeholder="Vazia: usa a mensagem padrão. {{link}} vira o endereço do site." value={s.followUpMessage} onChange={(e) => set({ followUpMessage: e.target.value })} />
@@ -77,11 +79,12 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
         {s.extraImages.map((src, i) => <Photo key={i} src={src} onRemove={() => set({ extraImages: s.extraImages.filter((_, j) => j !== i) })} />)}
       </div>
       <p className="text-sm font-bold">Fotos da 2ª resposta: {s.extraImages.length} de 6</p>
-      <label className="block text-sm">Adicionar fotos (até 6) <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" multiple onChange={(e) => { pick(e.target.files, false); e.target.value = ''; }} /></label>
+      <label className="block text-sm">Adicionar fotos (até 6) <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" multiple onChange={(e) => { pick(e.target.files, 'extra'); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Prévia da conversa</h2>
       <div className="space-y-2">
         <Bubble image={s.firstImage ?? (category === 'global' ? art : null)} text={s.firstMessage ? sample(s.firstMessage) : category === 'global' ? sample(READY_MESSAGE) : '(sem mensagem salva)'} />
+        {s.secondImage && <Bubble image={s.secondImage} />}
         <Bubble mine={false} text="quero" />
         <Bubble text={sample(s.followUpMessage || FOLLOW_UP)} />
         {s.extraImages.map((src, i) => <Bubble key={i} image={src} />)}
