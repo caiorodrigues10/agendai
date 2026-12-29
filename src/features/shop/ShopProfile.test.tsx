@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ShopProfile } from './ShopProfile';
 import { socialApi } from '../../infra/socialApi';
+import { postsApi } from '../../infra/postsApi';
+import { barbershopApi } from '../../infra/barbershopApi';
 import type { FeedPost, ShopSettings, StaffMember } from '../../types';
 
 vi.mock('../../infra/socialApi', () => ({
@@ -15,6 +17,7 @@ vi.mock('../../infra/socialApi', () => ({
     comments: vi.fn(),
   },
 }));
+vi.mock('../../infra/postsApi', () => ({ postsApi: { updateMedia: vi.fn() } }));
 vi.mock('../../contexts/BarbershopContext', async () => {
   const { createContext } = await import('react');
   return {
@@ -377,5 +380,44 @@ it('botão Compartilhar usa o link público /s/salon/:id (não a rota da SPA)', 
   expect(share.mock.calls[0][0]).toEqual({
     title: 'Studio Teste',
     url: 'https://agendai.example.com/s/salon/salon',
+  });
+});
+
+describe('dono edita e exclui na página pública', () => {
+  const shared = { ...post, primaryMediaId: 'media' };
+  const gallery = [{ id: 'media', url: '/photo.png', createdAt: new Date().toISOString() }];
+  const open = (props: Partial<Parameters<typeof ShopProfile>[0]> = {}) => {
+    vi.stubEnv('VITE_POSTS_ENABLED', 'true');
+    vi.mocked(socialApi.gallery).mockResolvedValue(gallery as never);
+    vi.mocked(socialApi.getPost).mockResolvedValue({ ...shared, shopName: 'Studio' } as never);
+    mount({ posts: [shared], ...props });
+  };
+
+  it('não mostra as ações para visitante', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: /Abrir publicação/ }));
+    expect(screen.queryByTestId('owner-content-actions')).toBeNull();
+  });
+
+  it('exclui o post e tira a mesma foto da galeria', async () => {
+    const onDeletePost = vi.fn();
+    open({ currentUser: owner, onDeletePost });
+    fireEvent.click(await screen.findByRole('button', { name: /Abrir publicação/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir publicação' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+    await waitFor(() => expect(onDeletePost).toHaveBeenCalledWith('post'));
+    expect(postsApi.updateMedia).toHaveBeenCalledWith('media', { inGallery: false });
+  });
+
+  it('salva título e legenda', async () => {
+    const update = vi.spyOn(barbershopApi, 'updatePost').mockResolvedValue(shared);
+    open({ currentUser: owner });
+    fireEvent.click(await screen.findByRole('button', { name: /Abrir publicação/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar publicação' }));
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Título novo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith('post', { title: 'Título novo', content: 'Novidades' })
+    );
   });
 });

@@ -28,6 +28,8 @@ import { PageHeader } from '../../components/patterns/PageHeader';
 import { Toast } from '../../components/ui/Toast';
 import { PostDetail, shareUrl, buildProfileShareUrl } from './PostDetail';
 import { StoryModal } from './StoryModal';
+import { OwnerContentActions, type OwnerContentValues } from './OwnerContentActions';
+import { postsApi } from '../../infra/postsApi';
 import { PostTagEditor } from './PostTagEditor';
 import { useSalonSocial } from './useSalonSocial';
 import { ProfileAbout, ProfileEmpty, ProfileGrid, ProfileSkeleton } from './ProfileSections';
@@ -183,6 +185,14 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     (currentUser?.role !== 'EMPLOYEE' ||
       Boolean(currentUser?.permissions?.includes('MARKETING_MANAGE')));
   const canModerate = canCompose && currentUser?.role !== 'EMPLOYEE';
+  // Editar/excluir vale também na página pública, para quem administra o salão.
+  const canManageContent =
+    postsEnabled &&
+    !previewMode &&
+    ownsSalon &&
+    Boolean(currentUser && ['OWNER', 'EMPLOYEE', 'MASTER_ADMIN'].includes(currentUser.role)) &&
+    (currentUser?.role !== 'EMPLOYEE' ||
+      Boolean(currentUser?.permissions?.includes('MARKETING_MANAGE')));
   const social = useSalonSocial(previewMode ? previewSalonId : barbershopId);
   // Vocabulário do segmento (o provider já carregou o salão; o override cobre
   // os testes/story que passam settings explícito sem provider).
@@ -202,7 +212,9 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   const [removeLogo, setRemoveLogo] = useState(false);
   const [logoMenuOpen, setLogoMenuOpen] = useState(false);
   const logoMenuRef = useRef<HTMLDivElement>(null);
-  const [deletePost, setDeletePost] = useState<string | null>(null);
+  const [deletePost, setDeletePost] = useState<FeedPost | null>(null);
+  const [deletePhoto, setDeletePhoto] = useState<GalleryPhoto | null>(null);
+  const [edits, setEdits] = useState<Record<string, Pick<FeedPost, 'title' | 'content'>>>({});
   const [deleting, setDeleting] = useState(false);
   const [storyIndex, setStoryIndex] = useState<number | null>(null);
   const [selected, setSelected] = useState<SelectedProfileContent | null>(null);
@@ -261,8 +273,12 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
   // mantém os posts de exemplo para a grade não ficar vazia.
   const hasRealPreviewPhotos = previewMode && social.gallery.data.length > 0;
   const publicationItems = useMemo(
-    () => buildProfilePublicationItems(hasRealPreviewPhotos ? [] : posts, social.gallery.data),
-    [posts, social.gallery.data, hasRealPreviewPhotos]
+    () =>
+      buildProfilePublicationItems(
+        hasRealPreviewPhotos ? [] : posts.map(post => ({ ...post, ...edits[post.id] })),
+        social.gallery.data
+      ),
+    [posts, edits, social.gallery.data, hasRealPreviewPhotos]
   );
   const [storyNow, setStoryNow] = useState(() => Date.now());
   useEffect(() => {
@@ -363,7 +379,17 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
     if (!deletePost || deleting || !postsEnabled) return;
     setDeleting(true);
     try {
-      await onDeletePost(deletePost);
+      // A mesma imagem costuma estar na galeria: sem tirá-la de lá, ela
+      // reapareceria no perfil como foto solta depois de excluir o post.
+      const sameImage = social.gallery.data.filter(
+        photo =>
+          photo.id === deletePost.primaryMediaId ||
+          photo.id === deletePost.secondaryMediaId ||
+          photo.url === deletePost.imageUrl
+      );
+      for (const photo of sameImage) await postsApi.updateMedia(photo.id, { inGallery: false });
+      await onDeletePost(deletePost.id);
+      if (sameImage.length) social.gallery.reload();
       setDeletePost(null);
       setSelected(null);
       notify('Publicação excluída.');
@@ -371,6 +397,55 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
       notify(getErrorMessage(err, 'Não foi possível excluir a publicação.'), 'error');
     } finally {
       setDeleting(false);
+    }
+  };
+  const removePhoto = async () => {
+    if (!deletePhoto || deleting) return;
+    setDeleting(true);
+    try {
+      await postsApi.updateMedia(deletePhoto.id, { inGallery: false });
+      social.gallery.reload();
+      setDeletePhoto(null);
+      notify('Foto excluída do perfil.');
+    } catch (err) {
+      notify(getErrorMessage(err, 'Não foi possível excluir a foto.'), 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+  const savePost = async (post: FeedPost, values: OwnerContentValues) => {
+    const change = { title: values.title.trim(), content: values.detail.trim() };
+    try {
+      await barbershopApi.updatePost(post.id, change as Parameters<typeof barbershopApi.updatePost>[1]);
+      setEdits(current => ({ ...current, [post.id]: change }));
+      setSelected({ kind: 'post', post: { ...post, ...change } });
+      notify('Publicação atualizada.');
+      return true;
+    } catch (err) {
+      notify(getErrorMessage(err, 'Não foi possível salvar a publicação.'), 'error');
+      return false;
+    }
+  };
+  const savePhoto = async (photo: GalleryPhoto, values: OwnerContentValues) => {
+    const raw = values.detail.trim();
+    const price = Number(raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw);
+    if (raw && (!Number.isFinite(price) || price < 0)) {
+      notify('Digite o preço só com números, como 45,00.', 'error');
+      return false;
+    }
+    const change = {
+      title: values.title.trim() || null,
+      priceCents: raw && price > 0 ? Math.round(price * 100) : null,
+    };
+    try {
+      await postsApi.updateMedia(photo.id, change);
+      setSelected({ kind: 'photo', photo: { ...photo, ...change } });
+      social.gallery.reload();
+      notify('Foto atualizada.');
+      return true;
+    } catch (err) {
+      notify(getErrorMessage(err, 'Não foi possível salvar a foto.'), 'error');
+      return false;
     }
   };
   const share = async () => {
@@ -753,6 +828,39 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
           closeLabel={selected.kind === 'post' ? 'Fechar publicação' : 'Fechar foto'}
           onClose={() => setSelected(null)}
         >
+          {canManageContent && selected.kind === 'post' && (
+            <OwnerContentActions
+              key={selected.post.id}
+              kind="post"
+              initial={{ title: publicPostTitle(selected.post) ?? '', detail: selected.post.content ?? '' }}
+              onSave={async values => {
+                const saved = await savePost(selected.post, values);
+                if (saved) setDetailVersion(v => v + 1);
+                return saved;
+              }}
+              onDelete={() => {
+                setDeletePost(selected.post);
+                setSelected(null);
+              }}
+            />
+          )}
+          {canManageContent && selected.kind === 'photo' && (
+            <OwnerContentActions
+              key={selected.photo.id}
+              kind="photo"
+              initial={{
+                title: selected.photo.title ?? '',
+                detail: selected.photo.priceCents
+                  ? (selected.photo.priceCents / 100).toFixed(2).replace('.', ',')
+                  : '',
+              }}
+              onSave={values => savePhoto(selected.photo, values)}
+              onDelete={() => {
+                setDeletePhoto(selected.photo);
+                setSelected(null);
+              }}
+            />
+          )}
           {selected.kind === 'photo' ? (
             <div className="relative p-2" data-testid="profile-photo-lightbox">
               <img
@@ -794,19 +902,6 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
               />
               {canCompose && detail.barbershopId === barbershopId && (
                 <>
-                  <div className="border-t border-border px-4 py-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelected(null);
-                        setDeletePost(detail.id);
-                      }}
-                      className="inline-flex min-h-11 items-center gap-2 text-xs text-danger"
-                    >
-                      <Trash2 size={14} />
-                      Excluir publicação
-                    </button>
-                  </div>
                   <PostTagEditor key={detail.id} salonId={barbershopId || ''} postId={detail.id} />
                 </>
               )}
@@ -859,12 +954,22 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
       <ConfirmDialog
         open={Boolean(deletePost)}
         title="Excluir publicação"
-        message="A publicação, seus comentários e marcações serão removidos. Continuar?"
+        message="A publicação sai do perfil, junto com comentários e marcações. Não dá para desfazer."
         confirmLabel="Excluir"
         variant="danger"
         loading={deleting}
         onConfirm={() => void removePost()}
         onCancel={() => setDeletePost(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(deletePhoto)}
+        title="Excluir foto"
+        message="A foto sai do perfil do salão. Continuar?"
+        confirmLabel="Excluir"
+        variant="danger"
+        loading={deleting}
+        onConfirm={() => void removePhoto()}
+        onCancel={() => setDeletePhoto(null)}
       />
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
