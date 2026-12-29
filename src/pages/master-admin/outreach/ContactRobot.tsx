@@ -46,6 +46,12 @@ export function ContactRobot({ canManage, busy, run }: Omit<TabProps, 'ask'>) {
             {receita.linesRead > 0 && `, ${receita.linesRead.toLocaleString('pt-BR')} linhas do atual`}. Última atividade: {when(receita.lastRunAt)}.
           </p>
           <p className="text-xs text-text-muted">Mapa aberto: próximo estado é o {status.map.statesDone + 1}º de 27. Última busca: {when(status.map.lastRunAt)}.</p>
+          {status.overture && (
+            <p className="text-xs text-text-muted">
+              Overture Maps: {status.overture.added.toLocaleString('pt-BR')} contatos novos, {status.overture.filesDone} de {status.overture.files || '?'} arquivos.
+              {status.overture.error && <span className="block text-danger">{status.overture.error}</span>}
+            </p>
+          )}
           {receita.error && <p role="alert" className="text-sm text-danger">{receita.error}</p>}
           {canManage && (
             <details>
