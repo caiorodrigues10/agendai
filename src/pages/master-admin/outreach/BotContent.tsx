@@ -68,9 +68,12 @@ function CategoryContent({ canManage, busy, run, category }: TabProps & { catego
       <h2 className="text-lg font-bold">Primeira mensagem</h2>
       <textarea className={input} rows={4} maxLength={1000} aria-label="Primeira mensagem" value={s.firstMessage} onChange={(e) => set({ firstMessage: e.target.value })} />
       <p className="text-xs text-text-muted">Escreva {'{{nome}}'} onde quiser o nome da pessoa.</p>
+      {s.firstImage && <p className="text-sm font-bold">1ª no envio (vai junto com o texto)</p>}
       {s.firstImage ? <Photo src={s.firstImage} onRemove={() => set(category === 'global' ? { firstImage: null } : { firstImage: s.secondImage ?? null, secondImage: null })} /> : <p className="text-sm">{category === 'global' ? 'Usando a arte padrão.' : 'Sem foto: sai só o texto até você enviar uma.'}</p>}
       <label className="block text-sm">Trocar a primeira foto <input type="file" className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" onChange={(e) => { pick(e.target.files, 'firstImage'); e.target.value = ''; }} /></label>
+      {s.secondImage && <p className="text-sm font-bold">2ª no envio (vai logo depois, sem texto)</p>}
       {s.secondImage && <Photo src={s.secondImage} onRemove={() => set({ secondImage: null })} />}
+      {s.firstImage && s.secondImage && <button type="button" className={secondary} onClick={() => set({ firstImage: s.secondImage, secondImage: s.firstImage })}>Inverter a ordem das fotos</button>}
       <label className="block text-sm">{s.secondImage ? 'Trocar a segunda foto' : 'Adicionar segunda foto (opcional)'} <input type="file" disabled={category !== 'global' && !s.firstImage} className="mt-2 block w-full min-h-11 text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-surface-2 file:px-4 file:text-sm file:font-bold file:text-text-primary" accept="image/*" onChange={(e) => { pick(e.target.files, 'secondImage'); e.target.value = ''; }} /></label>
 
       <h2 className="text-lg font-bold">Quando a pessoa demonstrar interesse</h2>
