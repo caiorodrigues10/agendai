@@ -102,8 +102,10 @@ function ProfilePostModal({
   label,
   closeLabel,
   onClose,
+  footer,
   children,
 }: {
+  footer?: React.ReactNode;
   label: string;
   closeLabel: string;
   onClose: () => void;
@@ -123,7 +125,8 @@ function ProfilePostModal({
   }, [onClose]);
   return createPortal(
     <FocusLock returnFocus>
-      <div className="fixed inset-0 z-[110] flex items-center justify-center bg-media-overlay/80 p-2 sm:p-5">
+      <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-5">
+        <div aria-hidden className="absolute inset-0 animate-modal-fade bg-media-overlay/80 backdrop-blur-md motion-reduce:animate-none" />
         <button
           type="button"
           aria-label={`${closeLabel} ao clicar fora`}
@@ -135,17 +138,20 @@ function ProfilePostModal({
           role="dialog"
           aria-modal="true"
           aria-label={label}
-          className="relative max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl"
+          className="relative flex max-h-[92dvh] w-full max-w-lg animate-modal-rise flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-2xl motion-reduce:animate-none"
         >
           <button
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="absolute right-3 top-3 z-20 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border bg-surface/90 text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            className="absolute right-3 top-3 z-20 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-media-overlay/60 text-on-media backdrop-blur transition-transform duration-200 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none"
           >
             <X size={20} aria-hidden />
           </button>
-          {children}
+          <div className="min-h-0 flex-1 overflow-y-auto [&_[data-testid=post-detail]_img]:max-h-[52dvh]">
+            {children}
+          </div>
+          {footer && <div className="max-h-[60%] shrink-0 overflow-y-auto">{footer}</div>}
         </div>
       </div>
     </FocusLock>,
@@ -827,8 +833,10 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
           }
           closeLabel={selected.kind === 'post' ? 'Fechar publicação' : 'Fechar foto'}
           onClose={() => setSelected(null)}
-        >
-          {canManageContent && selected.kind === 'post' && (
+          footer={
+            canManageContent && (
+              <>
+          {selected.kind === 'post' && (
             <OwnerContentActions
               key={selected.post.id}
               kind="post"
@@ -844,7 +852,7 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
               }}
             />
           )}
-          {canManageContent && selected.kind === 'photo' && (
+          {selected.kind === 'photo' && (
             <OwnerContentActions
               key={selected.photo.id}
               kind="photo"
@@ -861,25 +869,31 @@ export const ShopProfile: React.FC<ShopProfileProps> = ({
               }}
             />
           )}
+              </>
+            )
+          }
+        >
           {selected.kind === 'photo' ? (
-            <div className="relative p-2" data-testid="profile-photo-lightbox">
-              <img
-                src={selected.photo.url}
-                alt="Foto do salão"
-                className="max-h-[82dvh] w-full rounded-xl object-contain"
-              />
+            <div className="relative" data-testid="profile-photo-lightbox">
+              <div className="flex justify-center bg-media-overlay">
+                <img
+                  src={selected.photo.url}
+                  alt="Foto do salão"
+                  className="max-h-[calc(92dvh-12rem)] w-full animate-modal-fade object-contain motion-reduce:animate-none"
+                />
+              </div>
               {(selected.photo.title || (selected.photo.priceCents != null && selected.photo.priceCents > 0)) && (
                 <div
-                  className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1"
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3"
                   data-testid="profile-photo-details"
                 >
                   {selected.photo.title && (
-                    <p className="min-w-0 break-words text-sm font-bold text-text-primary">
+                    <p className="min-w-0 break-words text-base font-bold text-text-primary">
                       {selected.photo.title}
                     </p>
                   )}
                   {selected.photo.priceCents != null && selected.photo.priceCents > 0 && (
-                    <p className="text-sm font-semibold text-accent">
+                    <p className="rounded-full bg-accent/10 px-3 py-1 text-sm font-bold text-accent">
                       {formatCurrencyBRL(selected.photo.priceCents / 100)}
                     </p>
                   )}

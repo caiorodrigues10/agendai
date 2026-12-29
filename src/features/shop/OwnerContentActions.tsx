@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LuPencil as Pencil, LuTrash2 as Trash2 } from 'react-icons/lu';
 
 const buttonClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-semibold transition-[transform,background-color] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50';
 const fieldClass =
   'mt-1 w-full rounded-xl border border-border bg-bg px-3 py-2 text-base text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus';
 
@@ -40,8 +40,8 @@ export function OwnerContentActions({
   };
 
   return (
-    <div className="border-b border-border py-3 pl-3 pr-16" data-testid="owner-content-actions">
-      <div className="flex flex-wrap gap-2">
+    <div className="border-t border-border bg-surface p-3" data-testid="owner-content-actions">
+      <div className="grid grid-cols-2 gap-2">
         <button type="button" className={`${buttonClass} text-text-primary hover:bg-surface-2`} onClick={() => setValues(initial)}>
           <Pencil size={16} aria-hidden />
           Editar {noun}
@@ -52,7 +52,7 @@ export function OwnerContentActions({
         </button>
       </div>
       {values && (
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 animate-modal-rise space-y-3 motion-reduce:animate-none">
           <label className="block text-sm font-semibold text-text-primary">
             {kind === 'post' ? 'Título' : 'Nome'}
             <input
