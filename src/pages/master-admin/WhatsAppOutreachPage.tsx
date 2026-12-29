@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LuMessageSquare, LuSend, LuSmartphone, LuUsers } from 'react-icons/lu';
+import { ContactRobot } from './outreach/ContactRobot';
 import { DailyLimit } from './outreach/DailyLimit';
 import { SendSchedule } from './outreach/SendSchedule';
 import { adminOutreachApi as api, type OutreachCampaign, type OutreachCategory, type OutreachQueue, type OutreachLead, type OutreachOverview, type Paged } from '../../infra/adminOutreachApi';
@@ -213,6 +214,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
       </div>
       <div hidden={step !== 'contacts'} className="space-y-4 motion-safe:animate-page-in">
         {canManage && active.id && <AddContacts busy={busy} run={run} />}
+        <ContactRobot canManage={canManage} busy={busy} run={run} />
         <LeadList leads={leads} counts={overview.leads} filter={filter} onFilter={setFilter} canManage={canManage} ask={setConfirm} />
       </div>
       <div hidden={step !== 'messages'} className="min-w-0 motion-safe:animate-page-in">{editorOpened && <BotContent {...tab} />}</div>

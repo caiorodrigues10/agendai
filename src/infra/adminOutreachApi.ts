@@ -135,7 +135,15 @@ export interface SystemError { source: string; message: string; at: string; coun
 
 export interface CategorySchedule { own: boolean; windowStartHour: number; windowEndHour: number; sendDays: number[] }
 
+export interface FinderStatus {
+  receita: { month: string | null; filesDone: number; files: number; linesRead: number; added: number; lastRunAt: number | null; error: string | null };
+  map: { statesDone: number; lastRunAt: number | null };
+  link: string | null;
+}
+
 export const adminOutreachApi = {
+  finder: () => data<FinderStatus>('/finder'),
+  saveFinderLink: (link: string) => data<FinderStatus>('/finder', 'PUT', { link }),
   categoryLimit: (category: string) => data<CategoryLimit>(`/category-limit?category=${category}`),
   saveCategoryLimit: (category: string, limit: number | null) => data<CategoryLimit>(`/category-limit?category=${category}`, 'PUT', { limit }),
   schedule: (category: string) => data<CategorySchedule>(`/schedule?category=${category}`),
