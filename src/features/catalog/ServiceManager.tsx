@@ -96,7 +96,7 @@ export const ServiceManager: React.FC<ServiceManagerProps> = ({
                   setDeleteError('');
                   setServiceToDelete(service);
                 }}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-bg p-2 text-text-secondary transition-all hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-bg p-2 text-danger transition-all hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
                 aria-label={`Excluir ${service.name}`}
                 title="Excluir"
               >
