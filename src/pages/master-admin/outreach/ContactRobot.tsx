@@ -52,6 +52,11 @@ export function ContactRobot({ canManage, busy, run }: Omit<TabProps, 'ask'>) {
               {status.overture.error && <span className="block text-danger">{status.overture.error}</span>}
             </p>
           )}
+          {status.sites && (
+            <p className="text-xs text-text-muted">
+              Sites dos salões: {status.sites.added.toLocaleString('pt-BR')} contatos novos em {status.sites.read.toLocaleString('pt-BR')} sites lidos. Última leitura: {when(status.sites.lastRunAt)}.
+            </p>
+          )}
           {receita.error && <p role="alert" className="text-sm text-danger">{receita.error}</p>}
           {canManage && (
             <details>

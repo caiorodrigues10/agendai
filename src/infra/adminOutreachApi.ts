@@ -138,6 +138,7 @@ export interface CategorySchedule { own: boolean; windowStartHour: number; windo
 export interface FinderStatus {
   receita: { month: string | null; filesDone: number; files: number; linesRead: number; added: number; lastRunAt: number | null; error: string | null };
   map: { statesDone: number; lastRunAt: number | null };
+  sites?: { read: number; added: number; lastRunAt: number | null };
   overture?: { release: string | null; filesDone: number; files: number; added: number; lastRunAt: number | null; error: string | null };
   link: string | null;
 }
