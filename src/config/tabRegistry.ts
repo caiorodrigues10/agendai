@@ -29,6 +29,7 @@ export type TabIconKey =
   | 'LuReceipt'
   | 'LuRocket'
   | 'LuScissors'
+  | 'LuClipboardList'
   | 'LuSettings'
   | 'LuShoppingBag'
   | 'LuStore'
@@ -122,7 +123,7 @@ export const TAB_GROUPS: TabGroup[] = [
         segmentFeature: 'caseManagement',
       },
       { id: 'products', label: 'Produtos', icon: 'LuShoppingBag' },
-      { id: 'services', label: 'Serviços', icon: 'LuScissors', roles: ['OWNER', 'MASTER_ADMIN'] },
+      { id: 'services', label: 'Serviços', icon: 'LuClipboardList', roles: ['OWNER', 'MASTER_ADMIN'] },
     ],
   },
   {
