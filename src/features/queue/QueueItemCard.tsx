@@ -367,7 +367,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
           {item.status === 'waiting' ? (
             <Button
               variant="ghost"
-              className="text-danger hover:bg-danger/10 hover:text-danger"
+              className="!text-danger hover:bg-danger/10"
               onClick={() => setConfirmCancel(true)}
               aria-label={`Cancelar atendimento de ${item.customerName}`}
             >
