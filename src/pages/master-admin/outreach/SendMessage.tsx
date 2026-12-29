@@ -32,8 +32,11 @@ export function SendMessage({ busy, ask }: Pick<TabProps, 'busy' | 'ask'>) {
 
   useEffect(() => {
     let current = true;
-    api.settings(category).then((settings) => { if (current) setLoaded({ category, settings }); }).catch(() => undefined);
-    return () => { current = false; };
+    const read = () => { api.settings(category).then((settings) => { if (current) setLoaded({ category, settings }); }).catch(() => undefined); };
+    read();
+    // A prévia acompanha o que for salvo na aba Mensagens, sem recarregar a página.
+    window.addEventListener('outreach:settings-saved', read);
+    return () => { current = false; window.removeEventListener('outreach:settings-saved', read); };
   }, [category]);
 
   const settings = loaded?.category === category ? loaded.settings : null;

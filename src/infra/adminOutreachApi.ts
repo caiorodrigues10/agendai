@@ -159,7 +159,11 @@ export const adminOutreachApi = {
   activate: (category: string) => data(`/categories/${category}/activate`, 'POST'),
   settings: (category = 'global') => data<OutreachSettings>(`/settings?category=${category}`),
   defaultImage: () => data<{ image: string | null }>('/settings/default-image'),
-  saveSettings: (s: OutreachSettings, category = 'global') => data<OutreachSettings>(`/settings?category=${category}`, 'PUT', s),
+  saveSettings: async (s: OutreachSettings, category = 'global') => {
+    const saved = await data<OutreachSettings>(`/settings?category=${category}`, 'PUT', s);
+    window.dispatchEvent(new Event('outreach:settings-saved'));
+    return saved;
+  },
   overview: (channel?: string) => data<OutreachOverview>(on('/overview', channel)),
   provision: (phoneNumber?: string, replacePending = false, channel?: string) =>
     data<{ qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean }>(
