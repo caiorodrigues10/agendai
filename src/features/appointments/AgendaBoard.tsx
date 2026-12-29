@@ -51,6 +51,15 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [photos, setPhotos] = useState<Appointment | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  // Celular: botões em posições fixas e ações secundárias no "⋯".
+  const [mobile, setMobile] = useState(() => !!window.matchMedia?.('(max-width: 639px)')?.matches);
+  useEffect(() => {
+    const query = window.matchMedia?.('(max-width: 639px)');
+    const change = () => setMobile(!!query?.matches);
+    query?.addEventListener?.('change', change);
+    return () => query?.removeEventListener?.('change', change);
+  }, []);
 
   useEffect(() => { if (p.initialDate && p.initialDate !== date) { setDate(p.initialDate); setView('day'); } }, [p.initialDate]);
 
@@ -135,6 +144,31 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
                   </p>
                   {a.whatsapp && <p className="text-sm text-text-muted">{a.whatsapp}</p>}
                   {a.reservedProducts?.map(x => <p key={x.id} className="text-sm">{x.quantity}x {x.productName} (R$ {x.unitPrice.toFixed(2)})</p>)}
+                  {mobile ? (() => {
+                    const confirmed = a.status === 'confirmed';
+                    const canCancel = confirmed || a.status === 'checked_in';
+                    const hasPhotos = (a.referenceImagesCount ?? 0) > 0;
+                    const more = confirmed || canCancel || hasPhotos;
+                    const open = menuId === a.id;
+                    const pick = (fn: () => void) => () => { setMenuId(null); fn(); };
+                    return (
+                      <div className="mt-3 flex flex-col gap-2">
+                        {confirmed && <Button className="w-full" onClick={() => setAct({ type: 'checkin', a })}>Chegou</Button>}
+                        <div className="flex gap-2">
+                          {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-border text-sm font-bold text-accent">WhatsApp</a>}
+                          {confirmed && p.canReschedule && <Button variant="secondary" size="sm" className="flex-1" onClick={() => setMove(a)}>Remarcar</Button>}
+                          {more && <Button variant="secondary" size="icon" className="ml-auto shrink-0" aria-label={`Mais ações de ${a.customerName}`} aria-expanded={open} onClick={() => setMenuId(open ? null : a.id)}>⋯</Button>}
+                        </div>
+                        {open && more && (
+                          <div className="flex flex-col rounded-2xl border border-border p-1">
+                            {hasPhotos && <Button variant="ghost" size="sm" onClick={pick(() => setPhotos(a))}>Fotos</Button>}
+                            {confirmed && <Button variant="ghost" size="sm" onClick={pick(() => setAct({ type: 'noshow', a }))}>Faltou</Button>}
+                            {canCancel && <Button variant="ghost" size="sm" className="!text-danger" onClick={pick(() => setAct({ type: 'cancel', a }))}>Cancelar</Button>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })() : (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent">WhatsApp</a>}
                     {(a.referenceImagesCount ?? 0) > 0 && <Button variant="ghost" size="sm" onClick={() => setPhotos(a)}>Fotos</Button>}
@@ -143,6 +177,7 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
                     {a.status === 'confirmed' && <Button variant="ghost" size="sm" onClick={() => setAct({ type: 'noshow', a })}>Faltou</Button>}
                     {(a.status === 'confirmed' || a.status === 'checked_in') && <Button variant="danger" size="sm" onClick={() => setAct({ type: 'cancel', a })}>Cancelar</Button>}
                   </div>
+                  )}
                 </motion.li>
               );
             })}
