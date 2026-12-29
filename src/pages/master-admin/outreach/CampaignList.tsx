@@ -28,7 +28,7 @@ function CampaignCard({ c, overview, queue, connected, canManage, busy, run, ask
     <li className="space-y-3 rounded-2xl border border-border bg-surface p-4 text-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 break-words">
-          <strong className="block text-base">{c.name}</strong>
+          <strong className="block text-base">{c.name.startsWith('Envio automático:') ? `Envio automático: ${name}` : c.name}</strong>
           <span className="text-xs text-text-muted">{name}</span>
         </div>
         {state ? <span className={`rounded-full px-3 py-1 text-xs font-bold ${state === 'Na fila' || state === 'Em processamento' ? 'bg-surface-2' : 'bg-warning/10 text-warning'}`}>{state}</span> : <Badge status={c.status} />}

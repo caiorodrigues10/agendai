@@ -29,6 +29,14 @@ import type { Confirm, TabProps } from './outreach/shared';
 
 interface Data { categories: OutreachCategory[]; queue: OutreachQueue | null; updatedAt: Date | null; overview: OutreachOverview; leads: Paged<OutreachLead>; campaigns: Paged<OutreachCampaign> }
 
+/** Lembra a aba aberta quando a página é recarregada. */
+const remembered = (key: string) => {
+  try { return sessionStorage.getItem(`outreach:${key}`); } catch { return null; }
+};
+const remember = (key: string, value: string) => {
+  try { sessionStorage.setItem(`outreach:${key}`, value); } catch { /* sem armazenamento, só não lembra */ }
+};
+
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Não foi possível concluir.');
 
 function useOutreach(channel: string) {
@@ -122,11 +130,12 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
   const { user } = useAuth();
   const canManage = hasInternalPermission(user?.internalPermissions, INTERNAL_PERMISSIONS.WHATSAPP_MANAGE);
   const { data, loadError, load, filter, setFilter, setPage } = useOutreach(channel);
-  const [chosen, chooseStep] = useState<Step | null>(null);
-  const [editorOpened, setEditorOpened] = useState(false);
+  const [chosen, chooseStep] = useState<Step | null>(() => remembered(`step:${channel}`) as Step | null);
+  const [editorOpened, setEditorOpened] = useState(chosen === 'messages');
   const setStep = (step: Step) => {
     if (step === 'messages') setEditorOpened(true);
     chooseStep(step);
+    remember(`step:${channel}`, step);
   };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -229,7 +238,11 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
 
 /** Cada número tem sua própria tela; trocar de aba recomeça do zero, sem misturar dados. */
 export const WhatsAppOutreachPage: React.FC = () => {
-  const [channel, setChannel] = useState('');
-  return <NumberPanel key={channel} channel={channel} onChannel={setChannel} />;
+  const [channel, setChannel] = useState(() => remembered('channel') ?? '');
+  const changeChannel = (next: string) => {
+    remember('channel', next);
+    setChannel(next);
+  };
+  return <NumberPanel key={channel} channel={channel} onChannel={changeChannel} />;
 };
 export default WhatsAppOutreachPage;
