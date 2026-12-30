@@ -13,7 +13,7 @@ export const Negocios: React.FC<{ categorias: readonly Categoria[]; atual: numbe
   const [auto, setAuto] = useState(true);
   useEffect(() => {
     if (!auto || parado || !visivel) return;
-    const t = setInterval(() => setAtivo((v) => (v + 1) % categorias.length), 4500);
+    const t = setInterval(() => setAtivo((v) => (v + 1) % categorias.length), 2200);
     return () => clearInterval(t);
   }, [auto, parado, visivel, categorias.length]);
   const [slug, nome, servico] = categorias[ativo];
@@ -32,14 +32,14 @@ export const Negocios: React.FC<{ categorias: readonly Categoria[]; atual: numbe
         </div>
         <Janela endereco={`agendaja.dev.br/${slug}`}>
           <AnimatePresence mode="wait">
-            <motion.div key={slug} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+            <motion.div key={slug} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
               <img src={banner(slug)} alt={nome} className="aspect-[21/9] w-full object-cover" />
               <div className="p-4 sm:p-5">
                 <p className="text-lg font-bold">{nome}</p>
                 <p className="text-sm text-neutral-400">Agenda de hoje</p>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-3">
                   {([['09:00', 'Ana', 'Confirmado'], ['10:30', 'Lucas', 'Sinal pago'], ['14:00', 'Bianca', 'Aguardando']] as const).map(([hora, cliente, status], i) => (
-                    <motion.li key={hora} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.2 }} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <motion.li key={hora} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.06, duration: 0.18 }} className="rounded-2xl border border-white/10 bg-white/5 p-3">
                       <p className="text-xl font-bold">{hora}</p>
                       <p className="text-sm">{cliente}</p>
                       <p className="text-xs text-neutral-400">{servico}</p>
