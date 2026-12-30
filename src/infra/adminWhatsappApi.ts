@@ -173,6 +173,12 @@ export const adminWhatsappApi = {
       meta: { total: number; page: number; limit: number; totalPages: number };
     }>(`/api/admin/whatsapp/instances${queryString}`, 'GET', undefined, token());
   },
+  platformConnect() {
+    return apiClient<{ success: boolean; data: { qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean } }>('/api/admin/whatsapp/platform/connect', 'POST', {}, token());
+  },
+  platformDisconnect() {
+    return apiClient<{ success: boolean }>('/api/admin/whatsapp/platform/disconnect', 'POST', {}, token());
+  },
   platformSettingsGet() {
     return apiClient<{ success: boolean; data: WhatsAppOverview['globalSettings'] }>('/api/admin/whatsapp/platform-settings', 'GET', undefined, token());
   },

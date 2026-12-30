@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PlatformConnect } from './PlatformConnect';
 import { WhatsAppTabs } from './WhatsAppTabs';
 import { LuLoader } from 'react-icons/lu';
 import {
@@ -109,6 +110,7 @@ export const WhatsAppOverviewPage: React.FC = () => {
             <p className="text-xs text-danger">{data.instances.platform.error}</p>
           )}
           <p className="text-xs text-text-muted mt-2">Salões com assistente ligado: {data.counts.shopsWithOwnerBotEnabled}</p>
+          <PlatformConnect connected={data.instances.platform.state === 'open'} onChange={load} />
         </div>
       </div>
 
