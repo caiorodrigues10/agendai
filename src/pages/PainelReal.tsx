@@ -19,7 +19,7 @@ export const PainelReal: React.FC = () => {
   const [volta, setVolta] = useState(0);
   useEffect(() => {
     if (parado || !visivel) return;
-    const t = setInterval(() => setVolta((v) => v + 1), 2500);
+    const t = setInterval(() => setVolta((v) => v + 1), 1200);
     return () => clearInterval(t);
   }, [parado, visivel]);
   const cartoes = [0, 1, 2].map((i) => ({ id: volta + i, pessoa: fila[(volta + i) % fila.length] }));
@@ -60,7 +60,7 @@ export const PainelReal: React.FC = () => {
               <ul className="mt-3 h-[30rem] space-y-3 overflow-hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {cartoes.map(({ id, pessoa: [nome, servico] }, i) => (
-                    <motion.li layout key={id} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 80 }} transition={{ duration: 0.35 }} className="flex gap-2">
+                    <motion.li layout key={id} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 80 }} transition={{ duration: 0.18 }} className="flex gap-2">
                       <span aria-hidden className="hidden w-10 grid-rows-[1fr_2fr_1fr] gap-1 sm:grid">
                         <span className={seta}><LuChevronUp /></span><span className={seta}><LuGripVertical /></span><span className={seta}><LuChevronDown /></span>
                       </span>
@@ -78,7 +78,7 @@ export const PainelReal: React.FC = () => {
                         <div className="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-2 text-xs font-semibold">
                           <span className="flex items-center gap-1 px-2 text-red-400"><LuTrash2 aria-hidden />Cancelar</span>
                           <span className="flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2"><LuMessageCircle aria-hidden className="text-emerald-400" />WhatsApp</span>
-                          <motion.span animate={i === 0 && !parado ? { scale: [1, 1, 0.9, 1.08] } : { scale: 1 }} transition={{ duration: 2.4, times: [0, 0.75, 0.87, 1] }}
+                          <motion.span animate={i === 0 && !parado ? { scale: [1, 1, 0.9, 1.08] } : { scale: 1 }} transition={{ duration: 1.1, times: [0, 0.75, 0.87, 1] }}
                             className="flex items-center gap-1 rounded-lg bg-emerald-400 px-4 py-2 text-black"><LuBell aria-hidden />Chamar</motion.span>
                         </div>
                       </div>

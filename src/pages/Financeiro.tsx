@@ -13,7 +13,7 @@ type Numero = [string, string, string?, string?];
 const Numeros: React.FC<{ itens: Numero[]; colunas: string }> = ({ itens, colunas }) => (
   <div className={`grid gap-2 sm:gap-3 ${colunas}`}>
     {itens.map(([nome, valor, cor = 'text-white', nota], i) => (
-      <motion.div key={nome} className={cartao} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+      <motion.div key={nome} className={cartao} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02, duration: 0.18 }}>
         <p className={rotulo}>{nome}</p>
         <p className={`mt-1 whitespace-nowrap text-sm font-bold tabular-nums min-[360px]:text-base min-[400px]:text-lg sm:text-2xl ${cor}`}>{valor}</p>
         {nota && <p className="mt-1 text-xs text-[#8b9990]">{nota}</p>}
@@ -57,7 +57,7 @@ const Barras: React.FC<{ titulo: string; cor: string; dados: [string, number][] 
       <div className="mt-3 flex h-40 items-end gap-1 sm:gap-2">
         {dados.map(([nome, v], i) => (
           <div key={nome} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-            <motion.span className={`w-full max-w-10 rounded-t-md ${cor}`} initial={{ height: 0 }} animate={{ height: `${(v / maior) * 85}%` }} transition={{ delay: i * 0.04, duration: 0.5 }} />
+            <motion.span className={`w-full max-w-10 rounded-t-md ${cor}`} initial={{ height: 0 }} animate={{ height: `${(v / maior) * 85}%` }} transition={{ delay: i * 0.02, duration: 0.25 }} />
             <span className="text-[10px] text-neutral-500">{nome}</span>
           </div>
         ))}
@@ -94,7 +94,7 @@ const Linhas: React.FC<{ titulo: string; maior: number; itens: [string, number][
     {itens.map(([nome, v]) => (
       <p key={nome} className="mt-3 flex items-center gap-3 text-sm">
         <span className="w-16 text-neutral-300">{nome}</span>
-        <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><motion.span className="block h-full rounded-full bg-[#5ab18c]" initial={{ width: 0 }} animate={{ width: `${(v / maior) * 100}%` }} transition={{ duration: 0.7 }} /></span>
+        <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><motion.span className="block h-full rounded-full bg-[#5ab18c]" initial={{ width: 0 }} animate={{ width: `${(v / maior) * 100}%` }} transition={{ duration: 0.3 }} /></span>
         <span className="w-8 text-right tabular-nums text-neutral-300">{v.toLocaleString('pt-BR')}</span>
       </p>
     ))}
@@ -115,7 +115,7 @@ const Movimento = () => (
       {dias.map(([dia, ...partes], i) => (
         <div key={dia} className={`h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 ${i < 15 ? 'hidden md:flex' : 'flex'}`}>
           <span className="text-[10px] tabular-nums text-neutral-300">{partes.reduce((a, b) => a + b, 0)}</span>
-          <motion.span className="flex w-full flex-col-reverse overflow-hidden rounded-t-md" initial={{ height: 0 }} animate={{ height: `${(partes.reduce((a, b) => a + b, 0) / 12) * 72}%` }} transition={{ delay: i * 0.015, duration: 0.5 }}>
+          <motion.span className="flex w-full flex-col-reverse overflow-hidden rounded-t-md" initial={{ height: 0 }} animate={{ height: `${(partes.reduce((a, b) => a + b, 0) / 12) * 72}%` }} transition={{ delay: i * 0.007, duration: 0.25 }}>
             {partes.map((v, s) => <span key={situacoes[s][0]} className={situacoes[s][1]} style={{ flexGrow: v }} />)}
           </motion.span>
           <span className="text-[10px] text-neutral-400">{dia}</span>
@@ -134,7 +134,7 @@ const telas = [
   { nome: 'Relatórios', Tela: Relatorios, texto: 'Descubra quanto sobrou de verdade e quais dias rendem mais.' },
   { nome: 'Movimento', Tela: Movimento, texto: 'Veja quando a casa enche e onde sobra horário para vender.' },
 ];
-const SEGUNDOS = 7;
+const SEGUNDOS = 3.5;
 
 export const Financeiro: React.FC = () => {
   const ref = useRef<HTMLElement>(null);
@@ -171,7 +171,7 @@ export const Financeiro: React.FC = () => {
         <Janela endereco="agendaja.dev.br/app">
           <div className="min-h-[40rem] bg-[#0f1110] p-3 sm:p-5">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={nome} initial={{ opacity: 0, y: parado ? 0 : 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+              <motion.div key={nome} initial={{ opacity: 0, y: parado ? 0 : 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
                 <Tela />
               </motion.div>
             </AnimatePresence>
