@@ -173,14 +173,23 @@ export const adminWhatsappApi = {
       meta: { total: number; page: number; limit: number; totalPages: number };
     }>(`/api/admin/whatsapp/instances${queryString}`, 'GET', undefined, token());
   },
-  platformStatus() {
-    return apiClient<{ success: boolean; data: { instanceName: string | null; state: string; phone: string | null; webhookOk: boolean | null } }>('/api/admin/whatsapp/platform/status', 'GET', undefined, token());
+  platformNumbers() {
+    return apiClient<{ success: boolean; data: string[] }>('/api/admin/whatsapp/platform/numbers', 'GET', undefined, token());
   },
-  platformConnect(phoneNumber?: string) {
-    return apiClient<{ success: boolean; data: { qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean } }>('/api/admin/whatsapp/platform/connect', 'POST', phoneNumber ? { phoneNumber } : {}, token());
+  platformAddNumber() {
+    return apiClient<{ success: boolean }>('/api/admin/whatsapp/platform/numbers', 'POST', {}, token());
   },
-  platformDisconnect() {
-    return apiClient<{ success: boolean }>('/api/admin/whatsapp/platform/disconnect', 'POST', {}, token());
+  platformRemoveNumber(instance: string) {
+    return apiClient<{ success: boolean }>('/api/admin/whatsapp/platform/remove', 'POST', { instance }, token());
+  },
+  platformStatus(instance?: string) {
+    return apiClient<{ success: boolean; data: { instanceName: string | null; state: string; phone: string | null; webhookOk: boolean | null } }>(`/api/admin/whatsapp/platform/status${instance ? `?instance=${encodeURIComponent(instance)}` : ''}`, 'GET', undefined, token());
+  },
+  platformConnect(phoneNumber?: string, instance?: string) {
+    return apiClient<{ success: boolean; data: { qrBase64: string | null; pairingCode: string | null; webhookRegistered: boolean } }>('/api/admin/whatsapp/platform/connect', 'POST', { phoneNumber, instance }, token());
+  },
+  platformDisconnect(instance?: string) {
+    return apiClient<{ success: boolean }>('/api/admin/whatsapp/platform/disconnect', 'POST', { instance }, token());
   },
   platformSettingsGet() {
     return apiClient<{ success: boolean; data: WhatsAppOverview['globalSettings'] }>('/api/admin/whatsapp/platform-settings', 'GET', undefined, token());

@@ -11,7 +11,7 @@ const LABELS: Record<string, string> = {
 };
 type Status = Awaited<ReturnType<typeof adminWhatsappApi.platformStatus>>['data'];
 
-export function PlatformConnect({ onChange }: { connected: boolean; onChange: () => unknown }) {
+export function PlatformConnect({ instance, onChange }: { instance?: string; onChange: () => unknown }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [checkedAt, setCheckedAt] = useState('');
   const [phone, setPhone] = useState('');
@@ -26,7 +26,7 @@ export function PlatformConnect({ onChange }: { connected: boolean; onChange: ()
 
   const refresh = useCallback(async () => {
     try {
-      const { data } = await adminWhatsappApi.platformStatus();
+      const { data } = await adminWhatsappApi.platformStatus(instance);
       setStatus(data);
       setCheckedAt(new Date().toLocaleTimeString('pt-BR'));
       if (data.state === 'open') {
@@ -39,7 +39,7 @@ export function PlatformConnect({ onChange }: { connected: boolean; onChange: ()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Não foi possível consultar o número');
     }
-  }, []);
+  }, [instance]);
 
   const waiting = Boolean(qr || code);
   useEffect(() => {
@@ -67,7 +67,7 @@ export function PlatformConnect({ onChange }: { connected: boolean; onChange: ()
       const number = withPhone ? (digits.length <= 11 ? `55${digits}` : digits) : undefined;
       setQr(null);
       setCode(null);
-      const { data } = await adminWhatsappApi.platformConnect(number);
+      const { data } = await adminWhatsappApi.platformConnect(number, instance);
       setQr(number ? null : data.qrBase64);
       setCode(number ? data.pairingCode : null);
       if (!data.webhookRegistered) setMessage('O recebimento de mensagens não foi ativado. Confira PUBLIC_API_URL e EVOLUTION_WEBHOOK_SECRET.');
@@ -91,7 +91,7 @@ export function PlatformConnect({ onChange }: { connected: boolean; onChange: ()
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={button} disabled={busy} onClick={() => void connect(false)}>Reativar recebimento</button>
-            <button type="button" className={button} disabled={busy} onClick={() => (confirming ? void run(async () => { await adminWhatsappApi.platformDisconnect(); setConfirming(false); }) : setConfirming(true))}>
+            <button type="button" className={button} disabled={busy} onClick={() => (confirming ? void run(async () => { await adminWhatsappApi.platformDisconnect(instance); setConfirming(false); }) : setConfirming(true))}>
               {confirming ? 'Confirmar: o assistente vai parar' : 'Desconectar número'}
             </button>
             {confirming && <button type="button" className={button} onClick={() => setConfirming(false)}>Cancelar</button>}
