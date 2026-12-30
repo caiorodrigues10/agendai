@@ -194,6 +194,7 @@ export const adminOutreachApi = {
   preview: (message: string) => data<{ text: string }>('/campaigns/preview', 'POST', { message, name: 'Maria' }),
   action: (id: string, action: 'start' | 'pause' | 'resume' | 'cancel', body: object = {}) =>
     data(`/campaigns/${id}/${action}`, 'POST', body),
+  remove: (id: string) => data(`/campaigns/${id}`, 'DELETE'),
   recipients: (id: string, page: number) =>
     call<Paged<OutreachRecipient>>(`/campaigns/${id}/recipients?page=${page}&limit=20`),
 };

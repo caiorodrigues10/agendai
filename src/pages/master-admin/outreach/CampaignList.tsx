@@ -79,6 +79,7 @@ function Management({ c, mismatch, needsActivation, connected, canManage, busy, 
         {canManage && c.status === 'RUNNING' && <button type="button" className={secondary} disabled={busy} onClick={() => run(() => api.action(c.id, 'pause'))}>Pausar</button>}
         {canManage && !mismatch && c.status === 'PAUSED' && <button type="button" className={primary} disabled={busy} onClick={() => run(() => api.action(c.id, 'resume'))}>Retomar</button>}
         {canManage && !needsActivation && <CanceledCampaignAction campaign={c} busy={busy} ask={ask} />}
+        {canManage && c.status === 'CANCELED' && <button type="button" className={secondary} disabled={busy} onClick={() => ask({ title: 'Excluir campanha', message: `"${c.name}" e a lista de destinatários dela serão apagadas. Não dá para desfazer.`, run: () => api.remove(c.id) })}>Excluir</button>}
         {canManage && open && <button type="button" className={secondary} disabled={busy} onClick={() => ask({ title: 'Cancelar campanha', message: `Os envios pendentes de "${c.name}" serão interrompidos. Você poderá continuar depois.`, run: () => api.action(c.id, 'cancel') })}>Cancelar</button>}
   </>;
 }

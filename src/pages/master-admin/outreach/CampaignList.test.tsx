@@ -4,8 +4,9 @@ import type { OutreachCampaign } from '../../../infra/adminOutreachApi';
 
 import { Categories, categoryState } from './useCategories';
 const action = vi.hoisted(() => vi.fn().mockResolvedValue({}));
+const remove = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 const activate = vi.hoisted(() => vi.fn().mockResolvedValue({}));
-vi.mock('../../../infra/adminOutreachApi', () => ({ adminOutreachApi: { action, activate } }));
+vi.mock('../../../infra/adminOutreachApi', () => ({ adminOutreachApi: { action, activate, remove } }));
 
 const campaign: OutreachCampaign = {
   id: 'campaign-1',
@@ -50,4 +51,13 @@ it('explica quando a conta só pode consultar campanhas', () => {
   render(<CampaignList campaigns={{ data: [campaign], meta: { page: 1, limit: 20, total: 1 } }} connected canManage={false} busy={false} run={vi.fn()} ask={vi.fn()} onPage={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'Continuar campanha' })).not.toBeInTheDocument();
   expect(screen.getByText(/Sua conta pode consultar campanhas/)).toBeInTheDocument();
+});
+
+it('exclui uma campanha cancelada só depois de confirmar', async () => {
+  const ask = vi.fn();
+  render(<CampaignList campaigns={{ data: [campaign], meta: { page: 1, limit: 20, total: 1 } }} connected canManage busy={false} run={vi.fn()} ask={ask} onPage={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  expect(remove).not.toHaveBeenCalled();
+  await ask.mock.calls[0]![0].run();
+  expect(remove).toHaveBeenCalledWith('campaign-1');
 });
