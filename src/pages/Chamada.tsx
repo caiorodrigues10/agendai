@@ -20,8 +20,8 @@ export const Chamada: React.FC = () => {
 
   return (
     <motion.section ref={ref} id="precos" style={{ scale: escala }} className="relative mt-28 scroll-mt-24 overflow-hidden rounded-[2.5rem] border border-emerald-400/30 bg-emerald-950 px-5 py-14 text-center sm:px-10 sm:py-20">
-      <motion.div aria-hidden style={{ y: sobe }} className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-emerald-400/40 blur-3xl" />
-      <motion.div aria-hidden style={{ y: desce }} className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-teal-300/30 blur-3xl" />
+      <motion.div aria-hidden style={{ y: sobe }} className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(52,211,153,0.4),transparent)]" />
+      <motion.div aria-hidden style={{ y: desce }} className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(94,234,212,0.3),transparent)]" />
       <div className="relative">
         <h2 className="text-4xl font-extrabold sm:text-6xl">Comece hoje. Amanhã o cliente já marca sozinho.</h2>
         <p className="mx-auto mt-4 max-w-md text-emerald-100/80">Teste tudo do Pro por 30 dias, sem cartão. Depois, escolha o plano que cabe no seu caixa.</p>
@@ -30,7 +30,7 @@ export const Chamada: React.FC = () => {
         <div className="mx-auto mt-10 grid max-w-2xl gap-4 text-left sm:grid-cols-2">
           {planos.map((p) => (
             <Link key={p.nome} to="/planos"
-              className={`group relative flex flex-col rounded-3xl border p-6 backdrop-blur transition duration-300 hover:-translate-y-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${p.destaque ? 'border-emerald-300 bg-emerald-400/15 shadow-2xl shadow-emerald-400/20' : 'border-white/15 bg-black/25 hover:border-emerald-300/60'}`}>
+              className={`group relative flex flex-col rounded-3xl border p-6 transition duration-300 hover:-translate-y-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${p.destaque ? 'border-emerald-300 bg-emerald-400/15 shadow-2xl shadow-emerald-400/20' : 'border-white/15 bg-black/25 hover:border-emerald-300/60'}`}>
               {p.destaque && <span className="absolute -top-3 right-5 rounded-full bg-emerald-300 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-950">Mais escolhido</span>}
               <span className="text-sm font-bold uppercase tracking-widest text-emerald-200">{p.nome}</span>
               <span className="mt-2"><span className="text-4xl font-extrabold">R$ {p.preco}</span><span className="text-sm text-emerald-100/70">/mês</span></span>
@@ -47,9 +47,9 @@ export const Chamada: React.FC = () => {
 
         <div className="mt-10">
           <span className="relative inline-block">
-            {!parado && <motion.span aria-hidden className="absolute inset-0 rounded-full border-2 border-white" animate={{ scale: [1, 1.18], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity }} />}
+            <span aria-hidden className="lp-onda absolute inset-0 rounded-full border-2 border-white opacity-0" />
             <Link to="/planos" className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-white px-9 py-4 text-lg font-bold text-black shadow-xl shadow-emerald-400/30 transition hover:scale-105">
-              {!parado && <motion.span aria-hidden className="absolute inset-y-0 w-16 -skew-x-12 bg-emerald-300/50 blur-md" initial={{ left: '-30%' }} animate={{ left: '130%' }} transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 1.6 }} />}
+              <span aria-hidden className="lp-brilho absolute inset-y-0 left-0 w-16 -translate-x-full bg-emerald-300/40" />
               <span className="relative">Ver planos e preços</span>
               <LuArrowRight aria-hidden className="relative h-5 w-5 transition group-hover:translate-x-1" />
             </Link>

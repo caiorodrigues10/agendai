@@ -74,7 +74,7 @@ export const HomePage: React.FC = () => {
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
               {'O futuro do seu atendimento começa aqui.'.split(' ').map((palavra, i) => (
                 <React.Fragment key={i}>
-                  <motion.span className="inline-block" initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: i * 0.08 }}>
+                  <motion.span className="inline-block" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
                     {palavra}
                   </motion.span>{' '}
                 </React.Fragment>

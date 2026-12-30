@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { banner, logo } from './Vitrine';
 import { AberturaLink } from './AberturaLink';
 
@@ -35,11 +35,10 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   const ref = useRef<HTMLDivElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
   const visivel = useInView(ref, { amount: 0.3 });
-  const parado = useReducedMotion();
-  const [{ c, p }, setEstado] = useState({ c: inicio, p: parado ? 8 : 0 });
+  const [{ c, p }, setEstado] = useState({ c: inicio, p: 0 });
   const [rolagem, setRolagem] = useState(0);
   // abertura (link no WhatsApp e navegador) antes das telas; 3 = terminou
-  const [fase, setFase] = useState(parado ? 3 : 0);
+  const [fase, setFase] = useState(0);
 
   useEffect(() => {
     if (fase > 2 || !visivel) return;
@@ -56,10 +55,10 @@ export const Simulador: React.FC<{ categorias: readonly Categoria[]; inicio: num
   const painel = p === 0 || p === 8;
 
   useEffect(() => {
-    if (parado || !visivel || fase < 3) return;
+    if (!visivel || fase < 3) return;
     const t = setTimeout(() => setEstado(p < 8 ? { c, p: p + 1 } : { c: (c + 1) % categorias.length, p: 0 }), tempos[p]);
     return () => clearTimeout(t);
-  }, [c, p, fase, visivel, parado, categorias.length]);
+  }, [c, p, fase, visivel, categorias.length]);
 
   // o formulário real é uma página só: a tela rola até o bloco da vez
   useLayoutEffect(() => {

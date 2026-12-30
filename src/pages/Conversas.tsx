@@ -219,7 +219,7 @@ const Passeio = () => {
           ))}
         </ol>
         <div className="relative">
-          <motion.div aria-hidden style={{ y: parado ? 0 : fundo }} className="absolute left-1/2 top-1/2 -ml-48 -mt-48 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
+          <motion.div aria-hidden style={{ y: parado ? 0 : fundo }} className="absolute left-1/2 top-1/2 -ml-48 -mt-48 h-96 w-96 rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.2),transparent)]" />
           <motion.div aria-hidden style={{ y: parado ? 0 : frente }} className="absolute left-1/2 top-1/2 -ml-[13rem] -mt-[13rem] h-[26rem] w-[26rem] rounded-full border border-emerald-400/20" />
           <AnimatePresence mode="wait">
             <motion.div

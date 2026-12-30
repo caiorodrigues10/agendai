@@ -55,7 +55,7 @@ export const PerfilSalao: React.FC = () => {
       </motion.div>
 
       <motion.div className="relative mx-auto w-full max-w-sm" initial={{ opacity: 0, y: 60, rotateY: -20 }} whileInView={{ opacity: 1, y: 0, rotateY: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }} style={{ transformPerspective: 1100 }}>
-        <motion.div aria-hidden className="absolute -inset-5 rounded-[3rem] opacity-40 blur-3xl" animate={{ backgroundColor: destaque }} />
+        <div aria-hidden className="absolute -inset-10 opacity-50" style={{ background: `radial-gradient(closest-side, ${destaque}, transparent)` }} />
         <motion.div className="relative overflow-hidden rounded-[2rem] border border-white/15 pb-5 shadow-2xl" initial={false} animate={{ backgroundColor: bg, color: texto }} transition={{ duration: 0.6 }}>
           <div className="relative h-40 overflow-hidden">
             <AnimatePresence initial={false}>

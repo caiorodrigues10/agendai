@@ -99,3 +99,21 @@
 .sub-success__title:focus-visible {
   outline: none !important;
 }
+
+/* Página inicial: animações contínuas leves (só transform e opacity). */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-deriva { animation: lp-deriva var(--t, 10s) ease-in-out infinite; }
+  .lp-pulso { animation: lp-pulso 5s ease-in-out infinite; }
+  .lp-acende { animation: lp-acende 7s ease-in-out infinite backwards; }
+  .lp-flutua { animation: lp-deriva var(--t, 4s) ease-in-out infinite; }
+  .lp-faixa { animation: lp-faixa 30s linear infinite; }
+  .lp-onda { animation: lp-onda 1.6s ease-out infinite; }
+  .lp-brilho { animation: lp-brilho 2.8s ease-in-out infinite; }
+}
+.lp-pausado * { animation-play-state: paused !important; }
+@keyframes lp-deriva { 50% { transform: translate3d(var(--x, 0), var(--y, -12px), 0); } }
+@keyframes lp-pulso { 0%, 100% { opacity: 0.4; } 50% { transform: scale(1.05); opacity: 1; } }
+@keyframes lp-acende { 0%, 70%, 100% { opacity: 0; } 35% { opacity: 1; } }
+@keyframes lp-faixa { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes lp-onda { from { opacity: 0.7; } to { transform: scale(1.18); opacity: 0; } }
+@keyframes lp-brilho { 0% { transform: translateX(-100%) skewX(-12deg); } 45%, 100% { transform: translateX(500%) skewX(-12deg); } }
