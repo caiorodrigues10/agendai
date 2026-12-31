@@ -28,6 +28,13 @@ export interface OutreachLead {
   name: string | null;
   source: string | null;
   status: LeadStatus;
+  score?: number;
+}
+
+export type MinLevel = 1 | 2 | 3;
+export interface Funnel {
+  minLevel: MinLevel;
+  counts: { certeira: number; provavel: number; semConfirmacao: number; fechado: number };
 }
 export interface OutreachCampaign {
   pendingCount?: number;
@@ -144,6 +151,8 @@ export interface FinderStatus {
 }
 
 export const adminOutreachApi = {
+  funnel: (channel?: string) => data<Funnel>(on('/funnel', channel)),
+  saveFunnel: (minLevel: MinLevel, channel?: string) => data<Funnel>(on('/funnel', channel), 'PUT', { minLevel }),
   finder: () => data<FinderStatus>('/finder'),
   saveFinderLink: (link: string) => data<FinderStatus>('/finder', 'PUT', { link }),
   categoryLimit: (category: string) => data<CategoryLimit>(`/category-limit?category=${category}`),
@@ -180,10 +189,11 @@ export const adminOutreachApi = {
       on('/instance/provision', channel), 'POST', phoneNumber ? { phoneNumber, replacePending } : {},
     ),
   logout: (channel?: string) => data(on('/instance/logout', channel), 'POST'),
-  leads: (page: number, status: string, search: string, channel?: string) => {
+  leads: (page: number, status: string, search: string, channel?: string, level?: number) => {
     const qs = new URLSearchParams({ page: String(page), limit: '20' });
     if (status) qs.set('status', status);
     if (search) qs.set('search', search);
+    if (level !== undefined) qs.set('level', String(level));
     return call<Paged<OutreachLead>>(on(`/leads?${qs}`, channel));
   },
   importLeads: (text: string, source: string, category?: string) =>

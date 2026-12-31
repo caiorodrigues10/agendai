@@ -50,7 +50,7 @@ function useOutreach(channel: string) {
   const load = useCallback(async () => {
     const currentRequest = ++requestId.current;
     const [overview, leads, campaigns, categories, queue] = await Promise.allSettled([
-      api.overview(...channelArg(channel)), api.leads(filter.page, filter.status, filter.search, ...channelArg(channel)),
+      api.overview(...channelArg(channel)), api.leads(filter.page, filter.status, filter.search, channelArg(channel)[0], filter.level),
       api.campaigns(page, ...channelArg(channel)), api.categories(), api.queue(...channelArg(channel)),
     ]);
     if (currentRequest !== requestId.current) return;
@@ -215,7 +215,7 @@ function NumberPanel({ channel, onChannel }: { channel: string; onChannel: (chan
       <div hidden={step !== 'contacts'} className="space-y-4 motion-safe:animate-page-in">
         {canManage && active.id && <AddContacts busy={busy} run={run} />}
         <ContactRobot canManage={canManage} busy={busy} run={run} />
-        <LeadList leads={leads} counts={overview.leads} filter={filter} onFilter={setFilter} canManage={canManage} ask={setConfirm} />
+        <LeadList channel={channelArg(channel)[0]} leads={leads} counts={overview.leads} filter={filter} onFilter={setFilter} canManage={canManage} ask={setConfirm} />
       </div>
       <div hidden={step !== 'messages'} className="min-w-0 motion-safe:animate-page-in">{editorOpened && <BotContent {...tab} />}</div>
       <div hidden={step !== 'connect'} className="space-y-4 motion-safe:animate-page-in">
