@@ -22,7 +22,6 @@ import {
   SPRING_TAP,
   TAP_SCALE,
   sheetDragProps,
-  sheetItemVariants,
   sheetVariants,
   shouldDismissSheet,
 } from '../../utils/motion';
@@ -352,13 +351,13 @@ export function StaffNavigation({
                 <div className="min-h-0 flex-1 space-y-5 no-scrollbar overflow-y-auto overscroll-contain px-4 pb-4">
                   {scrollGroups.map(group => (
                     <section key={group.id} aria-labelledby={`mobile-nav-${group.id}`}>
-                      <motion.p
+                      <p
                         id={`mobile-nav-${group.id}`}
-                        variants={sheetItemVariants}
+
                         className="mb-2 font-display text-2xs font-bold uppercase tracking-[0.14em] text-text-muted"
                       >
                         {group.label}
-                      </motion.p>
+                      </p>
                       <div className="grid grid-cols-2 gap-2">
                         {group.tabs.map(tab => (
                           <MoreNavigationItem
@@ -488,6 +487,7 @@ function MobileNavigationItem({
 }
 
 const descriptions: Record<string, string> = {
+  whatsapp: 'Conecte o número e configure o atendimento',
   onboarding: 'Conclua os primeiros passos',
   queue: 'Veja quem está esperando',
   appointments: 'Consulte e organize os horários',
@@ -577,7 +577,7 @@ function MoreNavigationItem({
   return (
     <motion.button
       type="button"
-      variants={sheetItemVariants}
+
       whileTap={{ scale: 0.96 }}
       onClick={() => onNavigate(tab.id)}
       aria-current={active ? 'page' : undefined}

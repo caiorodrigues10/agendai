@@ -15,7 +15,7 @@ vi.mock('./SalonWhatsAppConnection', () => ({
 }));
 vi.mock('./SalonBotSection', () => ({ SalonBotSection: () => null }));
 vi.mock('./WeatherForecastCard', () => ({ WeatherForecastCard: () => null }));
-vi.mock('./OwnerBotSection', () => ({ OwnerBotSection: () => null }));
+vi.mock('./OwnerBotSection', () => ({ OwnerBotSection: () => <input aria-label="Rascunho assistente" /> }));
 vi.mock('./QueueAlertSettings', () => ({ QueueAlertSettings: () => null }));
 vi.mock('../notifications', () => ({
   OwnerNotificationsPanel: () => null,
@@ -125,6 +125,19 @@ describe('SettingsManager — atalho ?section=', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(tab('WhatsApp')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('query')).toHaveTextContent('?section=whatsapp&origem=perfil');
+  });
+
+  it('carrega só a conexão ao abrir e mantém os dados ao recolher o assistente', () => {
+    renderSettings('?section=whatsapp');
+    expect(screen.getByTestId('pairing')).toBeVisible();
+    expect(screen.queryByLabelText('Rascunho assistente')).toBeNull();
+    const button = screen.getByRole('button', { name: /Assistente Agenda Já/ });
+    fireEvent.click(button);
+    fireEvent.change(screen.getByLabelText('Rascunho assistente'), { target: { value: 'teste' } });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(screen.getByLabelText('Rascunho assistente')).toHaveValue('teste');
   });
 
   it('abre o painel do dono pelo link da notificação de teste', () => {

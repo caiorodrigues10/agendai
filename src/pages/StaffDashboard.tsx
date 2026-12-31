@@ -35,12 +35,12 @@ export const StaffDashboard: React.FC = () => {
   const { hasPermission, isOwnerOrAdmin } = usePermissions();
   const { hasDashboard, accessState, loading: subscriptionLoading } = useSubscription();
   const {
-    services, settings, staff, feed, deletePost, likePost, setSettings,
+    loading: shopLoading, services, settings, staff, feed, deletePost, likePost, setSettings,
     addService, editService, deleteService, updateTeam, isShopOpen,
   } = useBarbershop();
   const { barbershopId } = useBarbershopFilters();
   const {
-    queue, queueState, queueError, queueStale, availability, joinQueue, leaveQueue,
+    loading: schedulingLoading, queue, queueState, queueError, queueStale, availability, joinQueue, leaveQueue,
     updateQueueStatus, bookAppointment, deleteHistoryItem, clientId, refreshQueue,
   } = useScheduling();
   const { toast, setToast, showToast, runDestructive } = useStaffDashboardFeedback();
@@ -67,6 +67,11 @@ export const StaffDashboard: React.FC = () => {
       operationMode, businessSegment, isOwnerOrAdmin,
     });
 
+  const waitingForShop = shopLoading && !settings;
+  const initialOverview = activeTab === 'overview' && (
+    waitingForShop || (schedulingLoading && (queueState === 'idle' || queueState === 'loading')) ||
+    (isOnboardingRole && barbershopId && !onboardingLoaded)
+  );
   const activeQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
   const peopleWaiting = activeQueue.filter(q => q.status === 'waiting').length;
   const canManageQueue = isOwnerOrAdmin || hasPermission('QUEUE_MANAGE');
@@ -78,6 +83,7 @@ export const StaffDashboard: React.FC = () => {
     businessSegment, operationMode, showToast, openPanelArea, navigateTab,
     onJoinQueue: queueActions.handleJoinQueue,
     onOnboardingCompleted: handleOnboardingCompleted,
+    setupProgress: onboardingStatus?.progress ?? 0,
     setupPending,
     setupClosed,
     setupLoaded: onboardingLoaded,
@@ -128,13 +134,20 @@ export const StaffDashboard: React.FC = () => {
       >
         <UnverifiedAccountBanner />
         {/* Tab Content */}
-        <Suspense fallback={<ListSkeleton rows={5} hasIcon />}>
-          <StaffDashboardOperationTabs activeTab={activeTab} dashboard={dashboard} />
-          <StaffDashboardManagementTabs activeTab={activeTab} dashboard={dashboard} />
-          <StaffDashboardFinanceTabs activeTab={activeTab} dashboard={dashboard} />
-          <StaffDashboardGrowthTabs activeTab={activeTab} dashboard={dashboard} />
-          <StaffDashboardAccountTabs activeTab={activeTab} dashboard={dashboard} />
-        </Suspense>
+        {initialOverview || (waitingForShop && (activeTab === 'settings' || activeTab === 'whatsapp')) ? (
+          <div role="status" aria-label="Carregando painel" className="space-y-4">
+            <div className="h-56 rounded-2xl bg-surface motion-safe:animate-pulse" />
+            <ListSkeleton rows={3} hasIcon />
+          </div>
+        ) : (
+          <Suspense fallback={<ListSkeleton rows={5} hasIcon />}>
+            <StaffDashboardOperationTabs activeTab={activeTab} dashboard={dashboard} />
+            <StaffDashboardManagementTabs activeTab={activeTab} dashboard={dashboard} />
+            <StaffDashboardFinanceTabs activeTab={activeTab} dashboard={dashboard} />
+            <StaffDashboardGrowthTabs activeTab={activeTab} dashboard={dashboard} />
+            <StaffDashboardAccountTabs activeTab={activeTab} dashboard={dashboard} />
+          </Suspense>
+        )}
       </AppLayout>
 
       <StaffDashboardQueueModals

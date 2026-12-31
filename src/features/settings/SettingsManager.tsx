@@ -7,15 +7,10 @@ import { registeredPhone } from '../../utils/phoneDisplay';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { AccountPrivacyPanel } from './AccountPrivacyPanel';
 import { SupportPanel } from '../support/SupportPanel';
-import { OwnerNotificationsPanel, PushNotificationsPanel } from '../notifications';
-import { QueueAlertSettings } from './QueueAlertSettings';
 import { ShopCityField } from './ShopCityField';
 import { WeatherForecastCard } from './WeatherForecastCard';
 import { AppointmentPolicySection } from './AppointmentPolicySection';
-import { SalonWhatsAppConnection } from './SalonWhatsAppConnection';
-import { SalonBotSection } from './SalonBotSection';
-import { WhatsAppGuideCard } from './WhatsAppGuideCard';
-import { OwnerBotSection } from './OwnerBotSection';
+import { SalonWhatsAppPanel } from './SalonWhatsAppPanel';
 import { BusinessSegmentSection } from './BusinessSegmentSection';
 import { OperationModeSection } from './OperationModeSection';
 import { SocialLinksSection } from './SocialLinksSection';
@@ -84,7 +79,6 @@ const ShopSettingsForm: React.FC<SettingsManagerProps> = ({
   const [googleReviewUrl, setGoogleReviewUrl] = useState(settings.googleReviewUrl || '');
   const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(null);
   const shopControlBase =
     'w-full min-h-11 rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-muted outline-none transition-colors disabled:opacity-60';
   const shopControl = `${shopControlBase} border-border-strong focus:border-text-secondary focus:ring-2 focus:ring-text-secondary/30`;
@@ -333,38 +327,15 @@ const ShopSettingsForm: React.FC<SettingsManagerProps> = ({
           )}
 
           {activeSection === 'whatsapp' && (
-            <div className="space-y-6">
-              {barbershopId && (
-                <OwnerBotSection
-                  barbershopId={barbershopId}
-                  onNotify={onNotify}
-                  onChangePhone={() => setActiveSection('shop')}
-                />
-              )}
-              {barbershopId ? (
-                <div className="space-y-4">
-                  <WhatsAppGuideCard />
-                  <SalonWhatsAppConnection barbershopId={barbershopId} whatsapp={savedPhone} onConnectedChange={setWhatsappConnected} />
-                  <SalonBotSection barbershopId={barbershopId} whatsapp={savedPhone} whatsappConnected={whatsappConnected} />
-                </div>
-              ) : (
-                <div className="bg-surface border border-border rounded-xl p-5">
-                  <h3 className="text-lg font-bold text-text-primary mb-1">WhatsApp</h3>
-                  <p className="text-sm text-text-secondary">
-                    Conecte um estabelecimento para configurar o WhatsApp.
-                  </p>
-                </div>
-              )}
-              {showNotifications && barbershopId && <OwnerNotificationsPanel onNotify={onNotify} />}
-              {showNotifications && barbershopId && <PushNotificationsPanel onNotify={onNotify} />}
-              {showNotifications && barbershopId && (
-                <QueueAlertSettings
-                  barbershopId={barbershopId}
-                  whatsapp={savedPhone}
-                  onNotify={onNotify}
-                />
-              )}
-            </div>
+            <SalonWhatsAppPanel
+              key={requested}
+              barbershopId={barbershopId}
+              whatsapp={savedPhone}
+              onNotify={onNotify}
+              onChangePhone={() => setActiveSection('shop')}
+              showNotifications={showNotifications}
+              openNotifications={requested === 'notifications'}
+            />
           )}
 
           {activeSection === 'operation' && (

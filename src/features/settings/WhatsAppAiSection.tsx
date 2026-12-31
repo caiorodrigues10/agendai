@@ -71,7 +71,7 @@ export const WhatsAppAiSection: React.FC<{
   const enabled = Boolean(settings?.enabled);
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-5" data-testid="whatsapp-ai-section">
+    <div className="bg-surface rounded-xl p-4" data-testid="whatsapp-ai-section">
       <div className="flex items-start justify-between gap-3 mb-1">
         <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
           <Bot size={18} /> Atendente de IA no WhatsApp
@@ -84,8 +84,7 @@ export const WhatsAppAiSection: React.FC<{
         />
       </div>
       <p className="text-xs text-text-muted mb-4">
-        Respostas automáticas para o cliente final: preços, horário de funcionamento e endereço.
-        O salão atendido é resolvido pelo número do cliente.
+        Responda dúvidas sobre preços, horários e endereço pelo WhatsApp.
       </p>
 
       {settings && !settings.aiInstanceConfigured && (
@@ -107,11 +106,11 @@ export const WhatsAppAiSection: React.FC<{
         </div>
       ) : (
         <>
-          <div className="mb-4 flex gap-2 overflow-x-auto">
+          <div className="mb-4 flex flex-wrap gap-2">
             {[
               { id: 'conversations' as const, label: 'Conversas', icon: MessageSquare },
-              { id: 'logs' as const, label: 'Logs', icon: List },
-              { id: 'analytics' as const, label: 'Analytics', icon: BarChart3 },
+              { id: 'logs' as const, label: 'Histórico', icon: List },
+              { id: 'analytics' as const, label: 'Indicadores', icon: BarChart3 },
             ].map(tab => {
               const Icon = tab.icon;
               const active = view === tab.id;
@@ -119,14 +118,15 @@ export const WhatsAppAiSection: React.FC<{
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => void selectView(tab.id)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                  className={`inline-flex min-h-11 grow items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold ${
                     active
                       ? 'bg-accent text-accent-fg'
                       : 'bg-surface-2 text-text-secondary hover:bg-surface-2/70'
                   }`}
                 >
-                  <Icon size={12} /> {tab.label}
+                  <Icon size={14} className="hidden sm:block" /> {tab.label}
                 </button>
               );
             })}
@@ -134,16 +134,17 @@ export const WhatsAppAiSection: React.FC<{
 
           {view === 'conversations' && !detail && (
             <>
-              <div className="mb-3 flex gap-2 overflow-x-auto">
+              <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {STATUS_FILTERS.map(filter => (
                   <button
                     key={filter.id}
+                    aria-pressed={statusFilter === filter.id}
                     type="button"
                     onClick={() => {
                       setStatusFilter(filter.id);
                       setPage(1);
                     }}
-                    className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                    className={`min-h-11 rounded-lg px-2 py-1.5 text-xs font-bold ${
                       statusFilter === filter.id
                         ? 'bg-accent text-accent-fg'
                         : 'bg-surface-2 text-text-secondary hover:bg-surface-2/70'

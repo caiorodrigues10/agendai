@@ -58,7 +58,7 @@ const StaffDashboardOverviewTab: React.FC<StaffDashboardTabGroupProps> = ({
           businessSegment={settings?.businessSegment ?? null}
           onlyWhatsApp={dashboard.setupClosed}
           onNavigate={navigateTab}
-          onConfigureWhatsApp={() => navigate('/app/settings?section=whatsapp')}
+          onConfigureWhatsApp={() => navigate('/app/whatsapp')}
         />
       )}
       {/* Avisos e sugestões ficam depois do que o dia exige (agenda/fila). */}
@@ -73,7 +73,7 @@ const StaffDashboardOverviewTab: React.FC<StaffDashboardTabGroupProps> = ({
       <DemandAlertBanner />
       {hasDashboard && isOwnerOrAdmin && <LowStockBanner />}
       {dashboard.setupPending && isOwner && settings && barbershopId && (
-        <ActivationChecklist barbershopId={barbershopId} onNavigate={navigateTab} />
+        <ActivationChecklist progress={dashboard.setupProgress} onNavigate={navigateTab} />
       )}
     </div>
   );

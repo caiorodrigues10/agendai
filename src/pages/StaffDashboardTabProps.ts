@@ -45,6 +45,7 @@ export interface StaffDashboardTabContext {
     petId?: string
   ) => Promise<void>;
   onOnboardingCompleted: () => void | Promise<void>;
+  setupProgress: number;
   setupPending: boolean;
   setupClosed: boolean;
   setupLoaded: boolean;

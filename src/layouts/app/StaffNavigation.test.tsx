@@ -7,7 +7,7 @@ describe('StaffNavigation', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegação compacta do painel' });
     const buttons = within(nav).getAllByRole('button');
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
-      'Atendimentos', 'Serviços', 'Minha página', 'Promoções', 'Menu',
+      'Atendimentos', 'WhatsApp', 'Serviços', 'Minha página', 'Menu',
     ]);
     expect(buttons.every(button => button.textContent === '')).toBe(true);
     expect(buttons.every(button => button.className.includes('min-h-11'))).toBe(true);
@@ -25,7 +25,8 @@ describe('StaffNavigation', () => {
     expect(within(moreMenu).getByRole('button', { name: 'Clientes' })).toBeInTheDocument();
     // O que está na barra não se repete na folha.
     expect(within(moreMenu).queryByRole('button', { name: 'Minha página' })).not.toBeInTheDocument();
-    expect(within(moreMenu).queryByRole('button', { name: 'Promoções' })).not.toBeInTheDocument();
+    expect(within(moreMenu).queryByRole('button', { name: 'WhatsApp' })).not.toBeInTheDocument();
+    expect(within(moreMenu).getByRole('button', { name: 'Promoções' })).toBeInTheDocument();
   });
 
   it('agrupa o menu Menu por assunto e mantém a conta fixa no rodapé', () => {

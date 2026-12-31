@@ -19,7 +19,6 @@ const WA_POLL_MS = 2000;
 const WA_POLL_TIMEOUT_MS = 90_000;
 const QR_REFRESH_MS = 20_000;
 const QR_MAX_REFRESHES = 9;
-const WA_CHANGED = 'salon-whatsapp-changed';
 
 function platformWhatsAppUnavailable(err: unknown): boolean {
   return (
@@ -45,6 +44,8 @@ export const SalonWhatsAppConnection: React.FC<{
   const [pairingPhone, setPairingPhone] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
+  const generation = useRef(0);
+  const checking = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pendingCredentialsRef = useRef<{
     pairingCode: string | null;
@@ -53,6 +54,8 @@ export const SalonWhatsAppConnection: React.FC<{
   }>({ pairingCode: null, qrcodeBase64: null, method: null });
 
   const stopPoll = useCallback(() => {
+    generation.current++;
+    checking.current = false;
     if (pollRef.current) {
       clearInterval(pollRef.current);
       pollRef.current = null;
@@ -88,18 +91,25 @@ export const SalonWhatsAppConnection: React.FC<{
   );
 
   const loadStatus = useCallback(async () => {
+    if (checking.current) return null;
+    checking.current = true;
+    const attempt = generation.current;
     try {
       const next = await barbershopApi.getWhatsAppStatus(barbershopId);
+      if (attempt !== generation.current) return null;
       applyStatus(next, 'poll');
       setError(null);
       return next;
     } catch (err) {
+      if (attempt !== generation.current) return null;
       setError(
         platformWhatsAppUnavailable(err)
           ? 'WhatsApp da plataforma indisponível.'
           : getErrorMessage(err, 'Não foi possível consultar o WhatsApp do estabelecimento.')
       );
       return null;
+    } finally {
+      if (generation.current === attempt) checking.current = false;
     }
   }, [barbershopId, applyStatus]);
 
@@ -111,7 +121,7 @@ export const SalonWhatsAppConnection: React.FC<{
         stopPoll();
         return;
       }
-      void loadStatus();
+      if (!document.hidden) void loadStatus();
     }, WA_POLL_MS);
   }, [loadStatus, stopPoll]);
 
@@ -137,25 +147,24 @@ export const SalonWhatsAppConnection: React.FC<{
     }
   }, [barbershopId, data?.connected]);
 
-  // A tela tem dois blocos de conexão: quando um muda, o outro consulta de novo.
   const connected = data?.connected;
-  const lastConnected = useRef<boolean | null>(null);
   useEffect(() => {
-    if (connected === undefined) return;
-    onConnectedChange?.(connected);
-    const changed = lastConnected.current !== null && lastConnected.current !== connected;
-    lastConnected.current = connected;
-    if (changed) window.dispatchEvent(new Event(WA_CHANGED));
+    if (connected !== undefined) onConnectedChange?.(connected);
   }, [connected, onConnectedChange]);
 
+  const awaiting = !connected && Boolean(data?.pairingCode || data?.qrcodeBase64);
   useEffect(() => {
-    const reload = () => void loadStatus();
-    window.addEventListener(WA_CHANGED, reload);
-    return () => window.removeEventListener(WA_CHANGED, reload);
-  }, [loadStatus]);
+    if (!awaiting || busy) return;
+    const checkOnReturn = () => {
+      if (!document.hidden) void loadStatus();
+    };
+    document.addEventListener('visibilitychange', checkOnReturn);
+    return () => document.removeEventListener('visibilitychange', checkOnReturn);
+  }, [awaiting, busy, loadStatus]);
 
   const handleConnect = async (selectedMethod: 'qr' | 'pairing_code' = method) => {
     if (busy) return;
+    stopPoll();
     setBusy(true);
     setError(null);
     pendingCredentialsRef.current = { pairingCode: null, qrcodeBase64: null, method: selectedMethod };
@@ -193,7 +202,7 @@ export const SalonWhatsAppConnection: React.FC<{
     let running = false;
     let cancelled = false;
     const timer = setInterval(async () => {
-      if (running) return;
+      if (running || document.hidden) return;
       if (refreshes >= QR_MAX_REFRESHES) {
         // Depois de uns 3 minutos, tira o QR vencido e deixa o botão de gerar outro.
         stopPoll();
@@ -268,13 +277,26 @@ export const SalonWhatsAppConnection: React.FC<{
     setMethod(nextMethod);
   };
 
+  const copyCode = async () => {
+    if (!pairingCode) return;
+    try {
+      await navigator.clipboard.writeText(pairingCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError('Selecione o código acima para copiá-lo manualmente.');
+    }
+  };
+
   const content = (
     <>
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-text-muted">
-          <Loader2 size={16} className="animate-spin" /> Consultando sessão...
+        <div className="space-y-4" role="status" aria-label="Consultando conexão">
+          {[44, 76, 48].map(height => <div key={height} style={{ height }} className="rounded-xl bg-surface-2 motion-safe:animate-pulse" />)}
         </div>
-      ) : platformDown ? null : connected ? (
+      ) : platformDown || (!data && error) ? (
+        <button type="button" className="min-h-11 font-semibold text-text-primary" onClick={() => void loadStatus()}>Tentar novamente</button>
+      ) : connected ? (
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide bg-success/10 text-success">
             Conectado
@@ -295,16 +317,16 @@ export const SalonWhatsAppConnection: React.FC<{
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-bg p-1">
-            <button type="button" disabled={busy} onClick={() => chooseMethod('pairing_code')} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${method === 'pairing_code' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><KeyRound size={17} /> Código</button>
-            <button type="button" disabled={busy} onClick={() => chooseMethod('qr')} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${method === 'qr' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><QrCode size={17} /> QR Code</button>
+            <button type="button" aria-pressed={method === 'pairing_code'} disabled={busy} onClick={() => chooseMethod('pairing_code')} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${method === 'pairing_code' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><KeyRound size={17} /> Código</button>
+            <button type="button" aria-pressed={method === 'qr'} disabled={busy} onClick={() => chooseMethod('qr')} className={`rounded-lg px-3 py-3 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${method === 'qr' ? 'bg-accent text-accent-fg' : 'text-text-secondary'}`}><QrCode size={17} /> QR Code</button>
           </div>
           {method === 'pairing_code' && (
             <div className="space-y-3">
-              <Field label="Número do WhatsApp que será conectado" hint="Usado para conectar o WhatsApp. Você pode editar o número antes de gerar o código.">
+              <Field label="Número do WhatsApp que será conectado">
                 <input id={embedded ? 'bot-pairing-phone' : 'whatsapp-pairing-phone'} type="tel" inputMode="tel" autoComplete="tel" value={phoneNumber} disabled={busy} onChange={e => editPhone(e.target.value)} placeholder="(11) 99999-9999" className={FIELD_CONTROL} />
               </Field>
               {phoneNumber && (
-                <button type="button" disabled={busy} onClick={() => editPhone('')} className="text-sm font-semibold text-text-secondary underline underline-offset-4 hover:text-text-primary disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => editPhone('')} className="min-h-11 text-sm font-semibold text-text-secondary underline underline-offset-4 hover:text-text-primary disabled:opacity-50">
                   Limpar número e digitar novamente
                 </button>
               )}
@@ -315,7 +337,7 @@ export const SalonWhatsAppConnection: React.FC<{
               <img
                 src={qr}
                 alt="QR Code para conectar o WhatsApp"
-                className="w-56 h-56 rounded-xl border border-border bg-white p-3"
+                className="w-56 max-w-full aspect-square rounded-xl border border-border bg-white p-3"
               />
               <p className="text-sm text-text-secondary text-center">
                 Abra o WhatsApp no celular → Aparelhos conectados → Conectar um aparelho.
@@ -326,10 +348,10 @@ export const SalonWhatsAppConnection: React.FC<{
             <div className="rounded-xl bg-bg border border-accent/40 p-5 text-center space-y-3">
               {pairingPhone && <p className="text-sm text-text-primary">Código gerado para <strong>{pairingPhone}</strong></p>}
               <p className="text-sm font-semibold text-text-secondary">Digite este código no WhatsApp</p>
-              <p className="text-3xl sm:text-4xl tracking-[0.28em] font-black text-accent break-all">{pairingCode}</p>
-              <button type="button" onClick={() => { void navigator.clipboard?.writeText(pairingCode).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }); }} className="mx-auto px-4 py-2.5 rounded-lg border border-accent/40 text-accent font-bold flex items-center gap-2"><Copy size={16} /> {copied ? 'Código copiado' : 'Copiar código'}</button>
+              <p className="select-all font-mono text-xl sm:text-3xl tracking-widest font-bold text-text-primary">{pairingCode}</p>
+              <button type="button" onClick={() => void copyCode()} className="mx-auto px-4 py-2.5 rounded-lg border border-accent/40 text-accent font-bold flex items-center gap-2"><Copy size={16} /> {copied ? 'Código copiado' : 'Copiar código'}</button>
               <p className="text-xs text-text-muted">WhatsApp → Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone.</p>
-              <p className="text-xs text-text-secondary">O código permanece visível até o WhatsApp conectar. Não saia desta tela.</p>
+              <p className="text-xs text-text-secondary">Volte aqui depois de inserir o código para confirmar a conexão.</p>
             </div>
           )}
           <button
@@ -350,6 +372,11 @@ export const SalonWhatsAppConnection: React.FC<{
         </div>
       )}
 
+      {awaiting && (
+        <button type="button" className="mt-2 min-h-11 w-full text-sm font-semibold text-text-primary" onClick={() => void loadStatus()}>
+          Verificar conexão
+        </button>
+      )}
       {error && (
         <p className="mt-3 text-sm text-danger" role="alert">
           {error}
@@ -362,9 +389,9 @@ export const SalonWhatsAppConnection: React.FC<{
     <div className={embedded ? '' : 'bg-surface border border-border rounded-xl p-5'}>
       {embedded ? content : (
         <>
-          <h3 className="text-lg font-bold text-text-primary mb-1">Conexão do WhatsApp</h3>
+          <h3 className="text-lg font-bold text-text-primary mb-1">Número do salão</h3>
           <p className="mb-4 text-sm text-text-secondary">
-            Conecte o número que envia mensagens de fila, agenda e divulgação. Se corrigir o número, gere um novo código para ele.
+            {connected ? 'O WhatsApp está conectado ao salão.' : 'Use o código neste celular ou escaneie o QR Code em outra tela.'}
           </p>
           {content}
         </>

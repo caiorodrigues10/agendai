@@ -43,6 +43,8 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
         manualStatus: 'OPEN',
         openState: { open: true, queueClosed: false },
       };
+    else if (endpoint.endsWith('/whatsapp'))
+      data = { connected: false, status: 'disconnected' };
     else if (endpoint.endsWith('/onboarding'))
       data = {
         steps: [],
@@ -50,7 +52,7 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
         nextStep: null,
         completed: false,
         welcomeSeen: true,
-        dismissed: true,
+        dismissed: false,
       };
     else if (endpoint.endsWith('/schedule'))
       data = Array.from({ length: 7 }, (_, dayOfWeek) => ({
@@ -108,7 +110,7 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
   // declara segmento (vira OTHER) e o dono não tem a feature `caseManagement`,
   // então a aba "Processos" não existe na navegação.
   const accessibleTabs = TAB_GROUPS.flatMap(group => group.tabs).filter(tab =>
-    canAccessTab(tab.id, owner.role, { segment: 'OTHER', permissions: [] })
+    !tab.hidden && canAccessTab(tab.id, owner.role, { segment: 'OTHER', permissions: [] })
   );
   for (const item of accessibleTabs) {
     await test.step(item.label, async () => {
@@ -119,6 +121,14 @@ test('todos os menus do proprietário abrem e a navegação continua disponível
       }
       await container.getByRole('button', { name: item.label, exact: container === nav }).click();
       await expect(page).toHaveURL(new RegExp(`/app/${item.id}(?:\\?|$)`));
+      if (item.id === 'whatsapp') {
+        const phone = page.getByLabel(/Número do WhatsApp que será conectado/);
+        await expect(phone).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath('whatsapp.png') });
+        await expect(phone).toHaveValue('(11) 99999-9999');
+        await expect(page.getByRole('button', { name: /Assistente Agenda Já/ })).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.getByRole('button', { name: 'Código', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      }
       await expect(nav).toBeVisible();
       await expect(page.locator('main')).toBeVisible();
       await expect(

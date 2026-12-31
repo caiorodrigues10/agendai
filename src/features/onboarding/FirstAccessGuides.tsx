@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { ModalShell } from '../../components/patterns/ModalShell';
 import { isModuleEnabled } from '../../config/segmentGate';
 import type { ShopSettings } from '../../types';
-import { ANIMATIONS, WhatsAppSetupGuide } from './WhatsAppSetupGuide';
+import { WhatsAppSetupGuide } from './WhatsAppSetupGuide';
 
 const GUIDES = [
   {
@@ -68,24 +67,12 @@ export const FirstAccessGuides: React.FC<Props> = ({
   };
 
   return (
-    <ModalShell open title={guide.title} titleId="services-guide-title" onClose={advance}>
-      <style>{ANIMATIONS}</style>
-      <p className="mb-4 text-sm text-text-secondary">{guide.text}</p>
-      <div className="mx-auto mb-5 w-full max-w-[16rem] rounded-[2rem] border-4 border-border-strong bg-bg p-3">
-        <ol className="flex min-h-[12rem] flex-col justify-center gap-3">
-          {guide.steps.map((label, index) => (
-            <li
-              key={label}
-              className={`wg-item wg-item-${index + 1} flex items-center gap-2 rounded-2xl bg-surface p-3 text-sm font-bold text-text-primary`}
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
-                {index + 1}
-              </span>
-              {label}
-            </li>
-          ))}
-        </ol>
-      </div>
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <h3 className="font-bold text-text-primary">{guide.title}</h3>
+      <p className="mt-1 text-sm text-text-secondary">{guide.text}</p>
+      <ol className="my-3 list-decimal pl-5 text-sm text-text-secondary">
+        {guide.steps.map(label => <li key={label}>{label}</li>)}
+      </ol>
       <button
         type="button"
         onClick={() => {
@@ -99,6 +86,6 @@ export const FirstAccessGuides: React.FC<Props> = ({
       <button type="button" onClick={advance} className="mt-2 w-full py-2 text-sm font-semibold text-text-muted">
         Pular
       </button>
-    </ModalShell>
+    </section>
   );
 };

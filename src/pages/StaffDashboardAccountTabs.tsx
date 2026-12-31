@@ -7,6 +7,7 @@ import {
   ProfileAvatarSection,
   ProfileSettingsPanel,
 } from '../features/settings';
+import { SalonWhatsAppPanel } from '../features/settings/SalonWhatsAppPanel';
 import { SupportPanel } from '../features/support';
 import { ShopProfile } from '../features/shop';
 import { useBarbershop } from '../contexts/BarbershopContext';
@@ -42,6 +43,17 @@ export const StaffDashboardAccountTabs: React.FC<StaffDashboardTabGroupProps> = 
   return (
     <>
       {activeTab === 'subscription' && isOwner && <OwnerSubscriptionPanel />}
+
+      {activeTab === 'whatsapp' && isOwner && (
+        <SalonWhatsAppPanel
+          key={barbershopId}
+          barbershopId={barbershopId || undefined}
+          whatsapp={settings?.whatsapp ?? ''}
+          onNotify={showToast}
+          showNotifications={user?.role === 'OWNER'}
+          onChangePhone={() => navigate('/app/settings?section=shop')}
+        />
+      )}
 
       {activeTab === 'settings' && user && (
         <>

@@ -14,6 +14,7 @@ export type TabIconKey =
   | 'LuBadgePercent'
   | 'LuBuilding2'
   | 'LuCalendarClock'
+  | 'FaWhatsapp'
   | 'LuCalendarDays'
   | 'LuChartColumn'
   | 'LuCircleHelp'
@@ -102,6 +103,7 @@ export const TAB_GROUPS: TabGroup[] = [
     label: 'Atendimento',
     tabs: [
       { id: 'overview', label: 'Atendimentos', icon: 'LuCalendarDays' },
+      { id: 'whatsapp', label: 'WhatsApp', icon: 'FaWhatsapp', roles: ['OWNER', 'MASTER_ADMIN'] },
       {
         id: 'onboarding',
         label: 'Configuração inicial',
@@ -220,17 +222,8 @@ export const TAB_GROUPS: TabGroup[] = [
   },
 ];
 
-/**
- * Primary destinations kept visible in the compact bottom navigation, in
- * order: Hoje (overview), Agenda (appointments), Clientes (clients) and
- * Serviços (services) — plus the "Menu" button that opens the rest.
- */
-export const MOBILE_PRIMARY_TAB_IDS = [
-  'overview',
-  'services',
-  'link',
-  'offers',
-] as const;
+/** Atalhos da barra inferior, seguidos pelo menu das demais áreas. */
+export const MOBILE_PRIMARY_TAB_IDS = ['overview', 'whatsapp', 'services', 'link'] as const;
 
 /** Flat lookup of all tab IDs */
 export const ALL_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id));

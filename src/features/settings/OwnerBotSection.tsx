@@ -44,7 +44,7 @@ export const OwnerBotSection: React.FC<{
   } = bot;
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-5" data-testid="owner-bot-section">
+    <div className="bg-surface rounded-xl p-4" data-testid="owner-bot-section">
       <div className="flex items-start justify-between gap-3 mb-1">
         <h3 className="text-lg font-bold text-text-primary flex items-center gap-2">
           <Bot size={18} /> Assistente no WhatsApp
@@ -52,27 +52,24 @@ export const OwnerBotSection: React.FC<{
         <button
           type="button"
           onClick={refreshStatus}
-          className="text-text-muted hover:text-text-primary"
+          className="flex min-h-11 min-w-11 items-center justify-center text-text-muted hover:text-text-primary"
           aria-label="Atualizar estado do assistente"
         >
           <RefreshCw size={16} />
         </button>
       </div>
-      <p className="text-xs text-text-muted mb-4">
-        Fale com o assistente pelo WhatsApp para ver a agenda, agendar, cancelar, remarcar, fazer
-        check-in e encerrar atendimentos — direto na conversa, no seu celular.
-      </p>
+
 
       {loading ? (
         <AssistantLoading />
       ) : (
         <>
-          <AssistantConnectPanel
+          {status && <AssistantConnectPanel
             status={status}
             barbershopId={barbershopId}
             onRefresh={bot.loadStatus}
             onChangePhone={onChangePhone}
-          />
+          />}
 
           <ExtraNumbersPanel
             barbershopId={barbershopId}

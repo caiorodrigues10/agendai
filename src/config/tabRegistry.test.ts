@@ -19,15 +19,15 @@ describe('abas', () => {
     expect(ALL_TAB_IDS).toContain(LEGACY_TAB_REDIRECTS.gallery);
   });
 
-  it('overview se chama Atendimento e a barra móvel primária é Atendimento, Clientes, Serviços', () => {
+  it('prioriza o WhatsApp do dono na barra móvel', () => {
     const tabsById = new Map(TAB_GROUPS.flatMap(group => group.tabs).map(tab => [tab.id, tab]));
     expect(tabsById.get('overview')?.label).toBe('Atendimentos');
-    expect(MOBILE_PRIMARY_TAB_IDS).toEqual(['overview', 'services', 'link', 'offers']);
+    expect(MOBILE_PRIMARY_TAB_IDS).toEqual(['overview', 'whatsapp', 'services', 'link']);
     expect(MOBILE_PRIMARY_TAB_IDS.map(id => tabsById.get(id)?.label)).toEqual([
       'Atendimentos',
+      'WhatsApp',
       'Serviços',
       'Minha página',
-      'Promoções',
     ]);
   });
 });
@@ -48,6 +48,8 @@ describe('canAccessTab', () => {
     ).toBe(true);
   });
   it('tabs sem roles são públicas para qualquer papel logado', () => {
+    expect(canAccessTab('whatsapp', 'EMPLOYEE')).toBe(false);
+    expect(canAccessTab('whatsapp', 'OWNER')).toBe(true);
     expect(canAccessTab('overview', 'EMPLOYEE')).toBe(true);
     expect(canAccessTab('appointments', 'EMPLOYEE')).toBe(true);
   });

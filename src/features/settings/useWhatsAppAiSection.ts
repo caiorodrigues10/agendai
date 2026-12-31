@@ -41,7 +41,6 @@ export function useWhatsAppAiSection(
   const loadSettings = useCallback(async () => {
     try {
       setSettings(await whatsappAiApi.getSettings(barbershopId));
-      setError(null);
     } catch (err) {
       setError(getErrorMessage(err, 'Não foi possível carregar a configuração do atendente.'));
     }
@@ -56,7 +55,6 @@ export function useWhatsAppAiSection(
       });
       setConversations(result.conversations);
       setConversationTotal(result.total);
-      setError(null);
     } catch (err) {
       setError(getErrorMessage(err, 'Não foi possível carregar as conversas.'));
     }
@@ -85,8 +83,8 @@ export function useWhatsAppAiSection(
     let cancelled = false;
     (async () => {
       setLoading(true);
-      await loadSettings();
-      await loadConversations();
+      setError(null);
+      await Promise.all([loadSettings(), loadConversations()]);
       if (!cancelled) setLoading(false);
     })();
     return () => {

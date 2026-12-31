@@ -147,12 +147,12 @@ describe('WhatsAppAiSection', () => {
     );
   });
 
-  it('mostra os indicadores na aba Analytics', async () => {
+  it('mostra os indicadores na aba Indicadores', async () => {
     mockBasics();
 
     render(<WhatsAppAiSection barbershopId="shop-1" onNotify={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Analytics/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Indicadores/i }));
 
     expect(await screen.findByText('Mensagens')).toBeInTheDocument();
     expect(screen.getAllByText('12').length).toBeGreaterThan(0);

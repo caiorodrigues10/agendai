@@ -1,3 +1,4 @@
+import { FaWhatsapp } from 'react-icons/fa6';
 import type { IconType } from 'react-icons';
 import {
   LuBadgePercent,
@@ -39,6 +40,7 @@ import type { TabIconKey } from './tabRegistry';
  * (`layouts/app/StaffNavigation.tsx`) importa este mapa.
  */
 export const TAB_ICONS: Record<TabIconKey, IconType> = {
+  FaWhatsapp,
   LuBadgePercent,
   LuBuilding2,
   LuCalendarClock,

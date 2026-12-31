@@ -338,9 +338,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     const initialAvailability = availabilityRequestIdRef.current;
     const load = async () => {
       setLoading(true);
-      await refreshQueue();
-      if (disposed) return;
-
+      const queueRequest = refreshQueue();
       if (authStorage.getAccessToken()) {
         try {
           const metrics = await schedulingApi.getQueueMetrics(barbershopId);
@@ -357,6 +355,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
         }
       }
 
+      await queueRequest;
       if (disposed) return;
       if (initialAvailability === availabilityRequestIdRef.current) {
         await loadAvailability(formatDateISO(new Date()));
