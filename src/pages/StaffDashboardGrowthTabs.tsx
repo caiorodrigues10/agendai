@@ -43,6 +43,7 @@ export const StaffDashboardGrowthTabs: React.FC<StaffDashboardTabGroupProps> = (
             barbershopId={barbershopId}
             operationMode={settings?.operationMode}
             shopName={settings?.shopName}
+            businessSegment={settings?.businessSegment}
           />
           <PageAppearancePanel
             barbershopId={barbershopId}

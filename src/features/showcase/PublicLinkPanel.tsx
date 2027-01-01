@@ -11,11 +11,13 @@ import {
 } from 'react-icons/lu';
 import { FaWhatsapp as WhatsAppIcon } from 'react-icons/fa6';
 import type { OperationMode } from '../../types';
+import { isFeminineSegment } from '../appearance/feminine';
 
 interface PublicLinkPanelProps {
   barbershopId: string;
   operationMode?: OperationMode;
   shopName?: string;
+  businessSegment?: string | null;
 }
 
 const qrUrl = (url: string) =>
@@ -25,18 +27,24 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
   barbershopId,
   operationMode,
   shopName,
+  businessSegment,
 }) => {
   const [copied, setCopied] = useState<string | null>(null);
   // Celular: o QR Code começa recolhido (é para imprimir/mostrar; o essencial é copiar/abrir).
   const [qrOpen, setQrOpen] = useState<string | null>(null);
-  const baseUrl = `${window.location.origin}/queue/${barbershopId}`;
+  // Salão feminino compartilha por /salao.html, que mostra a prévia com a logo rosa no WhatsApp.
+  const rosa = isFeminineSegment(businessSegment);
+  const baseUrl = rosa
+    ? `${window.location.origin}/salao.html?salao=${barbershopId}`
+    : `${window.location.origin}/queue/${barbershopId}`;
+  const comAba = (aba: string) => `${baseUrl}${rosa ? '&' : '?'}tab=${aba}`;
 
   const allDestinations = [
     {
       id: 'profile',
       label: 'Perfil do salão',
       description: 'Serviços, horários e publicações.',
-      url: `${baseUrl}?tab=profile`,
+      url: comAba('profile'),
       icon: Store,
       modes: undefined,
     },
@@ -52,7 +60,7 @@ export const PublicLinkPanel: React.FC<PublicLinkPanelProps> = ({
       id: 'appointments',
       label: 'Agendar horário',
       description: 'Agenda online para seus clientes.',
-      url: `${baseUrl}?tab=appointments`,
+      url: comAba('appointments'),
       icon: CalendarDays,
       modes: ['HYBRID', 'APPOINTMENTS_ONLY'] as OperationMode[],
     },

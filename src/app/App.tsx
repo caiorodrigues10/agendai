@@ -14,6 +14,7 @@ import { ErrorBoundary } from '../components/infra/ErrorBoundary';
 import { PwaUpdatePrompt } from '../components/infra/PwaUpdatePrompt';
 import { QueueIndexRoute } from './QueueIndexRoute';
 import { PublicShopRoute } from './PublicShopRoute';
+import { SalaoRedirect } from './SalaoRedirect';
 import { isPostsEnabled } from '../config/features';
 
 import HomeAlternada from './HomeAlternada';
@@ -104,6 +105,7 @@ const App: React.FC = () => {
           <Route path="/termos" element={<TermsPage />} />
           <Route path="/queue" element={<QueueIndexRoute />} />
           <Route path="/queue/:id" element={<PublicShopRoute />} />
+          <Route path="/salao.html" element={<SalaoRedirect />} />
           <Route path="/queue/:id/produtos/:productId" element={<PublicProductPage />} />
           <Route path="/agendamento/gerenciar" element={<PublicAppointmentManagePage />} />
           <Route path="/g" element={<PublicAppointmentManagePage />} />

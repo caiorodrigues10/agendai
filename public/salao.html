@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agende seu horário | Agenda Já</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agenda Já">
+<meta property="og:title" content="Agende seu horário">
+<meta property="og:description" content="Escolha o serviço, a profissional e o horário pelo celular.">
+<meta property="og:image" content="https://agendaja.dev.br/og-rosa.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<link rel="icon" href="/og-rosa.png">
+<link rel="apple-touch-icon" href="/og-rosa.png">
+</head>
+<body style="background:#1a0710">
+<script>
+  var q = new URLSearchParams(location.search);
+  var id = q.get('salao');
+  var tab = q.get('tab');
+  location.replace(id ? '/queue/' + encodeURIComponent(id) + (tab ? '?tab=' + encodeURIComponent(tab) : '') : '/');
+</script>
+</body>
+</html>
