@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { canonicalUrl } from '../../marketing/siteUrl';
+import { ehPaginaRosa, ICONE_ROSA, OG_ROSA } from '../../marketing/seoRosa';
 
 type JsonLd = Record<string, unknown> | Record<string, unknown>[];
 
@@ -58,7 +59,16 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   useEffect(() => {
     const previousTitle = document.title;
     const url = canonicalUrl(path);
-    const absoluteImage = image.startsWith('http') ? image : canonicalUrl(image);
+    const rosa = ehPaginaRosa(path);
+    const imagem = rosa ? OG_ROSA : image;
+    const absoluteImage = imagem.startsWith('http') ? imagem : canonicalUrl(imagem);
+
+    // Ícone da aba rosa nas páginas de beleza; volta ao normal ao sair.
+    const icones = rosa
+      ? Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]'))
+      : [];
+    const antes = icones.map((l) => l.getAttribute('href') ?? '');
+    icones.forEach((l) => l.setAttribute('href', l.rel === 'icon' ? ICONE_ROSA : OG_ROSA));
 
     document.title = title;
     upsertMeta('meta[name="description"]', { name: 'description', content: description });
@@ -83,6 +93,13 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 
     return () => {
       document.title = previousTitle;
+      // Quem abriu direto pela página rosa já recebeu o HTML rosa.
+      icones.forEach((l, i) =>
+        l.setAttribute(
+          'href',
+          antes[i] === ICONE_ROSA ? '/favicon.png' : antes[i] === OG_ROSA ? '/icons/pwa-192x192.png' : antes[i],
+        ),
+      );
     };
   }, [title, description, path, noindex, image, JSON.stringify(jsonLd ?? null)]);
 

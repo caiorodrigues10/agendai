@@ -1,5 +1,7 @@
 import { BRAND_NAME } from './src/config/brand';
 import path from 'path'
+import fs from 'fs'
+import { htmlRosa, paginasRosa } from './src/marketing/seoRosa'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -55,6 +57,23 @@ export default defineConfig(({ mode }) => {
 			: undefined,
 		plugins: [
 			react(),
+			// Um index.html por página de beleza, com título, prévia e ícone rosa.
+			{
+				name: 'seo-paginas-rosa',
+				apply: 'build' as const,
+				writeBundle(options: { dir?: string }) {
+					const dist = options.dir ?? path.resolve(__dirname, 'dist')
+					const indice = path.join(dist, 'index.html')
+					if (!fs.existsSync(indice)) return
+					const base = fs.readFileSync(indice, 'utf8')
+					const site = (loadEnv(mode, process.cwd(), 'VITE_').VITE_PUBLIC_SITE_URL || 'https://agendaja.dev.br').replace(/\/$/, '')
+					for (const pagina of paginasRosa()) {
+						const pasta = path.join(dist, pagina.path)
+						fs.mkdirSync(pasta, { recursive: true })
+						fs.writeFileSync(path.join(pasta, 'index.html'), htmlRosa(base, pagina, site))
+					}
+				},
+			},
 			// No Storybook (env STORYBOOK) o app não é servido como PWA.
 			...(process.env.STORYBOOK ? [] : [VitePWA({
 				registerType: 'prompt',
