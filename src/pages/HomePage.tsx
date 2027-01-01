@@ -57,6 +57,15 @@ export const HomePage: React.FC = () => {
   };
   const endireitar = () => { giroX.set(0); giroY.set(0); };
 
+  // ícone da aba em rosa só na página de beleza
+  useEffect(() => {
+    if (!beleza) return;
+    const icones = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]'));
+    const antes = icones.map((l) => l.getAttribute('href') ?? '');
+    icones.forEach((l) => l.setAttribute('href', '/favicon-rosa.png'));
+    return () => icones.forEach((l, i) => l.setAttribute('href', antes[i]));
+  }, [beleza]);
+
   // Links do menu e do rodapé (/#recursos, /#produto, /#precos)
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });

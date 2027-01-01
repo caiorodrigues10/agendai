@@ -87,7 +87,7 @@ const conversas: { titulo: string; msgs: Msg[] }[] = [
 
 const paraSalao = (t: string) =>
   t.replace(/o João/g, 'a Júlia').replace(/João/g, 'Júlia').replace(/corte \+ barba/g, 'mão + pé')
-    .replace('Rafael', 'Marina').replace('na barbearia', 'no salão').replace('Lucas Costa', 'Ana Martins').replace('Lucas foi chamado', 'Ana foi chamada');
+    .replace('o Rafael', 'a Marina').replace('na barbearia', 'no salão').replace('Lucas Costa', 'Ana Martins').replace('Lucas foi chamado', 'Ana foi chamada');
 
 const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
   const beleza = useBeleza();
@@ -120,7 +120,7 @@ const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
             </p>
             <div className="flex items-center gap-2 px-3 pb-2.5 pt-2">
               <LuChevronLeft aria-hidden className="h-5 w-5 text-sky-400" />
-              <img src="/bot-agendaja.webp" alt="" className="h-9 w-9 rounded-full object-cover" />
+              <img src={beleza ? '/bot-agendaja-rosa.webp' : '/bot-agendaja.webp'} alt="" className="h-9 w-9 rounded-full object-cover" />
               <div className="flex-1">
                 <p className="font-semibold leading-tight">Bot AgendaJá</p>
                 <p className="text-[11px] text-emerald-400">{digitando ? 'digitando…' : 'online'}</p>
