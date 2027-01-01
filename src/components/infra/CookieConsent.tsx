@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LuCookie as Cookie, LuShieldCheck as ShieldCheck } from 'react-icons/lu';
+import { LuCookie as Cookie, LuShieldCheck as ShieldCheck, LuSparkles as Sparkles } from 'react-icons/lu';
 import { cookieConsentStorage } from '../../utils/cookieConsentStorage';
+import { useBeleza } from '../../pages/beleza';
 
 export const CookieConsent: React.FC = () => {
+  const beleza = useBeleza();
   const [visible, setVisible] = React.useState(false);
 
   React.useEffect(() => {
@@ -34,13 +36,13 @@ export const CookieConsent: React.FC = () => {
           transition={{ duration: 0.28, ease: 'easeOut' }}
           className="fixed inset-x-0 bottom-0 z-40 max-h-dvh overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] pointer-events-none"
         >
-          <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-2xl border border-border bg-surface/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-5 dark:border-white/10 dark:bg-surface/95">
+          <div className={`${beleza ? 'tema-beleza aviso-beleza ' : ''}pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-2xl border border-border bg-surface/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-5 dark:border-white/10 dark:bg-surface/95`}>
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                <Cookie size={18} aria-hidden />
+                {beleza ? <Sparkles size={18} aria-hidden /> : <Cookie size={18} aria-hidden />}
               </div>
               <div className="min-w-0 space-y-1.5">
-                <p className="text-sm font-semibold text-text-primary">Cookies e medição</p>
+                <p className="text-sm font-semibold text-text-primary">{beleza ? 'Um retoque antes: cookies' : 'Cookies e medição'}</p>
                 <p className="text-[13px] leading-relaxed text-text-secondary">
                   Usamos armazenamento local essencial para sessão, tema e fila.{' '}
                   <span className="inline-flex items-center gap-1 font-medium text-accent">

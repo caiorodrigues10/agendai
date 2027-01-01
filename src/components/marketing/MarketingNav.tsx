@@ -49,10 +49,10 @@ export const MarketingNav: React.FC = () => {
 
   const goToSection = (id: string) => {
     setMobileOpen(false);
-    if (location.pathname === '/') {
+    if (location.pathname === '/' || location.pathname === '/beleza') {
       scrollToSection(id);
       if (location.hash !== `#${id}`) {
-        window.history.pushState(null, '', `/#${id}`);
+        window.history.pushState(null, '', `${location.pathname}#${id}`);
       }
       return;
     }

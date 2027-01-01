@@ -1,3 +1,4 @@
+import { useBeleza } from './beleza';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
@@ -84,7 +85,12 @@ const conversas: { titulo: string; msgs: Msg[] }[] = [
   ] },
 ];
 
+const paraSalao = (t: string) =>
+  t.replace(/o João/g, 'a Júlia').replace(/João/g, 'Júlia').replace(/corte \+ barba/g, 'mão + pé')
+    .replace('Rafael', 'Marina').replace('na barbearia', 'no salão').replace('Lucas Costa', 'Ana Martins').replace('Lucas foi chamado', 'Ana foi chamada');
+
 const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
+  const beleza = useBeleza();
   const ref = useRef<HTMLDivElement>(null);
   const visivel = useInView(ref, { amount: 0.4 });
   const parado = useReducedMotion();
@@ -133,9 +139,9 @@ const Celular = ({ msgs, altura }: { msgs: Msg[]; altura: string }) => {
                 className={`max-w-[85%] shrink-0 overflow-hidden rounded-2xl shadow ${m.meu ? 'self-end rounded-tr-sm bg-[#005c4b]' : 'self-start rounded-tl-sm bg-[#202c33]'}`}
               >
                 {m.foto && (
-                  <img src={`/categorias/${m.foto}-banner.webp`} alt="" className="aspect-video w-full object-cover" />
+                  <img src={`/categorias/${beleza && m.foto === 'barbearia' ? 'cabeleireiro' : m.foto}-banner.webp`} alt="" className="aspect-video w-full object-cover" />
                 )}
-                <p className="whitespace-pre-line px-3 pt-2 leading-snug">{m.t}</p>
+                <p className="whitespace-pre-line px-3 pt-2 leading-snug">{beleza ? paraSalao(m.t) : m.t}</p>
                 <p className="px-2 pb-1 text-right text-[10px] text-neutral-400">
                   14:{10 + i} {m.meu && <span className="text-sky-400">✓✓</span>}
                 </p>

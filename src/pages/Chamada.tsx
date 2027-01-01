@@ -1,3 +1,4 @@
+import { useBeleza } from './beleza';
 import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
@@ -13,6 +14,7 @@ const planos = [
 export const Chamada: React.FC = () => {
   const ref = useRef<HTMLElement>(null);
   const parado = useReducedMotion();
+  const beleza = useBeleza();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
   const sobe = useTransform(scrollYProgress, [0, 1], parado ? [0, 0] : [100, -30]);
   const desce = useTransform(scrollYProgress, [0, 1], parado ? [0, 0] : [-80, 40]);
@@ -20,10 +22,10 @@ export const Chamada: React.FC = () => {
 
   return (
     <motion.section ref={ref} id="precos" style={{ scale: escala }} className="relative mt-28 scroll-mt-24 overflow-hidden rounded-[2.5rem] border border-emerald-400/30 bg-emerald-950 px-5 py-14 text-center sm:px-10 sm:py-20">
-      <motion.div aria-hidden style={{ y: sobe }} className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(52,211,153,0.4),transparent)]" />
-      <motion.div aria-hidden style={{ y: desce }} className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(94,234,212,0.3),transparent)]" />
+      <motion.div aria-hidden style={{ y: sobe }} className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-emerald-400)_40%,transparent),transparent)]" />
+      <motion.div aria-hidden style={{ y: desce }} className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-emerald-400)_30%,transparent),transparent)]" />
       <div className="relative">
-        <h2 className="text-4xl font-extrabold sm:text-6xl">Comece hoje. Amanhã o cliente já marca sozinho.</h2>
+        <h2 className="text-4xl font-extrabold sm:text-6xl">{beleza ? 'Comece hoje. Amanhã a cliente já marca sozinha.' : 'Comece hoje. Amanhã o cliente já marca sozinho.'}</h2>
         <p className="mx-auto mt-4 max-w-md text-emerald-100/80">Teste tudo do Pro por 30 dias, sem cartão. Depois, escolha o plano que cabe no seu caixa.</p>
 
         {/* cada cartão inteiro é um link para a página de planos */}

@@ -1,0 +1,48 @@
+/* Tema rosa da página /beleza: troca a escala verde só dentro dela. */
+.tema-beleza {
+  --color-emerald-50: #fff1f5;
+  --color-emerald-100: #ffe4ee;
+  --color-emerald-200: #fecddf;
+  --color-emerald-300: #fda4c4;
+  --color-emerald-400: #fb6fa5;
+  --color-emerald-500: #f43f85;
+  --color-emerald-600: #e11d6b;
+  --color-emerald-700: #be1259;
+  --color-emerald-800: #9d174d;
+  --color-emerald-900: #831843;
+  --color-emerald-950: #4c0826;
+  --color-cyan-200: #f5d0fe;
+  --color-cyan-300: #f0abfc;
+  --color-cyan-400: #e879f9;
+  --lp-destaque: #fb6fa5;
+}
+.tema-beleza img[src*='agendai-logo'] { content: url('/brand/agendai-logo-rosa.webp'); }
+.lp-aurora {
+  background: radial-gradient(40% 35% at 25% 30%, rgb(244 63 133 / .28), transparent 70%),
+    radial-gradient(35% 40% at 75% 25%, rgb(200 16 46 / .22), transparent 70%),
+    radial-gradient(45% 35% at 60% 75%, rgb(232 121 249 / .16), transparent 70%);
+  animation: lp-aurora 18s ease-in-out infinite alternate;
+}
+@keyframes lp-aurora { to { transform: translate3d(6%, -5%, 0) rotate(12deg) scale(1.1); } }
+.lp-sobe { bottom: -3rem; opacity: 0; animation: lp-sobe linear infinite; }
+@keyframes lp-sobe { 10%, 85% { opacity: .3; } to { transform: translateY(-110vh) rotate(200deg); } }
+.lp-unha {
+  border-radius: 50% 50% 42% 42% / 38% 38% 22% 22%;
+  box-shadow: inset 10px 12px 18px rgb(255 255 255 / .28), inset -10px -12px 20px rgb(0 0 0 / .3);
+  transition: transform .3s;
+}
+.lp-unha:hover { transform: translateY(-10px) rotate(-6deg); }
+@media (prefers-reduced-motion: reduce) { .lp-aurora, .lp-sobe { animation: none; } }
+
+/* aviso de cookies em rosa */
+.aviso-beleza {
+  --color-accent: #e11d6b; --shop-accent: #e11d6b;
+  --color-accent-hover: #f43f85; --shop-accent-hover: #f43f85;
+  --color-accent-fg: #fff; --shop-accent-fg: #fff;
+  --color-text-primary: #fff1f5; --color-text-secondary: #fecddf;
+  --color-border: rgb(251 111 165 / .35); --color-bg: rgb(251 111 165 / .14);
+  background: linear-gradient(135deg, #3b0a1f, #1a0710);
+  border-color: rgb(251 111 165 / .45);
+  border-radius: 1.75rem;
+}
+.aviso-beleza a, .aviso-beleza p span { color: #fb9dc2; }

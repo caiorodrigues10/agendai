@@ -11,6 +11,7 @@ describe('App route table (contrato)', () => {
     expect(paths).toMatchInlineSnapshot(`
       [
         "/",
+        "/beleza",
         "/whatsapp",
         "/funcionalidades",
         "/ia-preditiva",
@@ -36,6 +37,7 @@ describe('App route table (contrato)', () => {
         "/convite/:token",
         "/assinar/:token",
         "/email-verificado",
+        "/verificar-whatsapp",
         "/bloqueado",
         "/planos",
         "/software-para-salao-de-beleza",
@@ -79,6 +81,7 @@ describe('App route table (contrato)', () => {
         "whatsapp/instances",
         "whatsapp/failures",
         "whatsapp/owner-logs",
+        "whatsapp/outreach",
         "/app/account",
         "/app/support/:supportView",
         "/app/:tab",

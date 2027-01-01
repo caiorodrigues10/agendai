@@ -1,3 +1,4 @@
+import { useBeleza } from './beleza';
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { banner } from './Vitrine';
@@ -7,6 +8,7 @@ type Categoria = readonly [string, string, string];
 
 export const Negocios: React.FC<{ categorias: readonly Categoria[]; atual: number; escolher: (i: number) => void }> = ({ categorias, atual, escolher }) => {
   const ref = useRef<HTMLElement>(null);
+  const beleza = useBeleza();
   const visivel = useInView(ref, { amount: 0.3 });
   const parado = useReducedMotion();
   const [ativo, setAtivo] = useState(atual);
@@ -38,7 +40,7 @@ export const Negocios: React.FC<{ categorias: readonly Categoria[]; atual: numbe
                 <p className="text-lg font-bold">{nome}</p>
                 <p className="text-sm text-neutral-400">Agenda de hoje</p>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {([['09:00', 'Ana', 'Confirmado'], ['10:30', 'Lucas', 'Sinal pago'], ['14:00', 'Bianca', 'Aguardando']] as const).map(([hora, cliente, status], i) => (
+                  {([['09:00', 'Ana', 'Confirmado'], ['10:30', beleza ? 'Carla' : 'Lucas', 'Sinal pago'], ['14:00', 'Bianca', 'Aguardando']] as const).map(([hora, cliente, status], i) => (
                     <motion.li key={hora} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.06, duration: 0.18 }} className="rounded-2xl border border-white/10 bg-white/5 p-3">
                       <p className="text-xl font-bold">{hora}</p>
                       <p className="text-sm">{cliente}</p>

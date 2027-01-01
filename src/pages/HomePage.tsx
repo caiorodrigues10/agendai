@@ -13,6 +13,8 @@ import { Negocios } from './Negocios';
 import { FundoHero } from './FundoHero';
 import { Simulador } from './Simulador';
 import { Financeiro } from './Financeiro';
+import { Conversas } from './Conversas';
+import { Cartela, FundoBeleza, ROTA_BELEZA, categoriasBeleza, useBeleza } from './beleza';
 
 const categorias = [
   ['barbearia', 'Barbearia', 'Corte + barba'],
@@ -37,6 +39,9 @@ const botao = 'rounded-full px-6 py-3 text-sm font-semibold transition focus-vis
 
 export const HomePage: React.FC = () => {
   const parado = useReducedMotion();
+  const beleza = useBeleza();
+  const lista = beleza ? categoriasBeleza : categorias;
+  const titulo = beleza ? 'Sua cadeira cheia e sua agenda em dia.' : 'O futuro do seu atendimento começa aqui.';
   const [cat, setCat] = useState(0);
   const { hash } = useLocation();
   const { scrollYProgress } = useScroll();
@@ -60,19 +65,20 @@ export const HomePage: React.FC = () => {
 
   return (
     <MarketingLayout
-      title={`${BRAND_NAME}: agenda e fila online para o seu negócio`}
-      description="Agenda online, fila digital, WhatsApp e financeiro para salões, barbearias e outros negócios de atendimento."
-      path="/"
-      wrapperClassName={MARKETING_WRAPPER.replace('overflow-x-hidden', 'overflow-x-clip')}
+      title={beleza ? `${BRAND_NAME} para cabeleireiros, manicures e pedicures` : `${BRAND_NAME}: agenda e fila online para o seu negócio`}
+      description={beleza ? 'Agenda online, fila digital, WhatsApp e financeiro para cabeleireiros, manicures e pedicures.' : 'Agenda online, fila digital, WhatsApp e financeiro para salões, barbearias e outros negócios de atendimento.'}
+      path={beleza ? ROTA_BELEZA : '/'}
+      wrapperClassName={`${MARKETING_WRAPPER.replace('overflow-x-hidden', 'overflow-x-clip')}${beleza ? ' tema-beleza' : ''}`}
+      background={beleza ? <FundoBeleza /> : undefined}
       jsonLd={softwareApplicationLd('/')}
     >
       <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-1 origin-left bg-emerald-400" style={{ scaleX: scrollYProgress }} />
-      <main className="mx-auto max-w-6xl px-5 pb-24 pt-28">
+      <main className="relative mx-auto max-w-6xl px-5 pb-24 pt-28">
         <section className="relative isolate grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
           <FundoHero />
           <div>
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
-              {'O futuro do seu atendimento começa aqui.'.split(' ').map((palavra, i) => (
+              {titulo.split(' ').map((palavra, i) => (
                 <React.Fragment key={i}>
                   <motion.span className="inline-block" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
                     {palavra}
@@ -81,7 +87,7 @@ export const HomePage: React.FC = () => {
               ))}
             </h1>
             <p className="mt-5 max-w-md text-lg text-neutral-400">
-              Você cuida dos clientes. A gente cuida da agenda.
+              {beleza ? 'Para cabeleireiras, manicures e pedicures: a cliente marca sozinha e você não larga o atendimento.' : 'Você cuida dos clientes. A gente cuida da agenda.'}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/cadastro" className={`${botao} bg-white text-black hover:scale-105`}>{trialCampaign.cta}</Link>
@@ -91,15 +97,22 @@ export const HomePage: React.FC = () => {
           </div>
 
           <motion.div onPointerMove={inclinar} onPointerLeave={endireitar} style={{ rotateX, rotateY, transformPerspective: 900 }} className="mx-auto w-full max-w-xs">
-            <Simulador key={cat} categorias={categorias} inicio={cat} />
+            <Simulador key={cat} categorias={lista} inicio={cat} />
           </motion.div>
         </section>
 
-        <Negocios categorias={categorias} atual={cat} escolher={setCat} />
+        <Negocios categorias={lista} atual={cat} escolher={setCat} />
 
         {/* o link "Recursos" do menu e do rodapé cai aqui */}
         <div id="recursos" className="scroll-mt-24">
-          <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
+          {beleza ? (
+            <>
+              <Conversas />
+              <Cartela />
+            </>
+          ) : (
+            <Vitrine slugs={categorias.map(([s, n]) => [s, n] as const)} />
+          )}
         </div>
 
         <PerfilSalao />

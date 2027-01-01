@@ -1,3 +1,4 @@
+import { useBeleza } from './beleza';
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { banner, logo } from './Vitrine';
@@ -5,28 +6,31 @@ import { banner, logo } from './Vitrine';
 const cores = [['Verde', '#2CB58A'], ['Dourado', '#D4A63A'], ['Rosa', '#E86A9A'], ['Azul', '#4A8CF7'], ['Roxo', '#9B6CF0'], ['Vermelho', '#E5564B']] as const;
 const fundos = [['Escuro', '#0F1110', '#1B1F1D', '#F2F5F3'], ['Claro', '#F4F5F4', '#FFFFFF', '#141816']] as const;
 const artes = [['barbearia', 'Barbearia', 'Corte + barba'], ['manicure', 'Studio de unhas', 'Unhas em gel'], ['spa', 'Espaço spa', 'Massagem relaxante'], ['petshop', 'Pet shop', 'Banho e tosa'], ['tatuagem', 'Estúdio de tattoo', 'Sessão de tattoo']] as const;
+const artesBeleza = [['cabeleireiro', 'Salão de cabelo', 'Corte + escova'], ['manicure', 'Studio de unhas', 'Unhas em gel'], ['pedicure', 'Espaço dos pés', 'Spa dos pés']] as const;
 const mola = { type: 'spring' as const, stiffness: 220, damping: 22 };
 
 export const PerfilSalao: React.FC = () => {
+  const beleza = useBeleza();
+  const lista: readonly (readonly [string, string, string])[] = beleza ? artesBeleza : artes;
   const ref = useRef<HTMLElement>(null);
   const visivel = useInView(ref, { amount: 0.25 });
   const parado = useReducedMotion();
-  const [{ cor, fundo, arte }, setTema] = useState({ cor: 1, fundo: 0, arte: 0 });
+  const [{ cor, fundo, arte }, setTema] = useState({ cor: beleza ? 2 : 1, fundo: 0, arte: 0 });
   const [auto, setAuto] = useState(true);
   useEffect(() => {
     if (!auto || parado || !visivel) return;
     let n = 0;
     const t = setInterval(() => {
       n += 1;
-      setTema((v) => n % 3 === 1 ? { ...v, cor: (v.cor + 1) % cores.length } : n % 3 === 2 ? { ...v, arte: (v.arte + 1) % artes.length } : { ...v, fundo: 1 - v.fundo });
+      setTema((v) => n % 3 === 1 ? { ...v, cor: (v.cor + 1) % cores.length } : n % 3 === 2 ? { ...v, arte: (v.arte + 1) % lista.length } : { ...v, fundo: 1 - v.fundo });
     }, 1800);
     return () => clearInterval(t);
-  }, [auto, parado, visivel]);
+  }, [auto, parado, visivel, lista.length]);
   const mudar = (parte: Partial<{ cor: number; fundo: number; arte: number }>) => { setAuto(false); setTema((v) => ({ ...v, ...parte })); };
 
   const destaque = cores[cor][1];
   const [, bg, superficie, texto] = fundos[fundo];
-  const [slug, nome, servico] = artes[arte];
+  const [slug, nome, servico] = lista[arte];
   const botao = (ativo: boolean) => `rounded-full border px-4 py-2 text-sm transition ${ativo ? 'border-white bg-white font-semibold text-black' : 'border-white/20 text-neutral-400'}`;
 
   return (
@@ -45,7 +49,7 @@ export const PerfilSalao: React.FC = () => {
         <div className="mt-3 flex gap-2">{fundos.map(([n], i) => <button key={n} type="button" aria-pressed={i === fundo} className={botao(i === fundo)} onClick={() => mudar({ fundo: i })}>{n}</button>)}</div>
         <p className="mt-7 text-sm font-semibold">Banner e logo</p>
         <div className="mt-3 flex flex-wrap gap-3">
-          {artes.map(([s, n], i) => (
+          {lista.map(([s, n], i) => (
             <motion.button key={s} type="button" aria-label={n} aria-pressed={i === arte} onClick={() => mudar({ arte: i })} whileHover={{ y: -4 }} whileTap={{ scale: 0.9 }}
               className={`h-14 w-14 overflow-hidden rounded-2xl border-2 ${i === arte ? 'border-white' : 'border-transparent opacity-60'}`}>
               <img src={logo(s)} alt="" loading="lazy" className="h-full w-full object-cover" />

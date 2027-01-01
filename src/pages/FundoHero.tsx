@@ -1,3 +1,4 @@
+import { useBeleza } from './beleza';
 import React, { useRef } from 'react';
 import { useInView } from 'framer-motion';
 
@@ -19,14 +20,15 @@ const avisos = [
 ];
 // brilhos que se movem devagar atrás de tudo
 const brilhos = [
-  'left-[52%] top-10 h-96 w-96 bg-[radial-gradient(closest-side,rgba(16,185,129,0.3),transparent)]',
-  'left-[68%] top-56 h-80 w-80 bg-[radial-gradient(closest-side,rgba(45,212,191,0.25),transparent)]',
-  'left-[8%] top-72 h-72 w-72 bg-[radial-gradient(closest-side,rgba(4,120,87,0.25),transparent)]',
+  'left-[52%] top-10 h-96 w-96 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-emerald-500)_30%,transparent),transparent)]',
+  'left-[68%] top-56 h-80 w-80 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-emerald-500)_25%,transparent),transparent)]',
+  'left-[8%] top-72 h-72 w-72 bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-emerald-500)_25%,transparent),transparent)]',
 ];
 
 export const FundoHero: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const visivel = useInView(ref);
+  const beleza = useBeleza();
 
   return (
     <div
@@ -35,7 +37,7 @@ export const FundoHero: React.FC = () => {
       data-pausado={!visivel}
       className="data-[pausado=true]:[&_*]:![animation-play-state:paused] pointer-events-none absolute -bottom-10 -top-28 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_65%,transparent)]"
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_40%_55%_at_72%_45%,rgba(52,211,153,0.16),transparent_70%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_40%_55%_at_72%_45%,color-mix(in_srgb,var(--color-emerald-500)_16%,transparent),transparent_70%)]" />
       {brilhos.map((classe, i) => (
         <div
           key={classe}
@@ -57,7 +59,7 @@ export const FundoHero: React.FC = () => {
           style={{ '--t': `${4 + i}s` } as React.CSSProperties}
         >
           <p className="font-semibold text-emerald-300">{aviso.titulo}</p>
-          <p className="text-neutral-300">{aviso.texto}</p>
+          <p className="text-neutral-300">{beleza ? aviso.texto.replace('Lucas', 'Carla') : aviso.texto}</p>
         </div>
       ))}
       <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_75%_70%_at_65%_40%,black,transparent)]">

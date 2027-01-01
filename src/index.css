@@ -11,6 +11,7 @@
 @import './styles/features/theme-preview.css';
 @import './styles/features/auth-desktop.css';
 @import './styles/features/auth-mobile.css';
+@import './styles/features/beleza.css';
 
 /* Utilities usados só por stories ficam fora do bundle (D-002). */
 @source not './**/*.stories.tsx';

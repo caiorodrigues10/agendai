@@ -92,6 +92,7 @@ const App: React.FC = () => {
         <Suspense fallback={<Loader />}>
           <Routes>
           <Route path="/" element={<HomeAlternada />} />
+          <Route path="/beleza" element={<HomeAlternada />} />
           <Route path="/whatsapp" element={<Navigate to="/#whatsapp" replace />} />
           <Route path="/funcionalidades" element={<FeaturesPage />} />
           <Route path="/ia-preditiva" element={<AiPredictivePage />} />
