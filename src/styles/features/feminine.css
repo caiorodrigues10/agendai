@@ -1,0 +1,61 @@
+@import '@fontsource/playfair-display/600.css';
+/* Visual feminino (cabeleireiro e manicure). Cores e cantos vêm das variáveis do tema. */
+html[data-fem] { background-color: var(--shop-bg) !important; }
+[data-fem] h1, [data-fem] h2, [data-fem] h3 { font-family: 'Playfair Display', Georgia, serif; letter-spacing: 0; }
+
+/* Fundo com manchas suaves da cor escolhida. */
+html[data-fem] .bg-bg, [data-ag-shop-theme][data-fem] {
+  background-image:
+    radial-gradient(28rem 22rem at 110% -5%, color-mix(in srgb, var(--shop-accent) 22%, transparent), transparent 70%),
+    radial-gradient(26rem 24rem at -20% 40%, color-mix(in srgb, var(--shop-accent) 13%, transparent), transparent 70%),
+    radial-gradient(30rem 24rem at 100% 100%, color-mix(in srgb, var(--shop-accent) 16%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* Cartões macios, sem bordas duras. */
+[data-fem] :is(.bg-surface, .bg-surface-2).border, [data-fem] .rounded-2xl.border, [data-fem] .rounded-3xl.border {
+  border-radius: 1.75rem;
+  border-color: color-mix(in srgb, var(--shop-accent) 14%, transparent);
+  box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--shop-accent) 55%, transparent);
+}
+
+/* Botões e campos em pílula. */
+[data-fem] :is(button, a).bg-accent, [data-fem] button[type='submit'], [data-fem] input:not([type='checkbox']):not([type='radio']), [data-fem] select {
+  border-radius: 999px;
+}
+[data-fem] :is(button, a).bg-accent, [data-fem] button[type='submit'] {
+  background-image: linear-gradient(120deg, var(--shop-accent), color-mix(in srgb, var(--shop-accent) 72%, #ff8fc7));
+  box-shadow: 0 12px 24px -14px var(--shop-accent);
+}
+[data-fem] nav { border-radius: 2rem; }
+[data-fem] nav :is(a, button) { border-radius: 999px; }
+
+/* Logo acompanha a paleta. */
+[data-fem] img[alt*='Agenda'] { filter: hue-rotate(180deg); }
+[data-fem='fem-lavanda'] img[alt*='Agenda'] { filter: hue-rotate(110deg); }
+[data-fem='fem-pessego'] img[alt*='Agenda'] { filter: hue-rotate(225deg); }
+
+[data-fem] button { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-fem] button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px -10px var(--shop-accent, currentColor); }
+  [data-fem] button:active:not(:disabled) { transform: scale(0.97); }
+  [data-fem] .animate-page-in { animation: fem-bloom 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  [data-fem='fem-lavanda'] .animate-page-in { animation-name: fem-float; }
+  [data-fem='fem-pessego'] .animate-page-in { animation-name: fem-spring; }
+  [data-fem='fem-vinho'] .animate-page-in { animation-name: fem-veil; }
+  .fem-option { transition: transform 0.25s ease, border-color 0.25s ease; }
+  .fem-option:hover { transform: translateY(-3px); }
+  .fem-selected { animation: fem-spring 0.45s ease; }
+}
+
+/* Terminam sem transform, para não deslocar elementos fixos. */
+@keyframes fem-bloom { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes fem-float { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fem-spring { 0% { opacity: 0; transform: translateY(12px); } 70% { opacity: 1; transform: translateY(-3px); } 100% { transform: none; } }
+@keyframes fem-veil { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+
+/* Horários e liga/desliga do cadastro no celular. */
+[data-fem] input[type='time'] { padding-inline: 0.25rem; text-align: center; font-size: 0.875rem; }
+[data-fem] input[type='time']::-webkit-calendar-picker-indicator { display: none; }
+[data-fem] button.h-6.w-11 { min-height: 0; height: 1.5rem; min-width: 2.75rem; }

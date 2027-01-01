@@ -2,6 +2,7 @@ import React from 'react';
 import { AnimatePresence } from 'framer-motion';
 import type { OperationMode, StaffMember } from '../../types';
 import type { BusinessSegment } from '../../shared/segments';
+import { useFeminineTheme } from '../../features/appearance/feminine';
 import { Header } from './Header';
 import { StaffNavigation } from './StaffNavigation';
 
@@ -38,7 +39,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   businessSegment,
   onNavigate,
   children,
-}) => (
+}) => {
+  useFeminineTheme(user?.barbershopId, businessSegment);
+  return (
   <div className="min-h-dvh bg-bg pb-[calc(7rem+env(safe-area-inset-bottom))] text-text-primary lg:pb-0">
     <a
       href="#main-content"
@@ -68,4 +71,5 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       </main>
     </div>
   </div>
-);
+  );
+};

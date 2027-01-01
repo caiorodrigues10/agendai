@@ -109,6 +109,7 @@ export const ShopPageTheme: React.FC<ShopPageThemeProps> = ({ barbershopId, chil
   return (
     <div
       data-ag-shop-theme
+      data-fem={theme.presetKey?.startsWith('fem-') ? theme.presetKey : undefined}
       data-testid="shop-page-theme"
       data-radius={theme.radiusStyle}
       data-button-style={theme.buttonStyle}

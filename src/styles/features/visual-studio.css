@@ -1,0 +1,54 @@
+.vs { position: fixed; inset: 0; z-index: 100; overflow-y: auto; color: var(--vs-t); background: linear-gradient(160deg, var(--vs-bg), color-mix(in srgb, var(--vs-a) 28%, var(--vs-bg))); transition: background 0.6s; }
+.vs-body { position: relative; max-width: 26rem; margin: 0 auto; padding: calc(1rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom)); text-align: center; }
+.vs h2 { font: 600 1.7rem/1.2 'Playfair Display', Georgia, serif; color: var(--vs-t); }
+.vs p, .vs-back, .vs-skip { color: var(--vs-m); font-size: 0.85rem; }
+.vs-back { display: block; min-height: 2.5rem; cursor: pointer; }
+.vs-tabs { display: flex; gap: 0.25rem; margin: 0.9rem 0; padding: 0.25rem; border-radius: 99px; background: #ffffffa6; }
+.vs-tabs button { flex: 1; border-radius: 99px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.vs-tabs button[aria-pressed='true'] { background: var(--vs-a); color: #fff; }
+.vs-phone { min-height: 21rem; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.8rem; text-align: left; border: 6px solid #fff; border-radius: 2.2rem; background: var(--vs-bg); box-shadow: 0 30px 60px -30px var(--vs-a); }
+.vs-cover { display: flex; flex-direction: column; padding: 1rem; border-radius: 1.4rem; color: #fff; background: linear-gradient(120deg, var(--vs-a), color-mix(in srgb, var(--vs-a) 60%, #ff9ecb), var(--vs-a)); background-size: 220% 100%; }
+.vs-cover strong { font: 600 1.35rem 'Playfair Display', Georgia, serif; }
+.vs-title { font: 600 1.1rem 'Playfair Display', Georgia, serif; }
+.vs-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: 1.2rem; background: #fff; font-size: 0.82rem; }
+.vs-row small { display: block; color: var(--vs-m); }
+.vs-dot { width: 1.7rem; height: 1.7rem; background: color-mix(in srgb, var(--vs-a) 30%, #fff); }
+.vs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.vs-grid span { padding: 0.7rem 0; border-radius: 1rem; background: #fff; text-align: center; font-size: 0.8rem; }
+.vs-grid span[data-on='true'] { background: var(--vs-a); color: #fff; }
+.vs-cta { display: block; width: 100%; margin-top: auto; padding: 0.85rem; border-radius: 99px; text-align: center; font-weight: 700; color: #fff; background: var(--vs-a); }
+.vs-choices { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0; }
+.vs-choices button { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.vs-choices span { width: 3.2rem; height: 3.2rem; border-radius: 50%; border: 3px solid #fff; transition: transform 0.3s; }
+.vs-choices [aria-pressed='true'] span { transform: scale(1.18); box-shadow: 0 0 0 3px var(--vs-a); }
+.vs-actions .vs-cta, .vs-skip { cursor: pointer; }
+.vs-skip { min-height: 2.75rem; }
+.vs-fx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.vs-fx i { position: absolute; display: block; width: 18px; height: 18px; background: var(--vs-a); opacity: 0.28; }
+.vs-petals i { border-radius: 80% 0 80% 0; }
+.vs-bubbles i { width: 34px; height: 34px; border-radius: 50%; background: #ffffff66; border: 2px solid var(--vs-a); }
+.vs-sparkles i { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0.6; }
+.vs-silk i { left: -50% !important; width: 200%; height: 9rem; border-radius: 45%; opacity: 0.14; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vs-petals i { animation: vs-fall linear infinite; }
+  .vs-bubbles i { animation: vs-rise linear infinite; }
+  .vs-sparkles i { animation: vs-twinkle ease-in-out infinite; animation-duration: 2.2s !important; }
+  .vs-silk i { animation: vs-wave ease-in-out infinite alternate; }
+  .vs-in-petals { animation: vs-drop 0.7s cubic-bezier(0.2, 1.3, 0.4, 1); }
+  .vs-in-bubbles { animation: vs-pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1); }
+  .vs-in-sparkles { animation: vs-flip 0.7s ease-out; }
+  .vs-in-silk { animation: vs-reveal 0.9s ease-out; }
+  .vs-row, .vs-grid span { animation: vs-up 0.5s ease-out backwards; }
+  .vs-cover { animation: vs-shine 5s linear infinite; }
+}
+@keyframes vs-fall { from { translate: 0 -100vh; rotate: 0deg; } to { translate: 60px 100vh; rotate: 360deg; } }
+@keyframes vs-rise { from { translate: 0 100vh; scale: 0.5; } to { translate: -30px -100vh; scale: 1.3; } }
+@keyframes vs-twinkle { 0%, 100% { scale: 0.2; rotate: 0deg; } 50% { scale: 1.4; rotate: 90deg; } }
+@keyframes vs-wave { from { rotate: -14deg; translate: -8% 0; } to { rotate: 12deg; translate: 8% 30px; } }
+@keyframes vs-drop { from { opacity: 0; transform: translateY(-40px) rotate(-4deg); } }
+@keyframes vs-pop { from { opacity: 0; transform: scale(0.75); } }
+@keyframes vs-flip { from { opacity: 0; transform: perspective(900px) rotateY(70deg); } }
+@keyframes vs-reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); filter: blur(8px); } to { clip-path: inset(-40px); } }
+@keyframes vs-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes vs-shine { to { background-position: -220% 0; } }

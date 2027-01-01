@@ -18,6 +18,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { authStorage } from '../infra/authStorage';
 import { authApi } from '../infra/authApi';
 import { Logo } from '../components/ui/Logo';
+import { VisualStudio } from '../features/appearance/VisualStudio';
+import { DEFAULT_FEMININE, isFeminineSegment, usePaletteOnRoot } from '../features/appearance/feminine';
 import { SegmentPicker } from '../components/domain/SegmentPicker';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { Toast } from '../components/ui/Toast';
@@ -173,6 +175,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const { user, loading, restoreFailed, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register: registerUser, registerWithGoogle } = useAuth();
   const [tab, setTab] = useState<Tab>(mode);
   const [registerStep, setRegisterStep] = useState<RegisterStep>(1);
+  const [themePreset, setThemePreset] = useState<string>(DEFAULT_FEMININE);
+  const [studioOpen, setStudioOpen] = useState(false);
+  /** Preenchido na tela de visual; vazio = ainda falta escolher. */
+  const chosenVisual = useRef<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -582,6 +588,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
         return;
       }
     }
+    const chosen = chosenVisual.current;
+    chosenVisual.current = null;
+    if (isFeminineSegment(data.businessSegment) && !chosen) {
+      setStudioOpen(true);
+      return;
+    }
+    setStudioOpen(false);
     setPaywallDismissed(false);
     setSubmitting(true);
     try {
@@ -596,9 +609,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       // Só OTHER leva o texto livre; nos demais segmentos o campo é ignorado.
       const businessSegmentOther =
         data.businessSegment === 'OTHER' ? data.businessSegmentOther?.trim() || undefined : undefined;
+      const visual = isFeminineSegment(data.businessSegment) ? { themePreset: chosen ?? themePreset } : {};
       const result =
         data.authMethod === 'google'
           ? await registerWithGoogle({
+            ...visual,
             ownerName: data.ownerName.trim(),
             idToken: data.googleIdToken ?? '',
             cpf,
@@ -626,6 +641,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             recaptchaToken: token,
           })
           : await registerUser({
+            ...visual,
             ownerName: data.ownerName.trim(),
             email: data.email.trim(),
             password: data.password ?? '',
@@ -753,6 +769,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   };
 
   // Vocabulário do segmento escolhido na etapa 2 (placeholder e resumo da etapa 3).
+  // Cabeleireiro e manicure: o cadastro inteiro assume a paleta escolhida.
+  usePaletteOnRoot(
+    mode === 'register' && isFeminineSegment(registerForm.watch('businessSegment')) ? themePreset : null,
+    'light'
+  );
   const registerSegment = registerForm.watch('businessSegment') ?? 'OTHER';
   const registerSegmentConfig = getSegmentConfig(registerSegment);
   const shopPossessive = shopNounPossessive(registerSegment);
@@ -1578,7 +1599,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                         initial={{ opacity: 0, height: 0 }}
                                         animate={{ opacity: 1, height: 'auto' }}
                                         exit={{ opacity: 0, height: 0 }}
-                                        className="flex items-center gap-1.5 flex-1 overflow-hidden"
+                                        className="flex min-w-0 items-center gap-1.5 flex-1 overflow-hidden"
                                       >
                                         <input
                                           type="time"
@@ -1589,7 +1610,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                               [i]: { ...prev[i], openTime: e.target.value },
                                             }))
                                           }
-                                          className="flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-2 min-h-10 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent"
+                                          className="w-0 flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-2 min-h-10 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent"
                                         />
                                         <span className="text-2xs text-text-muted">até</span>
                                         <input
@@ -1601,7 +1622,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                                               [i]: { ...prev[i], closeTime: e.target.value },
                                             }))
                                           }
-                                          className="flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-2 min-h-10 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent"
+                                          className="w-0 flex-1 min-w-0 bg-bg border border-border rounded-md px-2 py-2 min-h-10 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent"
                                         />
                                       </motion.div>
                                     ) : (
@@ -1625,7 +1646,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         )}
                       </div>
 
-
                       <div className={stickyActions}>
                         <button
                           type="button"
@@ -1644,7 +1664,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                             <Loader2 size={14} className="animate-spin" />
                           ) : (
                             <>
-                              Criar minha conta
+                              {isFeminineSegment(registerForm.watch('businessSegment')) ? 'Escolher visual' : 'Criar minha conta'}
                               <ArrowRight
                                 size={14}
                                 className="transition-transform group-hover/btn:translate-x-1"
@@ -1656,6 +1676,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
 
                       <RecaptchaNotice />
                     </>
+                  )}
+                  {studioOpen && (
+                    <VisualStudio
+                      salon={registerForm.watch('barbershopName') ?? ''}
+                      value={themePreset}
+                      onChange={setThemePreset}
+                      onBack={() => setStudioOpen(false)}
+                      onConfirm={key => {
+                        chosenVisual.current = key;
+                        setStudioOpen(false);
+                        void registerForm.handleSubmit(handleRegister)();
+                      }}
+                    />
                   )}
                 </motion.form>
               )}
