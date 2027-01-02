@@ -59,3 +59,9 @@ html[data-fem] .bg-bg, [data-ag-shop-theme][data-fem] {
 [data-fem] input[type='time'] { padding-inline: 0.25rem; text-align: center; font-size: 0.875rem; }
 [data-fem] input[type='time']::-webkit-calendar-picker-indicator { display: none; }
 [data-fem] button.h-6.w-11 { min-height: 0; height: 1.5rem; min-width: 2.75rem; }
+
+/* Verde suave: mantém o sentido de "aberto" sem brigar com o rosa. */
+html[data-fem], [data-ag-shop-theme][data-fem] { --shop-success: #4f7561 !important; }
+html.dark[data-fem], .dark [data-ag-shop-theme][data-fem] { --shop-success: #9cc5ac !important; }
+[data-fem] #today-queue-title + span.text-success { color: var(--shop-accent); }
+[data-fem] .sub-success-card { --shop-success: var(--shop-accent); --color-success: var(--shop-accent); }

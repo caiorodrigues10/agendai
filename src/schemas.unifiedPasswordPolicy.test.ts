@@ -42,6 +42,7 @@ const schemas = [
       name: 'Ana Souza',
       email: 'ana@example.com',
       password: senha,
+      phone: '11987654321',
       cpf: CPF_VALIDO,
     }),
   },

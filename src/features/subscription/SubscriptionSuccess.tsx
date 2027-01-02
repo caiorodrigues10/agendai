@@ -39,7 +39,7 @@ export const SubscriptionSuccess: React.FC<SubscriptionSuccessProps> = ({
   }, []);
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-success/40 bg-surface px-6 py-10 text-center">
+    <div className="sub-success-card overflow-hidden rounded-3xl border border-success/40 bg-surface px-6 py-10 text-center">
       <div className="relative mx-auto w-20">
         <SuccessCheck />
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-10">
