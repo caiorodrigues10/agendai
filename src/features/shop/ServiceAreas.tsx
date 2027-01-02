@@ -21,6 +21,23 @@ const MAIN: Record<string, ServiceArea> = {
 const defaultWeek = (): AreaDay[] =>
   DAYS.map((_, dayOfWeek) => ({ dayOfWeek, isOpen: dayOfWeek !== 0, openTime: '09:00', closeTime: '18:00' }));
 
+// Fechar o convite vale para as próximas visitas neste navegador.
+const dismissedKey = (id: string) => `agendai:areas-prompt-dismissed:${id}`;
+const wasDismissed = (id: string) => {
+  try {
+    return localStorage.getItem(dismissedKey(id)) === '1';
+  } catch {
+    return false;
+  }
+};
+const rememberDismissed = (id: string) => {
+  try {
+    localStorage.setItem(dismissedKey(id), '1');
+  } catch {
+    // Sem armazenamento, fecha só até a próxima visita.
+  }
+};
+
 interface Props {
   barbershopId: string;
   segment: string;
@@ -224,13 +241,16 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
       </section>
     );
   }
-  if (closed || areas.length) return null;
+  if (closed || areas.length || wasDismissed(barbershopId!)) return null;
   return (
     <ModalShell
       open
       variant="sheet"
       titleId="service-areas-title"
-      onClose={() => setClosed(true)}
+      onClose={() => {
+        rememberDismissed(barbershopId!);
+        setClosed(true);
+      }}
       title={<h2 className="text-lg font-bold">Seu salão também oferece outros serviços?</h2>}
       body={form}
     />
