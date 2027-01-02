@@ -15,7 +15,7 @@ export function usePublicQueueAreas(
   segment: string | null | undefined,
   clientId: string | undefined,
   shopInsight: AIInsight | null,
-  staff: { id: string; serviceAreas?: string[] }[] = []
+  staff: { id: string; serviceAreas?: string[]; role?: string }[] = []
 ) {
   const areaOf = (serviceId: string) => areaOfService(serviceId, services, segment);
   const active = queue.filter(q => q.status === 'waiting' || q.status === 'in_chair');
@@ -57,6 +57,10 @@ export function usePublicQueueAreas(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, area]);
 
+  // Salão com uma fila só também conta quantas profissionais atendem nela.
+  const shown = area || (found.size === 1 ? [...found][0] : null);
+  const base = area ? areaInsight : shopInsight;
+
   return {
     tabs,
     area,
@@ -67,10 +71,8 @@ export function usePublicQueueAreas(
     waitingIn: (tab: QueueArea | '') =>
       active.filter(q => q.status === 'waiting' && areaOf(q.serviceId) === tab).length,
     insight:
-      area && areaInsight && staff.length
-        ? { ...areaInsight, estimatedWait: `${waitForArea(queue, services, segment, staff, area)} min` }
-        : area
-          ? areaInsight
-          : shopInsight,
+      shown && base && staff.length
+        ? { ...base, estimatedWait: `${waitForArea(queue, services, segment, staff, shown)} min` }
+        : base,
   };
 }

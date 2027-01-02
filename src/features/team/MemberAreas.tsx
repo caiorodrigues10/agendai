@@ -56,7 +56,7 @@ export const MemberAreas: React.FC<{ team: ReturnType<typeof useTeamAreas>; memb
   memberId,
 }) => {
   const marked = team.byMember[memberId];
-  if (team.offered.length < 2 || !marked) return null;
+  if (team.offered.length < 1 || !marked) return null;
   return (
     <fieldset className="mt-2">
       <legend className="text-sm font-bold text-text-primary">Modalidades que atende</legend>
