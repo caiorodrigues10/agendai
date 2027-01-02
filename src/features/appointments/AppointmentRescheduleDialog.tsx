@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ModalShell } from '../../components/patterns';
 import { Button } from '../../components/ui/Button';
 import { Field, FIELD_CONTROL } from '../../components/ui/Field';
+import { BarbershopContext } from '../../contexts/BarbershopContext';
 import { useScheduling } from '../../contexts/SchedulingContext';
 import { schedulingApi } from '../../infra/schedulingApi';
 import type { Appointment, StaffMember } from '../../types';
@@ -9,6 +10,7 @@ import { todayISO } from '../../utils/dateRanges';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { calendarDateKey } from '../../utils/schedulingUtils';
 import { buildWhatsAppUrl } from '../../utils/whatsappUtils';
+import { staffForServices } from '../shop/areaFilter';
 
 interface Props {
   appointment: Appointment;
@@ -23,8 +25,15 @@ const formatDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateStrin
 export function AppointmentRescheduleDialog({ appointment, staff, onClose, onDone }: Props) {
   const { rescheduleAppointment } = useScheduling();
   const currentDate = calendarDateKey(appointment.date);
+  const service = useContext(BarbershopContext)?.services.find(s => s.id === appointment.serviceId);
+  // Só quem atende a modalidade do serviço.
+  const eligible = staffForServices(staff, [service]);
   const [date, setDate] = useState(currentDate < todayISO() ? todayISO() : currentDate);
-  const [staffId, setStaffId] = useState(appointment.staffId ?? '');
+  const [staffId, setStaffId] = useState(() => {
+    const current = appointment.staffId ?? '';
+    const blocked = staff.some(m => m.id === current) && !eligible.some(m => m.id === current);
+    return blocked ? (eligible[0]?.id ?? '') : current;
+  });
   const [time, setTime] = useState('');
   const [slots, setSlots] = useState<string[] | null>(null);
   const [slotsError, setSlotsError] = useState('');
@@ -142,7 +151,7 @@ export function AppointmentRescheduleDialog({ appointment, staff, onClose, onDon
                 className={FIELD_CONTROL}
               >
                 {!appointment.staffId && <option value="">Qualquer profissional</option>}
-                {staff.map(member => (
+                {eligible.map(member => (
                   <option key={member.id} value={member.id}>{member.name}</option>
                 ))}
               </select>
