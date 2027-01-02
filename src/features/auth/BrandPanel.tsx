@@ -6,7 +6,8 @@ import {
   LuShieldCheck as ShieldCheck,
 } from 'react-icons/lu';
 import { Logo } from '../../components/ui/Logo';
-import { CENAS } from './brandScenes';
+import { CENAS, CenasRosa } from './brandScenes';
+import './painelRosa.css';
 
 /**
  * Painel de marca do `/login` e `/cadastro` (desktop, ≥ lg).
@@ -126,7 +127,7 @@ function Highlights() {
   );
 }
 
-export const BrandPanel: React.FC = () => {
+export const BrandPanel: React.FC<{ rosa?: boolean }> = ({ rosa = false }) => {
   const reduceMotion = useReducedMotion();
   const [indice, setIndice] = useState(proximaCena);
   const { titulo, destaque, texto, Cena } = CENAS[indice]!;
@@ -141,6 +142,7 @@ export const BrandPanel: React.FC = () => {
 
   return (
     <div
+      data-painel={rosa ? 'rosa' : undefined}
       className="relative hidden lg:flex flex-col overflow-hidden bg-black text-white lg:sticky lg:top-0 lg:h-dvh self-start"
     >
       <BackgroundDecor reduceMotion={reduceMotion} />
@@ -181,7 +183,9 @@ export const BrandPanel: React.FC = () => {
                   animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
                   transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  <Cena />
+                  <CenasRosa.Provider value={rosa}>
+                    <Cena />
+                  </CenasRosa.Provider>
                 </motion.div>
               </div>
             </motion.div>

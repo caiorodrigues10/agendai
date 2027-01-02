@@ -72,6 +72,7 @@ import {
 import { AreaPicker, defaultAreas } from '../features/auth/register/AreaPicker';
 import { BEAUTY_SEGMENTS, type ServiceArea } from '../infra/serviceAreasApi';
 import { BrandPanel } from '../features/auth/BrandPanel';
+import { veioDeBeleza } from '../features/auth/origemBeleza';
 import { getSegmentConfig, shopNounPossessive } from '../shared/segments';
 import { NEW_PASSWORD_RULE_HINT } from '../utils/passwordPolicy';
 import type { StaffMember } from '../types';
@@ -798,10 +799,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
 
   // Vocabulário do segmento escolhido na etapa 2 (placeholder e resumo da etapa 3).
   // Cabeleireiro e manicure: o cadastro inteiro assume a paleta escolhida.
-  usePaletteOnRoot(
-    mode === 'register' && isFeminineSegment(registerForm.watch('businessSegment')) ? themePreset : null,
-    'light'
-  );
+  // Quem veio das páginas de beleza vê rosa desde o começo, até escolher outro ramo.
+  const chosenSegment = registerForm.watch('businessSegment');
+  const rosa =
+    mode === 'register' &&
+    (isFeminineSegment(chosenSegment) ||
+      (veioDeBeleza(location.search) && (!chosenSegment || BEAUTY_SEGMENTS.includes(chosenSegment))));
+  usePaletteOnRoot(rosa ? themePreset : null, 'light');
   const registerSegment = registerForm.watch('businessSegment') ?? 'OTHER';
   const registerSegmentConfig = getSegmentConfig(registerSegment);
   const shopPossessive = shopNounPossessive(registerSegment);
@@ -863,7 +867,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   return (
     <div className="min-h-dvh bg-bg grid lg:grid-cols-2">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-      <BrandPanel />
+      <BrandPanel rosa={rosa} />
 
       <div onFocusCapture={handleFieldFocus} className="relative flex items-start justify-center px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:items-center sm:p-6 lg:p-8">
         <div
@@ -1236,7 +1240,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       >
                         <input
                           className={inputClass(!!registerForm.formState.errors.ownerName)}
-                          placeholder="João Silva"
+                          placeholder={rosa ? 'Maria Silva' : 'João Silva'}
                           autoComplete="name"
                           autoCapitalize="words"
                           enterKeyHint="next"

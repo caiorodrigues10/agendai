@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { LuBell, LuCheck, LuTrendingUp } from 'react-icons/lu';
 
 /** Cenas animadas do painel de marca. Só dados de demonstração, sem API. */
+
+/** Nas páginas de beleza as cenas mostram clientes e serviços de salão. */
+export const CenasRosa = createContext(false);
 
 /** Avança de 0 até `total - 1` e recomeça. Com movimento reduzido, fica no fim. */
 function usePasso(total: number, ms: number) {
@@ -33,11 +36,12 @@ const CHAT = [
 ];
 
 function Conversa() {
-  const passo = usePasso(CHAT.length + 2, 1300);
+  const chat = useContext(CenasRosa) ? CHAT_ROSA : CHAT;
+  const passo = usePasso(chat.length + 2, 1300);
   return (
     <div className={`${vidro} flex h-full flex-col overflow-hidden`}>
       <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-4 py-2.5">
-        <img src="/bot-agendaja.webp" alt="" className="h-8 w-8 rounded-full object-cover" />
+        <img src={chat === CHAT_ROSA ? '/bot-agendaja-rosa.webp' : '/bot-agendaja.webp'} alt="" className="h-8 w-8 rounded-full object-cover" />
         <div>
           <p className="text-xs font-bold">Bot AgendaJá</p>
           <p className="text-[11px] text-emerald-400">online</p>
@@ -45,7 +49,7 @@ function Conversa() {
       </div>
       <div className="flex flex-1 flex-col justify-end gap-2 overflow-hidden p-3 text-xs">
         <AnimatePresence initial={false}>
-          {CHAT.slice(0, passo + 1).map((m) => (
+          {chat.slice(0, passo + 1).map((m) => (
             <motion.p
               layout
               key={m.t}
@@ -60,6 +64,12 @@ function Conversa() {
     </div>
   );
 }
+
+const CHAT_ROSA = CHAT.map((m, i) =>
+  i === 1 ? { t: 'Hoje: 09:00 Ana · 10:30 Júlia · 14:00 Camila' }
+  : i === 5 ? { t: '💅 Larissa está em atendimento.' }
+  : m,
+);
 
 const DIAS = [42, 58, 47, 72, 63, 92, 80];
 const AVISOS = ['Pix recebido · R$\u00a080,00', 'Fiado pago · R$\u00a050,00', 'Despesa lançada · R$\u00a030,00'];
@@ -126,10 +136,18 @@ const PESSOAS = [
   ['Pedro L.', 'Barba'],
   ['Bianca S.', 'Corte'],
 ];
+const PESSOAS_ROSA = [
+  ['Mariana C.', 'Coloração'],
+  ['Larissa S.', 'Unhas em gel'],
+  ['Júlia A.', 'Escova'],
+  ['Camila L.', 'Extensão de cílios'],
+  ['Bianca S.', 'Pé e mão'],
+];
 const SITUACAO = ['Na cadeira', 'É o próximo', '~20 min', '~35 min'];
 
 function Fila() {
-  const volta = usePasso(PESSOAS.length, 2200);
+  const pessoas = useContext(CenasRosa) ? PESSOAS_ROSA : PESSOAS;
+  const volta = usePasso(pessoas.length, 2200);
   return (
     <div className={`${vidro} h-full overflow-hidden p-4`}>
       <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-300">
@@ -139,7 +157,7 @@ function Fila() {
       <ul className="space-y-2">
         <AnimatePresence mode="popLayout" initial={false}>
           {SITUACAO.map((situacao, i) => {
-            const [nome, servico] = PESSOAS[(volta + i) % PESSOAS.length]!;
+            const [nome, servico] = pessoas[(volta + i) % pessoas.length]!;
             return (
               <motion.li
                 layout
@@ -169,11 +187,19 @@ const HORARIOS = [
   ['13:40', 'Pedro', 'Barboterapia'],
 ];
 
+const HORARIOS_ROSA = [
+  ['09:00', 'Mariana', 'Coloração'],
+  ['10:30', 'Larissa', 'Unhas em gel'],
+  ['11:15', 'Júlia', 'Escova'],
+  ['13:40', 'Camila', 'Extensão de cílios'],
+];
+
 function Agenda() {
+  const horarios = useContext(CenasRosa) ? HORARIOS_ROSA : HORARIOS;
   const passo = usePasso(HORARIOS.length + 3, 1100);
   return (
     <div className="relative flex h-full flex-col gap-2">
-      {HORARIOS.map(([hora, nome, servico], i) => (
+      {horarios.map(([hora, nome, servico], i) => (
         <motion.div
           key={hora}
           initial={{ opacity: 0, x: -30 }}

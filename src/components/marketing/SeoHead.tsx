@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { canonicalUrl } from '../../marketing/siteUrl';
+import { lembrarOrigem } from '../../features/auth/origemBeleza';
 import { ehPaginaRosa, ICONE_ROSA, OG_ROSA } from '../../marketing/seoRosa';
 
 type JsonLd = Record<string, unknown> | Record<string, unknown>[];
@@ -60,6 +61,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     const previousTitle = document.title;
     const url = canonicalUrl(path);
     const rosa = ehPaginaRosa(path);
+    lembrarOrigem(path, rosa);
     const imagem = rosa ? OG_ROSA : image;
     const absoluteImage = imagem.startsWith('http') ? imagem : canonicalUrl(imagem);
 

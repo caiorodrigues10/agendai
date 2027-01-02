@@ -1,0 +1,16 @@
+/* Painel lateral do cadastro nas páginas de beleza: troca o preto e verde por rosé. */
+[data-painel='rosa'] { background: linear-gradient(155deg, #3d0b24 0%, #7a1d4b 55%, #b03060 100%); }
+[data-painel='rosa'] .blur-\[130px\] { background: rgb(255 143 187 / 0.35) !important; }
+[data-painel='rosa'] .text-neutral-400 { color: #f6cfdd; }
+[data-painel='rosa'] :is(.text-emerald-400, .text-emerald-300) { color: #ffc1d9; }
+[data-painel='rosa'] .bg-emerald-400 { background-color: #ffc1d9; }
+[data-painel='rosa'] .bg-emerald-400\/35 { background-color: rgb(255 193 217 / 0.4); }
+[data-painel='rosa'] .bg-emerald-400\/10 { background-color: rgb(255 193 217 / 0.16); }
+[data-painel='rosa'] :is(.border-emerald-400\/20, .border-emerald-400\/40) { border-color: rgb(255 193 217 / 0.45); }
+[data-painel='rosa'] .via-emerald-400\/30 { --tw-gradient-via: rgb(255 193 217 / 0.4); }
+[data-painel='rosa'] button { outline-color: #ffc1d9; }
+[data-painel='rosa'] .bg-white\/5 { background-color: rgb(255 255 255 / 0.1); }
+[data-painel='rosa'] .bg-\[\#005c4b\] { background-color: #c2477c; }
+[data-painel='rosa'] .bg-\[\#202c33\] { background-color: #4b1530; }
+/* Logo com texto escuro sobre o fundo claro do cadastro (celular). */
+html[data-fem]:not(.dark) .auth-logo img { content: url('/brand/agendai-logo.webp'); }
