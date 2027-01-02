@@ -15,6 +15,8 @@ import { useSegmentLabels } from '../../hooks/useSegmentLabels';
 import { isModuleEnabled } from '../../config/segmentGate';
 import { getAuxiliaryProfile } from '../../shared/segments';
 import type { SalonClient } from '../../types';
+import { staffForServices } from '../shop/areaFilter';
+import type { QueueArea } from '../shop/queueAreas';
 import { addDaysISO, todayISO } from '../../utils/dateRanges';
 import { maskPhone } from '../../utils/documentUtils';
 import { getErrorMessage } from '../../utils/errorMessage';
@@ -64,6 +66,9 @@ interface QuickEntryProps {
     petId?: string
   ) => Promise<void>;
   onMoreOptions: () => void;
+  /** Aba aberta: o cadastro já mostra só os serviços dela. */
+  area?: QueueArea;
+  areaOf?: (serviceId: string) => QueueArea;
   onNotify: (message: string) => void;
   /** Dia já escolhido no calendário da Agenda. */
   initialDate?: string;
@@ -73,7 +78,7 @@ interface QuickEntryProps {
  * Cadastro em modal (folha que sobe no celular). Fica sempre montado para que
  * fechar sem querer não apague o que já foi digitado.
  */
-export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptions, onNotify, initialDate }: QuickEntryProps) {
+export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptions, onNotify, initialDate, area, areaOf }: QuickEntryProps) {
   const { services, staff, settings } = useBarbershop();
   const { availability, bookAppointment, loadAvailability } = useScheduling();
   const [chosenMode, setMode] = useState<EntryMode>(modes[0]);
@@ -86,7 +91,9 @@ export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptio
   const { labels } = useSegmentLabels();
   const segment = settings?.businessSegment ?? null;
   const profile = getAuxiliaryProfile(segment);
-  const activeServices = services.filter(s => s.active !== false);
+  const activeServices = services.filter(
+    s => s.active !== false && (!area || areaOf?.(s.id) === area)
+  );
   const formId = useId();
   const [forWhom, setForWhom] = useState<'self' | 'child' | 'adult'>('self');
   const [depName, setDepName] = useState('');
@@ -195,6 +202,16 @@ export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptio
     setValue('time', '');
   }, [open, date, setValue]);
 
+  const eligibleStaff = staffForServices(staff, [services.find(s => s.id === serviceId)]);
+
+  // Trocou de aba: um serviço de outra fila não pode ir junto sem aparecer.
+  useEffect(() => {
+    if (serviceId && area && areaOf?.(serviceId) !== area) {
+      setValue('serviceId', '');
+      setValue('time', '');
+    }
+  }, [area, areaOf, serviceId, setValue]);
+
   const day = new Date(`${date}T12:00:00`);
   const now = new Date();
   const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -209,6 +226,12 @@ export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptio
 
   const pick = (field: 'serviceId' | 'staffId' | 'time', value: string) => {
     setValue(field, value, { shouldDirty: true });
+    // Quem não faz o novo serviço deixa de estar escolhido.
+    const service = field === 'serviceId' ? services.find(s => s.id === value) : undefined;
+    if (service && staffId !== 'any' && !staffForServices(staff, [service]).some(m => m.id === staffId)) {
+      setValue('staffId', 'any');
+      setValue('time', '');
+    }
     clearErrors(field);
   };
 
@@ -461,7 +484,7 @@ export function QuickEntry({ open, onClose, modes, resetKey, onJoin, onMoreOptio
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium capitalize text-text-secondary">{labels.professional}</legend>
                 <div className="flex flex-wrap gap-2">
-                  {[{ id: 'any', name: 'Qualquer' }, ...staff].map(m => (
+                  {[{ id: 'any', name: 'Qualquer' }, ...eligibleStaff].map(m => (
                     <button
                       key={m.id}
                       type="button"

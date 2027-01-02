@@ -88,8 +88,9 @@ export const StaffDashboard: React.FC = () => {
     setupPending,
     setupClosed,
     setupLoaded: onboardingLoaded,
-    queueList: (
+    queueList: area => (
       <StaffDashboardQueueList
+        area={area} businessSegment={businessSegment}
         queueState={queueState} queueError={queueError} queueStale={queueStale}
         activeQueue={activeQueue} refreshQueue={refreshQueue} canManageQueue={canManageQueue}
         services={services} shopName={settings?.shopName} barbershopId={barbershopId}

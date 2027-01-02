@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LuUserPlus } from 'react-icons/lu';
 import { ShopFloorControls } from '../shop';
+import { AREA_LABELS } from '../../infra/serviceAreasApi';
+import { areaOfService, useShopAreas, type AreaTab } from '../shop/queueAreas';
 import { useBarbershop } from '../../contexts/BarbershopContext';
+import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
 import { useScheduling } from '../../contexts/SchedulingContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { Button } from '../../components/ui/Button';
@@ -13,7 +16,7 @@ import { TodayAgenda } from './TodayAgenda';
 
 interface TodayConsoleProps {
   /** Lista da fila ao vivo, a mesma da aba Fila. */
-  queueList: ReactNode;
+  queueList: (area: AreaTab) => ReactNode;
   resetKey: number;
   onJoin: (
     name: string,
@@ -27,7 +30,8 @@ interface TodayConsoleProps {
 }
 
 export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: TodayConsoleProps) {
-  const { settings, isShopOpen } = useBarbershop();
+  const { settings, isShopOpen, services } = useBarbershop();
+  const { barbershopId } = useBarbershopFilters();
   const { queue, queueStale, aiInsight, appointments, completedCount, refreshAppointments, loadAvailability } =
     useScheduling();
   const { hasPermission, isOwnerOrAdmin } = usePermissions();
@@ -56,24 +60,38 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
     </Button>
   );
 
-  const inChair = queue.find(q => q.status === 'in_chair');
+  const segment = settings?.businessSegment ?? null;
+  const areas = useShopAreas(barbershopId, segment, services);
+  const areaOf = (serviceId: string) => areaOfService(serviceId, services, segment);
+  const todayBooked = appointments.filter(
+    a => calendarDateKey(a.date) === today && ['confirmed', 'checked_in'].includes(a.status)
+  );
+  // "Outros" só existe se houver alguém sem modalidade para mostrar.
+  const hasOther = [...queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled'), ...todayBooked]
+    .some(item => areaOf(item.serviceId) === 'OTHER');
+  const tabs: AreaTab[] = areas.length > 1 ? ['', ...areas, ...(hasOther ? (['OTHER'] as const) : [])] : [];
+  const [chosenArea, setArea] = useState<AreaTab>('');
+  const area = tabs.includes(chosenArea) ? chosenArea : '';
+  const inArea = (item: { serviceId: string }) => !area || areaOf(item.serviceId) === area;
+  const areaQueue = queue.filter(inArea);
+  const waitingIn = (tab: AreaTab) =>
+    queue.filter(q => q.status === 'waiting' && (!tab || areaOf(q.serviceId) === tab)).length;
+
+  const inChair = areaQueue.find(q => q.status === 'in_chair');
+  const minutesAhead = areaQueue
+    .filter(q => q.status === 'waiting' || q.status === 'in_chair')
+    .reduce((sum, q) => sum + (services.find(s => s.id === q.serviceId)?.avgTimeMinutes ?? 0), 0);
   const stats: [string, string | number][] = [
     ...(hasQueue
       ? ([
-        ['Esperando', queue.filter(q => q.status === 'waiting').length],
+        ['Esperando', waitingIn(area)],
         ['Em atendimento', inChair?.customerName.split(' ')[0] ?? 'Livre'],
-        ['Espera estimada', aiInsight?.estimatedWait ?? '--'],
-        ['Atendidos', completedCount],
+        ['Espera estimada', area ? `${minutesAhead} min` : (aiInsight?.estimatedWait ?? '--')],
+        // O total de atendidos vem do servidor só para o salão inteiro.
+        ...(area ? [] : [['Atendidos', completedCount]]),
       ] as [string, string | number][])
       : []),
-    ...(hasAgenda
-      ? ([[
-        'Agendados',
-        appointments.filter(
-          a => calendarDateKey(a.date) === today && ['confirmed', 'checked_in'].includes(a.status)
-        ).length,
-      ]] as [string, number][])
-      : []),
+    ...(hasAgenda ? ([['Agendados', todayBooked.filter(inArea).length]] as [string, number][]) : []),
   ];
 
   return (
@@ -110,6 +128,33 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
         </div>
       </header>
 
+      {tabs.length > 0 && (
+        <div role="group" aria-label="Filas por categoria" className="flex flex-wrap gap-2">
+          {tabs.map(tab => (
+            <button
+              key={tab || 'all'}
+              type="button"
+              aria-pressed={area === tab}
+              onClick={() => setArea(tab)}
+              className={`flex min-h-12 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent ${area === tab
+                ? 'border-accent bg-accent text-accent-fg'
+                : 'border-border bg-surface text-text-secondary hover:border-border-strong'
+              }`}
+            >
+              {tab === '' ? 'Todos' : tab === 'OTHER' ? 'Outros' : AREA_LABELS[tab]}
+              {hasQueue && (
+                <span
+                  aria-label={`${waitingIn(tab)} esperando`}
+                  className="min-w-6 rounded-full bg-bg px-1.5 py-0.5 text-xs tabular-nums text-text-primary"
+                >
+                  {waitingIn(tab)}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
       {isOwnerOrAdmin && (
         <div className="order-last @4xl:order-none">
           <ShopFloorControls variant="compact" onNotify={onNotify} />
@@ -128,10 +173,10 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
             </div>
             {addButton}
           </div>
-          {queueList}
+          {queueList(area)}
         </section>
       )}
-      {hasAgenda && <TodayAgenda onOpenAgenda={() => onOpen('appointments')} onNotify={onNotify} />}
+      {hasAgenda && <TodayAgenda include={inArea} onOpenAgenda={() => onOpen('appointments')} onNotify={onNotify} />}
 
       {modes.length > 0 && (
         <QuickEntry
@@ -139,6 +184,8 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
           onClose={() => setAdding(false)}
           modes={modes}
           resetKey={resetKey}
+          area={area || undefined}
+          areaOf={areaOf}
           onJoin={onJoin}
           onMoreOptions={() => onOpen('appointments?novo=1')}
           onNotify={onNotify}

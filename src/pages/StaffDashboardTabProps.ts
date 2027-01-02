@@ -1,3 +1,4 @@
+import type { AreaTab } from '../features/shop/queueAreas';
 import type { ReactNode } from 'react';
 import type { useAuth } from '../contexts/AuthContext';
 import type { useBarbershop } from '../contexts/BarbershopContext';
@@ -49,7 +50,7 @@ export interface StaffDashboardTabContext {
   setupPending: boolean;
   setupClosed: boolean;
   setupLoaded: boolean;
-  queueList: ReactNode;
+  queueList: (area: AreaTab) => ReactNode;
   joinedCount: number;
   peopleWaiting: number;
   financeView: string;

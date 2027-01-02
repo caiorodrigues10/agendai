@@ -6,6 +6,7 @@ import {
   SortableQueue,
 } from '../features/queue';
 import { AddCustomerForm } from '../features/clients';
+import { areaOfService, toGlobalInsertAt, type AreaTab } from '../features/shop/queueAreas';
 import type { usePermissions } from '../hooks/usePermissions';
 import type { useScheduling } from '../contexts/SchedulingContext';
 import type { QueueItem, Service, ShopSettings, StaffMember } from '../types';
@@ -19,6 +20,9 @@ import type { StaffDashboardToastType } from './StaffDashboardActions';
 type Scheduling = ReturnType<typeof useScheduling>;
 
 export interface StaffDashboardQueueListProps {
+  /** Aba escolhida; `''` mostra a fila inteira. */
+  area?: AreaTab;
+  businessSegment?: string | null;
   queueState: Scheduling['queueState'];
   queueError: Scheduling['queueError'];
   queueStale: Scheduling['queueStale'];
@@ -69,7 +73,13 @@ export const StaffDashboardQueueList: React.FC<StaffDashboardQueueListProps> = p
     runDestructive,
     onReturnToQueue,
     onAddDependent,
+    area = '',
+    businessSegment,
   } = props;
+  const visibleQueue = area
+    ? activeQueue.filter(q => areaOfService(q.serviceId, services, businessSegment) === area)
+    : activeQueue;
+  const waitingIds = (list: QueueItem[]) => list.filter(q => q.status === 'waiting').map(q => q.id);
   const enableProductSales = hasDashboard && (isOwnerOrAdmin || hasPermission('RETAIL_SELL'));
   const canOverrideProductPrice = isOwnerOrAdmin || hasPermission('PRODUCTS_MANAGE');
 
@@ -85,14 +95,19 @@ export const StaffDashboardQueueList: React.FC<StaffDashboardQueueListProps> = p
             message={queueError ?? 'Não foi possível carregar a fila.'}
             onRetry={() => void refreshQueue()}
           />
-        ) : queueState === 'ready' && activeQueue.length === 0 ? (
-          <EmptyState title="Nenhum cliente na fila." />
+        ) : queueState === 'ready' && visibleQueue.length === 0 ? (
+          <EmptyState title={area ? 'Nenhum cliente nesta fila.' : 'Nenhum cliente na fila.'} />
         ) : (
           <SortableQueue
-            items={activeQueue}
+            key={area || 'all'}
+            items={visibleQueue}
             canReorder={canManageQueue}
             onMove={async (id, insertAt) => {
-              await updateQueueStatus(id, 'waiting', { insertAt });
+              await updateQueueStatus(id, 'waiting', {
+                insertAt: area
+                  ? toGlobalInsertAt(waitingIds(activeQueue), waitingIds(visibleQueue), id, insertAt)
+                  : insertAt,
+              });
               await refreshQueue();
             }}
             onError={err => {

@@ -17,10 +17,12 @@ import { AppointmentRescheduleDialog } from '../appointments/AppointmentReschedu
 
 interface TodayAgendaProps {
   onOpenAgenda: () => void;
+  /** Mostra só os horários da aba escolhida. */
+  include?: (appointment: Appointment) => boolean;
   onNotify: (message: string, type?: 'success' | 'error') => void;
 }
 
-export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
+export function TodayAgenda({ onOpenAgenda, onNotify, include = () => true }: TodayAgendaProps) {
   const { services, staff } = useBarbershop();
   const { barbershopId } = useBarbershopFilters();
   const {
@@ -43,6 +45,7 @@ export function TodayAgenda({ onOpenAgenda, onNotify }: TodayAgendaProps) {
   const today = todayISO();
   const list = appointments
     .filter(a => calendarDateKey(a.date) === today && ['confirmed', 'checked_in'].includes(a.status))
+    .filter(include)
     .sort((a, b) => a.time.localeCompare(b.time));
 
   const run = async (id: string, action: () => Promise<void>, ok: string) => {
