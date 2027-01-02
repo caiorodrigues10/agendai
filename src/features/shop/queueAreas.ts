@@ -49,7 +49,9 @@ export function useShopAreas(
 
   if (!beauty) return [];
   return ORDER.filter(
-    area => saved.includes(area) || services.some(s => s.active !== false && s.area === area)
+    area =>
+      saved.includes(area) ||
+      services.some(s => s.active !== false && areaOfService(s.id, services, segment) === area)
   );
 }
 

@@ -18,6 +18,8 @@ import { AppointmentScheduler } from '../features/appointments/AppointmentSchedu
 // ClientsTab → CrmIntelligencePanel → ui/chart (77,9 kB) para o chunk da fila.
 import { AddCustomerForm } from '../features/clients/AddCustomerForm';
 import { QueueItemCard, QueueStatusCard } from '../features/queue';
+import { QueueTabs } from '../features/shop/QueueTabs';
+import { usePublicQueueAreas } from '../features/shop/usePublicQueueAreas';
 import { useSegmentLabels } from '../hooks/useSegmentLabels';
 import { useSalonTrafficTabBeacon } from '../hooks/useSalonTrafficTabBeacon';
 import { API_BASE } from '../infra/apiClient';
@@ -67,6 +69,7 @@ export const PublicHome: React.FC = () => {
   const { labels } = useSegmentLabels(settings?.businessSegment ?? null);
   const { loading: themeLoading, theme: pageTheme } = usePageTheme(barbershopId);
   const [showJoinForm, setShowJoinForm] = useState(false);
+  const queueAreas = usePublicQueueAreas(queue, services, settings?.businessSegment, clientId, aiInsight);
   const [joinMode, setJoinMode] = useState<'self' | 'dependent'>('self');
   const operationMode = settings?.operationMode ?? 'HYBRID';
   // Serviço interno (audiência, diligência, despacho) não é agendável pelo
@@ -168,6 +171,7 @@ export const PublicHome: React.FC = () => {
   const handleJoinQueue = async (name: string, whatsapp: string, serviceId: string) => {
     const asDependent = joinMode === 'dependent';
     await joinQueue(name, whatsapp, serviceId, { additionalPerson: asDependent });
+    queueAreas.showService(serviceId);
     setShowJoinForm(false);
     showToast(asDependent ? 'Dependente adicionado à fila!' : 'Você entrou na fila!', 'bot');
   };
@@ -227,10 +231,11 @@ export const PublicHome: React.FC = () => {
     return <Navigate to="/" replace />;
   }
 
-  const activeQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
+  const shopQueue = queue.filter(q => q.status !== 'completed' && q.status !== 'cancelled');
+  const activeQueue = shopQueue.filter(queueAreas.inArea);
   const peopleWaiting = activeQueue.filter(q => q.status === 'waiting').length;
   const currentInChair = activeQueue.find(q => q.status === 'in_chair');
-  const isUserInQueue = activeQueue.some(q => q.customerId === clientId);
+  const isUserInQueue = shopQueue.some(q => q.customerId === clientId);
   const isOpen = isShopOpen();
   const queueClosed = isQueueClosed();
   const canJoinQueue = isOpen && !queueClosed;
@@ -343,11 +348,18 @@ export const PublicHome: React.FC = () => {
 
             {activeTab === 'queue' && (
               <>
+                <QueueTabs
+                  className="mb-4"
+                  tabs={queueAreas.tabs}
+                  value={queueAreas.area}
+                  onChange={queueAreas.setArea}
+                  count={queueAreas.waitingIn}
+                />
                 <QueueStatusCard
                   shopName={settings?.shopName}
                   isOpen={isOpen}
                   queueClosed={queueClosed}
-                  insight={aiInsight}
+                  insight={queueAreas.insight}
                 />
 
                 {closedBanner && (

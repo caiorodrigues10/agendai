@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LuUserPlus } from 'react-icons/lu';
 import { ShopFloorControls } from '../shop';
-import { AREA_LABELS } from '../../infra/serviceAreasApi';
+import { QueueTabs } from '../shop/QueueTabs';
 import { areaOfService, useShopAreas, type AreaTab } from '../shop/queueAreas';
 import { useBarbershop } from '../../contexts/BarbershopContext';
 import { useBarbershopFilters } from '../../contexts/BarbershopFiltersContext';
@@ -128,32 +128,7 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
         </div>
       </header>
 
-      {tabs.length > 0 && (
-        <div role="group" aria-label="Filas por categoria" className="flex flex-wrap gap-2">
-          {tabs.map(tab => (
-            <button
-              key={tab || 'all'}
-              type="button"
-              aria-pressed={area === tab}
-              onClick={() => setArea(tab)}
-              className={`flex min-h-12 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent ${area === tab
-                ? 'border-accent bg-accent text-accent-fg'
-                : 'border-border bg-surface text-text-secondary hover:border-border-strong'
-              }`}
-            >
-              {tab === '' ? 'Todos' : tab === 'OTHER' ? 'Outros' : AREA_LABELS[tab]}
-              {hasQueue && (
-                <span
-                  aria-label={`${waitingIn(tab)} esperando`}
-                  className="min-w-6 rounded-full bg-bg px-1.5 py-0.5 text-xs tabular-nums text-text-primary"
-                >
-                  {waitingIn(tab)}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+      <QueueTabs tabs={tabs} value={area} onChange={setArea} count={hasQueue ? waitingIn : undefined} />
 
       {isOwnerOrAdmin && (
         <div className="order-last @4xl:order-none">
