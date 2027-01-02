@@ -43,7 +43,7 @@ interface Props {
   segment: string;
   initial: AreaConfig[];
   team?: AreaStaff[];
-  onSaved: (areas: AreaConfig[]) => void;
+  onSaved: (areas: AreaConfig[], staff?: AreaStaff[]) => void;
 }
 
 export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initial, team = [], onSaved }) => {
@@ -79,6 +79,18 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
       )
     );
 
+  const asksStaff = areas.length > 1 && staff.length > 1;
+  // O que falta preencher; só salva quando a lista está vazia.
+  const pending = [
+    ...(areas.length ? [] : ['Marque o que o salão oferece.']),
+    ...areas
+      .filter(a => !a.schedule.some(d => d.isOpen) || a.schedule.some(d => d.isOpen && (!d.openTime || !d.closeTime)))
+      .map(a => `Preencha o horário de ${AREA_LABELS[a.area]}.`),
+    ...(asksStaff ? staff : [])
+      .filter(m => !areas.some(a => m.areas.includes(a.area)))
+      .map(m => `Marque o que ${m.name} atende.`),
+  ];
+
   const save = async () => {
     setSaving(true);
     setMessage('');
@@ -90,7 +102,7 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
       );
       setMessage('Modalidades salvas.');
       window.dispatchEvent(new Event('agendai:staff-changed'));
-      onSaved(response.data.areas);
+      onSaved(response.data.areas, response.data.staff);
     } catch (error) {
       setMessage(getErrorMessage(error, 'Não foi possível salvar as modalidades.'));
     } finally {
@@ -141,6 +153,7 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
                   <input
                     key={field}
                     type="time"
+                    required
                     aria-label={`${AREA_LABELS[config.area]}, ${DAYS[day.dayOfWeek]}, ${field === 'openTime' ? 'abre' : 'fecha'}`}
                     className="min-h-11 rounded-lg border border-border bg-bg px-2"
                     value={day[field]}
@@ -155,10 +168,10 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
         </fieldset>
       ))}
 
-      {areas.length > 1 && staff.length > 1 && (
+      {asksStaff && (
         <fieldset className="space-y-3 rounded-xl border border-border p-3">
           <legend className="px-1 text-sm font-bold text-text-primary">Quem atende cada modalidade</legend>
-          <p className="text-sm text-text-secondary">Quem ficar sem nenhuma marcação atende todas.</p>
+          <p className="text-sm text-text-secondary">Obrigatório: marque pelo menos uma para cada pessoa.</p>
           {staff.map(member => (
             <div key={member.id} role="group" aria-label={member.name}>
               <p className="text-sm font-semibold text-text-primary">{member.name}</p>
@@ -175,10 +188,17 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
         </fieldset>
       )}
 
+      {pending.length > 0 && (
+        <ul className="space-y-1 text-sm text-text-secondary" aria-label="Falta preencher">
+          {pending.map(item => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
       {message && <p role="status" className="text-sm text-text-secondary">{message}</p>}
       <button
         type="button"
-        disabled={saving || !areas.length}
+        disabled={saving || pending.length > 0}
         onClick={save}
         className="min-h-11 w-full rounded-xl bg-accent font-bold text-accent-fg disabled:opacity-60"
       >
@@ -190,7 +210,7 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
 
 /**
  * `prompt`: abre uma vez para o dono que ainda não respondeu (logo após o cadastro).
- * Sem `prompt`: seção fixa em Configurações.
+ * Sem `prompt`: seção em Configurações, com um botão que reabre a mesma janela.
  */
 export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: string | null; prompt?: boolean }> = ({
   barbershopId,
@@ -200,6 +220,7 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
   const [areas, setAreas] = useState<AreaConfig[] | null>(null);
   const [team, setTeam] = useState<AreaStaff[]>([]);
   const [closed, setClosed] = useState(false);
+  const [editing, setEditing] = useState(false);
   const enabled = Boolean(barbershopId && segment && BEAUTY_SEGMENTS.includes(segment));
 
   useEffect(() => {
@@ -220,39 +241,50 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
   }, [barbershopId, enabled]);
 
   if (!enabled || !areas) return null;
-  const form = (
-    <ServiceAreasForm
-      barbershopId={barbershopId!}
-      segment={segment!}
-      initial={areas}
-      team={team}
-      onSaved={saved => {
-        setAreas(saved);
-        setClosed(true);
-      }}
+  const modal = (title: string, onClose: () => void) => (
+    <ModalShell
+      open
+      variant="sheet"
+      titleId="service-areas-title"
+      onClose={onClose}
+      title={<h2 className="text-lg font-bold">{title}</h2>}
+      body={
+        <ServiceAreasForm
+          barbershopId={barbershopId!}
+          segment={segment!}
+          initial={areas}
+          team={team}
+          onSaved={(saved, staff) => {
+            setAreas(saved);
+            if (staff) setTeam(staff);
+            onClose();
+          }}
+        />
+      }
     />
   );
 
   if (!prompt) {
     return (
       <section className="rounded-2xl border border-border bg-surface p-5">
-        <h2 className="mb-3 text-lg font-bold text-text-primary">Modalidades do salão</h2>
-        {form}
+        <h2 className="mb-1 text-lg font-bold text-text-primary">Modalidades do salão</h2>
+        <p className="mb-3 text-sm text-text-secondary">
+          {areas.length ? areas.map(a => AREA_LABELS[a.area]).join(', ') : 'Ainda não configuradas.'}
+        </p>
+        <button
+          type="button"
+          className="min-h-11 w-full rounded-xl bg-accent font-bold text-accent-fg"
+          onClick={() => setEditing(true)}
+        >
+          Configurar modalidades
+        </button>
+        {editing && modal('Modalidades do salão', () => setEditing(false))}
       </section>
     );
   }
   if (closed || areas.length || wasDismissed(barbershopId!)) return null;
-  return (
-    <ModalShell
-      open
-      variant="sheet"
-      titleId="service-areas-title"
-      onClose={() => {
-        rememberDismissed(barbershopId!);
-        setClosed(true);
-      }}
-      title={<h2 className="text-lg font-bold">Seu salão também oferece outros serviços?</h2>}
-      body={form}
-    />
-  );
+  return modal('Seu salão também oferece outros serviços?', () => {
+    rememberDismissed(barbershopId!);
+    setClosed(true);
+  });
 };

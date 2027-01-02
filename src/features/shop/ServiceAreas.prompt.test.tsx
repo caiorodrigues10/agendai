@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { serviceAreasApi } from '../../infra/serviceAreasApi';
 import { ServiceAreas } from './ServiceAreas';
@@ -22,5 +22,35 @@ describe('convite de modalidades', () => {
     await waitFor(() => expect(serviceAreasApi.get).toHaveBeenCalledTimes(2));
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(screen.queryByText(title)).toBeNull();
+  });
+});
+
+describe('configuração de modalidades', () => {
+  const week = [1].map(dayOfWeek => ({ dayOfWeek, isOpen: true, openTime: '09:00', closeTime: '18:00' }));
+
+  it('reabre a janela e só salva com cada pessoa marcada', async () => {
+    vi.spyOn(serviceAreasApi, 'get').mockResolvedValue({
+      success: true,
+      data: {
+        areas: [
+          { area: 'NAILS', schedule: week },
+          { area: 'HAIR', schedule: week },
+        ],
+        staff: [
+          { id: 'a', name: 'Camila', areas: [] },
+          { id: 'b', name: 'Larissa', areas: ['NAILS'] },
+        ],
+      },
+    });
+    render(<ServiceAreas barbershopId="loja" segment="NAIL_STUDIO" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Configurar modalidades' }));
+
+    const save = await screen.findByRole('button', { name: 'Salvar modalidades' });
+    expect(save).toBeDisabled();
+    expect(screen.getByText('Marque o que Camila atende.')).toBeInTheDocument();
+
+    const camila = screen.getByRole('group', { name: 'Camila' });
+    fireEvent.click(within(camila).getByLabelText('Cabelo'));
+    expect(save).toBeEnabled();
   });
 });
