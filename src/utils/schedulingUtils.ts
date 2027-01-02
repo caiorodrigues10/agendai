@@ -263,6 +263,7 @@ export function mapAppointmentFromApi(raw: AppointmentResponse): Appointment {
     barbershopId: raw.barbershopId,
     customerName: raw.customerName,
     whatsapp: raw.whatsapp,
+    addons: raw.addons,
     serviceId: raw.serviceId,
     staffId: raw.staffId ?? 'any',
     date: calendarDateKey(raw.date),

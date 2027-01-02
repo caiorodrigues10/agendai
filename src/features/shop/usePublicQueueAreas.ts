@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getQueueInsight } from '../../services/geminiService';
 import type { AIInsight, QueueItem, Service } from '../../types';
-import { areaOfService, type QueueArea } from './queueAreas';
+import { areaOfService, waitForArea, type QueueArea } from './queueAreas';
 
 const ORDER: QueueArea[] = ['HAIR', 'NAILS', 'LASH', 'OTHER'];
 
@@ -14,7 +14,8 @@ export function usePublicQueueAreas(
   services: Service[],
   segment: string | null | undefined,
   clientId: string | undefined,
-  shopInsight: AIInsight | null
+  shopInsight: AIInsight | null,
+  staff: { id: string; serviceAreas?: string[] }[] = []
 ) {
   const areaOf = (serviceId: string) => areaOfService(serviceId, services, segment);
   const active = queue.filter(q => q.status === 'waiting' || q.status === 'in_chair');
@@ -65,6 +66,11 @@ export function usePublicQueueAreas(
     inArea,
     waitingIn: (tab: QueueArea | '') =>
       active.filter(q => q.status === 'waiting' && areaOf(q.serviceId) === tab).length,
-    insight: area ? areaInsight : shopInsight,
+    insight:
+      area && areaInsight && staff.length
+        ? { ...areaInsight, estimatedWait: `${waitForArea(queue, services, segment, staff, area)} min` }
+        : area
+          ? areaInsight
+          : shopInsight,
   };
 }

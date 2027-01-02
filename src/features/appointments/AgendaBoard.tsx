@@ -136,7 +136,7 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-bold">{a.customerName}</p>
                       {a.responsibleName && <p className="text-xs text-accent">Dependente de {a.responsibleName}</p>}
-                      <p className="text-sm text-text-secondary">{a.serviceName ?? getServiceName(a.serviceId, p.services)}</p>
+                      <p className="text-sm text-text-secondary">{[a.serviceName ?? getServiceName(a.serviceId, p.services), ...(a.addons ?? []).map(x => x.name)].join(' + ')}</p>
                     </div>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{label}</span>
                   </div>

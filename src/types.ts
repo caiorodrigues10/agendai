@@ -37,6 +37,7 @@ export interface QueueItem {
 }
 
 export interface Appointment {
+  addons?: { name: string; quantity: number }[];
   id: string;
   barbershopId?: string;
   customerName: string;
@@ -88,6 +89,7 @@ export interface AppointmentResponse extends Omit<
   status?: Uppercase<Appointment['status']> | Appointment['status'];
   comboId?: string | null;
   items?: Array<{ serviceId?: string | null }>;
+  addons?: { name: string; quantity: number }[];
 }
 
 export interface DaySchedule {

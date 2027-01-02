@@ -1,3 +1,4 @@
+import { AddonPicker, useServiceAddons } from './AddonPicker';
 import React, { useEffect, useMemo } from 'react';
 import { staffForServices } from '../shop/areaFilter';
 import { useForm, useWatch } from 'react-hook-form';
@@ -229,14 +230,18 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     }
   }, [eligibleStaff, selectedStaffId, setValue]);
 
+  const addons = useServiceAddons(barbershopId, selectedServiceId || undefined);
   const isDateClosed = !date || isShopDayClosed(new Date(date + 'T12:00:00'), settings);
 
   const timeSlots = useMemo(() => {
     if (!date || isDateClosed) return [];
     // Madrugada herdada de ontem (expediente que passa da meia-noite) + expediente de hoje.
     const slots = getDayTimeSlots(new Date(date + 'T12:00:00'), settings.schedule);
-    return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, eligibleStaff.length));
-  }, [date, isDateClosed, settings.schedule, selectedStaffId, occupancy, eligibleStaff.length]);
+    const duration = addons.minutes
+      ? (services.find(s => s.id === selectedServiceId)?.avgTimeMinutes ?? 30) + addons.minutes
+      : undefined;
+    return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, eligibleStaff.length, duration));
+  }, [date, isDateClosed, settings.schedule, selectedStaffId, occupancy, eligibleStaff.length, addons.minutes]);
 
   useEffect(() => {
     if (time && !timeSlots.includes(time)) {
@@ -326,6 +331,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
         ...data,
         serviceId: data.comboId ? undefined : data.serviceId,
         comboId: data.comboId,
+        addonIds: addons.ids.length && !(usePackage && matchingPackage) ? addons.ids : undefined,
         couponCode: data.couponCode?.trim() ? data.couponCode.trim().toUpperCase() : undefined,
         clientId: selectedClient?.id,
         clientPackageId: usePackage && matchingPackage ? matchingPackage.id : undefined,
@@ -392,6 +398,10 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
               </div>
               <FieldError message={errors.serviceId?.message} />
             </section>
+
+            {!(usePackage && matchingPackage) && (
+              <AddonPicker addons={addons} hidePrices={hidePrices} onChange={() => setValue('time', '')} />
+            )}
 
             {/* Combos do salão */}
             {!hidePrices && (offers?.combos.length ?? 0) > 0 && (

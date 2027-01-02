@@ -22,6 +22,7 @@ import { ServiceImage } from '../../components/ui/ServiceImage';
 import { toLocalISO } from '../../components/ui/ThemedCalendar';
 import { BookingCalendar } from './BookingCalendar';
 import { AreaChips, staffForServices } from '../shop/areaFilter';
+import { AddonPicker, useServiceAddons } from './AddonPicker';
 import type { ServiceArea } from '../../infra/serviceAreasApi';
 import { DayCarousel } from './DayCarousel';
 import { Avatar } from '../../components/ui/Avatar';
@@ -55,7 +56,7 @@ interface AppointmentSchedulerProps {
   /** Id do salão — habilita a cotação de preço (combos/promoções). */
   barbershopId?: string | null;
   onBook: (data: AppointmentFormData) => Promise<unknown>;
-  onDateChange?: (date: string, staffId?: string, serviceId?: string) => void;
+  onDateChange?: (date: string, staffId?: string, serviceId?: string, addonIds?: string[]) => void;
 }
 
 export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
@@ -121,6 +122,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     control,
     name: ['serviceId', 'staffId', 'date', 'time', 'whatsapp', 'customerName'],
   });
+
+  const addons = useServiceAddons(barbershopId, selectedComboId ? undefined : selectedServiceId || undefined);
+  const addonKey = addons.ids.join(',');
 
   const today = toLocalISO(new Date());
   const maxDate = toLocalISO(addDays(new Date(), 30));
@@ -192,9 +196,10 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
       onDateChangeRef.current?.(
         date,
         selectedStaffId !== 'any' ? selectedStaffId : undefined,
-        selectedServiceId || undefined
+        selectedServiceId || undefined,
+        addons.ids.length ? addons.ids : undefined
       );
-  }, [date, selectedStaffId, selectedServiceId]);
+  }, [date, selectedStaffId, selectedServiceId, addonKey]);
 
   const isDateClosed = useMemo(() => {
     if (!date) return false;
@@ -223,8 +228,8 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
       ? offers?.combos.find(item => item.id === selectedComboId)
       : undefined;
     if (combo) return combo.durationMinutes;
-    return services.find(item => item.id === selectedServiceId)?.avgTimeMinutes ?? 30;
-  }, [offers, selectedComboId, selectedServiceId, services]);
+    return (services.find(item => item.id === selectedServiceId)?.avgTimeMinutes ?? 30) + addons.minutes;
+  }, [offers, selectedComboId, selectedServiceId, services, addons.minutes]);
 
   // A ocupação só vale para o dia + profissional a que ela pertence. Sem essa
   // conferência, uma consulta em andamento, falha ou de outro dia deixava o dia
@@ -288,7 +293,8 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     onDateChangeRef.current?.(
       current.date,
       current.staffId !== 'any' ? current.staffId : undefined,
-      current.serviceId || undefined
+      current.serviceId || undefined,
+      addons.ids.length ? addons.ids : undefined
     );
   }, [occupancyGated, usesOccupancy, barbershopId, occupancyLoading, occupancyError, occupancyKey]);
 
@@ -328,13 +334,14 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     : '';
   const selectedCombo = offers?.combos.find(combo => combo.id === selectedComboId);
   const summaryName = selectedCombo?.name ?? selectedService?.name ?? '';
-  const summaryPrice = hidePrices
+  const basePrice = hidePrices
     ? null
     : quote
       ? quote.total
       : selectedCombo
         ? selectedCombo.price
         : (selectedService?.price ?? null);
+  const summaryPrice = basePrice === null ? null : basePrice + addons.price;
   const serviceDone = Boolean(selectedServiceId || selectedComboId);
   const dataDone =
     Boolean(customerName?.trim()) && (whatsapp ?? '').replace(/\D/g, '').length >= 10;
@@ -402,6 +409,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
         ...data,
         serviceId: data.comboId ? undefined : data.serviceId,
         comboId: data.comboId,
+        addonIds: addons.ids.length ? addons.ids : undefined,
         couponCode: data.couponCode?.trim() ? data.couponCode.trim().toUpperCase() : undefined,
         reservedProducts: selectedProducts.map(item => ({
           productId: item.product.id,
@@ -432,7 +440,8 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
         onDateChangeRef.current?.(
           data.date,
           data.staffId && data.staffId !== 'any' ? data.staffId : undefined,
-          data.serviceId || undefined
+          data.serviceId || undefined,
+          addons.ids.length ? addons.ids : undefined
         );
       } else {
         setSubmitKind(
@@ -450,7 +459,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
   };
 
   const getEventDetails = () => {
-    const durationMinutes = selectedService?.avgTimeMinutes ?? selectedCombo?.durationMinutes;
+    const durationMinutes = selectedService ? selectedDuration : selectedCombo?.durationMinutes;
     if (!summaryName || !durationMinutes || !date || !time) return null;
     const startTime = new Date(`${date}T${time}`);
     const endTime = new Date(startTime.getTime() + durationMinutes * 60000);
@@ -509,7 +518,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
         time={time}
         customerName={customerName}
         serviceName={summaryName}
-        durationMinutes={selectedService?.avgTimeMinutes ?? selectedCombo?.durationMinutes}
+        durationMinutes={selectedService ? selectedDuration : selectedCombo?.durationMinutes}
         price={summaryPrice}
         staffName={confirmedStaff?.name ?? null}
         shopName={settings.shopName}
@@ -679,6 +688,8 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
               </p>
             )}
           </section>
+
+          <AddonPicker addons={addons} hidePrices={hidePrices} onChange={() => setValue('time', '', { shouldValidate: false })} />
 
           {/* Combos do salão (ofertas públicas) */}
           {!hidePrices && (offers?.combos.length ?? 0) > 0 && (

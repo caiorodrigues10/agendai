@@ -69,7 +69,7 @@ export const PublicHome: React.FC = () => {
   const { labels } = useSegmentLabels(settings?.businessSegment ?? null);
   const { loading: themeLoading, theme: pageTheme } = usePageTheme(barbershopId);
   const [showJoinForm, setShowJoinForm] = useState(false);
-  const queueAreas = usePublicQueueAreas(queue, services, settings?.businessSegment, clientId, aiInsight);
+  const queueAreas = usePublicQueueAreas(queue, services, settings?.businessSegment, clientId, aiInsight, staff);
   const [joinMode, setJoinMode] = useState<'self' | 'dependent'>('self');
   const operationMode = settings?.operationMode ?? 'HYBRID';
   // Serviço interno (audiência, diligência, despacho) não é agendável pelo
@@ -116,7 +116,7 @@ export const PublicHome: React.FC = () => {
   useSalonTrafficTabBeacon({ pathname: `/queue/${id ?? ''}`, tab: activeTab });
 
   const handleDateChange = useCallback(
-    (date: string, staffId?: string, serviceId?: string) => {
+    (date: string, staffId?: string, serviceId?: string, addonIds?: string[]) => {
       const requestId = ++slotsRequestRef.current;
       loadAvailability(date, staffId);
       setPublicSlots(undefined);
@@ -126,7 +126,7 @@ export const PublicHome: React.FC = () => {
       }
       setPublicSlotsLoading(true);
       schedulingApi
-        .getAppointmentSlots(barbershopId, serviceId, date, staffId)
+        .getAppointmentSlots(barbershopId, serviceId, date, staffId, addonIds)
         .then(slots => { if (requestId === slotsRequestRef.current) setPublicSlots(slots.map(slot => slot.time)); })
         .catch(() => { if (requestId === slotsRequestRef.current) setPublicSlots([]); })
         .finally(() => { if (requestId === slotsRequestRef.current) setPublicSlotsLoading(false); });

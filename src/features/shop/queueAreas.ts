@@ -71,3 +71,37 @@ export function toGlobalInsertAt(
   const last = tab[tab.length - 1];
   return last ? all.indexOf(last) + 1 : all.length;
 }
+
+type Line = { status: string; serviceId: string };
+
+/**
+ * Espera de quem entrasse agora numa fila: cada modalidade atende um por vez e
+ * a mesma pessoa não atende duas ao mesmo tempo. Quem está na cadeira conta metade.
+ */
+export function waitForArea(
+  line: Line[],
+  services: Service[],
+  segment: string | null | undefined,
+  staff: { id: string; serviceAreas?: string[] }[],
+  area: QueueArea
+): number {
+  const areaFree = new Map<QueueArea, number>();
+  const staffFree = new Map<string, number>();
+  const pick = (key: QueueArea) => {
+    const free = (id: string) => Math.max(staffFree.get(id) ?? 0, areaFree.get(key) ?? 0);
+    const who = staff
+      .filter(s => key === 'OTHER' || !s.serviceAreas?.length || s.serviceAreas.includes(key))
+      .sort((a, b) => free(a.id) - free(b.id) || (a.serviceAreas?.length || 9) - (b.serviceAreas?.length || 9))[0];
+    return { who, start: who ? free(who.id) : areaFree.get(key) ?? 0 };
+  };
+  const ordered = [...line.filter(q => q.status === 'in_chair'), ...line.filter(q => q.status === 'waiting')];
+  for (const item of ordered) {
+    const key = areaOfService(item.serviceId, services, segment);
+    const minutes = services.find(s => s.id === item.serviceId)?.avgTimeMinutes ?? 30;
+    const { who, start } = pick(key);
+    const end = start + (item.status === 'in_chair' ? Math.round(minutes / 2) : minutes);
+    areaFree.set(key, end);
+    if (who) staffFree.set(who.id, end);
+  }
+  return pick(area).start;
+}

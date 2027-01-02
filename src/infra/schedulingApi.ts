@@ -170,9 +170,10 @@ export const schedulingApi = {
     barbershopId: string,
     serviceId: string,
     date: string,
-    staffId?: string
+    staffId?: string,
+    addonIds?: string[]
   ) => {
-    const qs = buildQuery({ barbershopId, serviceId, date, staffId });
+    const qs = buildQuery({ barbershopId, serviceId, date, staffId, addonIds: addonIds?.join(',') || undefined });
     return apiClient<{
       success: boolean;
       data: { time: string; staffId: string | null; durationMinutes: number }[];

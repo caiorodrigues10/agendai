@@ -293,6 +293,7 @@ export const AppointmentSchema = z.object({
    */
   serviceId: z.string().optional(),
   /** Combo escolhido (2+ serviços com preço especial). */
+    addonIds: z.array(z.string()).optional(),
   comboId: z.string().uuid('Combo inválido').optional(),
   /** Cupom (promoção por código) aplicado no agendamento. */
   couponCode: z
