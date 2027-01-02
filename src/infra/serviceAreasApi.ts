@@ -1,0 +1,25 @@
+import { API_BASE, apiClient } from './apiClient';
+import { authStorage } from './authStorage';
+
+export type ServiceArea = 'HAIR' | 'NAILS' | 'LASH';
+export interface AreaDay { dayOfWeek: number; isOpen: boolean; openTime: string; closeTime: string }
+export interface AreaConfig { area: ServiceArea; schedule: AreaDay[] }
+
+export const AREA_LABELS: Record<ServiceArea, string> = {
+  HAIR: 'Cabelo',
+  NAILS: 'Manicure e pedicure',
+  LASH: 'Cílios e sobrancelha',
+};
+
+/** Segmentos que podem juntar as três modalidades no mesmo salão. */
+export const BEAUTY_SEGMENTS = ['HAIR_SALON', 'NAIL_STUDIO', 'LASH_BROW_STUDIO', 'BEAUTY_STUDIO'];
+
+type Response = { success: boolean; data: { areas: AreaConfig[] } };
+const url = (id: string) => `/api/barbershops/${id}/areas`;
+
+export const serviceAreasApi = {
+  get: (id: string) =>
+    apiClient<Response>(url(id), 'GET', undefined, authStorage.getAccessToken() || ''),
+  save: (id: string, areas: AreaConfig[]) =>
+    apiClient<Response>(url(id), 'PUT', { areas }, authStorage.getAccessToken() || ''),
+};

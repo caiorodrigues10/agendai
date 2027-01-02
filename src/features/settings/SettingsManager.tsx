@@ -11,6 +11,7 @@ import { ShopCityField } from './ShopCityField';
 import { WeatherForecastCard } from './WeatherForecastCard';
 import { AppointmentPolicySection } from './AppointmentPolicySection';
 import { SalonWhatsAppPanel } from './SalonWhatsAppPanel';
+import { ServiceAreas } from '../shop/ServiceAreas';
 import { BusinessSegmentSection } from './BusinessSegmentSection';
 import { OperationModeSection } from './OperationModeSection';
 import { SocialLinksSection } from './SocialLinksSection';
@@ -319,6 +320,8 @@ const ShopSettingsForm: React.FC<SettingsManagerProps> = ({
               <WeatherForecastCard barbershopId={barbershopId} settings={settings} />
 
               <BusinessSegmentSection settings={settings} onNotify={onNotify} onSave={onSave} />
+
+              <ServiceAreas barbershopId={barbershopId} segment={settings.businessSegment} />
             </div>
           )}
 

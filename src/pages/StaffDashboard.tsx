@@ -10,6 +10,7 @@ import { useSubscription } from '../contexts/SubscriptionContext';
 import { useBarbershopFilters } from '../contexts/BarbershopFiltersContext';
 import { ListSkeleton } from '../components/patterns/skeletons';
 import { usePermissions } from '../hooks/usePermissions';
+import { ServiceAreas } from '../features/shop/ServiceAreas';
 import { useOnboardingStatus } from '../hooks/useOnboardingStatus';
 import {
   useStaffDashboardFeedback,
@@ -106,6 +107,9 @@ export const StaffDashboard: React.FC = () => {
 
   return (
     <>
+      {user?.role === 'OWNER' && (
+        <ServiceAreas prompt barbershopId={barbershopId} segment={businessSegment} />
+      )}
       <AppLayout
         user={user}
         logoUrl={settings?.logoUrl}

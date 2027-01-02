@@ -223,6 +223,7 @@ export const ServiceSchema = z.object({
   commissionPercent: z.number({ invalid_type_error: 'Comissão inválida' }).min(0).max(100),
   /** Serviço interno (audiência, diligência) não aparece na agenda pública. */
   publicBookable: z.boolean().default(true),
+  area: z.enum(['HAIR', 'NAILS', 'LASH']).nullable().optional(),
 });
 
 export type ServiceFormData = z.infer<typeof ServiceSchema>;

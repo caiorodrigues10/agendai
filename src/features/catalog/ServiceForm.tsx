@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ModalShell, SectionError } from '../../components/patterns';
 import { DynamicIcon, ICON_OPTIONS } from '../../components/ui/DynamicIcon';
@@ -12,6 +12,8 @@ import {
 } from '../../components/ui/Field';
 import { SmartSelect } from '../../components/ui/SmartSelect';
 import { ServiceImage } from '../../components/ui/ServiceImage';
+import { BarbershopContext } from '../../contexts/BarbershopContext';
+import { AREA_LABELS, BEAUTY_SEGMENTS } from '../../infra/serviceAreasApi';
 import { Category } from '../../infra/categoriesApi';
 import { ServiceFormData, ServiceSchema } from '../../schemas';
 import { Service } from '../../types';
@@ -36,6 +38,8 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
   categoriesLoading = false,
   categoriesError,
 }) => {
+  const segment = useContext(BarbershopContext)?.settings?.businessSegment;
+  const beauty = Boolean(segment && BEAUTY_SEGMENTS.includes(segment));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [selectedIcon, setSelectedIcon] = useState(initialService?.icon || 'Scissors');
@@ -61,6 +65,7 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
       icon: initialService?.icon || 'Scissors',
       commissionPercent: initialService?.commissionPercent ?? 0,
       publicBookable: initialService?.publicBookable ?? true,
+      area: initialService?.area ?? null,
     },
   });
 
@@ -127,6 +132,23 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
             </div>
           </Field>
 
+          {beauty && (
+            <Field label="Modalidade" hint="Define em qual horário o serviço pode ser marcado.">
+              <Controller
+                name="area"
+                control={control}
+                render={({ field }) => (
+                  <SmartSelect
+                    aria-label="Modalidade"
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    placeholder="Horário geral do salão"
+                    options={Object.entries(AREA_LABELS).map(([value, label]) => ({ value, label }))}
+                  />
+                )}
+              />
+            </Field>
+          )}
           <Field label="Categoria" error={categoriesError || errors.categoryId?.message}>
             <Controller
               name="categoryId"

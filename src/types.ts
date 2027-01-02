@@ -11,6 +11,7 @@ export interface Service {
   commissionPercent?: number;
   /** Agendável pelo cliente na agenda pública (padrão true). */
   publicBookable?: boolean;
+  area?: 'HAIR' | 'NAILS' | 'LASH' | null;
   /** A API devolve serviços inativos também; `undefined` conta como ativo. */
   active?: boolean;
 }
