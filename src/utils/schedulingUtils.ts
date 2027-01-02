@@ -275,6 +275,9 @@ export function mapAppointmentFromApi(raw: AppointmentResponse): Appointment {
     serviceDurationMinutes: raw.serviceDurationMinutes,
     clientId: raw.clientId ?? null,
     clientPackageId: raw.clientPackageId ?? null,
+    ...(raw.comboId && {
+      comboServiceIds: (raw.items ?? []).flatMap(item => (item.serviceId ? [item.serviceId] : [])),
+    }),
     reservedProducts: Array.isArray(raw.reservedProducts) ? raw.reservedProducts : [],
     referenceImagesCount: Number(raw.referenceImagesCount) || 0,
   };

@@ -33,6 +33,8 @@ import {
   TeamMemberFormData,
   TeamMemberSchema,
 } from '../../schemas';
+import { AREA_LABELS } from '../../infra/serviceAreasApi';
+import { MemberAreas, useTeamAreas } from './MemberAreas';
 import { EmployeePermission, StaffMember } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { registeredPhone } from '../../utils/phoneDisplay';
@@ -55,6 +57,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
   currentAdminId,
 }) => {
   const [isAdding, setIsAdding] = useState(false);
+  const teamAreas = useTeamAreas(staff.length);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorToast, setErrorToast] = useState<string | null>(null);
@@ -408,6 +411,13 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                         <span className="whitespace-nowrap">{phone}</span>
                       </p>
                     )}
+                    {teamAreas.offered.length > 1 && teamAreas.byMember[member.id] && (
+                      <p className="mt-1 text-xs text-text-secondary">
+                        Atende: {teamAreas.byMember[member.id].length
+                          ? teamAreas.byMember[member.id].map(area => AREA_LABELS[area]).join(', ')
+                          : 'todas as modalidades'}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -490,6 +500,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                       ? 'Administrador da plataforma com acesso total.'
                       : 'Como dono, você tem acesso completo ao painel e às configurações do salão.'}
                   </p>
+                  <MemberAreas team={teamAreas} memberId={member.id} />
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link
                       to="/app/profile"
@@ -516,6 +527,7 @@ export const TeamManager: React.FC<TeamManagerProps> = ({
                   className="animate-fade-in-down space-y-3 border-t border-border px-3 pb-3 pt-3"
                 >
                   <p className="text-2xs font-bold uppercase text-text-muted">Editar dados</p>
+                  <MemberAreas team={teamAreas} memberId={member.id} />
                   <Field label="Nome" error={editForm.formState.errors.name?.message}>
                     <input
                       type="text"

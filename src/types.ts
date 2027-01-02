@@ -56,6 +56,8 @@ export interface Appointment {
   serviceDurationMinutes?: number;
   clientId?: string | null;
   clientPackageId?: string | null;
+  /** Só em combo: todos os serviços reservados. */
+  comboServiceIds?: string[];
   reservedProducts?: {
     id: string;
     productId: string;
@@ -84,6 +86,8 @@ export interface AppointmentResponse extends Omit<
   date: string | Date;
   createdAt?: string | number;
   status?: Uppercase<Appointment['status']> | Appointment['status'];
+  comboId?: string | null;
+  items?: Array<{ serviceId?: string | null }>;
 }
 
 export interface DaySchedule {

@@ -22,6 +22,8 @@ const url = (id: string) => `/api/barbershops/${id}/areas`;
 export const serviceAreasApi = {
   get: (id: string) =>
     apiClient<Response>(url(id), 'GET', undefined, authStorage.getAccessToken() || ''),
+  saveStaff: (id: string, userId: string, areas: ServiceArea[]) =>
+    apiClient<Response>(`${url(id)}/staff/${userId}`, 'PUT', { areas }, authStorage.getAccessToken() || ''),
   save: (id: string, areas: AreaConfig[], staff?: Array<Pick<AreaStaff, 'id' | 'areas'>>) =>
     apiClient<Response>(url(id), 'PUT', { areas, staff }, authStorage.getAccessToken() || ''),
 };

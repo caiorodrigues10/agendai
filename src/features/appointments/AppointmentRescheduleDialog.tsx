@@ -25,9 +25,10 @@ const formatDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateStrin
 export function AppointmentRescheduleDialog({ appointment, staff, onClose, onDone }: Props) {
   const { rescheduleAppointment } = useScheduling();
   const currentDate = calendarDateKey(appointment.date);
-  const service = useContext(BarbershopContext)?.services.find(s => s.id === appointment.serviceId);
-  // Só quem atende a modalidade do serviço.
-  const eligible = staffForServices(staff, [service]);
+  const services = useContext(BarbershopContext)?.services;
+  // Só quem atende a modalidade do serviço (no combo, as de todos os serviços).
+  const bookedIds = appointment.comboServiceIds?.length ? appointment.comboServiceIds : [appointment.serviceId];
+  const eligible = staffForServices(staff, bookedIds.map(id => services?.find(s => s.id === id)));
   const [date, setDate] = useState(currentDate < todayISO() ? todayISO() : currentDate);
   const [staffId, setStaffId] = useState(() => {
     const current = appointment.staffId ?? '';
