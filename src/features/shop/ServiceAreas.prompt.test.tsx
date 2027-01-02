@@ -53,4 +53,11 @@ describe('configuração de modalidades', () => {
     fireEvent.click(within(camila).getByLabelText('Cabelo'));
     expect(save).toBeEnabled();
   });
+
+  it('na fila, mostra só o botão e abre a janela', async () => {
+    vi.spyOn(serviceAreasApi, 'get').mockResolvedValue({ success: true, data: { areas: [], staff: [] } });
+    render(<ServiceAreas compact barbershopId="loja" segment="NAIL_STUDIO" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Configurar modalidades' }));
+    expect(await screen.findByRole('button', { name: 'Salvar modalidades' })).toBeInTheDocument();
+  });
 });

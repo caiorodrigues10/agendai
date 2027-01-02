@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { LuUserPlus } from 'react-icons/lu';
 import { ShopFloorControls } from '../shop';
+import { ServiceAreas } from '../shop/ServiceAreas';
 import { QueueTabs } from '../shop/QueueTabs';
 import { areaOfService, useShopAreas, type AreaTab } from '../shop/queueAreas';
 import { useBarbershop } from '../../contexts/BarbershopContext';
@@ -146,7 +147,10 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
                 {queueStale ? 'Sem atualização' : 'Atualizando sozinha'}
               </span>
             </div>
-            {addButton}
+            <div className="flex flex-wrap items-center gap-2">
+              {isOwnerOrAdmin && <ServiceAreas compact barbershopId={barbershopId} segment={segment} />}
+              {addButton}
+            </div>
           </div>
           {queueList(area)}
         </section>

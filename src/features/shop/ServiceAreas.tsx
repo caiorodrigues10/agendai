@@ -212,11 +212,13 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
  * `prompt`: abre uma vez para o dono que ainda não respondeu (logo após o cadastro).
  * Sem `prompt`: seção em Configurações, com um botão que reabre a mesma janela.
  */
-export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: string | null; prompt?: boolean }> = ({
-  barbershopId,
-  segment,
-  prompt,
-}) => {
+export const ServiceAreas: React.FC<{
+  barbershopId?: string | null;
+  segment?: string | null;
+  prompt?: boolean;
+  /** Só o botão, para a tela da fila. */
+  compact?: boolean;
+}> = ({ barbershopId, segment, prompt, compact }) => {
   const [areas, setAreas] = useState<AreaConfig[] | null>(null);
   const [team, setTeam] = useState<AreaStaff[]>([]);
   const [closed, setClosed] = useState(false);
@@ -227,16 +229,21 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
     let active = true;
     setAreas(null);
     if (!enabled) return;
-    serviceAreasApi
-      .get(barbershopId!)
-      .then(response => {
-        if (!active) return;
-        setTeam(response.data.staff ?? []);
-        setAreas(response.data.areas);
-      })
-      .catch(() => undefined);
+    const load = () =>
+      serviceAreasApi
+        .get(barbershopId!)
+        .then(response => {
+          if (!active) return;
+          setTeam(response.data.staff ?? []);
+          setAreas(response.data.areas);
+        })
+        .catch(() => undefined);
+    void load();
+    // Salvou em outra tela: não reabrir com dados antigos.
+    window.addEventListener('agendai:staff-changed', load);
     return () => {
       active = false;
+      window.removeEventListener('agendai:staff-changed', load);
     };
   }, [barbershopId, enabled]);
 
@@ -263,6 +270,21 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
       }
     />
   );
+
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-accent"
+          onClick={() => setEditing(true)}
+        >
+          Configurar modalidades
+        </button>
+        {editing && modal('Modalidades do salão', () => setEditing(false))}
+      </>
+    );
+  }
 
   if (!prompt) {
     return (
