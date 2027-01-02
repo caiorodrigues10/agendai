@@ -48,6 +48,7 @@ export interface RegisterPayload {
   marketingOptIn?: boolean;
   lgpdConsent: boolean;
   schedule?: { dayOfWeek: number; isOpen: boolean; openTime: string; closeTime: string }[];
+  serviceAreas?: ('HAIR' | 'NAILS' | 'LASH')[];
 }
 
 export type RegisterWithGooglePayload = Omit<RegisterPayload, 'email' | 'password'> & {

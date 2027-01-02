@@ -63,7 +63,14 @@ import { plansApi, Plan } from '../infra/plansApi';
 import { subscriptionsApi } from '../infra/subscriptionsApi';
 import { needsPaywallAfterAuth } from '../utils/subscriptionPaywall';
 import { TrialExpiredPaywallModal } from '../features/subscription';
-import { RegisterStepper, type RegisterStep } from '../features/auth/register/RegisterStepper';
+import {
+  RegisterStepper,
+  REGISTER_STEPS,
+  REGISTER_STEPS_WITH_AREAS,
+  type RegisterStep,
+} from '../features/auth/register/RegisterStepper';
+import { AreaPicker, defaultAreas } from '../features/auth/register/AreaPicker';
+import { BEAUTY_SEGMENTS, type ServiceArea } from '../infra/serviceAreasApi';
 import { BrandPanel } from '../features/auth/BrandPanel';
 import { getSegmentConfig, shopNounPossessive } from '../shared/segments';
 import { NEW_PASSWORD_RULE_HINT } from '../utils/passwordPolicy';
@@ -95,6 +102,10 @@ const REGISTER_STEP_COPY: Record<RegisterStep, { title: string; subtitle: string
   2: {
     title: 'Qual é o seu negócio?',
     subtitle: 'Isso deixa textos, serviços e horários do seu jeito.',
+  },
+  2.5: {
+    title: 'O que seu salão oferece?',
+    subtitle: 'Marque tudo o que você atende. Dá para mudar depois.',
   },
   3: {
     title: 'Agora, os dados do negócio',
@@ -175,6 +186,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const { user, loading, restoreFailed, login, loginWithGoogle, loginWithSavedAccount, forgetSavedAccount, register: registerUser, registerWithGoogle } = useAuth();
   const [tab, setTab] = useState<Tab>(mode);
   const [registerStep, setRegisterStep] = useState<RegisterStep>(1);
+  /** Modalidades marcadas; guarda o segmento para voltar ao padrão se ele mudar. */
+  const [areaChoice, setAreaChoice] = useState<{ segment: string; areas: ServiceArea[] } | null>(null);
   const [themePreset, setThemePreset] = useState<string>(DEFAULT_FEMININE);
   const [studioOpen, setStudioOpen] = useState(false);
   /** Preenchido na tela de visual; vazio = ainda falta escolher. */
@@ -532,6 +545,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
     showErrorToast(message);
   };
 
+  const segmentNow = registerForm.watch('businessSegment') ?? '';
+  const hasAreas = BEAUTY_SEGMENTS.includes(segmentNow);
+  const areas = areaChoice?.segment === segmentNow ? areaChoice.areas : defaultAreas(segmentNow);
+  const registerSteps = hasAreas ? REGISTER_STEPS_WITH_AREAS : REGISTER_STEPS;
+  const stepIndex = registerSteps.findIndex(item => item.step === registerStep);
+  const previousStep = registerSteps[stepIndex - 1]?.step ?? 1;
+
   const goToRegisterStep = async (target: RegisterStep) => {
     if (target <= registerStep) {
       setRegisterStep(target);
@@ -563,6 +583,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
         showStepError(RegisterStep2Schema);
         return;
       }
+    }
+    if (registerStep === 2.5 && areas.length === 0) {
+      showErrorToast('Marque pelo menos uma opção.');
+      return;
     }
     setRegisterStep(target);
   };
@@ -609,7 +633,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
       // Só OTHER leva o texto livre; nos demais segmentos o campo é ignorado.
       const businessSegmentOther =
         data.businessSegment === 'OTHER' ? data.businessSegmentOther?.trim() || undefined : undefined;
-      const visual = isFeminineSegment(data.businessSegment) ? { themePreset: chosen ?? themePreset } : {};
+      const visual = {
+        ...(isFeminineSegment(data.businessSegment) ? { themePreset: chosen ?? themePreset } : {}),
+        ...(hasAreas && areas.length ? { serviceAreas: areas } : {}),
+      };
       const result =
         data.authMethod === 'google'
           ? await registerWithGoogle({
@@ -719,6 +746,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
   const switchTab = (next: Tab) => {
     setTab(next);
     setRegisterStep(1);
+    setAreaChoice(null);
     setRegisterFieldsUnlocked(false);
     resetGoogleRegisterMode();
     setScheduleDays({
@@ -921,7 +949,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
             )}
 
             {tab === 'register' && !registerVerificationEmail && (
-              <RegisterStepper current={registerStep} onStepClick={step => void goToRegisterStep(step)} />
+              <RegisterStepper current={registerStep} steps={registerSteps} onStepClick={step => void goToRegisterStep(step)} />
             )}
 
             {tab === 'register' && !registerVerificationEmail && pendingReferral && (
@@ -1175,7 +1203,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                   onSubmit={e => {
                     e.preventDefault();
                     if (registerStep < 3) {
-                      void goToRegisterStep((registerStep + 1) as RegisterStep);
+                      void goToRegisterStep(registerSteps[stepIndex + 1].step);
                       return;
                     }
                     void registerForm.handleSubmit(handleRegister, errors => {
@@ -1377,6 +1405,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                         <button
                           type="button"
                           onClick={() => setRegisterStep(1)}
+                          className="flex-1 min-h-12 max-sm:min-h-14 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft size={14} />
+                          Voltar
+                        </button>
+                        <button type="submit" className={`${primaryBtn} flex-[1.4]`}>
+                          Continuar
+                          <ArrowRight
+                            size={14}
+                            className="transition-transform group-hover/btn:translate-x-1"
+                          />
+                        </button>
+                      </div>
+                    </>
+                  ) : registerStep === 2.5 ? (
+                    <>
+                      <AreaPicker
+                        value={areas}
+                        onChange={next => setAreaChoice({ segment: segmentNow, areas: next })}
+                      />
+
+                      <div className={stickyActions}>
+                        <button
+                          type="button"
+                          onClick={() => setRegisterStep(previousStep)}
                           className="flex-1 min-h-12 max-sm:min-h-14 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
                           <ArrowLeft size={14} />
@@ -1649,7 +1702,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ mode = 'login' }) => {
                       <div className={stickyActions}>
                         <button
                           type="button"
-                          onClick={() => setRegisterStep(2)}
+                          onClick={() => setRegisterStep(previousStep)}
                           className="flex-1 min-h-12 max-sm:min-h-14 py-3.5 rounded-xl border border-border bg-bg text-text-secondary hover:text-text-primary hover:border-border-strong font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
                           <ArrowLeft size={14} />

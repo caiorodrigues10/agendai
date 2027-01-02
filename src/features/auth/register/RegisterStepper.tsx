@@ -1,7 +1,8 @@
 import React from 'react';
 import { LuCheck as Check } from 'react-icons/lu';
 
-export type RegisterStep = 1 | 2 | 3;
+/** 2.5 = modalidades: só existe para salão de beleza, entre o segmento e o negócio. */
+export type RegisterStep = 1 | 2 | 2.5 | 3;
 
 export interface RegisterStepItem {
   step: RegisterStep;
@@ -13,6 +14,13 @@ export const REGISTER_STEPS: RegisterStepItem[] = [
   { step: 1, label: 'Seus dados' },
   { step: 2, label: 'Segmento' },
   { step: 3, label: 'Seu negócio' },
+];
+
+export const REGISTER_STEPS_WITH_AREAS: RegisterStepItem[] = [
+  REGISTER_STEPS[0],
+  REGISTER_STEPS[1],
+  { step: 2.5, label: 'Serviços' },
+  REGISTER_STEPS[2],
 ];
 
 interface RegisterStepperProps {
@@ -32,18 +40,21 @@ export const RegisterStepper: React.FC<RegisterStepperProps> = ({
   steps = REGISTER_STEPS,
   onStepClick,
 }) => {
-  const progress = (current - 1) / (steps.length - 1);
+  const position = steps.findIndex(item => item.step === current);
+  const progress = position / (steps.length - 1);
+  const inset = 50 / steps.length;
+  const compact = steps.length > 3;
 
   return (
     <nav aria-label="Etapas do cadastro" className="relative mb-6 w-full px-2">
-      <div aria-hidden className="absolute left-[12%] right-[12%] top-4 h-px bg-border" />
+      <div aria-hidden className="absolute top-4 h-px bg-border" style={{ left: `${inset}%`, right: `${inset}%` }} />
       <div
         aria-hidden
-        className="absolute left-[12%] top-4 h-px bg-accent transition-all duration-500"
-        style={{ width: `calc((100% - 24%) * ${progress})` }}
+        className="absolute top-4 h-px bg-accent transition-all duration-500"
+        style={{ left: `${inset}%`, width: `${(100 - inset * 2) * progress}%` }}
       />
       <ol className="relative flex flex-wrap items-start justify-between">
-        {steps.map(item => {
+        {steps.map((item, index) => {
           const complete = current > item.step;
           const active = current === item.step;
           const clickable = complete && !!onStepClick;
@@ -56,10 +67,12 @@ export const RegisterStepper: React.FC<RegisterStepperProps> = ({
                     : 'border-border bg-bg text-text-muted'
                 }`}
               >
-                {complete ? <Check size={14} /> : item.step}
+                {complete ? <Check size={14} /> : index + 1}
               </div>
               <span
-                className={`max-w-full break-words text-center text-xs font-bold uppercase tracking-wider ${
+                className={`max-w-full break-words text-center font-bold uppercase ${
+                  compact ? 'text-[10px] sm:text-xs sm:tracking-wider' : 'text-xs tracking-wider'
+                } ${
                   active ? 'text-text-primary' : 'text-text-muted'
                 }`}
               >
@@ -72,25 +85,25 @@ export const RegisterStepper: React.FC<RegisterStepperProps> = ({
             <li
               key={item.step}
               aria-current={active ? 'step' : undefined}
-              className="flex w-1/3 min-w-0 flex-col items-center gap-2"
+              className="flex min-w-0 flex-1 flex-col items-center gap-2"
             >
               {clickable ? (
                 <button
                   type="button"
                   onClick={() => onStepClick?.(item.step)}
-                  className="flex min-w-0 max-w-full flex-col items-center gap-2 rounded-lg px-2 py-1 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
+                  className="flex min-w-0 max-w-full flex-col items-center gap-2 rounded-lg px-0.5 py-1 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
                 >
                   {body}
                 </button>
               ) : (
-                <div className="flex min-w-0 max-w-full flex-col items-center gap-2 px-2 py-1">{body}</div>
+                <div className="flex min-w-0 max-w-full flex-col items-center gap-2 px-0.5 py-1">{body}</div>
               )}
             </li>
           );
         })}
       </ol>
       <p className="mt-2 text-center text-xs font-bold uppercase tracking-wider text-text-muted">
-        Etapa {current} de {steps.length}
+        Etapa {position + 1} de {steps.length}
       </p>
     </nav>
   );
