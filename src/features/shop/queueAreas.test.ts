@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Service } from '../../types';
-import { areaOfService, toGlobalInsertAt } from './queueAreas';
+import { areaOfService, toGlobalInsertAt, waitForArea } from './queueAreas';
 
 const services = [{ id: 'unha' }, { id: 'cilios', area: 'LASH' }] as Service[];
 
@@ -18,5 +18,16 @@ describe('fila por modalidade', () => {
     expect(toGlobalInsertAt(all, nails, 'n3', 1)).toBe(2);
     expect(toGlobalInsertAt(all, nails, 'n1', 2)).toBe(4);
     expect(toGlobalInsertAt(all, ['l1', 'l2'], 'l1', 1)).toBe(3);
+  });
+});
+
+describe('espera com a dona', () => {
+  it('conta a dona sem modalidade marcada junto com a equipe', () => {
+    const line = [{ status: 'waiting', serviceId: 'unha' }];
+    const staff = [
+      { id: 'dona', serviceAreas: [], role: 'OWNER' },
+      { id: 'ana', serviceAreas: ['NAILS'], role: 'EMPLOYEE' },
+    ];
+    expect(waitForArea(line, services, 'NAIL_STUDIO', staff, 'NAILS')).toBe(0);
   });
 });

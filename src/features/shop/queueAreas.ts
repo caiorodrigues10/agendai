@@ -76,8 +76,8 @@ type Line = { status: string; serviceId: string };
 
 /**
  * Espera de quem entrasse agora numa fila. No salão de beleza cada profissional
- * atende um por vez (duas na mesma modalidade, em paralelo); a dona sem
- * modalidade marcada não conta quando há outras. Quem está na cadeira conta metade.
+ * atende um por vez (duas na mesma modalidade, em paralelo); a dona conta como
+ * as outras. Quem está na cadeira conta metade.
  */
 export function waitForArea(
   line: Line[],
@@ -89,13 +89,12 @@ export function waitForArea(
   const areaFree = new Map<QueueArea, number>();
   const staffFree = new Map<string, number>();
   const parallel = BEAUTY_SEGMENTS.includes(segment ?? '');
-  const working = parallel ? staff.filter(s => s.role !== 'OWNER' || s.serviceAreas?.length) : staff;
   const pick = (key: QueueArea) => {
     const free = (id: string) => Math.max(staffFree.get(id) ?? 0, parallel ? 0 : areaFree.get(key) ?? 0);
     const does = (s: { serviceAreas?: string[] }) =>
       key === 'OTHER' || !s.serviceAreas?.length || s.serviceAreas.includes(key);
-    const first = working.filter(does);
-    const who = (first.length ? first : staff.filter(does))
+    const who = staff
+      .filter(does)
       .sort((a, b) => free(a.id) - free(b.id) || (a.serviceAreas?.length || 9) - (b.serviceAreas?.length || 9))[0];
     return { who, start: who ? free(who.id) : areaFree.get(key) ?? 0 };
   };
