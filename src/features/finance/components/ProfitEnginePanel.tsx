@@ -14,6 +14,7 @@ import {
   type ChartConfig,
 } from '../../../components/ui/chart';
 import { ApiError } from '../../../infra/apiClient';
+import { AreaRevenueCard } from './AreaRevenueCard';
 import {
   profitApi,
   type ProfitEntry,
@@ -452,6 +453,8 @@ export const ProfitEnginePanel: React.FC<ProfitEnginePanelProps> = ({
           </div>
         )}
       </div>
+
+      <AreaRevenueCard barbershopId={barbershopId} period={period} />
 
       {hasData && (
         <div className="space-y-3">

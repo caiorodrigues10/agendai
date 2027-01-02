@@ -389,6 +389,25 @@ export const BarbershopProvider: React.FC<{ children: ReactNode }> = ({ children
     setServices(prev => prev.filter(s => s.id !== id));
   };
 
+  // Outra tela mudou a equipe (ex.: quem atende cada modalidade): recarrega sem F5.
+  useEffect(() => {
+    if (!barbershopId) return;
+    let active = true;
+    const reload = () => {
+      barbershopApi
+        .listStaff(barbershopId)
+        .then(data => {
+          if (active && Array.isArray(data)) setStaff((data as Record<string, unknown>[]).map(mapStaffFromApi));
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener('agendai:staff-changed', reload);
+    return () => {
+      active = false;
+      window.removeEventListener('agendai:staff-changed', reload);
+    };
+  }, [barbershopId]);
+
   const updateTeam = async (team: StaffMember[]) => {
     if (!barbershopId) return;
     const revision = shopRevision.current;

@@ -72,6 +72,7 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
         staff.map(({ id, areas }) => ({ id, areas }))
       );
       setMessage('Modalidades salvas.');
+      window.dispatchEvent(new Event('agendai:staff-changed'));
       onSaved(response.data.areas);
     } catch (error) {
       setMessage(getErrorMessage(error, 'Não foi possível salvar as modalidades.'));

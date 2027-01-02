@@ -12,6 +12,7 @@ import { useBarbershop } from '../contexts/BarbershopContext';
 import { useBarbershopFilters } from '../contexts/BarbershopFiltersContext';
 import { useScheduling } from '../contexts/SchedulingContext';
 import { ShopPageTheme, usePageTheme } from '../features/appearance';
+import { AreaHours } from '../features/shop/AreaHours';
 import { AppointmentScheduler } from '../features/appointments/AppointmentScheduler';
 // Import direto do módulo (sem barrel): a barrel {features/clients} puxava
 // ClientsTab → CrmIntelligencePanel → ui/chart (77,9 kB) para o chunk da fila.
@@ -285,6 +286,7 @@ export const PublicHome: React.FC = () => {
 
       <div className="@container">
         <main className="mx-auto max-w-md px-4 pt-6 @min-[640px]:max-w-xl @min-[768px]:max-w-3xl @min-[1024px]:max-w-4xl">
+          <AreaHours barbershopId={barbershopId} />
           <Tabs<PublicTab>
             ariaLabel="Navegação do salão"
             className="[&>button]:flex-1"
