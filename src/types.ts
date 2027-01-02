@@ -219,6 +219,8 @@ export interface StaffMember {
   emailVerified?: boolean;
   avatarUrl?: string | null;
   phone?: string | null;
+  /** Modalidades que atende. Vazio = todas. */
+  serviceAreas?: Array<'HAIR' | 'NAILS' | 'LASH'>;
   permissions?: EmployeePermission[];
   /** Permissões internas do painel master (MASTER_ADMIN). Vazio = acesso total. */
   internalPermissions?: string[];

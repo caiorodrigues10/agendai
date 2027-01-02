@@ -74,6 +74,9 @@ export function mapStaffFromApi(raw: Record<string, unknown>): StaffMember {
     avatarUrl: raw.avatarUrl ? String(raw.avatarUrl) : null,
     permissions,
     phone: raw.phone ? String(raw.phone) : null,
+    ...(Array.isArray(raw.serviceAreas)
+      ? { serviceAreas: raw.serviceAreas as StaffMember['serviceAreas'] }
+      : {}),
   };
 }
 

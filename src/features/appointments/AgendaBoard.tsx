@@ -9,6 +9,8 @@ import type { Appointment } from '../../types';
 import { getErrorMessage } from '../../utils/errorMessage';
 import { formatDateISO, getServiceName, getStaffName } from '../../utils/schedulingUtils';
 import { buildWhatsAppUrl } from '../../utils/whatsappUtils';
+import type { ServiceArea } from '../../infra/serviceAreasApi';
+import { AreaChips } from '../shop/areaFilter';
 import { ImportDataShortcut } from '../dataImport';
 import { QuickEntry, type EntryMode } from '../today/QuickEntry';
 import type { AppointmentCalendar as Old } from './AppointmentCalendar';
@@ -42,6 +44,7 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
   const [open, setOpen] = useState(false);
   const loaded = React.useRef('');
   const [staffId, setStaffId] = useState(p.currentUserRole === 'EMPLOYEE' ? p.currentUserId ?? '' : '');
+  const [area, setArea] = useState<ServiceArea | ''>('');
   const [list, setList] = useState<Appointment[]>([]);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
@@ -97,7 +100,7 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
   }, []);
 
   const of = (d: string) => list
-    .filter(a => a.date.slice(0, 10) === d && a.status !== 'cancelled' && (!staffId || a.staffId === staffId))
+    .filter(a => a.date.slice(0, 10) === d && a.status !== 'cancelled' && (!staffId || a.staffId === staffId) && (!area || p.services.find(s => s.id === a.serviceId)?.area === area))
     .sort((a, b) => a.time.localeCompare(b.time));
   const shown = of(date);
   const total = days.filter(d => view !== 'month' || d.slice(0, 7) === date.slice(0, 7)).reduce((n, d) => n + of(d).length, 0);
@@ -216,6 +219,8 @@ export const AppointmentCalendar = (p: React.ComponentProps<typeof Old> & { quic
           </select>
         )}
       </div>
+
+      <AreaChips services={p.services} value={area} onChange={setArea} />
 
       {state === 'error' && (
         <p role="alert" className="text-sm text-danger">Não foi possível carregar. <button type="button" className="font-bold underline" onClick={() => setRetry(n => n + 1)}>Tentar de novo</button></p>

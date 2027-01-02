@@ -21,6 +21,8 @@ import { DynamicIcon } from '../../components/ui/DynamicIcon';
 import { ServiceImage } from '../../components/ui/ServiceImage';
 import { toLocalISO } from '../../components/ui/ThemedCalendar';
 import { BookingCalendar } from './BookingCalendar';
+import { AreaChips, staffForServices } from '../shop/areaFilter';
+import type { ServiceArea } from '../../infra/serviceAreasApi';
 import { DayCarousel } from './DayCarousel';
 import { Avatar } from '../../components/ui/Avatar';
 import type { PublicSaleProduct } from '../../infra/productsApi';
@@ -201,6 +203,20 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
 
   const selectedService = services.find(s => s.id === selectedServiceId);
 
+  const [area, setArea] = useState<ServiceArea | ''>('');
+  // Só quem atende a modalidade do serviço (ou de todos os serviços do combo).
+  const eligibleStaff = useMemo(() => {
+    const combo = offers?.combos.find(item => item.id === selectedComboId);
+    const ids = combo ? combo.services.map(item => item.id) : [selectedServiceId];
+    return staffForServices(staff, ids.map(id => services.find(s => s.id === id)));
+  }, [staff, services, offers, selectedComboId, selectedServiceId]);
+  useEffect(() => {
+    if (selectedStaffId && selectedStaffId !== 'any' && !eligibleStaff.some(m => m.id === selectedStaffId)) {
+      setValue('staffId', 'any', { shouldValidate: true });
+      setValue('time', '', { shouldValidate: false });
+    }
+  }, [eligibleStaff, selectedStaffId, setValue]);
+
   // Duração do que será agendado: o combo ocupa a soma dos serviços, não 30 min.
   const selectedDuration = useMemo(() => {
     const combo = selectedComboId
@@ -230,7 +246,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
     if (availableSlots) return availableSlots;
     if (!occupancyReady) return [];
     return slots.filter(slot =>
-      isSlotAvailable(slot, selectedStaffId, occupancy, staff.length, selectedDuration)
+      isSlotAvailable(slot, selectedStaffId, occupancy, eligibleStaff.length, selectedDuration)
     );
   }, [
     date,
@@ -613,8 +629,9 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
           {/* 1. Serviço */}
           <section className="animate-fade-in" aria-labelledby="booking-service-title">
             <SectionHeader id="booking-service-title" title="Serviço" done={serviceDone} />
+            <AreaChips services={services} value={area} onChange={setArea} />
             <div className="grid grid-cols-1 gap-2.5">
-              {services.map(service => {
+              {services.filter(service => !area || service.area === area).map(service => {
                 const selected = selectedServiceId === service.id && !selectedComboId;
                 return (
                   <button
@@ -748,7 +765,7 @@ export const AppointmentScheduler: React.FC<AppointmentSchedulerProps> = ({
                   Qualquer um
                 </span>
               </button>
-              {staff.map(member => (
+              {eligibleStaff.map(member => (
                 <button
                   key={member.id}
                   type="button"

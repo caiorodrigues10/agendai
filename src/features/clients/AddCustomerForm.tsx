@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useEffect } from 'react';
+import { AreaChips } from '../shop/areaFilter';
+import type { ServiceArea } from '../../infra/serviceAreasApi';
 import { useForm, useWatch } from 'react-hook-form';
 import {
   LuCircleAlert as AlertCircle,
@@ -62,6 +64,8 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
     () => services.filter(service => service.active !== false),
     [services]
   );
+
+  const [area, setArea] = React.useState<ServiceArea | ''>('');
 
   const {
     register,
@@ -286,7 +290,8 @@ export const AddCustomerForm: React.FC<AddCustomerFormProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3">
-                {availableServices.map(service => (
+                <AreaChips services={availableServices} value={area} onChange={setArea} />
+                {availableServices.filter(service => !area || service.area === area).map(service => (
                   <ServiceCard
                     key={service.id}
                     service={service}

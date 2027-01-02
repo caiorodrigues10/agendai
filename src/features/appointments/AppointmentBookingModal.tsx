@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { staffForServices } from '../shop/areaFilter';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Service, StaffMember, ShopSettings, SalonClient, ClientPackage } from '../../types';
@@ -218,14 +219,24 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
     setValue('serviceId', serviceId, { shouldValidate: true });
   };
 
+  const eligibleStaff = useMemo(
+    () => staffForServices(staff, [services.find(item => item.id === selectedServiceId)]),
+    [staff, services, selectedServiceId]
+  );
+  useEffect(() => {
+    if (selectedStaffId && selectedStaffId !== 'any' && !eligibleStaff.some(m => m.id === selectedStaffId)) {
+      setValue('staffId', 'any', { shouldValidate: true });
+    }
+  }, [eligibleStaff, selectedStaffId, setValue]);
+
   const isDateClosed = !date || isShopDayClosed(new Date(date + 'T12:00:00'), settings);
 
   const timeSlots = useMemo(() => {
     if (!date || isDateClosed) return [];
     // Madrugada herdada de ontem (expediente que passa da meia-noite) + expediente de hoje.
     const slots = getDayTimeSlots(new Date(date + 'T12:00:00'), settings.schedule);
-    return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, staff.length));
-  }, [date, isDateClosed, settings.schedule, selectedStaffId, occupancy, staff.length]);
+    return slots.filter(slot => isSlotAvailable(slot, selectedStaffId, occupancy, eligibleStaff.length));
+  }, [date, isDateClosed, settings.schedule, selectedStaffId, occupancy, eligibleStaff.length]);
 
   useEffect(() => {
     if (time && !timeSlots.includes(time)) {
@@ -447,7 +458,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 >
                   Qualquer
                 </button>
-                {staff.map(member => (
+                {eligibleStaff.map(member => (
                   <button
                     key={member.id}
                     type="button"

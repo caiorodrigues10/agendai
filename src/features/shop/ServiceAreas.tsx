@@ -4,6 +4,7 @@ import {
   AREA_LABELS,
   AreaConfig,
   AreaDay,
+  AreaStaff,
   BEAUTY_SEGMENTS,
   ServiceArea,
   serviceAreasApi,
@@ -24,14 +25,24 @@ interface Props {
   barbershopId: string;
   segment: string;
   initial: AreaConfig[];
+  team?: AreaStaff[];
   onSaved: (areas: AreaConfig[]) => void;
 }
 
-export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initial, onSaved }) => {
+export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initial, team = [], onSaved }) => {
   const main = MAIN[segment];
   const [areas, setAreas] = useState<AreaConfig[]>(
     initial.length ? initial : main ? [{ area: main, schedule: defaultWeek() }] : []
   );
+  const [staff, setStaff] = useState<AreaStaff[]>(team);
+  const toggleStaff = (id: string, area: ServiceArea) =>
+    setStaff(list =>
+      list.map(m =>
+        m.id !== id
+          ? m
+          : { ...m, areas: m.areas.includes(area) ? m.areas.filter(a => a !== area) : [...m.areas, area] }
+      )
+    );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -55,7 +66,11 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
     setSaving(true);
     setMessage('');
     try {
-      const response = await serviceAreasApi.save(barbershopId, areas);
+      const response = await serviceAreasApi.save(
+        barbershopId,
+        areas,
+        staff.map(({ id, areas }) => ({ id, areas }))
+      );
       setMessage('Modalidades salvas.');
       onSaved(response.data.areas);
     } catch (error) {
@@ -122,6 +137,26 @@ export const ServiceAreasForm: React.FC<Props> = ({ barbershopId, segment, initi
         </fieldset>
       ))}
 
+      {areas.length > 1 && staff.length > 1 && (
+        <fieldset className="space-y-3 rounded-xl border border-border p-3">
+          <legend className="px-1 text-sm font-bold text-text-primary">Quem atende cada modalidade</legend>
+          <p className="text-sm text-text-secondary">Quem ficar sem nenhuma marcação atende todas.</p>
+          {staff.map(member => (
+            <div key={member.id} role="group" aria-label={member.name}>
+              <p className="text-sm font-semibold text-text-primary">{member.name}</p>
+              <div className="flex flex-wrap gap-x-4">
+                {areas.map(({ area }) => (
+                  <label key={area} className="flex min-h-11 items-center gap-2 text-sm text-text-primary">
+                    <input type="checkbox" checked={member.areas.includes(area)} onChange={() => toggleStaff(member.id, area)} />
+                    {AREA_LABELS[area]}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </fieldset>
+      )}
+
       {message && <p role="status" className="text-sm text-text-secondary">{message}</p>}
       <button
         type="button"
@@ -145,6 +180,7 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
   prompt,
 }) => {
   const [areas, setAreas] = useState<AreaConfig[] | null>(null);
+  const [team, setTeam] = useState<AreaStaff[]>([]);
   const [closed, setClosed] = useState(false);
   const enabled = Boolean(barbershopId && segment && BEAUTY_SEGMENTS.includes(segment));
 
@@ -154,7 +190,11 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
     if (!enabled) return;
     serviceAreasApi
       .get(barbershopId!)
-      .then(response => active && setAreas(response.data.areas))
+      .then(response => {
+        if (!active) return;
+        setTeam(response.data.staff ?? []);
+        setAreas(response.data.areas);
+      })
       .catch(() => undefined);
     return () => {
       active = false;
@@ -167,6 +207,7 @@ export const ServiceAreas: React.FC<{ barbershopId?: string | null; segment?: st
       barbershopId={barbershopId!}
       segment={segment!}
       initial={areas}
+      team={team}
       onSaved={saved => {
         setAreas(saved);
         setClosed(true);
