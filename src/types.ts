@@ -34,6 +34,9 @@ export interface QueueItem {
   clientId?: string | null;
   responsibleQueueItemId?: string | null;
   responsibleName?: string | null;
+  addonNames?: string[];
+  addonsTotal?: number;
+  addonsMinutes?: number;
 }
 
 export interface Appointment {

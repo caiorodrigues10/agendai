@@ -46,7 +46,7 @@ export const getQueueInsight = async (
 
   activeQueue.forEach(item => {
     const service = services.find(s => s.id === item.serviceId);
-    const avgTime = service ? service.avgTimeMinutes : 30;
+    const avgTime = (service ? service.avgTimeMinutes : 30) + (item.addonsMinutes ?? 0);
 
     if (item.status === 'in_chair') {
       totalMinutes += Math.round(avgTime / 2);

@@ -272,7 +272,7 @@ export const QueueItemCard: React.FC<QueueItemCardProps> = ({
             </h4>
             <div className="flex items-center gap-2 text-sm text-text-primary/80">
               {service && <DynamicIcon name={service.icon} size={14} />}
-              <span>{service?.name}</span>
+              <span>{[service?.name, ...(item.addonNames ?? [])].join(' + ')}</span>
             </div>
             {item.responsibleName && (
               <div className="text-xs text-text-secondary mt-1">

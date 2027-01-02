@@ -81,7 +81,10 @@ export function TodayConsole({ queueList, resetKey, onJoin, onOpen, onNotify }: 
   const inChair = areaQueue.find(q => q.status === 'in_chair');
   const minutesAhead = areaQueue
     .filter(q => q.status === 'waiting' || q.status === 'in_chair')
-    .reduce((sum, q) => sum + (services.find(s => s.id === q.serviceId)?.avgTimeMinutes ?? 0), 0);
+    .reduce(
+      (sum, q) => sum + (services.find(s => s.id === q.serviceId)?.avgTimeMinutes ?? 0) + (q.addonsMinutes ?? 0),
+      0
+    );
   const stats: [string, string | number][] = [
     ...(hasQueue
       ? ([

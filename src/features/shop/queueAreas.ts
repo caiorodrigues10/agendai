@@ -72,7 +72,7 @@ export function toGlobalInsertAt(
   return last ? all.indexOf(last) + 1 : all.length;
 }
 
-type Line = { status: string; serviceId: string };
+type Line = { status: string; serviceId: string; addonsMinutes?: number };
 
 /**
  * Espera de quem entrasse agora numa fila. No salão de beleza cada profissional
@@ -101,7 +101,8 @@ export function waitForArea(
   const ordered = [...line.filter(q => q.status === 'in_chair'), ...line.filter(q => q.status === 'waiting')];
   for (const item of ordered) {
     const key = areaOfService(item.serviceId, services, segment);
-    const minutes = services.find(s => s.id === item.serviceId)?.avgTimeMinutes ?? 30;
+    const minutes =
+      (services.find(s => s.id === item.serviceId)?.avgTimeMinutes ?? 30) + (item.addonsMinutes ?? 0);
     const { who, start } = pick(key);
     const end = start + (item.status === 'in_chair' ? Math.round(minutes / 2) : minutes);
     areaFree.set(key, end);

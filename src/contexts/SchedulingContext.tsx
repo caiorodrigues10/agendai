@@ -445,7 +445,7 @@ export const SchedulingProvider: React.FC<{ children: ReactNode }> = ({ children
     const payload: QueueUpdatePayload = { status };
     if (status === 'completed') {
       const service = services.find(s => s.id === target.serviceId);
-      payload.finalPrice = service?.price || 0;
+      payload.finalPrice = (service?.price || 0) + (target.addonsTotal ?? 0);
       payload.completedBy = user?.id || undefined;
       payload.paymentMethod = extras?.paymentMethod;
       payload.commissionSplits = extras?.commissionSplits;

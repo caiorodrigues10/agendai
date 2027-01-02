@@ -41,7 +41,7 @@ export function usePublicQueueAreas(
   const key = area
     ? active
       .filter(inArea)
-      .map(q => `${q.id}:${q.status}:${services.find(s => s.id === q.serviceId)?.avgTimeMinutes}`)
+      .map(q => `${q.id}:${q.status}:${services.find(s => s.id === q.serviceId)?.avgTimeMinutes}:${q.addonsMinutes ?? 0}`)
       .join('|')
     : '';
   useEffect(() => {
